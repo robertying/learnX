@@ -122,7 +122,7 @@ export default {
   turnOnBackgroundRefresh: 'Turn On Background App Refresh',
   allowBackgroundUsage: 'Allow Background Usage',
   backgroundRefreshOffCaption:
-    "Background App Refresh is off for learnX, so it can't check for new content or notify you while it isn't open. If learnX's settings don't show it, first turn on Settings › General › Background App Refresh.",
+    "Background App Refresh is off for learnX, so it can't check for new content or notify you while it isn't open. If learnX's page in Settings doesn't show it, first turn on Settings › General › Background App Refresh.",
   backgroundRefreshManagedCaption:
     "This device doesn't allow Background App Refresh for learnX, so it can't check for new content or notify you while it isn't open.",
   backgroundUsageRestrictedCaption:
@@ -217,7 +217,7 @@ export default {
   trayCheckForNewItems: 'Check for New Content',
   trayQuit: 'Quit learnX',
   macNotificationsCaption:
-    "learnX checks for new content every 15 minutes while it's running, also with no window open. To keep it running, turn on Settings › Open at Login.",
+    "learnX checks for new content every 15 minutes while it's running, also with no window open. To start it when you log in, turn on Settings › Open at Login.",
   electronNotificationsCaption:
     "learnX sends notifications and reminders only while it's running.",
   exportCalendar: 'Export Calendar (.ics)',

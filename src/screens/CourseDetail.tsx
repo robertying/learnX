@@ -12,7 +12,6 @@ import {
 } from 'react-native-tab-view';
 import { Assignment, Course, File, Notice } from 'data/types/state';
 import { useCourse } from 'data/queries';
-import { useLoggedIn } from 'data/auth';
 import { useUserData, type BookmarkType } from 'data/userData';
 import { toggleArchived, toggleFavorite } from 'services/listActions';
 import {
@@ -44,6 +43,7 @@ import {
 import useHeaderButtons from 'hooks/useHeaderButtons';
 import useInert from 'hooks/useInert';
 import useRefreshCommand from 'hooks/useRefreshCommand';
+import usePullToRefresh from 'hooks/usePullToRefresh';
 import SegmentedTabs from 'components/SegmentedTabs';
 import { SafeAreaView } from 'react-native-screens/experimental';
 import { hasGlassHeader } from 'navigation/options';
@@ -55,6 +55,19 @@ type NavigationProp = MainStackNavigationProp<
   CourseDetailParamList,
   'CourseDetail'
 >;
+
+/** A course's refresh of one list (`useRefreshCourseNotices`, …). */
+interface CourseRefresh {
+  isPending: boolean;
+  mutateAsync: () => Promise<unknown>;
+}
+
+/** Refreshes a course's list for `usePullToRefresh`, which says if it fails. */
+const refreshList = (refresh: CourseRefresh) =>
+  refresh.mutateAsync().then(
+    () => ({ isError: false }),
+    () => ({ isError: true }),
+  );
 
 interface CourseItemListProps<T extends Notice | Assignment | File> {
   data: T[];
@@ -73,7 +86,7 @@ interface CourseItemListProps<T extends Notice | Assignment | File> {
   /** What the list holds, for its empty state and the cards' actions. */
   type: BookmarkType;
   /** The course's refresh of this list (`useRefreshCourseNotices`, …). */
-  refresh: { isPending: boolean; mutate: () => void };
+  refresh: CourseRefresh;
   /** The height of the tabs floating over the top of the list. */
   topInset: number;
 }
@@ -88,17 +101,13 @@ const CourseItemList = <T extends Notice | Assignment | File>({
   topInset,
 }: CourseItemListProps<T>) => {
   const navigation = useNavigation<NavigationProp>();
-  const loggedIn = useLoggedIn();
   // Every item of the course, archived ones too, which their cards show as
   // such (Unarchive in their actions).
   const archivedIds = useUserData(userData => userData.archived[type]);
   const archivedSet = new Set(archivedIds);
 
-  const handleRefresh = () => {
-    if (loggedIn) {
-      refresh.mutate();
-    }
-  };
+  // Logs in again when logged out, as the app's other lists do.
+  const pullToRefresh = usePullToRefresh(() => refreshList(refresh));
 
   return (
     <View style={Styles.flex1}>
@@ -125,8 +134,8 @@ const CourseItemList = <T extends Notice | Assignment | File>({
           />
         )}
         keyExtractor={item => item.id}
-        refreshing={refresh.isPending}
-        onRefresh={handleRefresh}
+        refreshing={pullToRefresh.refreshing}
+        onRefresh={pullToRefresh.onRefresh}
         contentInsetAdjustmentBehavior={scrollInsetBehavior}
         contentInset={{ top: topInset }}
         // Starts at the top of its inset. React Native reuses scroll views,
@@ -272,13 +281,15 @@ const CourseDetailContent: React.FC<{
 
   // The selected tab's refresh, where there's no pull to refresh (Mac) or
   // from the menu bar.
-  const loggedIn = useLoggedIn();
   const selectedRefresh = [refreshNotices, refreshAssignments, refreshFiles][
     index
   ];
+  const selectedPullToRefresh = usePullToRefresh(() =>
+    refreshList(selectedRefresh),
+  );
   const refreshButton = useRefreshCommand({
-    refreshing: selectedRefresh.isPending,
-    onRefresh: () => loggedIn && selectedRefresh.mutate(),
+    refreshing: selectedPullToRefresh.refreshing || selectedRefresh.isPending,
+    onRefresh: selectedPullToRefresh.onRefresh,
   });
 
   // The course's page on CourseX, from the header like an item's info.

@@ -15,6 +15,7 @@ import { setCurrentSemester } from 'data/userData';
 import { t } from 'helpers/i18n';
 import { MenuBar } from 'modules/menubar';
 import {
+  MAC_LAUNCH_SYNC_DELAY_MS,
   SYNC_BUDGET_MS,
   runInMenuBar,
   setUpBackgroundFetch,
@@ -85,24 +86,34 @@ it('syncs on its own timer on the Mac, with more time than a system task', async
     quit: t('trayQuit'),
   });
 
-  await jest.advanceTimersByTimeAsync(15 * 60_000 - 1);
+  // Started with no window, as at login: one sync soon after.
+  await jest.advanceTimersByTimeAsync(MAC_LAUNCH_SYNC_DELAY_MS - 1);
   expect(checkForUpdate).not.toHaveBeenCalled();
   await jest.advanceTimersByTimeAsync(1);
   expect(checkForUpdate).toHaveBeenCalledTimes(1);
+
+  // Then every 15 minutes from the start.
+  await jest.advanceTimersByTimeAsync(
+    15 * 60_000 - MAC_LAUNCH_SYNC_DELAY_MS - 1,
+  );
+  expect(checkForUpdate).toHaveBeenCalledTimes(1);
+  await jest.advanceTimersByTimeAsync(1);
+  expect(checkForUpdate).toHaveBeenCalledTimes(2);
 
   // A system task that comes during the run waits for it instead of
   // starting another.
   const task = backgroundTask({} as never);
   await jest.advanceTimersByTimeAsync(SYNC_BUDGET_MS + 10_000);
   expect(await task).toBe(BackgroundTask.BackgroundTaskResult.Success);
-  expect(checkForUpdate).toHaveBeenCalledTimes(1);
+  expect(checkForUpdate).toHaveBeenCalledTimes(2);
   expect(useSyncLogStore.getState().runs).toEqual([
+    expect.objectContaining({ status: 'synced' }),
     expect.objectContaining({ status: 'synced' }),
   ]);
 
   // One timer, however often it was started.
   await jest.advanceTimersByTimeAsync(15 * 60_000);
-  expect(checkForUpdate).toHaveBeenCalledTimes(2);
+  expect(checkForUpdate).toHaveBeenCalledTimes(3);
 
   // Check for New Content in the menu bar item's menu.
   await jest.advanceTimersByTimeAsync(SYNC_BUDGET_MS + 10_000);
@@ -111,5 +122,24 @@ it('syncs on its own timer on the Mac, with more time than a system task', async
   expect(event).toBe('onCheckForNewContent');
   (onCheck as () => void)();
   await jest.advanceTimersByTimeAsync(SYNC_BUDGET_MS + 10_000);
-  expect(checkForUpdate).toHaveBeenCalledTimes(3);
+  expect(checkForUpdate).toHaveBeenCalledTimes(4);
+});
+
+it('leaves the sync to the window when learnX starts with one', async () => {
+  jest.useFakeTimers();
+  await jest.isolateModulesAsync(async () => {
+    jest
+      .spyOn(require('constants/DeviceInfo').default, 'isMac')
+      .mockReturnValue(true);
+    const background = require('services/background');
+    const { registerWindow } = require('services/windows');
+    const updates = require('services/updateNotifications');
+    registerWindow('window');
+    background.runInMenuBar();
+    await jest.advanceTimersByTimeAsync(MAC_LAUNCH_SYNC_DELAY_MS);
+    expect(updates.checkForUpdate).not.toHaveBeenCalled();
+    // The timer still runs.
+    await jest.advanceTimersByTimeAsync(15 * 60_000);
+    expect(updates.checkForUpdate).toHaveBeenCalledTimes(1);
+  });
 });

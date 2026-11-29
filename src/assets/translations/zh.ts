@@ -117,7 +117,7 @@ const zh: typeof en = {
   turnOnBackgroundRefresh: '开启后台App刷新',
   allowBackgroundUsage: '允许后台使用',
   backgroundRefreshOffCaption:
-    '后台App刷新已关闭，learnX未打开时无法检查新内容并发送通知。如果learnX的设置中没有此项，请先开启“设置 › 通用 › 后台App刷新”。',
+    '后台App刷新已关闭，learnX未打开时无法检查新内容并发送通知。如果“设置”中learnX的页面没有此项，请先开启“设置 › 通用 › 后台App刷新”。',
   backgroundRefreshManagedCaption:
     '此设备不允许learnX使用后台App刷新，learnX未打开时无法检查新内容并发送通知。',
   backgroundUsageRestrictedCaption:
@@ -201,7 +201,7 @@ const zh: typeof en = {
   trayCheckForNewItems: '检查新内容',
   trayQuit: '退出learnX',
   macNotificationsCaption:
-    'learnX运行时（包括没有打开窗口时）每15分钟检查一次新内容。要让learnX保持运行，请开启“设置 › 登录时打开”。',
+    'learnX运行时（包括没有打开窗口时）每15分钟检查一次新内容。要在登录时启动learnX，请开启“设置 › 登录时打开”。',
   electronNotificationsCaption: 'learnX仅在运行时发送通知和提醒。',
   exportCalendar: '导出日历（.ics）',
   exportCalendarDescription:
@@ -444,7 +444,7 @@ const zh: typeof en = {
   notifyAppUpdates: '新版本',
   notifyAppUpdatesCaption: 'learnX有新版本时通知你。',
   notifyNewVersion: '新版本',
-  updateNotificationBody: '轻点前往设置下载并安装。',
+  updateNotificationBody: '点按前往设置下载并安装。',
   updateNotificationReadyBody: '更新已下载，将在learnX退出时自动安装。',
   updateNotificationDebBody: '更新已下载，前往设置打开安装。',
   notifyClassReminders: '上课提醒',

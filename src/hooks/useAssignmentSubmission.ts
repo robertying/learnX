@@ -3,7 +3,7 @@ import { Alert, Keyboard } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { toast } from 'components/Toast';
-import { refreshCourseAssignments } from 'data/content';
+import { assignmentSemester, refreshCourseAssignments } from 'data/content';
 import { addNotifiedKeys } from 'data/notified';
 import {
   setPendingAssignmentData,
@@ -165,7 +165,10 @@ export const useSubmitAssignment = (
 
     // Submitted here, so a sync doesn't say the group submitted it.
     addNotifiedKeys([groupSubmittedKey(assignment.id)]);
-    const semesterId = getUserData().currentSemester;
+    // Its own semester's list, also when it's from an earlier semester than
+    // the one shown.
+    const semesterId =
+      assignmentSemester(assignment.id) ?? getUserData().currentSemester;
     if (semesterId) {
       refreshCourseAssignments(semesterId, assignment.courseId).catch(() => {});
     }
