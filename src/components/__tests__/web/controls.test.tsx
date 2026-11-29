@@ -304,6 +304,14 @@ describe('DateRangePicker', () => {
     endDate: new Date(2026, 10, 9),
   };
 
+  const value = (label: string) =>
+    (screen.getByLabelText(label) as HTMLInputElement).value;
+  const type = (label: string, typed: string) =>
+    fireEvent.change(screen.getByLabelText(label), {
+      target: { value: typed },
+    });
+  const save = () => screen.getByRole('button', { name: 'Save' });
+
   it('keeps the end on or after the start, and saves the range', () => {
     const onConfirm = jest.fn();
     renderFluent(
@@ -314,24 +322,61 @@ describe('DateRangePicker', () => {
         onDismiss={() => {}}
       />,
     );
-    fireEvent.change(screen.getByLabelText('From'), {
-      target: { value: '2026-11-20' },
-    });
-    expect((screen.getByLabelText('To') as HTMLInputElement).value).toBe(
-      '2026-11-20',
+    type('From', '2026-11-20');
+    expect(value('To')).toBe('2026-11-20');
+    // Before the start, or cleared: shown as typed, and not saved.
+    type('To', '2026-11-01');
+    expect(value('To')).toBe('2026-11-01');
+    expect(screen.getByLabelText('To').getAttribute('aria-invalid')).toBe(
+      'true',
     );
-    // Before the start, or cleared: ignored
-    fireEvent.change(screen.getByLabelText('To'), {
-      target: { value: '2026-11-01' },
-    });
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '' } });
-    fireEvent.change(screen.getByLabelText('To'), {
-      target: { value: '2026-11-25' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(save()).toHaveProperty('disabled', true);
+    type('To', '');
+    expect(save()).toHaveProperty('disabled', true);
+    type('To', '2026-11-25');
+    type('From', '');
+    expect(save()).toHaveProperty('disabled', true);
+    fireEvent.click(save());
+    expect(onConfirm).not.toHaveBeenCalled();
+    type('From', '2026-11-20');
+    expect(screen.getByLabelText('To').getAttribute('aria-invalid')).toBeNull();
+    fireEvent.click(save());
     expect(onConfirm).toHaveBeenCalledWith({
       startDate: new Date(2026, 10, 20),
       endDate: new Date(2026, 10, 25),
+    });
+  });
+
+  it('takes a date typed digit by digit, through the dates on the way', () => {
+    const onConfirm = jest.fn();
+    renderFluent(
+      <DateRangePicker
+        {...props}
+        visible
+        onConfirm={onConfirm}
+        onDismiss={() => {}}
+      />,
+    );
+    // 2027 typed over the end's year, as Chromium's date box reports it;
+    // the first three are before the start.
+    for (const year of ['0002', '0020', '0202', '2027']) {
+      type('To', `${year}-11-09`);
+      expect(value('To')).toBe(`${year}-11-09`);
+    }
+    // The start's year the same way: a year of 2 is the year 2, not 1902,
+    // and the end only moves once the start passes it.
+    for (const year of ['0002', '0020', '0202', '2028']) {
+      type('From', `${year}-11-02`);
+      expect(value('From')).toBe(`${year}-11-02`);
+      expect(value('To')).toBe(year === '2028' ? '2028-11-02' : '2027-11-09');
+    }
+    type('From', '0002-11-02');
+    fireEvent.click(save());
+    const early = new Date(2000, 10, 2);
+    early.setFullYear(2);
+    expect(onConfirm).toHaveBeenCalledWith({
+      startDate: early,
+      endDate: new Date(2028, 10, 2),
     });
   });
 

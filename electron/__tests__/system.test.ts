@@ -7,6 +7,7 @@ import {
   claimSingleInstance,
   loginItemSupported,
   openTargetOf,
+  relaunchOptions,
   setUpSystem,
 } from '../system.ts';
 
@@ -201,6 +202,60 @@ it('reads a launch’s screen and the platforms with login items', () => {
   expect(loginItemSupported('win32')).toBe(true);
   expect(loginItemSupported('darwin')).toBe(true);
   expect(loginItemSupported('linux')).toBe(false);
+});
+
+describe('relaunchOptions', () => {
+  const run = {
+    platform: 'linux',
+    execPath: '/tmp/.mount_learnXabc/learnx',
+    argv: ['/tmp/.mount_learnXabc/learnx', '--no-sandbox'],
+  };
+  const appImage = {
+    APPIMAGE: '/home/me/learnX-linux-x86_64-v19.2.0.AppImage',
+    APPDIR: '/tmp/.mount_learnXabc',
+  };
+
+  it('starts an AppImage again from its file, with the run’s arguments', () => {
+    const fromFile = {
+      execPath: appImage.APPIMAGE,
+      args: ['--no-sandbox'],
+    };
+    expect(relaunchOptions({ ...run, env: appImage })).toEqual(fromFile);
+    expect(
+      relaunchOptions({
+        ...run,
+        env: { ...appImage, APPDIR: `${appImage.APPDIR}/` },
+      }),
+    ).toEqual(fromFile);
+  });
+
+  it('starts anything else again as it was started', () => {
+    // A .deb opened from a terminal that is itself an AppImage.
+    expect(
+      relaunchOptions({
+        ...run,
+        execPath: '/opt/learnX/learnx',
+        env: {
+          APPIMAGE: '/home/me/Terminal.AppImage',
+          APPDIR: '/tmp/.mount_term',
+        },
+      }),
+    ).toEqual({});
+    expect(
+      relaunchOptions({
+        ...run,
+        execPath: '/tmp/.mount_learnXabcd/learnx',
+        env: appImage,
+      }),
+    ).toEqual({});
+    expect(relaunchOptions({ ...run, env: {} })).toEqual({});
+    expect(
+      relaunchOptions({ ...run, env: { APPIMAGE: appImage.APPIMAGE } }),
+    ).toEqual({});
+    expect(
+      relaunchOptions({ ...run, platform: 'win32', env: appImage }),
+    ).toEqual({});
+  });
 });
 
 it('quits a second launch', () => {

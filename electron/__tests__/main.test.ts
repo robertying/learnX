@@ -902,7 +902,7 @@ describe('the app’s own language', () => {
     expect(langSwitches()).toEqual([]);
 
     await call('app:relaunch');
-    expect(fake.app.relaunch).toHaveBeenCalled();
+    expect(fake.app.relaunch).toHaveBeenCalledWith({});
     expect(fake.app.quit).toHaveBeenCalled();
 
     await onPlatform('win32', () => loadMain());

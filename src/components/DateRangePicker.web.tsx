@@ -19,10 +19,20 @@ export type { DateRangePickerProps } from './DateRangePicker.shared';
 
 /** A date as an `<input type="date">` value, in local time. */
 const inputValue = (date: Date) => dayjs(date).format('YYYY-MM-DD');
-/** An `<input type="date">` value as a local date, or nothing when cleared. */
+
+/**
+ * An `<input type="date">` value as a local date, or nothing while the field
+ * is cleared or half typed. The year is set as written: `Date` reads one
+ * below 100 as 19xx, and typing 2027 passes through the years 2, 20 and 202.
+ */
 const fromInput = (value: string) => {
-  const date = dayjs(value, 'YYYY-MM-DD');
-  return value && date.isValid() ? date.toDate() : undefined;
+  const match = /^(\d{4,})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) {
+    return undefined;
+  }
+  const date = new Date(2000, 0, 1);
+  date.setFullYear(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return date;
 };
 
 /**
@@ -55,18 +65,24 @@ const DateRangeSurface: React.FC<DateRangePickerProps> = ({
   onConfirm,
   onDismiss,
 }) => {
-  const [startDate, setStartDate] = useState(
-    () => initialStartDate ?? new Date(),
+  // Each box's own text, kept as typed: a date typed digit by digit passes
+  // through others (a year of 2, a month of 1 on the way to 12), and a box
+  // set back to the last date that fit would lose the digits typed so far.
+  const [start, setStart] = useState(() =>
+    inputValue(initialStartDate ?? new Date()),
   );
-  const [endDate, setEndDate] = useState(initialEndDate ?? startDate);
+  const [end, setEnd] = useState(() =>
+    initialEndDate ? inputValue(initialEndDate) : start,
+  );
+  const startDate = fromInput(start);
+  const endDate = fromInput(end);
+  const endFits = !!startDate && !!endDate && endDate >= startDate;
 
-  const handleStartChange = (date: Date | undefined) => {
-    if (!date) {
-      return;
-    }
-    setStartDate(date);
-    if (endDate < date) {
-      setEndDate(date);
+  const handleStartChange = (value: string) => {
+    setStart(value);
+    const date = fromInput(value);
+    if (date && endDate && endDate < date) {
+      setEnd(value);
     }
   };
 
@@ -76,26 +92,25 @@ const DateRangeSurface: React.FC<DateRangePickerProps> = ({
         <DialogTitle>{title}</DialogTitle>
         <DialogContent>
           <View style={styles.fields}>
-            <Field label={startLabel}>
+            <Field
+              label={startLabel}
+              validationState={startDate ? 'none' : 'error'}
+            >
               <Input
                 type="date"
-                value={inputValue(startDate)}
-                onChange={(_event, data) =>
-                  handleStartChange(fromInput(data.value))
-                }
+                value={start}
+                onChange={(_event, data) => handleStartChange(data.value)}
               />
             </Field>
-            <Field label={endLabel}>
+            <Field
+              label={endLabel}
+              validationState={!startDate || endFits ? 'none' : 'error'}
+            >
               <Input
                 type="date"
-                value={inputValue(endDate)}
-                min={inputValue(startDate)}
-                onChange={(_event, data) => {
-                  const date = fromInput(data.value);
-                  if (date && date >= startDate) {
-                    setEndDate(date);
-                  }
-                }}
+                value={end}
+                min={startDate ? start : undefined}
+                onChange={(_event, data) => setEnd(data.value)}
               />
             </Field>
           </View>
@@ -103,7 +118,13 @@ const DateRangeSurface: React.FC<DateRangePickerProps> = ({
         <DialogActions>
           <Button
             appearance="primary"
-            onClick={() => onConfirm({ startDate, endDate })}
+            // Until both boxes hold a date, the end on or after the start.
+            disabled={!endFits}
+            onClick={() => {
+              if (startDate && endDate) {
+                onConfirm({ startDate, endDate });
+              }
+            }}
           >
             {saveLabel}
           </Button>
