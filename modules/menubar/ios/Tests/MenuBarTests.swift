@@ -16,7 +16,6 @@ private final class FakeHost: NSObject, MenuBarHosting {
   var onCheck: (() -> Void)?
   /// Where coming to the front is posted, as AppKit does while activating an app that wasn't in front.
   var activationCenter: NotificationCenter?
-  private var isActive = false
 
   func showStatusItem(
     openTitle: String,

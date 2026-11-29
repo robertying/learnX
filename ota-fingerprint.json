@@ -1,11 +1,11 @@
 {
   "runtimeVersion": "19.2.0",
-  "ios": "21dc1804820514874d88ea1db6c1dcbb6ec0c934",
+  "ios": "14e271ce0dc1969de3e93496b6b203f88b8446bd",
   "android": "26ad9b5116e48c2984715157cadfb3ab4cacb761",
   "sources": {
     "ios": {
       "file src/data/storeVersions.json": "46529c4a96147c7b238c1fb8a460668086e2e2d6",
-      "dir ios": "0c2224f0633d2fcbe3bf2eb934c0547107773c27",
+      "dir ios": "f6fb620c0287225624e5edc987f86b1ad02217c5",
       "dir modules/background/ios": "25d6e379e5d468a86f92c5bc6622300d47751b1d",
       "dir modules/crashlytics/ios": "e1f7e29111e231cd015ba44f6484e6b9aeafc6c2",
       "dir modules/menubar/ios": "8ec6755dd795b9bef77e6a18e2e12d8dbee5481d",

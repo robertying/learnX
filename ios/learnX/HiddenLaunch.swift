@@ -58,16 +58,25 @@ final class HiddenLaunch {
 /// no window, this does, and the root views of later windows find it started.
 @MainActor
 final class ExpoLaunchUpdates: NSObject, LaunchUpdates, AppControllerDelegate {
+  private let controller: any AppControllerInterface
   private var started: ((URL?) -> Void)?
 
-  var isActive: Bool {
-    // Also what React Native's host asks for its bundle (`ExpoUpdatesReactDelegateHandler.bundleURL`) needs.
+  /// Sets up expo-updates' controller, which is also what React Native's host asks for its bundle
+  /// (`ExpoUpdatesReactDelegateHandler.bundleURL`).
+  override convenience init() {
     AppController.initializeWithoutStarting()
-    return AppController.sharedInstance.isActiveController
+    self.init(controller: AppController.sharedInstance)
+  }
+
+  init(controller: any AppControllerInterface) {
+    self.controller = controller
+  }
+
+  var isActive: Bool {
+    controller.isActiveController
   }
 
   func start(_ started: @escaping (URL?) -> Void) {
-    let controller = AppController.sharedInstance
     self.started = started
     // The controller keeps its delegate weakly; `HiddenLaunch` keeps this.
     controller.delegate = self

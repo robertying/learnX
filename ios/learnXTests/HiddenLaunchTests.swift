@@ -1,3 +1,4 @@
+internal import EXUpdates
 import Foundation
 import Testing
 
@@ -15,6 +16,22 @@ private final class FakeUpdates: LaunchUpdates {
 
   func start(_ started: @escaping (URL?) -> Void) {
     self.started = started
+  }
+}
+
+/// expo-updates' controller, started by hand.
+private final class FakeController: NSObject, AppControllerInterface {
+  weak var delegate: (any AppControllerDelegate)?
+  let isActiveController = true
+  var starts = 0
+  var bundleURL: URL?
+
+  func launchAssetUrl() -> URL? {
+    bundleURL
+  }
+
+  func start() {
+    starts += 1
   }
 }
 
@@ -47,7 +64,8 @@ private final class FakeUpdates: LaunchUpdates {
     launch.whenHostStarted { ran.append("window") }
     #expect(ran.isEmpty)
 
-    try #require(updates.started)(update)
+    let started = try #require(updates.started)
+    started(update)
     #expect(hosts == [update])
     #expect(ran == ["host", "window"])
 
@@ -60,12 +78,30 @@ private final class FakeUpdates: LaunchUpdates {
     let updates = FakeUpdates(isActive: true)
     var hosts: [URL?] = []
     HiddenLaunch(updates: updates) { hosts.append($0) }.start()
-    try #require(updates.started)(nil)
+    let started = try #require(updates.started)
+    started(nil)
     #expect(hosts == [nil])
   }
 
   @Test func setsUpExpoUpdates() {
     // Debug builds load from Metro, with expo-updates off.
     #expect(!ExpoLaunchUpdates().isActive)
+  }
+
+  @Test func startsExpoUpdatesAndPassesOnItsBundle() throws {
+    let controller = FakeController()
+    let updates = ExpoLaunchUpdates(controller: controller)
+    #expect(updates.isActive)
+    var bundles: [URL?] = []
+    updates.start { bundles.append($0) }
+    #expect(controller.starts == 1)
+    let delegate = try #require(controller.delegate)
+
+    controller.bundleURL = update
+    delegate.appController(controller, didStartWithSuccess: true)
+    #expect(bundles == [update])
+    // Once.
+    delegate.appController(controller, didStartWithSuccess: true)
+    #expect(bundles == [update])
   }
 }
