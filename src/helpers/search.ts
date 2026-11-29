@@ -1,3 +1,5 @@
+import { characterBoundary } from 'helpers/text';
+
 /**
  * Matching and ranking for search, built for Chinese first.
  *
@@ -330,5 +332,5 @@ export const snippet = (
   if (!first || first[0] < shown) {
     return text;
   }
-  return `…${text.slice(first[0] - lead).trimStart()}`;
+  return `…${text.slice(characterBoundary(text, first[0] - lead)).trimStart()}`;
 };

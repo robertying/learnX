@@ -29,21 +29,33 @@ const PROPER_NAMES = [
   'Finder',
 ];
 
-/** Short words Title Case leaves lowercase. */
+/**
+ * Short words Title Case leaves lowercase: articles, conjunctions and
+ * prepositions of four letters or fewer, as Apple's style guide has them.
+ */
 const SMALL_WORDS = new Set([
   'a',
   'an',
   'and',
   'as',
   'at',
+  'but',
   'by',
   'for',
+  'from',
   'in',
+  'into',
+  'nor',
   'of',
   'on',
+  'onto',
   'or',
+  'over',
+  'per',
   'the',
   'to',
+  'upon',
+  'via',
   'with',
 ]);
 
@@ -56,12 +68,14 @@ const keepsCapitals = (word: string) =>
 
 /**
  * Whether `text` is written in Title Case: one line with no sentence in it
- * (it doesn't end with a period, nor hold one between sentences), and at
- * least two words, all capitalized but for the small ones. A message or caption in sentence case,
- * or a one-word label, is left alone.
+ * (it doesn't end with a period, nor hold one between sentences; a title may
+ * ask, as an alert's "Log Out?" does), and at least two words, all
+ * capitalized but for the small ones and those that keep their capitals
+ * ("Couldn't Update learnX"). A message or caption in sentence case, or a
+ * one-word label, is left alone.
  */
 const isTitleCase = (text: string) => {
-  if (text.includes('\n') || /[.!?]$|[.!?] /.test(text.trim())) {
+  if (text.includes('\n') || /[.!]$|[.!?] /.test(text.trim())) {
     return false;
   }
   const words = text
@@ -71,7 +85,10 @@ const isTitleCase = (text: string) => {
   const capitalized = words.filter(word => /^[A-Z]/.test(word));
   return (
     capitalized.length >= 2 &&
-    words.every(word => /^[A-Z]/.test(word) || SMALL_WORDS.has(word))
+    words.every(
+      word =>
+        /^[A-Z]/.test(word) || SMALL_WORDS.has(word) || keepsCapitals(word),
+    )
   );
 };
 

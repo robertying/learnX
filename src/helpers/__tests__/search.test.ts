@@ -248,6 +248,12 @@ describe('snippet', () => {
     );
   });
 
+  it('starts before an emoji rather than in the middle of it', () => {
+    // Ten units back from 三教 is the middle of the first 📢.
+    const emoji = `${'很长的开头'.repeat(10)}📢📢一二三四五六七三教`;
+    expect(snippet(emoji, ['三教'])).toBe('…📢📢一二三四五六七三教');
+  });
+
   it('keeps text whose first match is near its start, or that has none', () => {
     expect(snippet(text, ['很长'])).toBe(text);
     expect(snippet(text, ['物理'])).toBe(text);
