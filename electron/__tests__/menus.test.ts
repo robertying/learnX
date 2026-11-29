@@ -5,7 +5,7 @@ type Template = { label?: string; type?: string; click?: () => void }[];
 /** The template's items, as the tests click them. */
 const items = (template: unknown) => template as Template;
 
-it('keeps only the fields the page may set', () => {
+it('keeps only the id and label the page may set', () => {
   const onChoose = jest.fn();
   const template = items(
     menuTemplate(
@@ -17,10 +17,12 @@ it('keeps only the fields the page may set', () => {
           label: 'All',
           type: 'radio',
           checked: true,
+          enabled: false,
           sublabel: '20',
+          role: 'quit',
         },
-        { id: 'x', label: 'Off', enabled: false, type: 'bogus', role: 'quit' },
         { label: 'No id' },
+        { id: 'no label' },
         null,
         'text',
       ],
@@ -28,32 +30,19 @@ it('keeps only the fields the page may set', () => {
     ),
   );
   expect(template).toEqual([
-    {
-      label: 'Favorite',
-      type: 'normal',
-      checked: false,
-      enabled: true,
-      click: expect.any(Function),
-    },
-    { type: 'separator' },
-    {
-      label: 'All\t20',
-      type: 'radio',
-      checked: true,
-      enabled: true,
-      click: expect.any(Function),
-    },
-    {
-      label: 'Off',
-      type: 'normal',
-      checked: false,
-      enabled: false,
-      click: expect.any(Function),
-    },
+    { label: 'Favorite', click: expect.any(Function) },
+    { label: 'All', click: expect.any(Function) },
   ]);
-  template[2].click?.();
+  template[1].click?.();
   expect(onChoose).toHaveBeenCalledWith('all');
   expect(menuTemplate('not a list', onChoose)).toEqual([]);
+});
+
+it('shows an ampersand in a label rather than taking it as an access key', () => {
+  const [item] = items(
+    menuTemplate([{ id: 'course', label: 'R&D && Design' }], jest.fn()),
+  );
+  expect(item.label).toBe('R&&D &&&& Design');
 });
 
 describe('popupMenu', () => {

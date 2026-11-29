@@ -10,7 +10,10 @@ import { readShared } from './shared.ts';
 
 const fileTypes = readShared('electronFileTypes.json');
 
-/** Where picked files are copied, under the cache folder. */
+/**
+ * Where picked files are copied, under the cache folder, as the page names
+ * it (src/services/files/picked.ts, which deletes a copy once it's uploaded).
+ */
 export const PICKED_DIR = 'picked';
 
 /**

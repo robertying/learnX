@@ -65,43 +65,57 @@ const assignmentEvents = (range: ExportRange, now: dayjs.Dayjs): ICSEvent[] => {
     );
 };
 
-/** The classes in `range`, fetched week by week. */
+/**
+ * Which classes an export leaves out: none, those of the weeks the timetable
+ * couldn't be fetched for, or all of them (it couldn't be fetched at all).
+ */
+export type MissingClasses = 'none' | 'someWeeks' | 'all';
+
+/** The classes in `range`, fetched week by week, and whether weeks failed. */
 const classEvents = async ({
   start,
   end,
-}: ExportRange): Promise<ICSEvent[]> => {
+}: ExportRange): Promise<{ events: ICSEvent[]; someWeeksFailed: boolean }> => {
   const settings = getSettings();
-  const { classes } = await fetchCalendarRange(
+  const { classes, failedRanges } = await fetchCalendarRange(
     start.startOf('day'),
     end.endOf('day'),
     settings.graduate,
   );
   const courses = getCachedCourses();
-  return classes.map(c =>
-    icsEvent('', buildCourseEventDetails(c, settings, courses), true),
-  );
+  return {
+    events: classes.map(c =>
+      icsEvent('', buildCourseEventDetails(c, settings, courses), true),
+    ),
+    someWeeksFailed: failedRanges.length > 0,
+  };
 };
 
 /**
  * The classes and the open assignments in `range` as an .ics calendar.
- * Rejects with `noEvents` when there's nothing to export; when the timetable
- * can't be fetched the classes are left out, which `withoutClasses` says.
+ * Rejects with `noEvents` when there's nothing to export; classes the
+ * timetable couldn't be fetched for are left out, which `missingClasses`
+ * says.
  */
 export const buildElectronICS = async (
   range: ExportRange,
   now = dayjs(),
-): Promise<{ ics: string; withoutClasses: boolean }> => {
+): Promise<{ ics: string; missingClasses: MissingClasses }> => {
   const assignments = assignmentEvents(range, now);
   let classes: ICSEvent[] = [];
-  let withoutClasses = false;
+  let missingClasses: MissingClasses = 'none';
   try {
     await ensureSession();
-    classes = await classEvents(range);
+    const fetched = await classEvents(range);
+    classes = fetched.events;
+    if (fetched.someWeeksFailed) {
+      missingClasses = 'someWeeks';
+    }
   } catch (error) {
     if (assignments.length === 0) {
       throw error;
     }
-    withoutClasses = true;
+    missingClasses = 'all';
   }
   const events = [...classes, ...assignments];
   if (events.length === 0) {
@@ -109,6 +123,6 @@ export const buildElectronICS = async (
   }
   return {
     ics: buildICS(exportCalendarName, dedupeAndSortICSEvents(events)),
-    withoutClasses,
+    missingClasses,
   };
 };

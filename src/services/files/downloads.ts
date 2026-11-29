@@ -11,6 +11,7 @@ import { getCachedCourses } from 'data/queries';
 import { localizedCourseName } from 'data/courseNames';
 import { Course, DownloadableFile } from 'data/types/state';
 import { fileNameOf, sanitizeFileName } from 'helpers/filename';
+import { PICKED_DIR } from 'services/files/picked';
 
 /** The folder downloads live in, under Caches. */
 export const DOWNLOADS_DIR = 'downloads';
@@ -319,13 +320,17 @@ export const deleteDirectory = (dir: Directory) => {
   }
 };
 
-/** Deletes downloaded files and files shared into the app. */
+/**
+ * Deletes downloaded files, files shared into the app and the copies of
+ * picked files.
+ */
 export const removeFileDir = async () => {
   const failed: string[] = [];
   for (const dir of [
     getDownloadsDirectory(),
     getPartialDownloadsDirectory(),
     new Directory(Paths.cache, SHARED_DIR),
+    new Directory(Paths.cache, PICKED_DIR),
   ]) {
     try {
       deleteDirectory(dir);

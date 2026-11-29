@@ -225,15 +225,26 @@ export const exportCalendars = async (
       }
     : async () => ({
         ics: await exportSyncedCalendarsToICS(),
-        withoutClasses: false,
+        missingClasses: 'none' as const,
       });
   try {
-    const { ics, withoutClasses } = await build();
+    const { ics, missingClasses } = await build();
     const name = 'learnX.ics';
     if (await exportTextFile(name, ics, 'text/calendar')) {
-      return withoutClasses
-        ? { text: t('calendarExportWithoutClasses', { name }), type: 'warning' }
-        : { text: t('saveFileSucceeded', { name }), type: 'success' };
+      switch (missingClasses) {
+        case 'none':
+          return { text: t('saveFileSucceeded', { name }), type: 'success' };
+        case 'someWeeks':
+          return {
+            text: t('calendarExportPartial', { name }),
+            type: 'warning',
+          };
+        case 'all':
+          return {
+            text: t('calendarExportWithoutClasses', { name }),
+            type: 'warning',
+          };
+      }
     }
   } catch (err) {
     return calendarExportErrorToast(err);

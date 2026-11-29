@@ -10,7 +10,7 @@ import { Button, Tooltip } from '@fluentui/react-components';
 import SystemIcon from 'components/SystemIcon';
 import { systemIcons, type SystemIconName } from 'helpers/systemIcons';
 import { useTheme } from 'theme';
-import { bridge, type BridgeMenuItem } from 'web/bridge';
+import { bridge, type Bridge, type BridgeMenuItem } from 'web/bridge';
 import type { AppCommand, ContextMenuViewProps } from './index';
 
 export type {
@@ -114,6 +114,30 @@ const handleKeyDown = (event: KeyboardEvent) => {
   }
 };
 
+/** The bridges whose forwarded keys the listeners get. */
+const forwarding = new WeakSet<Bridge>();
+
+/**
+ * Listens to the commands pressed in a web view (a notice's body, courseX),
+ * which the main process hands over as it takes them from the web view
+ * (electron/shortcuts.ts), from the first listener on: the bridge keeps its
+ * listeners for the page's lifetime. Tests of the page without the app have
+ * no bridge, and no web views.
+ */
+const listenToWebViews = () => {
+  const found = (globalThis as { learnx?: Bridge }).learnx;
+  if (!found || forwarding.has(found)) {
+    return;
+  }
+  forwarding.add(found);
+  found.onShortcut(key => {
+    const command = commandForKey(key);
+    if (command) {
+      listeners.forEach(listener => listener({ command }));
+    }
+  });
+};
+
 /** The mouse's back button (the fourth), as it goes back in Windows apps. */
 const MOUSE_BACK = 3;
 
@@ -126,6 +150,7 @@ const handleMouseUp = (event: MouseEvent) => {
 /** The menu bar commands, as the iOS module sends them (`useAppCommand`). */
 export const Menus = {
   addListener: (_event: 'onCommand', listener: CommandListener) => {
+    listenToWebViews();
     if (!listeners.size) {
       globalThis.addEventListener?.('keydown', handleKeyDown);
       globalThis.addEventListener?.('mouseup', handleMouseUp);

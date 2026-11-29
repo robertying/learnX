@@ -49,15 +49,19 @@ export interface BridgeResponse {
   body: ArrayBuffer;
 }
 
-/** An item of a native menu (electron/menus.ts). */
+/** An item of a native menu (electron/menus.ts): a card's action. */
 export interface BridgeMenuItem {
-  id?: string;
-  label?: string;
-  type?: 'normal' | 'checkbox' | 'radio' | 'separator';
-  checked?: boolean;
-  enabled?: boolean;
-  /** A count or detail after the label. */
-  sublabel?: string;
+  id: string;
+  label: string;
+}
+
+/** A key press the main process forwards from a web view. */
+export interface BridgeShortcutKey {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
 }
 
 /** What a file operation answers (electron/files.ts). */
@@ -189,6 +193,11 @@ export interface Bridge {
     items: BridgeMenuItem[],
     position?: { x: number; y: number },
   ) => Promise<string | null>;
+  /**
+   * The app's keyboard commands pressed while focus was in a web view, which
+   * the main process takes from it (electron/shortcuts.ts).
+   */
+  onShortcut: (listener: (key: BridgeShortcutKey) => void) => void;
   secrets: {
     get: (key: string) => Promise<string | null>;
     set: (key: string, value: string) => Promise<void>;

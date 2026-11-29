@@ -16,6 +16,7 @@ import {
   useAttachmentPicker,
   useSubmitAssignment,
 } from 'hooks/useAssignmentSubmission';
+import { removePickedCopy } from 'services/files/picked';
 
 jest.mock('components/Toast', () => ({ toast: jest.fn() }));
 jest.mock('data/content', () => ({
@@ -27,6 +28,8 @@ jest.mock('data/source', () => ({
 }));
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
+// Tested on its own (services/files/__tests__/picked.test.ts)
+jest.mock('services/files/picked', () => ({ removePickedCopy: jest.fn() }));
 
 const getDocument = jest.mocked(DocumentPicker.getDocumentAsync);
 const launchLibrary = jest.mocked(ImagePicker.launchImageLibraryAsync);
@@ -289,6 +292,7 @@ describe('useSubmitAssignment', () => {
     expect(toast).toHaveBeenCalledWith(expect.any(String), 'success');
     expect(onSubmitted).toHaveBeenCalled();
     expect(result.current.uploading).toBe(false);
+    expect(removePickedCopy).toHaveBeenCalledWith(picked.uri);
   });
 
   it("refreshes an earlier semester's assignment in its own semester", async () => {
@@ -345,7 +349,7 @@ describe('useSubmitAssignment', () => {
     jest
       .mocked(dataSource.submitAssignment)
       .mockRejectedValueOnce(new Error('Network'));
-    const { result, onSubmitted } = await setup();
+    const { result, onSubmitted } = await setup({ picked });
     await confirm(result.current.confirmSubmit);
 
     expect(toast).toHaveBeenCalledWith(
@@ -357,6 +361,8 @@ describe('useSubmitAssignment', () => {
     expect(result.current.progress).toBe(0);
     expect(onSubmitted).not.toHaveBeenCalled();
     expect(refreshCourseAssignments).not.toHaveBeenCalled();
+    // The file is still there to try again
+    expect(removePickedCopy).not.toHaveBeenCalled();
   });
 
   it('skips the refresh without a current semester', async () => {

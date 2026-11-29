@@ -5,6 +5,8 @@ import {
 } from 'test-utils/mocks/electronBridge';
 import FluentRoot from 'web/FluentRoot';
 import { commandForKey, ContextMenuView, Menus } from 'modules/menus/index.web';
+import type { BridgeShortcutKey } from 'web/bridge';
+import { isAppShortcut } from '../../../../electron/shortcuts';
 
 afterEach(uninstallBridge);
 
@@ -61,6 +63,80 @@ describe('commands', () => {
     );
     expect(listener).not.toHaveBeenCalled();
     subscription.remove();
+  });
+
+  it('runs the commands the main process forwards from a web view', () => {
+    const bridge = installBridge();
+    const listener = jest.fn();
+    const first = Menus.addListener('onCommand', listener);
+    const second = Menus.addListener('onCommand', jest.fn());
+    // One subscription to the bridge, however many listeners
+    expect(bridge.onShortcut).toHaveBeenCalledTimes(1);
+    const forward = jest.mocked(bridge.onShortcut).mock.calls[0][0];
+    const key = (fields: Partial<BridgeShortcutKey>) => ({
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      shiftKey: false,
+      key: '',
+      ...fields,
+    });
+    forward(key({ key: 'f', ctrlKey: true }));
+    expect(listener).toHaveBeenCalledWith({ command: 'search' });
+    forward(key({ key: 'a' }));
+    expect(listener).toHaveBeenCalledTimes(1);
+    first.remove();
+    second.remove();
+    forward(key({ key: 'F5' }));
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  // The main process decides which keys to take from a web view
+  // (electron/shortcuts.ts): every command but Esc, which stays there.
+  it.each(
+    [
+      'F5',
+      'r',
+      'R',
+      'f',
+      ',',
+      'ArrowUp',
+      'ArrowDown',
+      'ArrowLeft',
+      'Escape',
+      'c',
+      'v',
+      'a',
+      'ArrowRight',
+      'F6',
+    ].flatMap(key =>
+      // Every combination of the four modifiers
+      [false, true].flatMap(ctrlKey =>
+        [false, true].flatMap(metaKey =>
+          [false, true].flatMap(altKey =>
+            [false, true].map(shiftKey => ({
+              key,
+              ctrlKey,
+              metaKey,
+              altKey,
+              shiftKey,
+            })),
+          ),
+        ),
+      ),
+    ),
+  )('takes %j from a web view exactly when it is a command but Esc', key => {
+    const command = commandForKey(key);
+    expect(
+      isAppShortcut({
+        type: 'keyDown',
+        key: key.key,
+        control: key.ctrlKey,
+        meta: key.metaKey,
+        alt: key.altKey,
+        shift: key.shiftKey,
+      }),
+    ).toBe(command !== null && command !== 'close');
   });
 
   it("goes back with the mouse's back button", () => {

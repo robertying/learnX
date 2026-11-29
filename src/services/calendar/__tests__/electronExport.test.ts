@@ -60,8 +60,8 @@ it('exports the classes and the open assignments in the range', async () => {
     ],
     failedRanges: [],
   } as never);
-  const { ics, withoutClasses } = await buildElectronICS(range, now);
-  expect(withoutClasses).toBe(false);
+  const { ics, missingClasses } = await buildElectronICS(range, now);
+  expect(missingClasses).toBe('none');
   expect(fetchCalendarRange).toHaveBeenCalledWith(
     now.startOf('day'),
     dayjs(semester.endDate).endOf('day'),
@@ -82,9 +82,26 @@ it('exports the assignments when the timetable fails', async () => {
   jest.mocked(fetchCalendarRange).mockRejectedValueOnce(new Error('offline'));
   // Open as of now by default: Homework 1 is due 2026-11-20.
   jest.useFakeTimers({ now: now.valueOf() });
-  const { ics, withoutClasses } = await buildElectronICS(range);
+  const { ics, missingClasses } = await buildElectronICS(range);
   expect(ics).toContain('Homework 1');
-  expect(withoutClasses).toBe(true);
+  expect(missingClasses).toBe('all');
+});
+
+it('says when some weeks of the timetable failed', async () => {
+  jest.mocked(fetchCalendarRange).mockResolvedValueOnce({
+    classes: [
+      {
+        courseName: 'Signals',
+        location: '六教6A118',
+        start: '2026-11-17T08:00:00+08:00',
+        end: '2026-11-17T09:35:00+08:00',
+      },
+    ],
+    failedRanges: [{ startDate: '20261123', endDate: '20261129' }],
+  } as never);
+  const { ics, missingClasses } = await buildElectronICS(range, now);
+  expect(ics).toContain('SUMMARY:Signals');
+  expect(missingClasses).toBe('someWeeks');
 });
 
 it('leaves out assignments due outside the range', async () => {

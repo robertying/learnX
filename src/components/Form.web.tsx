@@ -91,34 +91,57 @@ export const FormScreen: React.FC<ViewProps> = ({ style, ...props }) => {
   );
 };
 
+/**
+ * Whether every row is a choice of one list (FormButton with `selected`),
+ * which a screen reader then reads as a radio group ("1 of 3").
+ */
+const isChoiceList = (rows: ReactNode[]) =>
+  rows.length > 0 &&
+  rows.every(
+    row =>
+      isValidElement<FormButtonProps>(row) &&
+      row.type === FormButton &&
+      row.props.selected !== undefined,
+  );
+
 export const FormSection: React.FC<FormSectionProps> = ({
   children,
   title,
   footer,
   footerHidden,
-}) => (
-  <View style={styles.section}>
-    {title ? (
-      <Text
-        variant="label"
-        role="heading"
-        aria-level={2}
-        style={styles.sectionTitle}
+}) => {
+  const rows = keyedRows(children);
+  return (
+    <View style={styles.section}>
+      {title ? (
+        <Text
+          variant="label"
+          role="heading"
+          aria-level={2}
+          style={styles.sectionTitle}
+        >
+          {title}
+        </Text>
+      ) : null}
+      <View
+        style={styles.rows}
+        {...(isChoiceList(rows)
+          ? { role: 'radiogroup' as const, 'aria-label': title }
+          : null)}
       >
-        {title}
-      </Text>
-    ) : null}
-    <View style={styles.rows}>{keyedRows(children)}</View>
-    {footer ? (
-      <Caption
-        style={[styles.footer, footerHidden && styles.hidden]}
-        aria-hidden={footerHidden}
-      >
-        {footer}
-      </Caption>
-    ) : null}
-  </View>
-);
+        {rows}
+      </View>
+      {footer ? (
+        <Caption
+          style={[styles.footer, footerHidden && styles.hidden]}
+          aria-hidden={footerHidden}
+        >
+          {footer}
+        </Caption>
+      ) : null}
+    </View>
+  );
+};
 
 /**
  * The section's rows, as `sectionRows` flattens them, keyed by their path

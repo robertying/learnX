@@ -27,6 +27,9 @@ const learnx: Bridge = {
     clear: db => ipcRenderer.send('storage:clear', db),
   },
   menu: (items, position) => ipcRenderer.invoke('menu:popup', items, position),
+  onShortcut: listener => {
+    ipcRenderer.on('keys:shortcut', (_event, key) => listener(key));
+  },
   secrets: {
     get: key => ipcRenderer.invoke('secrets:get', key),
     set: (key, value) => ipcRenderer.invoke('secrets:set', key, value),
