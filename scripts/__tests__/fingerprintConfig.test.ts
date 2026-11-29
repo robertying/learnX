@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path';
 import type { Config, FileHookTransformFunction } from '@expo/fingerprint';
 
 const config = require('../../fingerprint.config.js') as Config & {
+  asGlob: (path: string) => string;
   fileHookTransform: FileHookTransformFunction;
   hasNativeCode: (packageJson: object, files: string[]) => boolean;
   jsOnlyPatches: (root?: string) => string[];
@@ -84,6 +85,17 @@ it('passes other files through as they come', () => {
   expect(
     fileHookTransform({ type: 'contents', id: 'x' }, 'text', true, 'utf8'),
   ).toBe('text');
+});
+
+it('escapes what a glob pattern reads as syntax', () => {
+  const { asGlob } = config;
+  expect(asGlob('ios/a b/c.swift')).toBe('ios/a b/c.swift');
+  expect(asGlob('patches/@x__y@1.0.0.patch')).toBe(
+    'patches/\\@x__y\\@1.0.0.patch',
+  );
+  expect(asGlob(String.raw`ios/[a]{b}(c)*?!+\d`)).toBe(
+    String.raw`ios/\[a\]\{b\}\(c\)\*\?\!\+\\d`,
+  );
 });
 
 describe('patches', () => {

@@ -44,7 +44,7 @@ const fileHookTransform = (source, chunk, isEndOfFile, encoding) => {
 };
 
 /** A path as a glob pattern that matches only it. */
-const asGlob = file => file.replace(/[[\]{}()*?!+@]/g, '\\$&');
+const asGlob = file => file.replace(/[\\[\]{}()*?!+@]/g, '\\$&');
 
 /**
  * Git-ignored files in the native folders: what Xcode, Android Studio, a build
@@ -199,4 +199,9 @@ module.exports = {
 };
 
 // For the tests
-Object.assign(module.exports, { hasNativeCode, jsOnlyPatches, patchedPackage });
+Object.assign(module.exports, {
+  asGlob,
+  hasNativeCode,
+  jsOnlyPatches,
+  patchedPackage,
+});
