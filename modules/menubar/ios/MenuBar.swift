@@ -77,8 +77,8 @@ public enum MenuBar {
     }
   }
 
-  /// Whether a window that's connecting stays open: one `askedFor` (a link, a Spotlight result, Handoff) always does,
-  /// and opens learnX as a window from the menu would. Shows learnX in the Dock if so.
+  /// Whether a window that's connecting stays open. While learnX is hidden, only one `askedFor` (a link, a Spotlight
+  /// result, Handoff) does, and learnX stops being hidden, as Open learnX would make it. Shows learnX in the Dock if so.
   public static func windowWillConnect(askedFor: Bool = false) -> Bool {
     if opensHidden {
       guard askedFor else {
