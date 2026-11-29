@@ -90,9 +90,7 @@ it('passes other files through as they come', () => {
 it('escapes what a glob pattern reads as syntax', () => {
   const { asGlob } = config;
   expect(asGlob('ios/a b/c.swift')).toBe('ios/a b/c.swift');
-  expect(asGlob('patches/@x__y@1.0.0.patch')).toBe(
-    'patches/\\@x__y\\@1.0.0.patch',
-  );
+  expect(asGlob('pkgs/@x__y@1.0.0.tgz')).toBe('pkgs/\\@x__y\\@1.0.0.tgz');
   expect(asGlob(String.raw`ios/[a]{b}(c)*?!+\d`)).toBe(
     String.raw`ios/\[a\]\{b\}\(c\)\*\?\!\+\\d`,
   );
