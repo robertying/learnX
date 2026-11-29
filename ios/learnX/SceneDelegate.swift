@@ -28,8 +28,11 @@ class SceneDelegate: ExpoAppSceneDelegate {
     options connectionOptions: UIScene.ConnectionOptions
   ) {
     #if targetEnvironment(macCatalyst)
-    guard MenuBar.windowWillConnect() else {
-      // Opened as a login item: the windows it would restore wait until the user asks for one.
+    // A link, a Spotlight result or Handoff asks for this window; a window restored from the last run doesn't.
+    let askedFor = !connectionOptions.urlContexts.isEmpty || !connectionOptions.userActivities.isEmpty
+    guard MenuBar.windowWillConnect(askedFor: askedFor) else {
+      // Opened as a login item, with no window. Destroying the session drops what it would restore, so a window
+      // opened later starts afresh.
       UIApplication.shared.requestSceneSessionDestruction(session, options: nil)
       return
     }
@@ -46,9 +49,17 @@ class SceneDelegate: ExpoAppSceneDelegate {
     }
     windowProperties = properties
 
-    super.scene(scene, willConnectTo: session, options: connectionOptions)
-    if let window {
-      WindowTracker.track(window)
+    let startReactNative = { [self] in
+      super.scene(scene, willConnectTo: session, options: connectionOptions)
+      if let window {
+        WindowTracker.track(window)
+      }
+    }
+    if let appDelegate = UIApplication.shared.delegate as? AppDelegate {
+      // A window asked for while a launch as a login item is still starting React Native waits for it.
+      appDelegate.whenHostStarted(startReactNative)
+    } else {
+      startReactNative()
     }
     #if targetEnvironment(macCatalyst)
     if let windowScene = scene as? UIWindowScene {

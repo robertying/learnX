@@ -27,6 +27,17 @@ final class MenuBarUITests: LearnXUITestCase {
     XCTAssertTrue(app.wait(for: .notRunning, timeout: 10), "learnX didn't quit")
   }
 
+  /// Opened as a login item (`-launchHidden YES` does as Open at Login would), learnX starts React Native with no
+  /// window, shows its menu bar item, and opens a window on what's logged in when asked.
+  func testOpensAWindowAfterStartingHidden() throws {
+    try launch(["launchHidden": "YES"])
+    let item = try wait(statusItem, "the menu bar item", 30)
+    item.click()
+    try itemMenu("T_trayOpen").click()
+    try waitFor(id: "tab-notices", timeout: 30)
+    XCTAssertEqual(windows.count, 1)
+  }
+
   /// The app's item in the menu bar, named learnX for VoiceOver (`ios/MacMenuBar`).
   private var statusItem: XCUIElement {
     app.statusItems.matching(NSPredicate(format: "label == %@", "learnX")).firstMatch
