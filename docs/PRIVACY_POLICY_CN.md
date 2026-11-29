@@ -57,7 +57,7 @@ learnX 不收集广告标识符，不展示广告，也不会在其他应用或�
 ## 其他连接
 
 - iOS、iPadOS、macOS 和 Android 版会在启动时，以及你离开一小时以上再回到应用时，向我的更新服务器（ota.tsinghua.app）查询应用代码的更新，有更新时会下载。查询中包含应用版本、平台、当前运行的更新和一个随机的安装标识符；如果应用上次运行时因错误退出，还包含该错误信息。查询中不含你的账号或课程的任何信息。
-- Android 版会查询清华 TUNA 镜像站（mirrors.tuna.tsinghua.edu.cn）是否有新版本，并在你要求时从那里下载更新。Windows 和 Linux 版在运行时查询同一镜像是否有新版本，并在后台下载：Windows 版和 AppImage 会自动安装更新，.deb 版则由你在设置中通过系统的安装程序安装。
+- 从清华 TUNA 镜像站（mirrors.tuna.tsinghua.edu.cn）或 GitHub 安装的 Android 版会查询该镜像站是否有新版本，并在你要求时从那里下载更新。从 Google Play 安装的版本不会查询，由 Google Play 更新。Windows 和 Linux 版在运行时查询同一镜像是否有新版本，并在后台下载：Windows 版和 AppImage 会自动安装更新，.deb 版则由你在设置中通过系统的安装程序安装。
 - 更新日志会打开 learnX 在 GitHub 上的发布页面，公告中的链接会打开其指向的网站。这些网站有各自的隐私政策。
 - 如果你从 App Store 或 Google Play 安装 learnX，下载由 Apple 或 Google 按其各自的政策处理。
 

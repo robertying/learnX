@@ -57,7 +57,7 @@ learnX doesn't collect your advertising identifier, doesn't show ads, and doesn'
 ## Other connections
 
 - The iOS, iPadOS, macOS, and Android apps check my update server (ota.tsinghua.app) for updates to the app's code when they start, and when you come back to them after an hour or more away, and download an update when there is one. A check carries the app's version and platform, the update it's running, and a random installation identifier, and, if the app quit with an error the last time it ran, that error. It carries nothing from your account or courses.
-- The Android app checks the TUNA mirror at Tsinghua (mirrors.tuna.tsinghua.edu.cn) for new versions and downloads updates from it when you ask. The Windows and Linux app checks the same mirror for new versions while it runs and downloads them in the background: the Windows app and the AppImage install them for you, and the .deb opens them in the system's installer when you choose to install from Settings.
+- The Android app installed from the TUNA mirror at Tsinghua (mirrors.tuna.tsinghua.edu.cn) or from GitHub checks the mirror for new versions and downloads updates from it when you ask. The one from Google Play doesn't: Google Play updates it. The Windows and Linux app checks the same mirror for new versions while it runs and downloads them in the background: the Windows app and the AppImage install them for you, and the .deb opens them in the system's installer when you choose to install from Settings.
 - The changelog opens learnX's releases page on GitHub, and links in notices open the sites they point to. Those sites have their own privacy policies.
 - If you install learnX from the App Store or Google Play, Apple or Google handle the download under their own policies.
 
