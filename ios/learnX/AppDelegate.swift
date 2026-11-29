@@ -48,7 +48,10 @@ class AppDelegate: ExpoAppDelegate, @MainActor ExpoReactNativeFactoryProvider {
           launchOptions: launchOptions,
           bundleConfiguration: bundleURL.map { ExpoBundleConfiguration.configuration(bundleURL: $0) }
             ?? factory.bundleConfiguration,
-          devMenuConfiguration: factory.devMenuConfiguration ?? .default()
+          // Release builds have no dev menu, whose default configuration is then nil; React Native ignores it there.
+          devMenuConfiguration: factory.devMenuConfiguration
+            ?? RCTDevMenuConfiguration.default()
+            ?? RCTDevMenuConfiguration()
         )
       }
       self.hiddenLaunch = hiddenLaunch
