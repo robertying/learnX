@@ -1,11 +1,13 @@
 // What the page does with files outside learnX's own folders, always through
 // a dialog the user answers or the system's own apps: opening a download in
 // its default app, showing it in the file manager, saving a copy where the
-// user picks (Save As), picking a folder for an export, picking files to
-// submit, and serving a download to the file preview (`app://files/`).
+// user picks (Save As), saving what a web view downloads, picking a folder
+// for an export, picking files to submit, and serving a download to the file
+// preview (`app://files/`).
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { markDownloaded } from './files.ts';
 import { readShared } from './shared.ts';
 
 const fileTypes = readShared('electronFileTypes.json');
@@ -15,6 +17,18 @@ const fileTypes = readShared('electronFileTypes.json');
  * it (src/services/files/picked.ts, which deletes a copy once it's uploaded).
  */
 export const PICKED_DIR = 'picked';
+
+/**
+ * Where a web view's download is written while the user picks where it goes,
+ * under the cache folder.
+ */
+export const WEBVIEW_DOWNLOADS_DIR = 'webview-downloads';
+
+/** A download a web view started (Electron's `DownloadItem`). */
+export type WebviewDownload = Pick<
+  Electron.DownloadItem,
+  'getFilename' | 'getURL' | 'setSavePath' | 'cancel' | 'once'
+>;
 
 /**
  * What the file preview may show (`app://files/`), by extension: PDFs in
@@ -122,6 +136,7 @@ export type FileShellDeps = {
   cacheDir: string;
   /** Where save dialogs start. */
   defaultDir?: () => string;
+  platform?: string;
   uniqueId?: () => string;
 };
 
@@ -131,6 +146,7 @@ export const createFileShell = ({
   files,
   cacheDir,
   defaultDir = () => '',
+  platform = process.platform,
   uniqueId = () =>
     `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
 }: FileShellDeps) => {
@@ -216,6 +232,47 @@ export const createFileShell = ({
       }
       await fs.promises.copyFile(source, target);
       return target;
+    },
+
+    /**
+     * Saves a download a web view started (a file linked from courseX), as
+     * the app's own Save As does: the window's save dialog, starting in
+     * Downloads, and on Windows the mark of a file from the internet. The
+     * file downloads into the cache while the dialog is up, and moves where
+     * the user picked once both are done; cancelling the dialog cancels the
+     * download. Call it from `will-download`, which must set the path before
+     * it returns. Resolves to the path saved to, or null.
+     */
+    saveDownload: async (
+      win: Electron.BrowserWindow | null,
+      item: WebviewDownload,
+    ): Promise<string | null> => {
+      const fileName = safeName(item.getFilename());
+      const dir = path.join(cacheDir, WEBVIEW_DOWNLOADS_DIR, uniqueId());
+      const partial = path.join(dir, fileName);
+      fs.mkdirSync(dir, { recursive: true });
+      item.setSavePath(partial);
+      const finished = new Promise<string>(resolve => {
+        item.once('done', (_event, state) => resolve(state));
+      });
+      try {
+        const target = await askWhereToSave(win, {
+          defaultPath: path.join(defaultDir(), fileName),
+        });
+        if (!target) {
+          item.cancel();
+          await finished;
+          return null;
+        }
+        if ((await finished) !== 'completed') {
+          return null;
+        }
+        await moveFile(partial, target);
+        markDownloaded(target, item.getURL(), platform);
+        return target;
+      } finally {
+        await fs.promises.rm(dir, { recursive: true, force: true });
+      }
     },
 
     /**
@@ -362,13 +419,30 @@ export const createFileShell = ({
 };
 
 /**
- * Empties the folder picked and dropped files are copied into, at launch:
- * each copy is only needed until its submission draft keeps its own
- * (data/submissionDrafts), and the desktop has no system that clears caches
- * as the phones' do.
+ * Moves a file, copying it where a rename can't (another drive).
  */
-export const clearPicked = (cacheDir: string): void => {
-  fs.rmSync(path.join(cacheDir, PICKED_DIR), { recursive: true, force: true });
+const moveFile = async (from: string, to: string) => {
+  try {
+    await fs.promises.rename(from, to);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EXDEV') {
+      throw error;
+    }
+    await fs.promises.copyFile(from, to);
+  }
+};
+
+/**
+ * Empties, at launch, the folders of copies only needed for a while: picked
+ * and dropped files (until their submission draft keeps its own,
+ * data/submissionDrafts, or they're uploaded) and web views' downloads cut
+ * off by a quit. The desktop has no system that clears caches as the
+ * phones' do.
+ */
+export const clearCopies = (cacheDir: string): void => {
+  for (const dir of [PICKED_DIR, WEBVIEW_DOWNLOADS_DIR]) {
+    fs.rmSync(path.join(cacheDir, dir), { recursive: true, force: true });
+  }
 };
 
 export type FileShell = ReturnType<typeof createFileShell>;

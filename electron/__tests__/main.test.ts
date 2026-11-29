@@ -91,6 +91,13 @@ const fakeElectron = (dataDir: string, { packaged = false } = {}) => {
   }
   const sessions = new Map<string, ReturnType<typeof fakeSession>>();
   const fakeSession = () => ({
+    ...(() => {
+      const events = new EventEmitter();
+      return {
+        on: events.on.bind(events),
+        emit: events.emit.bind(events),
+      };
+    })(),
     protocol: { handle: jest.fn() },
     setPermissionRequestHandler: jest.fn(),
     setPermissionCheckHandler: jest.fn(),
@@ -151,7 +158,7 @@ const fakeElectron = (dataDir: string, { packaged = false } = {}) => {
         { workArea: { x: 0, y: 0, width: 1920, height: 1040 } },
       ],
     },
-    dialog: {},
+    dialog: { showSaveDialog: jest.fn(async () => ({ canceled: true })) },
     Tray: class {
       setToolTip() {}
       setContextMenu() {}
@@ -876,6 +883,30 @@ it('zooms from keys typed in a web view too', async () => {
   });
   expect(event.preventDefault).toHaveBeenCalled();
   expect(win.webContents.setZoomLevel).toHaveBeenLastCalledWith(0.5);
+});
+
+it("saves a web view's download through the app's own save dialog", async () => {
+  await loadMain();
+  const [win] = fake.windows;
+  const item = {
+    getFilename: () => 'slides.pdf',
+    getURL: () => 'https://learn.tsinghua.edu.cn/f',
+    setSavePath: jest.fn(),
+    cancel: jest.fn(),
+    once: jest.fn((_name: string, listener: (e: unknown, s: string) => void) =>
+      item.cancel.mockImplementation(() => listener({}, 'cancelled')),
+    ),
+  };
+  fake.sessions.get('persist:learnx')!.emit('will-download', {}, item);
+  // The path is set at once, before Chromium would ask itself.
+  expect(item.setSavePath).toHaveBeenCalledWith(
+    expect.stringContaining(path.join('Caches', 'webview-downloads')),
+  );
+  await new Promise(resolve => setImmediate(resolve));
+  expect(fake.electron.dialog.showSaveDialog).toHaveBeenCalledWith(win, {
+    defaultPath: expect.stringMatching(/slides\.pdf$/),
+  });
+  expect(item.cancel).toHaveBeenCalled();
 });
 
 it("hands the app's commands typed in a web view to the window's page", async () => {
