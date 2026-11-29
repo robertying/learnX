@@ -424,13 +424,13 @@ export const MAC_LAUNCH_SYNC_DELAY_MS = 60_000;
 /**
  * The Mac: shows learnX in the menu bar and syncs every 15 minutes while it
  * runs, in front or not, with its windows open or closed, and once soon
- * after it starts with no window. macOS never
- * launches an app for its background tasks and doesn't run them reliably
- * while it's open, so the Mac keeps its own timer, and its menu bar item
- * keeps it running without a window (opened at login, or after the last
- * window closed). App Nap may put a run off while learnX isn't in front: the
- * sync is discretionary work, which macOS is free to delay. index.js calls
- * it, since JS starts without a window at login; safe to call again.
+ * after it starts with no window. macOS never launches an app for its
+ * background tasks and doesn't run them reliably while it's open, so the Mac
+ * keeps its own timer, and its menu bar item keeps it running without a
+ * window (opened at login, or after the last window closed). App Nap may put
+ * a run off while learnX isn't in front: the sync is discretionary work,
+ * which macOS is free to delay. index.js calls it, since JS starts without a
+ * window at login; safe to call again.
  */
 export const runInMenuBar = () => {
   if (!DeviceInfo.isMac() || macTimer) {

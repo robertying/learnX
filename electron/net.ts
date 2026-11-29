@@ -75,6 +75,9 @@ export type FetchResponse = {
  */
 export const TIMEOUT_MS = { idle: 60_000, upload: 5 * 60_000 };
 
+/** How many redirects to http one request follows over https. */
+const MAX_UPGRADES = 20;
+
 /**
  * Sends a request with `net.request`, following redirects itself to record
  * the final URL: Electron's `net.fetch` leaves `Response.url` empty and can't
@@ -82,8 +85,6 @@ export const TIMEOUT_MS = { idle: 60_000, upload: 5 * 60_000 };
  * session ends on login_timeout). An http URL on the allowed sites, given or
  * redirected to, is sent over https; a redirect off them is refused.
  */
-const MAX_UPGRADES = 20;
-
 export const mainFetch = (
   net: Pick<typeof Electron.net, 'request'>,
   session: Electron.Session,

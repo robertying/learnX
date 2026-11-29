@@ -10,7 +10,7 @@
 
 ## Server data
 
-- Server data is in TanStack Query. The content lists are fetched course by course through one shared limiter; a course that fails keeps its cached items, and a list fails only when every course does. thu-learn-lib's per-item requests (an assignment's detail, a notice's attachment) are opt-in and costly, so they're fetched only for items that are new or whose list entry changed; refreshing one course fetches them all again.
+- Server data is in TanStack Query. The content lists are fetched course by course through one shared limiter; a course that fails keeps its cached items, and a list fails only when every course does. thu-learn-lib's per-item requests (an assignment's detail, a notice's attachment) are opt-in and costly, so they're fetched only for items that are new, whose list entry changed, or whose request failed the last time (the item then keeps what was cached, and `detailError` marks it to be asked for again); refreshing one course fetches them all again.
 - A course's name is picked by the app's language (`localizedCourseName`), never kept from the language it was fetched in, and `restoreQueryCache` renames the cached copies when the language changed since.
 - Each query is saved to its own SQLite row and loaded back before the UI shows (`restoreQueryCache`), so lists show cached data before the login finishes and offline. A list changed in place (an item marked read or favorited) is saved soon after, batched with other changes (`saveQuerySoon`), since a list is written whole. Queries run only while logged in.
 - Each list is refreshed on its own (by its tab, Today, the background sync), so they're fetched at different times. What the app says about how old its data is (the status row while there's no session) is one value for every screen, `useLastSyncAt` (`data/lastSync`): the oldest fetch of the semester's courses, notices, assignments and files. Don't show one list's `dataUpdatedAt` as the app's.
@@ -36,7 +36,7 @@
 ## Background sync
 
 - The background task (`services/background.ts`) refetches the current semester's content with the same per-course fetches as the screens, diffs it with the cache (`data/contentDiff.ts`) and notifies what the user turned on. A list that wasn't cached before or failed to fetch reports no changes, so the first sync isn't all new. While the app is open, only changes the unread markers don't show are notified. Everything found goes into the notified ledger before posting, so nothing is posted twice.
-- On iOS and Mac it runs as a background app refresh task (our `expo-background-task` patch), whose identifier must stay in `BGTaskSchedulerPermittedIdentifiers` in `ios/learnX/Info.plist`: this project doesn't run config plugins, and without it every schedule fails with `notPermitted`.
+- On iOS it runs as a background app refresh task (our `expo-background-task` patch), whose identifier must stay in `BGTaskSchedulerPermittedIdentifiers` in `ios/learnX/Info.plist`: this project doesn't run config plugins, and without it every schedule fails with `notPermitted`. The Mac runs the same sync on a timer of its own while learnX is open or in the menu bar (`modules/AGENTS.md`, "The menu bar on the Mac").
 
 ## Login and session
 
