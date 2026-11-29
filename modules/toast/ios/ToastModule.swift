@@ -34,9 +34,9 @@ public final class ToastModule: Module {
 
 /// The toast HUD: its backdrop (Liquid Glass on iOS 26 and later, the thick blur material system HUDs used before
 /// that) with the React children on top. It animates itself in and out, the backdrop, the content and the motion
-/// in one animation, so they arrive and leave together. While in a window it follows where the tab bar is, so the
-/// toast can keep clear of it. A glass effect view under an ancestor with alpha below 1
-/// never renders, so the backdrop fades by animating its effect, and JS must not fade this view or its ancestors.
+/// in one animation, so they arrive and leave together; with Reduce Motion on it only crossfades. While in a window
+/// it follows where the tab bar is, so the toast can keep clear of it. A glass effect view under an ancestor with
+/// alpha below 1 never renders, so the backdrop fades by animating its effect, and JS must not fade this view or its ancestors.
 final class ToastView: ExpoView {
   /// Sent once the toast has animated away.
   let onHidden = EventDispatcher()
@@ -57,8 +57,10 @@ final class ToastView: ExpoView {
   private let contentView = UIView()
   /// Set once, from the OS version; tests turn it off to see the blur.
   var usesGlass: Bool
+  /// Read as each animation starts, so a change in Settings applies to the next one; tests replace it.
+  var reducesMotion: () -> Bool = { UIAccessibility.isReduceMotionEnabled }
 
-  /// Slides up into place from a little smaller.
+  /// Slides up into place from a little smaller, unless Reduce Motion is on.
   static let hiddenTransform = CGAffineTransform(translationX: 0, y: 24).scaledBy(x: 0.9, y: 0.9)
 
   var visible = false {
@@ -104,14 +106,25 @@ final class ToastView: ExpoView {
     return UIBlurEffect(style: .systemThickMaterial)
   }
 
+  /// Where the HUD sits while hidden: in place when Reduce Motion is on, so it only fades.
+  private var hiddenTransform: CGAffineTransform {
+    reducesMotion() ? .identity : Self.hiddenTransform
+  }
+
   private func setHidden() {
     effectView.effect = nil
     contentView.alpha = 0
-    hud.transform = Self.hiddenTransform
+    hud.transform = hiddenTransform
   }
 
   private func animate() {
     if visible {
+      if reducesMotion() {
+        // Reduce Motion may have turned on while it was hidden: start in place rather than slide.
+        UIView.performWithoutAnimation {
+          hud.transform = .identity
+        }
+      }
       // Nearly critically damped: it settles without overshooting, as the system's HUDs do. The backdrop's
       // effect comes in slower than a linear fade (glass materializes late), so the content starts a little after
       // it and arrives with it.
@@ -128,7 +141,7 @@ final class ToastView: ExpoView {
       UIView.animateKeyframes(withDuration: 0.2, delay: 0, options: [.beginFromCurrentState]) {
         UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 1) {
           self.effectView.effect = nil
-          self.hud.transform = Self.hiddenTransform
+          self.hud.transform = self.hiddenTransform
         }
         UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 0.6) {
           self.contentView.alpha = 0

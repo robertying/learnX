@@ -65,6 +65,7 @@ import UIKit
 
   @Test func animatesTheBackdropContentAndMotionTogether() async {
     let view = ToastView(appContext: nil)
+    view.reducesMotion = { false }
     view.visible = true
     await nextTurn()
     #expect(effectView(of: view).effect != nil)
@@ -78,6 +79,23 @@ import UIKit
     #expect(effectView(of: view).effect == nil)
     #expect(contentView(of: view).alpha == 0)
     #expect(hud(of: view).transform == ToastView.hiddenTransform)
+  }
+
+  @Test func onlyCrossfadesWithReduceMotion() async {
+    let view = ToastView(appContext: nil)
+    // Turned on after the view was made, as from Settings while the toast is hidden.
+    view.reducesMotion = { true }
+    view.visible = true
+    await nextTurn()
+    #expect(effectView(of: view).effect != nil)
+    #expect(contentView(of: view).alpha == 1)
+    #expect(hud(of: view).transform == .identity)
+
+    view.visible = false
+    await nextTurn()
+    #expect(effectView(of: view).effect == nil)
+    #expect(contentView(of: view).alpha == 0)
+    #expect(hud(of: view).transform == .identity)
   }
 
   @Test func mountsChildrenOverTheBackdrop() {
