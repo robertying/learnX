@@ -58,7 +58,7 @@ final class ToastView: ExpoView {
   /// Set once, from the OS version; tests turn it off to see the blur.
   var usesGlass: Bool
   /// Read as each animation starts, so a change in Settings applies to the next one; tests replace it.
-  var reducesMotion: () -> Bool = { UIAccessibility.isReduceMotionEnabled }
+  var reducesMotion: @MainActor () -> Bool = { UIAccessibility.isReduceMotionEnabled }
 
   /// Slides up into place from a little smaller, unless Reduce Motion is on.
   static let hiddenTransform = CGAffineTransform(translationX: 0, y: 24).scaledBy(x: 0.9, y: 0.9)
