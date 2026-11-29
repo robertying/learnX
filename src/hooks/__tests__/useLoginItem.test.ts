@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 import DeviceInfo from 'constants/DeviceInfo';
 import useLoginItem from 'hooks/useLoginItem';
 import { MenuBar } from 'modules/menubar';
@@ -18,6 +19,15 @@ jest.mock('services/crashReporting', () => ({ recordError: jest.fn() }));
 afterEach(() => {
   uninstallBridge();
 });
+
+const addListener = jest.spyOn(AppState, 'addEventListener');
+
+/** learnX leaves the front and comes back. */
+const comeBack = () => {
+  const listener = addListener.mock.calls[0][1];
+  listener('inactive');
+  listener('active');
+};
 
 it('is never offered on iPhone or iPad', async () => {
   const { result } = await renderHook(() => useLoginItem());
@@ -60,6 +70,33 @@ describe('on the Mac', () => {
     expect(recordError).toHaveBeenCalledWith(error, 'Changing Open at Login');
   });
 
+  it('reads it again when learnX comes back to the front', async () => {
+    const { result } = await renderHook(() => useLoginItem());
+    await waitFor(() => expect(result.current?.enabled).toBe(false));
+
+    // Allowed in System Settings, which turning it on opened.
+    jest.mocked(MenuBar!.getOpenAtLogin).mockResolvedValue('on');
+    await act(async () => comeBack());
+    expect(result.current!.enabled).toBe(true);
+  });
+
+  it('keeps a change over an earlier read that answers late', async () => {
+    const { result } = await renderHook(() => useLoginItem());
+    await waitFor(() => expect(result.current?.enabled).toBe(false));
+
+    let answer: (state: 'off') => void = () => {};
+    jest.mocked(MenuBar!.getOpenAtLogin).mockReturnValueOnce(
+      new Promise(resolve => {
+        answer = resolve;
+      }),
+    );
+    await act(async () => comeBack());
+    jest.mocked(MenuBar!.setOpenAtLogin).mockResolvedValue('on');
+    await act(() => result.current!.set(true));
+    await act(async () => answer('off'));
+    expect(result.current!.enabled).toBe(true);
+  });
+
   it('isn’t offered when reading fails, or after unmounting', async () => {
     jest.mocked(MenuBar!.getOpenAtLogin).mockRejectedValueOnce(new Error());
     const failed = await renderHook(() => useLoginItem());
@@ -73,9 +110,11 @@ describe('on the Mac', () => {
       }),
     );
     const { result, unmount } = await renderHook(() => useLoginItem());
+    const subscription = addListener.mock.results[1].value;
     await unmount();
     await act(async () => answer('on'));
     expect(result.current).toBeNull();
+    expect(subscription.remove).toHaveBeenCalled();
   });
 });
 

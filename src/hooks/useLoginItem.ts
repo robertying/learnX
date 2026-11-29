@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import DeviceInfo from 'constants/DeviceInfo';
 import { MenuBar } from 'modules/menubar';
 import { recordError } from 'services/crashReporting';
@@ -12,29 +13,42 @@ export interface LoginItem {
 /**
  * Open at Login on the Mac: whether macOS opens learnX (in the menu bar,
  * without a window) when the user logs in, and a way to change it. The
- * login item itself is the state, so turning it off in System Settings shows
- * here. Null on iPhone and iPad. The Electron app has its own
- * (useLoginItem.web.ts).
+ * login item itself is the state, read again when learnX comes back to the
+ * front, so a change made in System Settings shows here. Null on iPhone and
+ * iPad. The Electron app has its own (useLoginItem.web.ts).
  */
 const useLoginItem = (): LoginItem | null => {
   const offered = DeviceInfo.isMac() && MenuBar !== null;
   const [enabled, setEnabled] = useState<boolean | null>(null);
+  // Counts the reads and changes started, so an answer that a later one
+  // overtook is dropped.
+  const latest = useRef(0);
 
   useEffect(() => {
     if (!offered) {
       return;
     }
     let current = true;
-    MenuBar?.getOpenAtLogin().then(
-      state => {
-        if (current) {
-          setEnabled(state === 'on');
-        }
-      },
-      () => {},
-    );
+    const read = () => {
+      const started = ++latest.current;
+      MenuBar?.getOpenAtLogin().then(
+        state => {
+          if (current && started === latest.current) {
+            setEnabled(state === 'on');
+          }
+        },
+        () => {},
+      );
+    };
+    read();
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        read();
+      }
+    });
     return () => {
       current = false;
+      subscription.remove();
     };
   }, [offered]);
 
@@ -42,6 +56,7 @@ const useLoginItem = (): LoginItem | null => {
     if (enabled === null || value === enabled) {
       return;
     }
+    latest.current += 1;
     setEnabled(value);
     // What macOS took: one turned off in System Settings stays off until the
     // user allows it there, which this opens.
