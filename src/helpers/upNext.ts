@@ -1,4 +1,4 @@
-// What the "Up Next" widget and the "Next class" App Intent show: the classes
+// What the Next Class widget and the "Next class" App Intent show: the classes
 // still ahead, as plain values they can store and read without the app.
 import type { ClassSession } from 'helpers/schedule';
 
