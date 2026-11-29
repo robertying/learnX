@@ -8,7 +8,7 @@ import {
   DEFAULT_RUN_LABELS,
   PREVIEW_TYPES,
   RUNNABLE_TYPES,
-  clearPicked,
+  clearCopies,
   createFileShell,
   safeName,
 } from '../fileShell.ts';
@@ -57,16 +57,21 @@ afterEach(() => {
   fs.rmSync(elsewhere, { recursive: true, force: true });
 });
 
-it('clears the copies of picked files, and only those', () => {
-  const picked = path.join(root, 'Caches', 'picked', 'id1');
-  fs.mkdirSync(picked, { recursive: true });
-  fs.writeFileSync(path.join(picked, 'a.pdf'), 'x');
+it("clears picked files' and web views' downloads' copies, and only those", () => {
+  for (const dir of ['picked', 'webview-downloads']) {
+    const copy = path.join(root, 'Caches', dir, 'id1');
+    fs.mkdirSync(copy, { recursive: true });
+    fs.writeFileSync(path.join(copy, 'a.pdf'), 'x');
+  }
   const { file } = download('kept.pdf');
-  clearPicked(path.join(root, 'Caches'));
+  clearCopies(path.join(root, 'Caches'));
   expect(fs.existsSync(path.join(root, 'Caches', 'picked'))).toBe(false);
+  expect(fs.existsSync(path.join(root, 'Caches', 'webview-downloads'))).toBe(
+    false,
+  );
   expect(fs.existsSync(file)).toBe(true);
   // Nothing to clear.
-  expect(() => clearPicked(path.join(root, 'Caches'))).not.toThrow();
+  expect(() => clearCopies(path.join(root, 'Caches'))).not.toThrow();
 });
 
 it('names saved files without folders or forbidden characters', () => {
@@ -322,5 +327,107 @@ describe('servePreview', () => {
     expect(
       (await serve('app://files/cache/..%2F..%2F..%2Fetc%2Fpasswd.pdf')).status,
     ).toBe(404);
+  });
+});
+
+describe("a web view's download", () => {
+  /** A download as Electron's DownloadItem reports it, finished by `finish`. */
+  const item = (name = 'slides.pdf') => {
+    let done: (state: string) => void = () => {};
+    let savePath = '';
+    const downloadItem = {
+      getFilename: () => name,
+      getURL: () => 'https://learn.tsinghua.edu.cn/file?id=1',
+      setSavePath: jest.fn((file: string) => {
+        savePath = file;
+      }),
+      cancel: jest.fn(() => done('cancelled')),
+      once: jest.fn(
+        (_name: string, listener: (e: unknown, s: string) => void) => {
+          done = state => listener({}, state);
+        },
+      ),
+    };
+    const finish = (content = 'pdf') => {
+      fs.writeFileSync(savePath, content);
+      done('completed');
+    };
+    return { downloadItem, finish, savePath: () => savePath };
+  };
+
+  it('downloads into the cache and moves where the user picked', async () => {
+    const { downloadItem, finish, savePath } = item('../slides.pdf');
+    const target = path.join(elsewhere, 'Lecture.pdf');
+    dialog.showSaveDialog.mockResolvedValueOnce({ filePath: target });
+    const saved = shellFor().saveDownload(null, downloadItem as never);
+    expect(savePath()).toBe(
+      path.join(root, 'Caches', 'webview-downloads', 'id1', 'slides.pdf'),
+    );
+    expect(dialog.showSaveDialog).toHaveBeenCalledWith({
+      defaultPath: path.join(elsewhere, 'slides.pdf'),
+    });
+    finish();
+    await expect(saved).resolves.toBe(target);
+    expect(fs.readFileSync(target, 'utf8')).toBe('pdf');
+    expect(
+      fs.existsSync(path.join(root, 'Caches', 'webview-downloads', 'id1')),
+    ).toBe(false);
+  });
+
+  it("asks over the window, and waits for a download that's still going", async () => {
+    const { downloadItem, finish } = item();
+    const target = path.join(elsewhere, 'slides.pdf');
+    const win = {} as never;
+    dialog.showSaveDialog.mockResolvedValueOnce({ filePath: target });
+    const saved = shellFor().saveDownload(win, downloadItem as never);
+    await new Promise(resolve => setImmediate(resolve));
+    expect(dialog.showSaveDialog).toHaveBeenCalledWith(win, expect.any(Object));
+    expect(fs.existsSync(target)).toBe(false);
+    finish();
+    await expect(saved).resolves.toBe(target);
+  });
+
+  it('cancels the download when the dialog is cancelled', async () => {
+    const { downloadItem } = item();
+    dialog.showSaveDialog.mockResolvedValueOnce({ canceled: true });
+    await expect(
+      shellFor().saveDownload(null, downloadItem as never),
+    ).resolves.toBeNull();
+    expect(downloadItem.cancel).toHaveBeenCalled();
+    expect(
+      fs.existsSync(path.join(root, 'Caches', 'webview-downloads', 'id1')),
+    ).toBe(false);
+  });
+
+  it('saves nothing when the download fails', async () => {
+    const { downloadItem } = item();
+    const target = path.join(elsewhere, 'slides.pdf');
+    dialog.showSaveDialog.mockResolvedValueOnce({ filePath: target });
+    const saved = shellFor().saveDownload(null, downloadItem as never);
+    downloadItem.once.mock.calls[0][1]({}, 'interrupted');
+    await expect(saved).resolves.toBeNull();
+    expect(fs.existsSync(target)).toBe(false);
+  });
+
+  it('marks the file as from the internet on Windows', async () => {
+    const { downloadItem, finish } = item();
+    const target = path.join(elsewhere, 'slides.pdf');
+    dialog.showSaveDialog.mockResolvedValueOnce({ filePath: target });
+    const write = jest.spyOn(fs, 'writeFileSync');
+    const saved = createFileShell({
+      dialog: dialog as never,
+      shell: shell as never,
+      files,
+      cacheDir: path.join(root, 'Caches'),
+      defaultDir: () => elsewhere,
+      platform: 'win32',
+      uniqueId: () => 'id1',
+    }).saveDownload(null, downloadItem as never);
+    finish();
+    await saved;
+    expect(write).toHaveBeenCalledWith(
+      `${target}:Zone.Identifier`,
+      '[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=https://learn.tsinghua.edu.cn/\r\n',
+    );
   });
 });

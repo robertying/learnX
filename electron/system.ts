@@ -7,8 +7,8 @@
 // Nothing is registered with the system unless the user asks: Start at login
 // is written only when its switch in Settings changes, and never from a dev
 // run unless LEARNX_ALLOW_LOGIN_ITEM=1.
-import { clearPicked, createFileShell } from './fileShell.ts';
-import type { FileShellDeps } from './fileShell.ts';
+import { clearCopies, createFileShell } from './fileShell.ts';
+import type { FileShellDeps, WebviewDownload } from './fileShell.ts';
 import { createNotifier } from './notifications.ts';
 import type { NotifierDeps, ShownNotification } from './notifications.ts';
 
@@ -273,7 +273,7 @@ export const setUpSystem = ({
   });
 
   // Files.
-  clearPicked(cacheDir);
+  clearCopies(cacheDir);
   const fileShell = createFileShell({
     dialog,
     shell,
@@ -543,6 +543,9 @@ export const setUpSystem = ({
     /** Serves a download to the file preview (`app://files/…`). */
     servePreview: (request: Request): Promise<Response> =>
       fileShell.servePreview(request, url => net.fetch(url)),
+    /** Saves a web view's download where the user picks (`will-download`). */
+    saveDownload: (item: WebviewDownload) =>
+      fileShell.saveDownload(appWindow(), item),
   };
 };
 
