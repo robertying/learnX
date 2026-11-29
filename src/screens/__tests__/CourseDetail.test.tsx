@@ -15,6 +15,8 @@ import {
 import { useCourse } from 'data/queries';
 import { resetUserData, setArchived } from 'data/userData';
 import { toggleArchived, toggleFavorite } from 'services/listActions';
+import { login } from 'data/login';
+import { toast } from 'components/Toast';
 import { t } from 'helpers/i18n';
 import useDetailNavigator from 'hooks/useDetailNavigator';
 import * as options from 'navigation/options';
@@ -30,10 +32,15 @@ jest.mock('@react-navigation/native', () => ({
 }));
 jest.mock('data/queries', () => ({ useCourse: jest.fn() }));
 const mockRefresh = {
-  notice: { isPending: false, mutate: jest.fn() },
-  assignment: { isPending: false, mutate: jest.fn() },
-  file: { isPending: false, mutate: jest.fn() },
+  notice: { isPending: false, mutateAsync: jest.fn(() => Promise.resolve()) },
+  assignment: {
+    isPending: false,
+    mutateAsync: jest.fn(() => Promise.resolve()),
+  },
+  file: { isPending: false, mutateAsync: jest.fn(() => Promise.resolve()) },
 };
+jest.mock('data/login', () => ({ login: jest.fn() }));
+jest.mock('components/Toast', () => ({ toast: jest.fn() }));
 jest.mock('data/content', () => ({
   useNotices: () => ({ notices: require('data/mock').mockNotices }),
   useAssignments: () => ({
@@ -145,22 +152,34 @@ it('opens an item on top of the course', async () => {
   expect(mockPush).toHaveBeenCalledWith('NoticeDetail', { id: notice.id });
 });
 
-it("refreshes the tab's list only while logged in", async () => {
+// A pull on the list that holds the first row.
+const pull = () => {
+  let list = screen.getByText(of(mockNotices)[0].title);
+  while (list.type !== 'RCTScrollView') {
+    list = list.parent!;
+  }
+  return fireEvent(list, 'refresh');
+};
+
+it("refreshes the tab's list while logged in, and logs in again while not", async () => {
   await renderScreen();
-  // A pull on the list that holds the first row.
-  const pull = () => {
-    let list = screen.getByText(of(mockNotices)[0].title);
-    while (list.type !== 'RCTScrollView') {
-      list = list.parent!;
-    }
-    return fireEvent(list, 'refresh');
-  };
   await pull();
-  expect(mockRefresh.notice.mutate).not.toHaveBeenCalled();
+  expect(mockRefresh.notice.mutateAsync).not.toHaveBeenCalled();
+  expect(login).toHaveBeenCalledTimes(1);
   await act(() => useAuthStore.setState({ loggedIn: true }));
   await renderScreen();
   await pull();
-  expect(mockRefresh.notice.mutate).toHaveBeenCalled();
+  expect(mockRefresh.notice.mutateAsync).toHaveBeenCalled();
+  expect(login).toHaveBeenCalledTimes(1);
+  expect(toast).not.toHaveBeenCalled();
+});
+
+it('says so when the refresh fails', async () => {
+  useAuthStore.setState({ loggedIn: true });
+  mockRefresh.notice.mutateAsync.mockRejectedValueOnce(new Error('offline'));
+  await renderScreen();
+  await pull();
+  expect(toast).toHaveBeenCalledWith(t('refreshFailed'), 'error');
 });
 
 // The first notice's card.

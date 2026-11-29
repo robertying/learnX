@@ -5,6 +5,7 @@ import {
   type HomeworkListOptions,
 } from '@robertying/thu-learn-lib';
 import {
+  assignmentSemester,
   assignmentsQuery,
   contentLists,
   filesQuery,
@@ -798,6 +799,21 @@ describe('a detail screen left open', () => {
       setCurrentSemester('2025-2026-2');
     });
     expect(result.current?.id).toBe(id);
+  });
+
+  it("finds an assignment's own semester, preferring the one shown", async () => {
+    const earlier = '2025-2026-2';
+    const assignments = await queryClient.fetchQuery(
+      assignmentsQuery(semesterId),
+    );
+    const { id } = assignments[0];
+    setCurrentSemester(earlier);
+    expect(assignmentSemester(id)).toBe(semesterId);
+    expect(assignmentSemester('not-cached')).toBeUndefined();
+    // Also listed in the shown semester's list.
+    queryClient.setQueryData(assignmentsQuery(earlier).queryKey, assignments);
+    expect(assignmentSemester(id)).toBe(earlier);
+    resetUserData();
   });
 });
 

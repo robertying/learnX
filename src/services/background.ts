@@ -33,6 +33,7 @@ import { beijingDate } from 'helpers/serverTime';
 import DeviceInfo from 'constants/DeviceInfo';
 import { t } from 'helpers/i18n';
 import { MenuBar } from 'modules/menubar';
+import { hasOpenWindow } from 'services/windows';
 
 export type SyncResult =
   /** Not logged in, no courses cached yet, or the login failed. */
@@ -415,8 +416,15 @@ TaskManager.defineTask(FETCH_ALL_CONTENT_TASK, async () =>
 let macTimer: ReturnType<typeof setInterval> | null = null;
 
 /**
+ * How long after starting with no window (at login) the Mac syncs once, not
+ * waiting for the timer's first run; time for the network to come up.
+ */
+export const MAC_LAUNCH_SYNC_DELAY_MS = 60_000;
+
+/**
  * The Mac: shows learnX in the menu bar and syncs every 15 minutes while it
- * runs, in front or not, with its windows open or closed. macOS never
+ * runs, in front or not, with its windows open or closed, and once soon
+ * after it starts with no window. macOS never
  * launches an app for its background tasks and doesn't run them reliably
  * while it's open, so the Mac keeps its own timer, and its menu bar item
  * keeps it running without a window (opened at login, or after the last
@@ -431,6 +439,13 @@ export const runInMenuBar = () => {
   macTimer = setInterval(() => {
     void runSync(MAC_SYNC_BUDGET_MS);
   }, SYNC_INTERVAL_MINUTES * 60_000);
+  // A window fetches what it shows as it opens; started without one, learnX
+  // would otherwise first check 15 minutes after login.
+  setTimeout(() => {
+    if (!hasOpenWindow()) {
+      void runSync(MAC_SYNC_BUDGET_MS);
+    }
+  }, MAC_LAUNCH_SYNC_DELAY_MS);
   MenuBar?.addListener('onCheckForNewContent', () => {
     void runSync(MAC_SYNC_BUDGET_MS);
   });

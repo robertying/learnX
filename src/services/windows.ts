@@ -35,6 +35,9 @@ export const registerWindow = (id: string) => {
   };
 };
 
+/** Whether any of the app's windows is open (its root mounted). */
+export const hasOpenWindow = () => useWindowsStore.getState().ids.length > 0;
+
 /** The window that does the app-wide work: the oldest one still open. */
 export const usePrimaryWindow = () => useWindowsStore(state => state.ids[0]);
 

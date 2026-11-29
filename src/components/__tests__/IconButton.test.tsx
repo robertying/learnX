@@ -66,6 +66,12 @@ describe('IconButton (iOS)', () => {
     expect(screen.getByRole('button', { name: 'Reorder' })).not.toBeSelected();
   });
 
+  it('keeps a button that is on at the 44 pt tap target', async () => {
+    await render(<IconButton icon="select" pressed />);
+    expect(buttonStyle).toHaveBeenCalledWith('bordered');
+    expect(frame).toHaveBeenCalledWith({ width: 44, height: 44 });
+  });
+
   it('keeps a small borderless button at the 44 pt tap target', async () => {
     await render(<IconButton icon="settings" size={16} badge />);
     expect(buttonStyle).toHaveBeenCalledWith('borderless');
