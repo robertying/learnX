@@ -39,6 +39,10 @@ public enum MenuBar {
   /// a window since.
   public private(set) static var opensHidden = false
 
+  /// The launch argument (`-launchHidden YES`) that opens learnX as a login item would, for tests: logging out and in
+  /// is the only other way.
+  static let launchHiddenKey = "launchHidden"
+
   /// Whether a new window was asked for and hasn't connected yet, so coming to the front for it doesn't ask again.
   private static var windowRequested = false
 
@@ -48,13 +52,18 @@ public enum MenuBar {
     start(host: MenuBarPlugin.makeHost(), windows: UIApplication.shared)
   }
 
-  static func start(host: (any MenuBarHosting)?, windows: any AppWindows, center: NotificationCenter = .default) {
+  static func start(
+    host: (any MenuBarHosting)?,
+    windows: any AppWindows,
+    center: NotificationCenter = .default,
+    defaults: UserDefaults = .standard
+  ) {
     guard let host else {
       return
     }
     self.host = host
     self.windows = windows
-    opensHidden = host.launchedAsLoginItem
+    opensHidden = host.launchedAsLoginItem || defaults.bool(forKey: launchHiddenKey)
     if opensHidden {
       host.setShowsInDock(false)
     }
