@@ -1,4 +1,4 @@
-import { hash, removeTags, truncate } from 'helpers/text';
+import { characterBoundary, hash, removeTags, truncate } from 'helpers/text';
 
 describe('removeTags', () => {
   it('drops tags and decodes entities', () => {
@@ -52,6 +52,22 @@ describe('truncate', () => {
     expect(truncate('short', 10)).toBe('short');
     expect(truncate('exactly 10', 10)).toBe('exactly 10');
     expect(truncate('one two three', 8)).toBe('one two…');
+  });
+
+  it('cuts before an emoji rather than through it', () => {
+    // 📢 is two UTF-16 units, the cut falling between them.
+    expect(truncate('通知📢请看', 3)).toBe('通知…');
+    expect(truncate('通知📢请看', 4)).toBe('通知📢…');
+  });
+});
+
+describe('characterBoundary', () => {
+  it('moves a cut inside a surrogate pair to before it', () => {
+    expect(characterBoundary('a📢b', 1)).toBe(1);
+    expect(characterBoundary('a📢b', 2)).toBe(1);
+    expect(characterBoundary('a📢b', 3)).toBe(3);
+    expect(characterBoundary('a📢b', 0)).toBe(0);
+    expect(characterBoundary('ab', 5)).toBe(5);
   });
 });
 

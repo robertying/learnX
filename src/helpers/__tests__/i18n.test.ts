@@ -232,6 +232,7 @@ describe('English capitalization', () => {
   it('keeps Title Case on Apple platforms', () => {
     expect(t('clearFileCache')).toBe('Delete All Downloads');
     expect(t('notifyNoticeCount', { count: 3 })).toBe('3 New Notices');
+    expect(t('logoutQuestion')).toBe('Log Out?');
   });
 
   it.each(['android', 'web'] as const)('uses sentence case on %s', os => {
@@ -246,6 +247,14 @@ describe('English capitalization', () => {
     expect(t('openSystemSettings')).toBe('Open System Settings');
     expect(t('sso')).toBe(
       'Electronic ID Service System of Tsinghua University',
+    );
+    // A title that asks, a small preposition, and a name that keeps its
+    // capitals inside a title.
+    expect(t('logoutQuestion')).toBe('Log out?');
+    expect(t('removeFromFav')).toBe('Removed from favorites');
+    expect(t('updateFailed')).toBe("Couldn't update learnX");
+    expect(t('whatsNewTitle', { version: '19' })).toBe(
+      "What's new in learnX 19",
     );
     // A sentence and a filled-in value are left as they are.
     expect(t('loginFailed')).toContain('Tsinghua ID');

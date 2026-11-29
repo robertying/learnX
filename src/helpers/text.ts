@@ -33,9 +33,22 @@ export const removeTags = (html?: string) => {
   }
 };
 
+/**
+ * Where to cut `text` at `index` (UTF-16 code units) without splitting an
+ * emoji or other character outside the Basic Multilingual Plane into a lone
+ * surrogate, which shows as a replacement box: one unit earlier when `index`
+ * falls inside one.
+ */
+export const characterBoundary = (text: string, index: number) => {
+  const code = text.charCodeAt(index);
+  return index > 0 && code >= 0xdc00 && code <= 0xdfff ? index - 1 : index;
+};
+
 /** `text` cut to `length` characters, ending in an ellipsis when it was longer. */
 export const truncate = (text: string, length: number) =>
-  text.length > length ? `${text.slice(0, length).trimEnd()}…` : text;
+  text.length > length
+    ? `${text.slice(0, characterBoundary(text, length)).trimEnd()}…`
+    : text;
 
 /** djb2, as hex: a short, stable stand-in for a text, e.g. in a key or uid. */
 export const hash = (text: string) => {
