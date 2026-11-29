@@ -49,6 +49,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # No step pushes, so the checkout doesn't keep the job's token.
+          persist-credentials: false
           fetch-depth: 2
 
       # Pull requests only: the app's Gradle setup, the modules' Android code
@@ -197,7 +199,8 @@ jobs:
   e2e:
     # The Maestro flows (scripts/e2e/e2e.sh) in an emulator on the APK from
     # Build, in manual runs only. The first flow logs in through the real SSO
-    # login, so it needs id.tsinghua.edu.cn reachable from the runner. The flows are kept passing here, as on the local devices
+    # login, so it needs id.tsinghua.edu.cn reachable from the runner. The
+    # flows are kept passing here, as on the local devices
     # (.maestro/AGENTS.md). No iOS E2E in CI. The emulator runs in Chinese
     # (its system language: a per-app language doesn't survive the flows'
     # clearState); the local devices cover English.
@@ -213,6 +216,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No step pushes, so the checkout doesn't keep the job's token.
+          persist-credentials: false
 
       - name: Download APK
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

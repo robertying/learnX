@@ -40,6 +40,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # No step pushes, so the checkout doesn't keep the job's token.
+          persist-credentials: false
           fetch-depth: 2
 
       # Pull requests only: the steps below, and E2E tests' run, skip
@@ -99,9 +101,8 @@ jobs:
 
   e2e:
     # The whole Playwright E2E suite (electron/e2e) in a dev run of the app
-    # on the web build. It needs the network, as the Maestro flows do: the
-    # mock files download from GitHub and the SSO test opens
-    # id.tsinghua.edu.cn.
+    # on the web build. It needs no internet: the SSO login page and the
+    # mock account's files are served locally (e2e/mainProcess.ts).
     # - Linux (required): one app per core (playwright.config.ts), each
     #   worker's on a virtual X display of its own (e2e/fixtures.ts). Then
     #   the window test once more under Wayland (window.e2e.ts): under X11
@@ -127,6 +128,9 @@ jobs:
       - name: Checkout repository
         if: env.CHANGED == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No step pushes, so the checkout doesn't keep the job's token.
+          persist-credentials: false
 
       - name: Set up JS
         if: env.CHANGED == 'true'
@@ -249,6 +253,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No step pushes, so the checkout doesn't keep the job's token.
+          persist-credentials: false
 
       - name: Set up JS
         uses: ./.github/actions/setup-js
@@ -321,6 +328,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No step pushes, so the checkout doesn't keep the job's token.
+          persist-credentials: false
 
       - name: Set up JS
         uses: ./.github/actions/setup-js
