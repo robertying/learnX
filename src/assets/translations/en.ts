@@ -398,6 +398,8 @@ export default {
   saveFileSucceeded: 'Saved {name}',
   calendarExportWithoutClasses:
     "Saved {name}, but without your classes: the schedule couldn't be loaded.",
+  calendarExportPartial:
+    "Saved {name}, but some weeks of the schedule couldn't be loaded, so their classes are missing. Try exporting again later.",
   saveFileFailed: "Couldn't save the file",
   sso: 'Electronic ID Service System of Tsinghua University',
   ssoNote:

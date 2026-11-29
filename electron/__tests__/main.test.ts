@@ -715,6 +715,7 @@ it('exposes the page’s API with nothing it doesn’t handle', async () => {
   expect([...listened].sort((a, b) => a.localeCompare(b))).toEqual([
     'background:run',
     'files:progress',
+    'keys:shortcut',
     'notifications:devShown',
     'notifications:response',
     'system:open',
@@ -875,6 +876,56 @@ it('zooms from keys typed in a web view too', async () => {
   });
   expect(event.preventDefault).toHaveBeenCalled();
   expect(win.webContents.setZoomLevel).toHaveBeenLastCalledWith(0.5);
+});
+
+it("hands the app's commands typed in a web view to the window's page", async () => {
+  await loadMain();
+  const [win] = fake.windows;
+  const guest = Object.assign(new EventEmitter(), {
+    setWindowOpenHandler: jest.fn(),
+  });
+  win.webContents.emit('did-attach-webview', {}, guest);
+  const press = (input: object) => {
+    const event = { preventDefault: jest.fn() };
+    guest.emit('before-input-event', event, {
+      type: 'keyDown',
+      control: false,
+      meta: false,
+      alt: false,
+      shift: false,
+      ...input,
+    });
+    return event.preventDefault.mock.calls.length > 0;
+  };
+  expect(press({ key: 'f', control: true })).toBe(true);
+  expect(win.webContents.send).toHaveBeenCalledWith('keys:shortcut', {
+    key: 'f',
+    ctrlKey: true,
+    metaKey: false,
+    altKey: false,
+    shiftKey: false,
+  });
+  // Esc and the page's own keys stay with the web view.
+  expect(press({ key: 'Escape' })).toBe(false);
+  expect(press({ key: 'c', control: true })).toBe(false);
+  expect(win.webContents.send).toHaveBeenCalledTimes(1);
+});
+
+it('zooms with Ctrl+wheel, in the window or a web view', async () => {
+  await loadMain();
+  const [win] = fake.windows;
+  const guest = Object.assign(new EventEmitter(), {
+    setWindowOpenHandler: jest.fn(),
+  });
+  win.webContents.emit('did-attach-webview', {}, guest);
+  win.webContents.emit('zoom-changed', {}, 'in');
+  expect(win.webContents.zoomLevel).toBe(0.5);
+  guest.emit('zoom-changed', {}, 'out');
+  guest.emit('zoom-changed', {}, 'out');
+  expect(win.webContents.zoomLevel).toBe(-0.5);
+  // Kept across a reload, as the keys' zoom is
+  win.webContents.emit('did-finish-load');
+  expect(win.webContents.setZoomLevel).toHaveBeenLastCalledWith(-0.5);
 });
 
 describe('the app’s own language', () => {

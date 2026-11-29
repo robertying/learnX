@@ -372,6 +372,8 @@ const zh: typeof en = {
   saveFileSucceeded: '已保存“{name}”',
   calendarExportWithoutClasses:
     '已保存“{name}”，但课表加载失败，文件中没有课。',
+  calendarExportPartial:
+    '已保存“{name}”，但部分周的课表加载失败，文件中没有这些周的课，请稍后重新导出。',
   saveFileFailed: '文件保存失败',
   sso: '清华大学用户电子身份服务系统',
   ssoNote:

@@ -415,13 +415,14 @@ describe('downloads list', () => {
 });
 
 describe('removeFileDir', () => {
-  it('deletes downloads and shared files', async () => {
+  it("deletes downloads, shared files and picked files' copies", async () => {
     jest
       .mocked(Share!.getSharedFilesDirectory)
       .mockReturnValueOnce('file:///group/Shared');
     __fs.write(`${FILES}/c1/f1/a.pdf`, '1');
     __fs.write(`${CACHES}/learnX Shared/c.pdf`, '3');
     __fs.write(`${PARTIAL}/x`, '6');
+    __fs.write(`${CACHES}/picked/k1/essay.docx`, '7');
     __fs.write('file:///group/Shared/d.pdf', '4');
     __fs.write(`${CACHES}/other.txt`, '5');
 

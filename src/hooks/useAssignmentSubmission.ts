@@ -14,6 +14,7 @@ import type { PickedAttachment } from 'data/submissionDrafts';
 import { getUserData } from 'data/userData';
 import { groupSubmittedKey } from 'helpers/contentNotifications';
 import { isLocaleChinese, t } from 'helpers/i18n';
+import { removePickedCopy } from 'services/files/picked';
 import {
   defaultAttachmentName,
   sendSubmission,
@@ -162,6 +163,11 @@ export const useSubmitAssignment = (
 
     setUploading(false);
     setProgress(0);
+    // The Electron app's copy of the file is done with (the draft that kept
+    // its own goes too, `onSubmitted`).
+    if (picked) {
+      removePickedCopy(picked.uri);
+    }
 
     // Submitted here, so a sync doesn't say the group submitted it.
     addNotifiedKeys([groupSubmittedKey(assignment.id)]);

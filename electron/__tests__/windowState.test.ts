@@ -7,6 +7,7 @@ import {
   loadWindowState,
   saveWindowState,
   zoomForKey,
+  zoomForWheel,
 } from '../windowState.ts';
 
 let file: string;
@@ -120,5 +121,14 @@ describe('zoomForKey', () => {
         'linux',
       ),
     ).toBe(ZOOM_LIMITS.max);
+  });
+});
+
+describe('zoomForWheel', () => {
+  it('steps in and out as the keys do, within the zoom levels', () => {
+    expect(zoomForWheel('in', 1)).toBe(1.5);
+    expect(zoomForWheel('out', 1)).toBe(0.5);
+    expect(zoomForWheel('in', ZOOM_LIMITS.max)).toBe(ZOOM_LIMITS.max);
+    expect(zoomForWheel('out', ZOOM_LIMITS.min)).toBe(ZOOM_LIMITS.min);
   });
 });

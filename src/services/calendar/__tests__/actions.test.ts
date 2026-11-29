@@ -48,7 +48,7 @@ jest.mock('services/crashReporting', () => ({ recordError: jest.fn() }));
 jest.mock('services/calendar/electronExport', () => ({
   buildElectronICS: jest.fn(async () => ({
     ics: 'ELECTRON ICS',
-    withoutClasses: false,
+    missingClasses: 'none',
   })),
 }));
 
@@ -318,20 +318,26 @@ describe('exportCalendars', () => {
     expect(buildElectronICS).toHaveBeenLastCalledWith(range);
   });
 
-  it('says when the Electron app saved it without the classes', async () => {
-    jest.replaceProperty(Platform, 'OS', 'web');
-    const { buildElectronICS } = jest.requireMock(
-      'services/calendar/electronExport',
-    );
-    jest
-      .mocked(buildElectronICS)
-      .mockResolvedValueOnce({ ics: 'ICS', withoutClasses: true });
-    jest.mocked(exportTextFile).mockResolvedValueOnce(true);
-    await expect(exportCalendars()).resolves.toEqual({
-      text: t('calendarExportWithoutClasses', { name: 'learnX.ics' }),
-      type: 'warning',
-    });
-  });
+  it.each([
+    ['all', 'calendarExportWithoutClasses'],
+    ['someWeeks', 'calendarExportPartial'],
+  ] as const)(
+    'says when the Electron app saved it missing %s classes',
+    async (missingClasses, text) => {
+      jest.replaceProperty(Platform, 'OS', 'web');
+      const { buildElectronICS } = jest.requireMock(
+        'services/calendar/electronExport',
+      );
+      jest
+        .mocked(buildElectronICS)
+        .mockResolvedValueOnce({ ics: 'ICS', missingClasses });
+      jest.mocked(exportTextFile).mockResolvedValueOnce(true);
+      await expect(exportCalendars()).resolves.toEqual({
+        text: t(text, { name: 'learnX.ics' }),
+        type: 'warning',
+      });
+    },
+  );
 
   it('says what the Electron app had nothing to export', () => {
     jest.replaceProperty(Platform, 'OS', 'web');

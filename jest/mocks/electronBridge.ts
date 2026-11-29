@@ -23,6 +23,7 @@ export const installBridge = (overrides: Partial<Bridge> = {}): Bridge => {
       clear: jest.fn(),
     },
     menu: jest.fn(async () => null),
+    onShortcut: jest.fn(),
     secrets: {
       get: jest.fn(async () => null),
       set: jest.fn(async () => {}),

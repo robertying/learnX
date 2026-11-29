@@ -1,7 +1,8 @@
 // The window's size, position, maximized state and zoom, kept across
 // launches in the app's data folder (`window-state.json`), as Windows apps
-// do; and the keyboard's zoom (Ctrl or Cmd with =, - and 0), which the
-// application menu gave before packaged builds dropped it.
+// do; and the zoom from the keyboard (Ctrl or Cmd with =, - and 0), which
+// the application menu gave before packaged builds dropped it, and from
+// Ctrl+wheel, as browsers zoom.
 import fs from 'node:fs';
 
 /** The window's size the first time, or when the saved one doesn't fit. */
@@ -49,6 +50,16 @@ export const zoomForKey = (
       return null;
   }
 };
+
+/**
+ * The zoom level Ctrl+wheel (Cmd on macOS) or a touchpad's pinch asks for,
+ * a step at a time as the keys go (Chromium's `zoom-changed`).
+ * @param level the page's zoom level now
+ */
+export const zoomForWheel = (direction: 'in' | 'out', level: number): number =>
+  clampZoom(
+    direction === 'in' ? level + ZOOM_LIMITS.step : level - ZOOM_LIMITS.step,
+  );
 
 const isBounds = (value: unknown): value is Bounds => {
   const b = value as Record<string, unknown> | null;

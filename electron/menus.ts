@@ -1,21 +1,20 @@
-// Native menus for the page (main.ts's `menu:popup`): a card's context menu
-// and the header's menus, drawn by the system as Windows draws its own.
+// Native menus for the page (main.ts's `menu:popup`): a card's context menu,
+// drawn by the system as Windows draws its own. The header's menus are the
+// page's own (Fluent UI).
 
-export type MenuItem = {
-  id: string;
-  label?: string;
-  type?: 'normal' | 'checkbox' | 'radio' | 'separator';
-  checked?: boolean;
-  enabled?: boolean;
-  /** A count or detail after the label. */
-  sublabel?: string;
-};
-
-const TYPES = new Set(['normal', 'checkbox', 'radio', 'separator']);
+export type MenuItem = { id: string; label: string };
 
 /**
- * The menu's template from what the page sent, keeping only the fields it
- * may set, and `onChoose` for each item's click.
+ * A label as the menu shows it: Windows and Linux menus take `&` as the
+ * next letter's access key (a course "R&D" would show "RD", with D
+ * underlined), so a typed `&` is doubled.
+ */
+const menuLabel = (label: string) => label.replaceAll('&', '&&');
+
+/**
+ * The menu's template from what the page sent (a card's actions, each an id
+ * and a label), and `onChoose` for each item's click. Anything else the page
+ * might send is left out.
  */
 export const menuTemplate = (
   items: unknown,
@@ -26,23 +25,11 @@ export const menuTemplate = (
       if (!item || typeof item !== 'object') {
         return [];
       }
-      const { id, label, type, checked, enabled, sublabel } =
-        item as Partial<MenuItem>;
-      if (type === 'separator') {
-        return [{ type: 'separator' }];
-      }
+      const { id, label } = item as Partial<MenuItem>;
       if (typeof id !== 'string' || typeof label !== 'string') {
         return [];
       }
-      return [
-        {
-          label: sublabel ? `${label}\t${sublabel}` : label,
-          type: type && TYPES.has(type) ? type : 'normal',
-          checked: !!checked,
-          enabled: enabled !== false,
-          click: () => onChoose(id),
-        },
-      ];
+      return [{ label: menuLabel(label), click: () => onChoose(id) }];
     },
   );
 

@@ -6,11 +6,9 @@ import { fluentIcon } from 'web/fluentIcons';
 import { t } from 'helpers/i18n';
 import { sanitizeFileName } from 'helpers/filename';
 import { bridge } from 'web/bridge';
+import { PICKED_DIR } from 'services/files/picked';
 import Spacing from 'constants/Spacing';
 import type { FileDropTargetProps } from './FileDropTarget.shared';
-
-/** Where dropped files are copied, under the cache, as picked ones are. */
-const DROP_DIR = 'picked';
 
 /**
  * How much of a dropped file is read and sent at a time: a lecture
@@ -32,7 +30,7 @@ const hasFiles = (event: DragEvent) =>
 export const copyDroppedFile = async (file: globalThis.File) => {
   const dir = new Directory(
     Paths.cache,
-    DROP_DIR,
+    PICKED_DIR,
     `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
   );
   dir.create({ intermediates: true, idempotent: true });

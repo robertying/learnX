@@ -59,11 +59,13 @@ import {
   hardenWebview,
   webviewPermission,
 } from './webviews.ts';
+import { forwardedKey, isAppShortcut } from './shortcuts.ts';
 import {
   MIN_SIZE,
   loadWindowState,
   saveWindowState,
   zoomForKey,
+  zoomForWheel,
 } from './windowState.ts';
 import packaged from './package.json' with { type: 'json' };
 
@@ -494,11 +496,17 @@ const createWindow = (ses: Electron.Session) => {
     win.setIgnoreMouseEvents(true);
   }
   win.on('close', () => saveWindowState(stateFile, win));
-  // Zoom from the keyboard, kept with the window's state, and again after
-  // the page loads anew (a crash's reload). Keys typed in a web view (a
-  // notice body, courseX) zoom the window too: web views follow its zoom.
+  // Zoom from the keyboard and Ctrl+wheel (or a touchpad's pinch), kept
+  // with the window's state, and again after the page loads anew (a crash's
+  // reload). Keys typed and wheels turned over a web view (a notice body,
+  // courseX) zoom the window too: web views follow its zoom. Chromium only
+  // reports the wheel's zoom (`zoom-changed`); it's the app's to apply.
   let zoom = state.zoom;
-  const zoomOnKeys = (contents: Electron.WebContents) =>
+  const setZoom = (level: number) => {
+    zoom = level;
+    win.webContents.setZoomLevel(level);
+  };
+  const zoomOnInput = (contents: Electron.WebContents) => {
     contents.on('before-input-event', (event, input) => {
       const level = zoomForKey(
         input,
@@ -507,11 +515,14 @@ const createWindow = (ses: Electron.Session) => {
       );
       if (level !== null) {
         event.preventDefault();
-        zoom = level;
-        win.webContents.setZoomLevel(level);
+        setZoom(level);
       }
     });
-  zoomOnKeys(win.webContents);
+    contents.on('zoom-changed', (_event, direction) => {
+      setZoom(zoomForWheel(direction, win.webContents.getZoomLevel()));
+    });
+  };
+  zoomOnInput(win.webContents);
   win.webContents.on('did-finish-load', () => {
     win.webContents.setZoomLevel(zoom);
   });
@@ -586,7 +597,15 @@ const createWindow = (ses: Electron.Session) => {
   themePdfViewers(win.webContents, nativeTheme);
   win.webContents.on('did-attach-webview', (_event, guest) => {
     webviews.guard(guest);
-    zoomOnKeys(guest);
+    zoomOnInput(guest);
+    // The app's commands typed in a web view go to the window's page,
+    // not to the web view's (shortcuts.ts).
+    guest.on('before-input-event', (event, input) => {
+      if (isAppShortcut(input)) {
+        event.preventDefault();
+        win.webContents.send('keys:shortcut', forwardedKey(input));
+      }
+    });
     themePdfViewers(guest, nativeTheme);
   });
   if (dev) {

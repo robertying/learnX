@@ -129,6 +129,32 @@ it('marks the chosen row of a choice list', () => {
   expect(two.getAttribute('aria-checked')).toBe('false');
 });
 
+it('puts a section of choices in a radio group named by its title', () => {
+  renderForm(
+    <>
+      <FormSection title="Swipe Right">
+        <FormButton title="One" selected onPress={() => {}} />
+        <>
+          <FormButton title="Two" selected={false} onPress={() => {}} />
+        </>
+      </FormSection>
+      <FormSection>
+        <FormButton title="Three" selected={false} onPress={() => {}} />
+      </FormSection>
+      <FormSection title="Mixed">
+        <FormButton title="Four" selected={false} onPress={() => {}} />
+        <FormButton title="Do it" onPress={() => {}} />
+      </FormSection>
+    </>,
+  );
+  const [named, untitled] = screen.getAllByRole('radiogroup');
+  expect(screen.getAllByRole('radiogroup')).toHaveLength(2);
+  expect(named.getAttribute('aria-label')).toBe('Swipe Right');
+  expect(named.querySelectorAll('[role="radio"]')).toHaveLength(2);
+  expect(untitled.hasAttribute('aria-label')).toBe(false);
+  expect(untitled.querySelectorAll('[role="radio"]')).toHaveLength(1);
+});
+
 it('asks with a menu under the row and reports a dismissal', async () => {
   const keep = jest.fn();
   const onCancel = jest.fn();
