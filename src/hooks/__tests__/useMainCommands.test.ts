@@ -40,7 +40,7 @@ describe('useMainCommands', () => {
     settings();
     expect(mockNavigate).toHaveBeenLastCalledWith('MainTab', {
       screen: 'TodayStack',
-      params: { screen: 'Settings' },
+      params: { screen: 'Settings', pop: true },
     });
     expect(useNavigation).toHaveBeenCalled();
   });
@@ -50,7 +50,7 @@ describe('useMainCommands', () => {
     settings();
     expect(mockNavigate).toHaveBeenLastCalledWith('MainTab', {
       screen: 'SettingStack',
-      params: { screen: 'Settings' },
+      params: { screen: 'Settings', pop: true },
     });
   });
 });

@@ -17,17 +17,19 @@ const useMainCommands = () => {
     () => navigation.navigate('SearchStack', { screen: 'Search' }),
     isFocused,
   );
+  // Back to Settings when it's already in the stack (`pop`), with a page it
+  // opened on top in a narrow window, rather than a second Settings.
   useAppCommand(
     'settings',
     () =>
       settingsTab
         ? navigation.navigate('MainTab', {
             screen: 'SettingStack',
-            params: { screen: 'Settings' },
+            params: { screen: 'Settings', pop: true },
           })
         : navigation.navigate('MainTab', {
             screen: 'TodayStack',
-            params: { screen: 'Settings' },
+            params: { screen: 'Settings', pop: true },
           }),
     isFocused,
   );

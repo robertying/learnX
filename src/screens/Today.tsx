@@ -115,18 +115,20 @@ const Today: React.FC<Props> = ({ navigation }) => {
       ...getSettings().tabFilterSelections,
       [type]: 'unread',
     });
+  // Back to the tab's list, past an item left open on top of it (`pop`),
+  // rather than a second list pushed over that item.
   const openUnreadNotices = () => {
     showUnread('notice');
     navigation.navigate('MainTab', {
       screen: 'NoticeStack',
-      params: { screen: 'Notices' },
+      params: { screen: 'Notices', pop: true },
     });
   };
   const openNewFiles = () => {
     showUnread('file');
     navigation.navigate('MainTab', {
       screen: 'FileStack',
-      params: { screen: 'Files' },
+      params: { screen: 'Files', pop: true },
     });
   };
   const pressOf = (session: ClassSession) =>
