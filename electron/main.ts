@@ -43,7 +43,7 @@ import { mainFetch } from './net.ts';
 import { themePdfViewers } from './pdfViewer.ts';
 import { PRELOADS_DIR, stripPreloads } from './preloads.ts';
 import { createSecrets } from './secrets.ts';
-import { claimSingleInstance, setUpSystem } from './system.ts';
+import { claimSingleInstance, relaunchOptions, setUpSystem } from './system.ts';
 import type { System } from './system.ts';
 import {
   createUpdater,
@@ -797,7 +797,14 @@ ipcMain.handle('language:set', (event, language) => {
 // Quits and starts learnX again, with its arguments, for a new language.
 ipcMain.on('app:relaunch', event => {
   fromApp(event);
-  app.relaunch();
+  app.relaunch(
+    relaunchOptions({
+      platform: process.platform,
+      env: process.env,
+      execPath: process.execPath,
+      argv: process.argv,
+    }),
+  );
   app.quit();
 });
 ipcMain.on('updates:checks', event => {

@@ -80,6 +80,35 @@ export const claimSingleInstance = (
   return false;
 };
 
+/**
+ * How learnX starts again (`app.relaunch`): as this run was started, except
+ * from an AppImage, whose executable is in the image's mount, which goes
+ * away as this run ends. That one starts from the AppImage's own file, with
+ * this run's arguments, which Electron leaves out when it's given another
+ * executable. `APPIMAGE` alone doesn't tell: the AppImage's runtime sets it
+ * for everything it starts, so a .deb opened from a terminal that is an
+ * AppImage has that terminal's.
+ * @param execPath this run's executable
+ * @param argv this run's arguments, the executable first
+ */
+export const relaunchOptions = ({
+  platform,
+  env,
+  execPath,
+  argv,
+}: {
+  platform: string;
+  env: Record<string, string | undefined>;
+  execPath: string;
+  argv: readonly string[];
+}): Electron.RelaunchOptions =>
+  platform === 'linux' &&
+  env.APPIMAGE &&
+  env.APPDIR &&
+  execPath.startsWith(`${env.APPDIR.replace(/\/+$/, '')}/`)
+    ? { execPath: env.APPIMAGE, args: argv.slice(1) }
+    : {};
+
 type Labels = typeof DEFAULT_LABELS;
 
 /** A dev run's stand-in for a notification, which only logs it. */
