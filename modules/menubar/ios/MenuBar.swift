@@ -98,6 +98,11 @@ public enum MenuBar {
     }
   }
 
+  /// Whether learnX is the frontmost app; nil without the plugin.
+  static var isActive: Bool? {
+    host?.isActive
+  }
+
   /// Shows the menu bar item with its menu titled in the app's language.
   static func showItem(openTitle: String, checkTitle: String, quitTitle: String) {
     host?.showStatusItem(

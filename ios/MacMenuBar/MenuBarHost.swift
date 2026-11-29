@@ -19,6 +19,10 @@ final class MenuBarHost: NSObject, MenuBarHosting {
     return event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
   }
 
+  var isActive: Bool {
+    NSApp.isActive
+  }
+
   func showStatusItem(
     openTitle: String,
     checkTitle: String,

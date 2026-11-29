@@ -10,6 +10,9 @@ protocol MenuBarHosting: NSObjectProtocol {
   /// Whether macOS opened the app as a login item. Only known while the app finishes launching.
   var launchedAsLoginItem: Bool { get }
 
+  /// Whether learnX is the frontmost app, which UIKit doesn't say on the Mac.
+  var isActive: Bool { get }
+
   /// Shows learnX's item in the menu bar, with a menu of Open, Check for New Content and Quit, titled in the app's
   /// language. Showing it again changes the titles.
   func showStatusItem(

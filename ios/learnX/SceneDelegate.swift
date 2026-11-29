@@ -49,17 +49,10 @@ class SceneDelegate: ExpoAppSceneDelegate {
     }
     windowProperties = properties
 
-    let startReactNative = { [self] in
-      super.scene(scene, willConnectTo: session, options: connectionOptions)
-      if let window {
-        WindowTracker.track(window)
-      }
-    }
-    if let appDelegate = UIApplication.shared.delegate as? AppDelegate {
-      // A window asked for while a launch as a login item is still starting React Native waits for it.
-      appDelegate.whenHostStarted(startReactNative)
-    } else {
-      startReactNative()
+    // A window asked for while a launch as a login item is still starting React Native waits for it.
+    let appDelegate = UIApplication.shared.delegate as? AppDelegate
+    appDelegate?.whenHostStarted { [self] in
+      startReactNative(scene, session: session, options: connectionOptions)
     }
     #if targetEnvironment(macCatalyst)
     if let windowScene = scene as? UIWindowScene {
@@ -72,6 +65,18 @@ class SceneDelegate: ExpoAppSceneDelegate {
       WindowFrameAutosave.restore(windowScene)
     }
     #endif
+  }
+
+  /// Makes the window and starts its React root.
+  private func startReactNative(
+    _ scene: UIScene,
+    session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
+  ) {
+    super.scene(scene, willConnectTo: session, options: connectionOptions)
+    if let window {
+      WindowTracker.track(window)
+    }
   }
 
   #if targetEnvironment(macCatalyst)

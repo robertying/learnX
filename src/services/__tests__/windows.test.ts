@@ -1,5 +1,6 @@
 import { DeviceEventEmitter } from 'react-native';
 import { Windows } from 'modules/windows';
+import { MenuBar } from 'modules/menubar';
 import { kvStorage } from 'data/storage';
 import {
   RELOAD_LINKS_KEY,
@@ -15,6 +16,10 @@ import {
   takeReloadLink,
   targetWindow,
 } from 'services/windows';
+
+jest.mock('modules/menubar', () => ({
+  MenuBar: { isActive: jest.fn(async () => null) },
+}));
 
 const unregister: (() => void)[] = [];
 const open = (id: string) => unregister.push(registerWindow(id));
@@ -154,4 +159,26 @@ describe('followMacActivation', () => {
     stop();
     expect(remove).toHaveBeenCalled();
   });
+
+  it('starts out inactive when learnX opens behind another app', async () => {
+    const emit = jest.spyOn(DeviceEventEmitter, 'emit');
+    jest.mocked(MenuBar!.isActive).mockResolvedValueOnce(false);
+    const stop = followMacActivation();
+    await Promise.resolve();
+    expect(emit.mock.calls).toEqual([
+      ['appStateDidChange', { app_state: 'inactive' }],
+    ]);
+    stop();
+  });
+
+  it.each([true, null])(
+    'stays as React Native starts when the answer is %p',
+    async active => {
+      const emit = jest.spyOn(DeviceEventEmitter, 'emit');
+      jest.mocked(MenuBar!.isActive).mockResolvedValueOnce(active);
+      followMacActivation()();
+      await Promise.resolve();
+      expect(emit).not.toHaveBeenCalled();
+    },
+  );
 });

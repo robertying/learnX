@@ -19,6 +19,7 @@ public final class MenuBarModule: Module {
     OnStopObserving(nil, stopObserving)
 
     AsyncFunction("showItem", Self.showItem).runOnQueue(.main)
+    AsyncFunction("isActive", Self.isActive).runOnQueue(.main)
     AsyncFunction("getOpenAtLogin", Self.getOpenAtLogin).runOnQueue(.main)
     AsyncFunction("setOpenAtLogin", Self.setOpenAtLogin).runOnQueue(.main)
   }
@@ -28,6 +29,12 @@ public final class MenuBarModule: Module {
   static func showItem(_ labels: MenuBarLabels) {
     MainActor.assumeIsolated {
       MenuBar.showItem(openTitle: labels.open, checkTitle: labels.checkForNewContent, quitTitle: labels.quit)
+    }
+  }
+
+  static func isActive() -> Bool? {
+    MainActor.assumeIsolated {
+      MenuBar.isActive
     }
   }
 

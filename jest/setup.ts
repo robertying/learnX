@@ -25,6 +25,9 @@ jest.mock('expo-updates', () => require('./mocks/expoUpdates'));
 jest.mock('expo-widgets', () => require('./mocks/widgets'));
 jest.mock('../modules/menus', () => require('./mocks/menus'));
 jest.mock('../modules/windows', () => require('./mocks/windows'));
+// The Mac's menu bar module, missing as in a binary without it, unless a test
+// mocks it.
+jest.mock('../modules/menubar', () => ({ MenuBar: null }));
 // The system cookie store, empty.
 jest.mock('@preeternal/react-native-cookie-manager', () => ({
   __esModule: true,

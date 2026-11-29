@@ -8,6 +8,7 @@ import UIKit
 @MainActor
 private final class FakeHost: NSObject, MenuBarHosting {
   var launchedAsLoginItem = false
+  var isActive = false
   var showsInDock: [Bool] = []
   var activations = 0
   var titles: [String] = []
@@ -79,6 +80,15 @@ private final class FakeWindows: AppWindows {
     MenuBar.windowDidDisconnect(remainingWindows: 0)
     comeToFront()
     #expect(windows.shown.isEmpty)
+  }
+
+  @Test func saysWhetherLearnXIsInFront() {
+    MenuBar.reset()
+    #expect(MenuBar.isActive == nil)
+    start()
+    #expect(MenuBar.isActive == false)
+    host.isActive = true
+    #expect(MenuBar.isActive == true)
   }
 
   @Test func showsLearnXInTheDockWhileAWindowIsOpen() {
