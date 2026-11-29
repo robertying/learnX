@@ -112,6 +112,7 @@ export const noticeFields = [
   'hasRead',
   'attachment',
   'url',
+  'detailError',
   ...courseExtraFields,
 ] as const satisfies readonly (
   | keyof CourseNotification
@@ -149,6 +150,7 @@ export const assignmentFields = [
   'answerAttachment',
   'url',
   'excellentHomeworkList',
+  'detailError',
   ...courseExtraFields,
 ] as const satisfies readonly (keyof Homework | keyof CourseExtraInfo)[];
 

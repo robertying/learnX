@@ -5,6 +5,7 @@ import {
   useQuery,
 } from '@tanstack/react-query';
 import {
+  type ApiError,
   ContentType,
   type ExcellentHomework,
   type FavoriteItem,
@@ -446,9 +447,17 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
 };
 
 /**
+ * What the cache keeps of a failed per-item request (thu-learn-lib's
+ * `detailError`): only that it failed, so the next fetch asks for that item's
+ * detail again, whatever the list says, while the item shows what was cached.
+ */
+const keptDetailError = (error: ApiError | undefined) =>
+  error && { reason: error.reason };
+
+/**
  * A course's notices. The list only names a notice's attachment and fetching
- * it takes a request per notice, so only new or changed notices get it; the
- * others keep the one cached.
+ * it takes a request per notice, so only new or changed notices get it, and
+ * those whose request failed last time; the others keep the one cached.
  */
 const fetchNotices = async (
   courseId: string,
@@ -461,6 +470,7 @@ const fetchNotices = async (
     return (
       !refresh &&
       !!old &&
+      !old.detailError &&
       sameServerTime(old.publishTime, notice.publishTime) &&
       old.attachment?.name === notice.attachmentName
     );
@@ -468,11 +478,19 @@ const fetchNotices = async (
   const notices = await dataSource.getNotificationList(courseId, {
     attachments: notice => !isUnchanged(notice),
   });
-  return notices.map(notice =>
-    notice.attachmentName && !notice.attachment && isUnchanged(notice)
-      ? { ...notice, attachment: known.get(notice.id)!.attachment }
-      : notice,
-  );
+  return notices.map(notice => {
+    const old = known.get(notice.id);
+    const keep =
+      notice.attachmentName &&
+      !notice.attachment &&
+      old?.attachment?.name === notice.attachmentName &&
+      (notice.detailError || isUnchanged(notice));
+    return {
+      ...notice,
+      ...(keep && { attachment: old.attachment }),
+      detailError: keptDetailError(notice.detailError),
+    };
+  });
 };
 
 const notices = createContent<Notice>({
@@ -499,7 +517,8 @@ export const useNotices = () => {
 /**
  * What the assignment list says about an assignment; its detail (description,
  * attachments, submission, answer) takes two more requests, so it's only
- * fetched for an assignment that is new or whose list entry changed.
+ * fetched for an assignment that is new, whose list entry changed, or whose
+ * detail failed last time.
  */
 const listFields = [
   'title',
@@ -538,6 +557,7 @@ const fetchAssignments = async (
     return (
       !refresh &&
       !!old &&
+      !old.detailError &&
       listFields.every(field =>
         (assignmentTimes as readonly string[]).includes(field)
           ? sameServerTime(
@@ -559,13 +579,14 @@ const fetchAssignments = async (
       item.excellentHomeworkList === undefined && old?.excellentHomeworkList
         ? { ...item, excellentHomeworkList: old.excellentHomeworkList }
         : item;
-    if (!old || !isUnchanged(item)) {
-      return withExcellent;
+    const detailError = keptDetailError(item.detailError);
+    if (!old || !(detailError || isUnchanged(item))) {
+      return { ...withExcellent, detailError };
     }
     const detail = Object.fromEntries(
       detailFields.map(field => [field, old[field]]),
     );
-    return { ...withExcellent, ...detail };
+    return { ...withExcellent, ...detail, detailError };
   });
 };
 

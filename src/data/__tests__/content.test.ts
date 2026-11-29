@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import {
   ContentType,
+  FailReason,
   type HomeworkListOptions,
 } from '@robertying/thu-learn-lib';
 import {
@@ -278,6 +279,128 @@ describe('per-item details', () => {
         .getQueryData(query.queryKey)!
         .find(a => a.id === withExcellent.id)!.excellentHomeworkList,
     ).toEqual(withExcellent.excellentHomeworkList);
+  });
+
+  it('keeps the cached detail of an assignment whose detail failed, and asks for it again next time', async () => {
+    const query = assignmentsQuery(semesterId);
+    const first = await queryClient.fetchQuery(query);
+    const target = first.find(a => a.description)!;
+    expect(target).toBeDefined();
+
+    // thu-learn-lib returns the assignment as the list gave it, with the error.
+    const getList = mockSource.getHomeworkList;
+    const failing = jest
+      .spyOn(mockSource, 'getHomeworkList')
+      .mockImplementation((async (...args: Parameters<typeof getList>) =>
+        (await getList(...args)).map(a =>
+          a.id === target.id
+            ? {
+                ...a,
+                description: undefined,
+                attachment: undefined,
+                detailError: { reason: FailReason.REQUEST_TIMEOUT, extra: {} },
+              }
+            : a,
+        )) as typeof getList);
+    // Changed on the server, so its detail is asked for.
+    queryClient.setQueryData(query.queryKey, old =>
+      old!.map(a => (a.id === target.id ? { ...a, title: 'old title' } : a)),
+    );
+    const second = await refetch<typeof first>(query);
+    const kept = second.find(a => a.id === target.id)!;
+    expect(kept.title).toBe(target.title);
+    expect(kept.description).toBe(target.description);
+    expect(kept.attachment).toEqual(target.attachment);
+    expect(kept.detailError).toEqual({ reason: FailReason.REQUEST_TIMEOUT });
+    failing.mockRestore();
+
+    // Unchanged in the list, but its detail is asked for again.
+    const list = jest.spyOn(mockSource, 'getHomeworkList');
+    const third = await refetch<typeof first>(query);
+    const calls = list.mock.calls as unknown as [
+      string,
+      HomeworkListOptions?,
+    ][];
+    const selected = calls.flatMap(([courseId, options]) => {
+      const select = options?.details;
+      return mockAssignments.filter(
+        a =>
+          a.courseId === courseId &&
+          typeof select === 'function' &&
+          select(a as never),
+      );
+    });
+    expect(selected.map(a => a.id)).toEqual([target.id]);
+    const retried = third.find(a => a.id === target.id)!;
+    expect(retried.description).toBe(target.description);
+    expect(retried).not.toHaveProperty('detailError');
+  });
+
+  it('keeps the cached attachment of a notice whose attachment failed, and asks for it again next time', async () => {
+    const query = noticesQuery(semesterId);
+    const first = await queryClient.fetchQuery(query);
+    const target = first.find(n => n.attachment)!;
+    expect(target).toBeDefined();
+
+    const getList = mockSource.getNotificationList;
+    const failing = jest
+      .spyOn(mockSource, 'getNotificationList')
+      .mockImplementation((async (...args: Parameters<typeof getList>) =>
+        (await getList(...args)).map(n =>
+          n.id === target.id
+            ? {
+                ...n,
+                attachment: undefined,
+                detailError: { reason: FailReason.UNEXPECTED_STATUS },
+              }
+            : n,
+        )) as typeof getList);
+    const second = await refetch<typeof first>(query);
+    const kept = second.find(n => n.id === target.id)!;
+    expect(kept.attachment).toEqual(target.attachment);
+    expect(kept.detailError).toEqual({ reason: FailReason.UNEXPECTED_STATUS });
+    failing.mockRestore();
+
+    const list = jest.spyOn(mockSource, 'getNotificationList');
+    const third = await refetch<typeof first>(query);
+    const selected = list.mock.calls.flatMap(([courseId, options]) => {
+      const select = options?.attachments;
+      return mockNotices.filter(
+        n =>
+          n.courseId === courseId &&
+          typeof select === 'function' &&
+          select({ ...n, attachmentName: n.attachment?.name } as never),
+      );
+    });
+    expect(selected.map(n => n.id)).toEqual([target.id]);
+    const retried = third.find(n => n.id === target.id)!;
+    expect(retried.attachment).toEqual(target.attachment);
+    expect(retried).not.toHaveProperty('detailError');
+  });
+
+  it("doesn't keep another attachment's cached file when the notice's attachment failed", async () => {
+    const query = noticesQuery(semesterId);
+    const first = await queryClient.fetchQuery(query);
+    const target = first.find(n => n.attachment)!;
+
+    const getList = mockSource.getNotificationList;
+    jest.spyOn(mockSource, 'getNotificationList').mockImplementation((async (
+      ...args: Parameters<typeof getList>
+    ) =>
+      (await getList(...args)).map(n =>
+        n.id === target.id
+          ? {
+              ...n,
+              attachmentName: 'replaced.pdf',
+              attachment: undefined,
+              detailError: { reason: FailReason.NETWORK_ERROR },
+            }
+          : n,
+      )) as typeof getList);
+    const second = await refetch<typeof first>(query);
+    expect(second.find(n => n.id === target.id)).not.toHaveProperty(
+      'attachment',
+    );
   });
 
   it('fetches notice attachments only for new or changed notices', async () => {
