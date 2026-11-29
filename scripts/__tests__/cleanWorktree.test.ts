@@ -129,6 +129,19 @@ test('--apply removes only that worktree, its DerivedData and its pushed branch'
   expect(existsSync(main)).toBe(true);
 });
 
+test('removes a branch whose own commits are on a remote branch', () => {
+  // Pushed but not merged: the remote branch keeps the work.
+  const { wt } = addWorktree('pushed');
+  commitFile(wt, 'work.txt', 'work');
+  git(wt, 'push', '-q', 'origin', 'pushed');
+
+  const result = clean('--apply', wt);
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain('branch pushed (also on a remote)');
+  expect(existsSync(wt)).toBe(false);
+  expect(branches()).not.toContain('pushed');
+});
+
 test('refuses while a script builds or tests in its DerivedData', () => {
   const { wt, dd } = addWorktree('done');
   git(wt, 'push', '-q', 'origin', 'done');

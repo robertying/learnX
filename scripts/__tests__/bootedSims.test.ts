@@ -157,6 +157,37 @@ test('reads a runtime made for one device type, as the iPhone Duo’s', () => {
   expect(booted({ devices: { [runtime]: [duo] } })).toEqual([row]);
 });
 
+test('takes the version simctl gives a runtime over its identifier', () => {
+  // A runtime's identifier leaves out a patch release (iOS 26.0.1).
+  const runtime = 'com.apple.CoreSimulator.SimRuntime.iOS-26-0';
+  const phone = sim(
+    'iPhone',
+    '77777777-7777-7777-7777-777777777777',
+    'iPhone-17',
+    'Booted',
+  );
+  expect(
+    booted({
+      devices: { [runtime]: [phone] },
+      runtimes: [{ identifier: runtime, version: '26.0.1', platform: 'iOS' }],
+    }),
+  ).toEqual([['26.0.1', 'false', phone.udid, 'iPhone']]);
+});
+
+test('tells an iPad by its device type, whatever its name', () => {
+  const tablet = sim(
+    'Tablet',
+    '88888888-8888-8888-8888-888888888888',
+    'iPad-Air-11-inch-M3',
+    'Booted',
+  );
+  expect(
+    booted({
+      devices: { 'com.apple.CoreSimulator.SimRuntime.iOS-27-2': [tablet] },
+    }),
+  ).toEqual([['27.2', 'true', tablet.udid, 'Tablet']]);
+});
+
 test('lists nothing when no simulator is booted', () => {
   expect(booted({ devices: {}, runtimes: [] })).toEqual([]);
 });

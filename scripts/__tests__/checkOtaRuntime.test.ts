@@ -74,6 +74,14 @@ test("names main's app version as the new runtime version when it hasn't shipped
   ).toMatch(/set runtimeVersion in app\.json to 19\.1\.0, the app version/);
 });
 
+test('compares versions by number, not as text', () => {
+  const current = { runtimeVersion: '19.10.0', ios: 'a', android: 'b' };
+  expect(verdict(current, current, ['19.0.0'], '19.9.0')).toMatch(
+    /app version 19\.9\.0 is behind the over-the-air runtime version 19\.10\.0/,
+  );
+  expect(verdict(current, current, ['19.0.0'], '19.10.0')).toBeNull();
+});
+
 test('moves the runtime version only together with the app version', () => {
   const current = { runtimeVersion: '19.1.0', ios: 'c', android: 'd' };
   expect(verdict(recorded, current, ['19.0.0'], '19.0.0')).toMatch(

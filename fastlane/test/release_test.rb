@@ -301,6 +301,13 @@ class ElectronTest < Minitest::Test
     Dir[File.join(@dir, "*.deb")].each { |deb| File.delete(deb) }
     assert_equal ["no .deb for Linux"], Release.electron_file_problems(@dir, %w[linux], "19.1.0")
   end
+
+  # A version whose name starts with this one's (19.1.0 in 19.1.01) is another.
+  def test_a_deb_of_a_longer_version
+    linux
+    installer("learnX-linux-arm64-v19.1.01.deb")
+    assert_equal ["learnX-linux-arm64-v19.1.01.deb isn't version 19.1.0"], Release.electron_file_problems(@dir, %w[linux], "19.1.0")
+  end
 end
 
 class GitHubTest < Minitest::Test
