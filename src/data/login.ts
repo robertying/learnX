@@ -10,6 +10,7 @@ import {
 import {
   clearCredentials,
   Credentials,
+  forgetCredentials,
   getCredentials,
   saveCredentials,
 } from 'data/credentials';
@@ -184,6 +185,9 @@ export async function logout() {
   // The account's data goes whether or not the server hears, but the logout
   // gets a moment to end the session before its cookies are dropped.
   const serverLogout = dataSource.logout().catch(() => {});
+  // Requests still waiting find the session gone and would log in again by
+  // themselves, leaving new session cookies behind after the logout.
+  forgetCredentials();
   endSession();
   await waitAtMost(serverLogout, SERVER_LOGOUT_WAIT_MS);
   await Promise.all([

@@ -310,6 +310,19 @@ describe('login', () => {
     expect(getCredentials()).toBeNull();
   });
 
+  // A request still waiting would log in again with it, and leave new session
+  // cookies behind after the logout.
+  it('forgets the login before the server answers the logout', async () => {
+    await login(sso);
+    let duringLogout: unknown = 'not called';
+    jest.spyOn(dataSource, 'logout').mockImplementationOnce(async () => {
+      await Promise.resolve();
+      duringLogout = getCredentials();
+    });
+    await logout();
+    expect(duringLogout).toBeNull();
+  });
+
   it("clears the cookies when the server doesn't answer the logout", async () => {
     await login(sso);
     jest
