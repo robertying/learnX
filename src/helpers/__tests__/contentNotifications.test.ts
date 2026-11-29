@@ -177,6 +177,44 @@ describe('pickContentItems', () => {
     expect(pickContentItems(diff, context())).toHaveLength(1);
   });
 
+  it('says what moved when only the late submission deadline changed', () => {
+    const diff = emptyDiff();
+    const due = inHours(1);
+    const opened = assignment('opened', { deadline: due });
+    const moved = assignment('moved', {
+      deadline: due,
+      lateSubmissionDeadline: inHours(24),
+    });
+    const closed = assignment('closed', { deadline: due });
+    diff.assignments.deadlineChanged = [
+      {
+        before: opened,
+        after: { ...opened, lateSubmissionDeadline: inHours(24) },
+      },
+      {
+        before: moved,
+        after: { ...moved, lateSubmissionDeadline: inHours(48) },
+      },
+      {
+        before: { ...closed, lateSubmissionDeadline: inHours(24) },
+        after: closed,
+      },
+    ];
+    expect(
+      pickContentItems(diff, context()).map(i => [i.detail, i.line]),
+    ).toEqual([
+      [
+        'Late submission until Nov 9 10:00',
+        'Assignment opened · Late submission until Nov 9 10:00',
+      ],
+      [
+        'Late submission now until Nov 10 10:00 (was Nov 9 10:00)',
+        'Assignment moved · Late submission until Nov 10 10:00',
+      ],
+      ['Late submission closed', 'Assignment closed · Late submission closed'],
+    ]);
+  });
+
   it('skips hidden courses, archived items and what was notified', () => {
     const diff = emptyDiff();
     diff.notices.added = [
