@@ -14,6 +14,7 @@ class AppDelegate: ExpoAppDelegate, @MainActor ExpoReactNativeFactoryProvider {
   var reactNativeDelegate: ExpoReactNativeFactoryDelegate?
   var reactNativeFactory: RCTReactNativeFactory?
   var reactNativeFactoryModuleName: String { "learnX" }
+  private var hiddenLaunch: HiddenLaunch?
 
   public override func application(
     _ application: UIApplication,
@@ -42,14 +43,32 @@ class AppDelegate: ExpoAppDelegate, @MainActor ExpoReactNativeFactoryProvider {
     if MenuBar.opensHidden {
       // Opened as a login item, with no window: JS starts without one, to sync and show the menu bar item. A
       // window opened later joins this runtime.
-      factory.rootViewFactory.initializeReactHost(
-        launchOptions: launchOptions,
-        bundleConfiguration: factory.bundleConfiguration,
-        devMenuConfiguration: factory.devMenuConfiguration ?? .default()
-      )
+      let hiddenLaunch = HiddenLaunch(updates: ExpoLaunchUpdates()) { bundleURL in
+        factory.rootViewFactory.initializeReactHost(
+          launchOptions: launchOptions,
+          bundleConfiguration: bundleURL.map { ExpoBundleConfiguration.configuration(bundleURL: $0) }
+            ?? factory.bundleConfiguration,
+          // Release builds have no dev menu, whose default configuration is then nil; React Native ignores it there.
+          devMenuConfiguration: factory.devMenuConfiguration
+            ?? RCTDevMenuConfiguration.default()
+            ?? RCTDevMenuConfiguration()
+        )
+      }
+      self.hiddenLaunch = hiddenLaunch
+      hiddenLaunch.start()
     }
     #endif
     return launched
+  }
+
+  /// Runs `body` once React Native's host has started, which a launch as a login item does without a window
+  /// (`HiddenLaunch`): at once after any other launch.
+  func whenHostStarted(_ body: @escaping () -> Void) {
+    if let hiddenLaunch {
+      hiddenLaunch.whenHostStarted(body)
+    } else {
+      body()
+    }
   }
 
   /// Windows closed for good (swiped away in App Exposé) have nothing left to restore.

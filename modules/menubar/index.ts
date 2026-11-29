@@ -23,6 +23,11 @@ export type OpenAtLoginState = 'on' | 'off' | 'requiresApproval';
 declare class MenuBarModule extends NativeModule<MenuBarEvents> {
   /** Shows learnX's item in the menu bar, which stays while learnX runs. */
   showItem(labels: MenuBarLabels): Promise<void>;
+  /**
+   * Whether learnX is the frontmost app on the Mac, which UIKit doesn't say
+   * there; null on iPhone and iPad.
+   */
+  isActive(): Promise<boolean | null>;
   getOpenAtLogin(): Promise<OpenAtLoginState>;
   /**
    * Adds learnX to the login items or removes it, and resolves to the state

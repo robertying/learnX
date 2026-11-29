@@ -9,7 +9,7 @@ import Testing
 @Suite(.serialized) struct MenuBarModuleTests {
   @Test func definesItsFunctions() {
     let functions = MenuBarModule(appContext: AppContext()).definition().functions
-    #expect(Set(functions.keys) == ["showItem", "getOpenAtLogin", "setOpenAtLogin"])
+    #expect(Set(functions.keys) == ["showItem", "isActive", "getOpenAtLogin", "setOpenAtLogin"])
   }
 
   @Test func showsTheItemWithTheLabelsFromJS() {
@@ -23,6 +23,12 @@ import Testing
   }
 
   #if !targetEnvironment(macCatalyst)
+    @Test func saysNothingOfTheFrontmostAppOffTheMac() {
+      MenuBar.reset()
+      MenuBar.start()
+      #expect(MenuBarModule.isActive() == nil)
+    }
+
     @Test func neverOpensAtLoginOffTheMac() throws {
       #expect(MenuBarModule.getOpenAtLogin() == "off")
       #expect(try MenuBarModule.setOpenAtLogin(true) == "off")

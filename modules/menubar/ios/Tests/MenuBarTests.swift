@@ -8,11 +8,14 @@ import UIKit
 @MainActor
 private final class FakeHost: NSObject, MenuBarHosting {
   var launchedAsLoginItem = false
+  var isActive = false
   var showsInDock: [Bool] = []
   var activations = 0
   var titles: [String] = []
   var onOpen: (() -> Void)?
   var onCheck: (() -> Void)?
+  /// Where coming to the front is posted, as AppKit does while activating an app that wasn't in front.
+  var activationCenter: NotificationCenter?
 
   func showStatusItem(
     openTitle: String,
@@ -32,6 +35,10 @@ private final class FakeHost: NSObject, MenuBarHosting {
 
   func activate() {
     activations += 1
+    if !isActive {
+      isActive = true
+      activationCenter?.post(name: MenuBar.didBecomeActive, object: nil)
+    }
   }
 }
 
@@ -55,10 +62,10 @@ private final class FakeWindows: AppWindows {
   private let host = FakeHost()
   private let windows = FakeWindows()
 
-  private func start(loginItem: Bool = false) {
+  private func start(loginItem: Bool = false, defaults: UserDefaults = .standard) {
     MenuBar.reset()
     host.launchedAsLoginItem = loginItem
-    MenuBar.start(host: host, windows: windows, center: center)
+    MenuBar.start(host: host, windows: windows, center: center, defaults: defaults)
   }
 
   private func comeToFront() {
@@ -72,6 +79,15 @@ private final class FakeWindows: AppWindows {
     MenuBar.windowDidDisconnect(remainingWindows: 0)
     comeToFront()
     #expect(windows.shown.isEmpty)
+  }
+
+  @Test func saysWhetherLearnXIsInFront() {
+    MenuBar.reset()
+    #expect(MenuBar.isActive == nil)
+    start()
+    #expect(MenuBar.isActive == false)
+    host.isActive = true
+    #expect(MenuBar.isActive == true)
   }
 
   @Test func showsLearnXInTheDockWhileAWindowIsOpen() {
@@ -98,6 +114,40 @@ private final class FakeWindows: AppWindows {
     #expect(host.activations == 1)
     #expect(windows.shown == [true])
     #expect(MenuBar.windowWillConnect())
+  }
+
+  @Test func opensHiddenWithTheLaunchArgument() throws {
+    let suite = "MenuBarTests.launchHidden"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    start(defaults: defaults)
+    #expect(!MenuBar.opensHidden)
+
+    defaults.set(true, forKey: MenuBar.launchHiddenKey)
+    start(defaults: defaults)
+    #expect(MenuBar.opensHidden)
+    #expect(host.showsInDock == [false])
+    #expect(!MenuBar.windowWillConnect())
+  }
+
+  @Test func opensAWindowAskedForAfterALoginLaunch() {
+    start(loginItem: true)
+    // A restored window, then one for a link or a Spotlight result.
+    #expect(!MenuBar.windowWillConnect())
+    #expect(MenuBar.windowWillConnect(askedFor: true))
+    #expect(!MenuBar.opensHidden)
+    #expect(host.showsInDock == [false, true])
+    // Windows that connect from then on stay.
+    #expect(MenuBar.windowWillConnect())
+  }
+
+  @Test func asksForOneWindowWhenComingToTheFrontFromTheMenu() {
+    start(loginItem: true)
+    host.activationCenter = center
+    MenuBar.showItem(openTitle: "", checkTitle: "", quitTitle: "")
+    host.onOpen?()
+    #expect(windows.shown == [true])
+    #expect(host.activations == 1)
   }
 
   @Test func opensAWindowWhenBroughtToTheFrontWithoutOne() {

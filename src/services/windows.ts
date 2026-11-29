@@ -1,6 +1,7 @@
 import { DeviceEventEmitter } from 'react-native';
 import { create } from 'zustand';
 import { Windows } from 'modules/windows';
+import { MenuBar } from 'modules/menubar';
 import { kvStorage } from 'data/storage';
 import { isElectron } from 'helpers/platform';
 
@@ -148,10 +149,22 @@ export const setWindowTitle = (id: string | undefined, title: string) => {
  * stops it.
  */
 export const followMacActivation = () => {
-  const subscription = Windows?.addListener('onActiveChange', ({ active }) =>
+  const send = (active: boolean) =>
     DeviceEventEmitter.emit('appStateDidChange', {
       app_state: active ? 'active' : 'inactive',
-    }),
+    });
+  const subscription = Windows?.addListener('onActiveChange', ({ active }) =>
+    send(active),
   );
+  // React Native starts out active, also when learnX opens behind another
+  // app or as a login item, where nothing says it isn't in front until it
+  // has come there once. The answer comes after any change sent before it.
+  MenuBar?.isActive()
+    .then(active => {
+      if (active === false) {
+        send(false);
+      }
+    })
+    .catch(() => {});
   return () => subscription?.remove();
 };

@@ -39,6 +39,10 @@ public enum MenuBar {
   /// a window since.
   public private(set) static var opensHidden = false
 
+  /// The launch argument (`-launchHidden YES`) that opens learnX as a login item would, for tests: logging out and in
+  /// is the only other way.
+  static let launchHiddenKey = "launchHidden"
+
   /// Whether a new window was asked for and hasn't connected yet, so coming to the front for it doesn't ask again.
   private static var windowRequested = false
 
@@ -48,13 +52,18 @@ public enum MenuBar {
     start(host: MenuBarPlugin.makeHost(), windows: UIApplication.shared)
   }
 
-  static func start(host: (any MenuBarHosting)?, windows: any AppWindows, center: NotificationCenter = .default) {
+  static func start(
+    host: (any MenuBarHosting)?,
+    windows: any AppWindows,
+    center: NotificationCenter = .default,
+    defaults: UserDefaults = .standard
+  ) {
     guard let host else {
       return
     }
     self.host = host
     self.windows = windows
-    opensHidden = host.launchedAsLoginItem
+    opensHidden = host.launchedAsLoginItem || defaults.bool(forKey: launchHiddenKey)
     if opensHidden {
       host.setShowsInDock(false)
     }
@@ -68,10 +77,14 @@ public enum MenuBar {
     }
   }
 
-  /// Whether a window that's connecting stays open. Shows learnX in the Dock if so.
-  public static func windowWillConnect() -> Bool {
-    guard !opensHidden else {
-      return false
+  /// Whether a window that's connecting stays open. While learnX is hidden, only one `askedFor` (a link, a Spotlight
+  /// result, Handoff) does, and learnX stops being hidden, as Open learnX would make it. Shows learnX in the Dock if so.
+  public static func windowWillConnect(askedFor: Bool = false) -> Bool {
+    if opensHidden {
+      guard askedFor else {
+        return false
+      }
+      opensHidden = false
     }
     windowRequested = false
     host?.setShowsInDock(true)
@@ -83,6 +96,11 @@ public enum MenuBar {
     if remainingWindows == 0 {
       host?.setShowsInDock(false)
     }
+  }
+
+  /// Whether learnX is the frontmost app; nil without the plugin.
+  static var isActive: Bool? {
+    host?.isActive
   }
 
   /// Shows the menu bar item with its menu titled in the app's language.
@@ -100,9 +118,10 @@ public enum MenuBar {
   static func open() {
     opensHidden = false
     host?.setShowsInDock(true)
-    host?.activate()
-    // A new window connects later; an open one only comes to the front.
+    // A new window connects later; an open one only comes to the front. Asked for before coming to the front, which
+    // would ask for another.
     windowRequested = windows?.showWindow() ?? false
+    host?.activate()
   }
 
   /// Forgets the host and the state, for tests.
