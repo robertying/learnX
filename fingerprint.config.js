@@ -6,6 +6,8 @@
 // Expo.plist's update settings are written by every build anyway.
 
 const { execFileSync } = require('child_process');
+const { readdirSync, readFileSync } = require('fs');
+const path = require('path');
 
 // The app version and the committed build number don't make a build's native
 // code any different to the JS it runs, so these lines of the files that hold
@@ -40,6 +42,9 @@ const fileHookTransform = (source, chunk, isEndOfFile, encoding) => {
   held.delete(filePath);
   return Buffer.concat(chunks).toString('utf8').replace(pattern, '');
 };
+
+/** A path as a glob pattern that matches only it. */
+const asGlob = file => file.replace(/[[\]{}()*?!+@]/g, '\\$&');
 
 /**
  * Git-ignored files in the native folders: what Xcode, Android Studio, a build
@@ -76,10 +81,82 @@ const gitIgnored = () => {
       .split('\0')
       .filter(Boolean)
       // As glob patterns, matching a folder's files
-      .map(file => file.replace(/[[\]{}()*?!+@]/g, '\\$&'))
+      .map(asGlob)
       .map(file => (file.endsWith('/') ? `${file}**/*` : file))
   );
 };
+
+// What makes a package native: a build file or a module config at its root
+// that autolinking or a build picks up, or a native source file anywhere in it.
+const nativeRootFiles = new Set([
+  'Package.swift',
+  'build.gradle',
+  'build.gradle.kts',
+  'expo-module.config.json',
+  'react-native.config.js',
+]);
+const nativeFile =
+  /\.(?:podspec|swift|mm?|h|hpp|c|cc|cpp|java|kt|kts|gradle|xcconfig)$/;
+
+/**
+ * Whether a package holds native code, from its package.json and its files
+ * (paths relative to the package, without its node_modules). A package with
+ * codegen specs is native even if only its JS is shipped here: the build
+ * generates native code from them.
+ */
+const hasNativeCode = (packageJson, files) =>
+  packageJson.codegenConfig !== undefined ||
+  files.some(
+    file =>
+      nativeRootFiles.has(file) ||
+      /^(?:ios|android|apple|macos)\//.test(file) ||
+      nativeFile.test(file),
+  );
+
+/**
+ * The package and version a pnpm patch file is for, from the name
+ * `pnpm patch-commit` gives it (`@expo__ui@58.0.29.patch`).
+ */
+const patchedPackage = fileName => {
+  const match = /^(.+)@([^@/]+)\.patch$/.exec(fileName);
+  return match && { name: match[1].replace('__', '/'), version: match[2] };
+};
+
+/** A folder's files, relative to it, leaving out node_modules. */
+const filesIn = (dir, prefix = '') =>
+  readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
+    entry.isDirectory()
+      ? entry.name === 'node_modules'
+        ? []
+        : filesIn(path.join(dir, entry.name), `${prefix}${entry.name}/`)
+      : [`${prefix}${entry.name}`],
+  );
+
+/**
+ * Patches of packages with no native code: they only change JS, which an
+ * update ships, so they don't make a build's native code any different. A
+ * patch whose package isn't installed at the version it patches still counts.
+ */
+const jsOnlyPatches = (root = __dirname) =>
+  readdirSync(path.join(root, 'patches')).filter(fileName => {
+    const patched = patchedPackage(fileName);
+    if (!patched) {
+      return false;
+    }
+    const dir = path.join(root, 'node_modules', patched.name);
+    let packageJson;
+    try {
+      packageJson = JSON.parse(
+        readFileSync(path.join(dir, 'package.json'), 'utf8'),
+      );
+    } catch {
+      return false;
+    }
+    return (
+      packageJson.version === patched.version &&
+      !hasNativeCode(packageJson, filesIn(dir))
+    );
+  });
 
 /** @type {import('@expo/fingerprint').Config} */
 module.exports = {
@@ -116,6 +193,10 @@ module.exports = {
     'modules/*/android/src/test/**/*',
     'android/app/src/test/**/*',
     'android/patch-tests/**/*',
+    ...jsOnlyPatches().map(fileName => asGlob(`patches/${fileName}`)),
     ...gitIgnored(),
   ],
 };
+
+// For the tests
+Object.assign(module.exports, { hasNativeCode, jsOnlyPatches, patchedPackage });

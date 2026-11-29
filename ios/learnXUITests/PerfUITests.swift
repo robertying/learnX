@@ -7,12 +7,13 @@ typealias PerfUITestCase = SimulatorUITestCase
 #endif
 
 /// Launch time, and the app's time, memory and CPU to its first list and through every tab, for the performance runs,
-/// on iOS and the Mac: `TEST_RUNNER_E2E_PERF=1 scripts/e2e/e2e.sh ios --ui -only-testing:learnXUITests/PerfUITests`
-/// or `TEST_RUNNER_E2E_PERF=1 scripts/e2e/e2e-mac.sh -only-testing:learnXUITests/PerfUITests`. They measure only when
-/// the runner has `E2E_PERF=1`, so the E2E runs skip them. `E2E_PERF_SCALE` is the mock account's `mockScale` (`normal`
-/// unless set) and `E2E_PERF_RUNS` the iterations (7 unless set: the scripts drop the first, which starts from whatever
-/// the app last had). Each measured launch starts logged in with the semester cached, as most launches do. The app's
-/// own marks for the same launches (`services/perf`) are in its user defaults, `perfLaunches`.
+/// on iOS and the Mac: `TEST_RUNNER_E2E_PERF=1 scripts/e2e/e2e.sh ios --ui -only-testing:learnXUITests/PerfUITests` or
+/// `TEST_RUNNER_E2E_PERF=1 scripts/e2e/e2e-mac.sh -only-testing:learnXUITests/PerfUITests`. They measure only when the
+/// runner has `E2E_PERF=1`, so the E2E runs skip them. `E2E_PERF_SCALE` is the mock account's `mockScale` (`normal`
+/// unless set) and `E2E_PERF_RUNS` the recorded iterations (7 unless set; XCTest runs one more first, a warm-up it
+/// leaves out of the results). Each measured launch starts logged in with the semester cached, as most launches do. The
+/// app's own marks (`services/perf`) are in its user defaults, `perfLaunches`, for every launch: the setup's and
+/// warm-ups too.
 final class PerfUITests: PerfUITestCase {
   private static var environment: [String: String] { ProcessInfo.processInfo.environment }
 
