@@ -405,6 +405,19 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
       .flatMap(([, items]) => items ?? [])
       .find(item => item.id === id);
 
+  /**
+   * The semester whose cached list has the item with `id`: the shown one
+   * first, else an earlier one (a detail kept open after a semester switch).
+   */
+  const semesterOf = (id: string) => {
+    const shown = getUserData().currentSemester;
+    const holding = queryClient
+      .getQueriesData<T[]>({ queryKey: queryKeys.contentAll(name) })
+      .filter(([, items]) => items?.some(item => item.id === id))
+      .map(([queryKey]) => queryKey[1] as string);
+    return holding.find(semesterId => semesterId === shown) ?? holding[0];
+  };
+
   /** Refreshes one course's items; `isPending` while it runs. */
   const useRefreshCourse = (courseId: string) => {
     const semesterId = useCurrentSemester();
@@ -427,6 +440,7 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     useList,
     useItem,
     getItem,
+    semesterOf,
     useRefreshCourse,
   };
 };
@@ -568,6 +582,7 @@ export const refreshCourseAssignments = assignments.refreshCourse;
 export const useAssignment = assignments.useItem;
 export const getAssignment = assignments.getItem;
 export const useRefreshCourseAssignments = assignments.useRefreshCourse;
+export const assignmentSemester = assignments.semesterOf;
 export const useAssignments = () => {
   const { items, ...result } = assignments.useList();
   return { ...result, assignments: items };

@@ -168,6 +168,21 @@ it('exports all downloads or one course, and says how it went', async () => {
   );
 });
 
+it("can't clear the file cache while an export copies from it", async () => {
+  let finish!: (result: { exported: number; failed: number }) => void;
+  jest
+    .mocked(exportDownloads)
+    .mockReturnValueOnce(new Promise(resolve => (finish = resolve)));
+  await renderScreen();
+  await userEvent.press(screen.getByText(t('downloadsExport')));
+  await userEvent.press(screen.getByText(t('clearFileCacheEllipsis')));
+  expect(alert).not.toHaveBeenCalled();
+
+  await act(async () => finish({ exported: 1, failed: 0 }));
+  await userEvent.press(screen.getByText(t('clearFileCacheEllipsis')));
+  expect(alert).toHaveBeenCalledTimes(1);
+});
+
 it('says nothing when the folder picker is cancelled, and why export failed', async () => {
   await renderScreen();
   jest.mocked(exportDownloads).mockResolvedValueOnce(null);

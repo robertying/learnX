@@ -52,7 +52,7 @@ iOS、iPadOS、macOS 和 Android 版使用 Google Firebase 发现和修复问题
 - **Firebase Crashlytics**：应用崩溃或出现意外错误时会收到一份报告，内容包括错误及其在代码中的位置、应用版本、设备型号、系统版本、可用内存和存储空间、当时打开的页面、上次后台刷新的情况（用时和获取的条目数），以及一个随机的安装标识。报告中的网址会去掉查询参数，网络学堂返回的内容也不会包含在内，因此报告不含你的课程内容。
 - **Firebase Analytics**：统计应用的安装、打开和使用次数，以及应用版本、设备型号、系统版本和根据 IP 地址推断的大致地区。
 
-learnX 不收集广告标识符，不展示广告，也不会在其他应用或网站上跟踪你。使用演示账号时不会发送崩溃报告。Google 按其自身的保留设置和 [Firebase 隐私说明](https://firebase.google.com/support/privacy)保存这些数据。
+learnX 不收集广告标识符，不展示广告，也不会在其他应用或网站上跟踪你。使用演示账号时，learnX 不会报告它自己捕获的错误，但应用崩溃时仍会发送崩溃报告。Google 按其自身的保留设置和 [Firebase 隐私说明](https://firebase.google.com/support/privacy)保存这些数据。
 
 ## 其他连接
 

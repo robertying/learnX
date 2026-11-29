@@ -32,9 +32,9 @@ const IconButton: React.FC<IconButtonProps> = ({
   testID,
   style,
 }) => {
-  // A borderless button reaches 44 pt, Apple's smallest tap target, beyond
-  // its padding; one that's on is drawn filled at its size.
-  const buttonSize = Math.max(size + 2 * PADDING, pressed ? 0 : MIN_TARGET);
+  // Reaches 44 pt, Apple's smallest tap target, beyond its padding, also
+  // while it's on and drawn filled, so turning it on doesn't shrink it.
+  const buttonSize = Math.max(size + 2 * PADDING, MIN_TARGET);
   const badgeInset = (buttonSize - size) / 2 - 2;
 
   return (

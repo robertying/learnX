@@ -4,7 +4,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { toast } from 'components/Toast';
 import { t } from 'helpers/i18n';
-import { refreshCourseAssignments } from 'data/content';
+import { assignmentSemester, refreshCourseAssignments } from 'data/content';
 import {
   setPendingAssignmentData,
   usePendingAssignmentStore,
@@ -18,7 +18,10 @@ import {
 } from 'hooks/useAssignmentSubmission';
 
 jest.mock('components/Toast', () => ({ toast: jest.fn() }));
-jest.mock('data/content', () => ({ refreshCourseAssignments: jest.fn() }));
+jest.mock('data/content', () => ({
+  assignmentSemester: jest.fn(),
+  refreshCourseAssignments: jest.fn(),
+}));
 jest.mock('data/source', () => ({
   dataSource: { submitAssignment: jest.fn() },
 }));
@@ -286,6 +289,14 @@ describe('useSubmitAssignment', () => {
     expect(toast).toHaveBeenCalledWith(expect.any(String), 'success');
     expect(onSubmitted).toHaveBeenCalled();
     expect(result.current.uploading).toBe(false);
+  });
+
+  it("refreshes an earlier semester's assignment in its own semester", async () => {
+    jest.mocked(assignmentSemester).mockReturnValueOnce('2025-2026-2');
+    const { result } = await setup();
+    await confirm(result.current.confirmSubmit);
+    expect(assignmentSemester).toHaveBeenCalledWith('hw1');
+    expect(refreshCourseAssignments).toHaveBeenCalledWith('2025-2026-2', 'c1');
   });
 
   it('removes the uploaded attachment when asked', async () => {
