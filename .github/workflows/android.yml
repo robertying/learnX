@@ -211,6 +211,8 @@ jobs:
     timeout-minutes: 60
     env:
       MAESTRO_VERSION: 2.12.1
+      # SHA-256 of that release's maestro.zip
+      MAESTRO_SHA256: 54dbb0716425626604973cbb374c585ca30272375d9ce15177a1152765ddd9d7
       MAESTRO_CLI_NO_ANALYTICS: 'true'
       MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
     steps:
@@ -242,9 +244,14 @@ jobs:
         run: bash scripts/ci/write-e2e-env.sh
 
       - name: Install Maestro
+        # The release's zip, checked against its recorded checksum, so the job
+        # runs exactly that build.
         run: |
-          curl -fsSL https://get.maestro.mobile.dev | bash
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          zip="$RUNNER_TEMP/maestro.zip"
+          curl -fsSL -o "$zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $zip" | sha256sum --check --strict
+          unzip -q "$zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
 
       - name: Enable KVM
         run: |
