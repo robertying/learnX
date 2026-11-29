@@ -265,14 +265,14 @@ it('counts new notices and files, and opens their lists on Unread', async () => 
   await userEvent.press(screen.getByText('2 unread notices'));
   expect(navigation.navigate).toHaveBeenCalledWith('MainTab', {
     screen: 'NoticeStack',
-    params: { screen: 'Notices' },
+    params: { screen: 'Notices', pop: true },
   });
   expect(getSettings().tabFilterSelections.notice).toBe('unread');
   expect(getSettings().tabFilterSelections.file).toBe('fav');
   await userEvent.press(screen.getByText('2 new files'));
   expect(navigation.navigate).toHaveBeenCalledWith('MainTab', {
     screen: 'FileStack',
-    params: { screen: 'Files' },
+    params: { screen: 'Files', pop: true },
   });
   expect(getSettings().tabFilterSelections.file).toBe('unread');
 });
