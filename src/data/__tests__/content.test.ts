@@ -453,6 +453,56 @@ describe('fetching course by course', () => {
   });
 });
 
+describe('a change to part of a list', () => {
+  const fetchedAt = () =>
+    queryClient.getQueryState(noticesQuery(semesterId).queryKey)?.dataUpdatedAt;
+
+  // Otherwise the list would pass for just fetched: not refetched when shown,
+  // and the last-updated time newer than its other courses are.
+  it('keeps the list’s fetch time when one course is refreshed', async () => {
+    const key = noticesQuery(semesterId).queryKey;
+    const notices = await queryClient.fetchQuery(noticesQuery(semesterId));
+    queryClient.setQueryData(key, notices, { updatedAt: 1_000 });
+
+    await refreshCourseNotices(semesterId, notices[0].courseId);
+
+    expect(fetchedAt()).toBe(1_000);
+  });
+
+  it('keeps the list’s fetch time when an item is marked read', async () => {
+    resetUserData();
+    setCurrentSemester(semesterId);
+    const key = noticesQuery(semesterId).queryKey;
+    const notices = await queryClient.fetchQuery(noticesQuery(semesterId));
+    queryClient.setQueryData(key, notices, { updatedAt: 1_000 });
+
+    markNoticeRead(notices.find(n => !n.hasRead)!.id);
+
+    expect(fetchedAt()).toBe(1_000);
+    await saveChangedQueries();
+  });
+});
+
+describe('fetches under way when the account’s data is forgotten', () => {
+  it('leaves a refreshed course out of the list', async () => {
+    const refresh = refreshCourseNotices(semesterId, [...courseIds][0]);
+    clearQueryCache();
+    resetContentOverrides();
+    await refresh;
+
+    expect(
+      queryClient.getQueryData(noticesQuery(semesterId).queryKey),
+    ).toBeUndefined();
+  });
+
+  it('brings back no courses', async () => {
+    const run = contentLists.notices.fetchCourses(semesterId, [...courseIds]);
+    resetContentOverrides();
+
+    expect(await run).toMatchObject({ fetched: new Map(), timedOut: true });
+  });
+});
+
 describe('a list not cached yet', () => {
   it('starts it with a refreshed course', async () => {
     const courseId = [...courseIds][0];

@@ -186,8 +186,16 @@ export const saveCredentials = async (credentials: Credentials) => {
   );
 };
 
-export const clearCredentials = async () => {
+/**
+ * Forgets the saved login in memory, so nothing logs in with it from now on;
+ * `clearCredentials` removes it from the keychain too.
+ */
+export const forgetCredentials = () => {
   useCredentialsStore.setState({ credentials: null });
+};
+
+export const clearCredentials = async () => {
+  forgetCredentials();
   await Promise.all([
     SecureStore.deleteItemAsync(CREDENTIALS_KEY, options),
     // In case an earlier migration wrote the new key but failed to remove

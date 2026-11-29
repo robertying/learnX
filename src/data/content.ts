@@ -1,4 +1,9 @@
-import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
+import {
+  QueryKey,
+  queryOptions,
+  useMutation,
+  useQuery,
+} from '@tanstack/react-query';
 import {
   ContentType,
   type ExcellentHomework,
@@ -113,6 +118,15 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
    * lands later doesn't put back older items.
    */
   const refreshedAt = new Map<string, number>();
+  /**
+   * Counts how often the account's data was forgotten. Items whose fetch
+   * started before the last time belong to whoever was logged in then, and
+   * must not land in the list of whoever is now.
+   */
+  let account = 0;
+  /** The list's fetch time as it is, for a write that isn't a full fetch. */
+  const fetchedAt = (queryKey: QueryKey) =>
+    queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0;
 
   /**
    * Keeps what the app uses of each item the server lists for a course, so
@@ -167,7 +181,8 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
    * the screens' refreshes and the background sync alike. With a `deadline`
    * (a `Date.now()` time), courses not started by then aren't fetched, and
    * it resolves at the deadline at the latest; a course still running is
-   * left out of `fetched` and `failed` and counts as timed out.
+   * left out of `fetched` and `failed` and counts as timed out. So does every
+   * course if the account's data was forgotten while they were fetched.
    */
   const fetchCourses = async (
     semesterId: string,
@@ -176,6 +191,7 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
   ) => {
     const fetched = new Map<string, object[]>();
     const failed = new Map<string, unknown>();
+    const startedFor = account;
     let done = false;
     const late = () => deadline !== undefined && Date.now() >= deadline;
     const run = startRun?.();
@@ -201,6 +217,9 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
       ? all
       : waitAtMost(all, deadline - Date.now()));
     done = true;
+    if (account !== startedFor) {
+      return { fetched: new Map<string, object[]>(), failed, timedOut: true };
+    }
     return {
       fetched,
       failed,
@@ -265,9 +284,12 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
    * gets its per-item requests again, as the user asked for it (or it follows
    * a submission), so details changed in place show up too. What a side
    * request that failed leaves out (the excellent homework) stays as cached.
+   * The list keeps its fetch time, as its other courses are as old as before.
+   * Does nothing if the account's data was forgotten while it fetched.
    */
   const refreshCourse = async (semesterId: string, courseId: string) => {
     const startedAt = Date.now();
+    const startedFor = account;
     const items = withOverrides(
       tag(
         courseId,
@@ -277,10 +299,16 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
       ),
       startedAt,
     );
+    if (account !== startedFor) {
+      return;
+    }
     refreshedAt.set(`${semesterId}/${courseId}`, startedAt);
     const { queryKey } = query(semesterId);
-    queryClient.setQueryData<T[]>(queryKey, old =>
-      sort([...(old ?? []).filter(i => i.courseId !== courseId), ...items]),
+    queryClient.setQueryData<T[]>(
+      queryKey,
+      old =>
+        sort([...(old ?? []).filter(i => i.courseId !== courseId), ...items]),
+      { updatedAt: fetchedAt(queryKey) },
     );
     await queryPersister.persistQueryByKey(queryKey, queryClient);
   };
@@ -299,9 +327,7 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     const { queryKey } = query(semesterId);
     const items = merge(semesterId, fetched, startedAt, () => true);
     queryClient.setQueryData<T[]>(queryKey, items, {
-      updatedAt: complete
-        ? Date.now()
-        : (queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0),
+      updatedAt: complete ? Date.now() : fetchedAt(queryKey),
     });
     await queryPersister.persistQueryByKey(queryKey, queryClient);
     return items;
@@ -329,8 +355,10 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     if (!items?.some(item => item.id === id)) {
       return;
     }
-    queryClient.setQueryData<T[]>(queryKey, old =>
-      old?.map(item => (item.id === id ? { ...item, ...change } : item)),
+    queryClient.setQueryData<T[]>(
+      queryKey,
+      old => old?.map(item => (item.id === id ? { ...item, ...change } : item)),
+      { updatedAt: fetchedAt(queryKey) },
     );
     saveQuerySoon(queryKey);
   };
@@ -390,6 +418,7 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     resetOverrides: () => {
       overrides.clear();
       refreshedAt.clear();
+      account += 1;
     },
     fetchCourses,
     putCourses,
@@ -623,7 +652,10 @@ export const showFavorite = (
   });
 };
 
-/** Forgets the items marked read or seen this session, e.g. on logout. */
+/**
+ * Forgets the items marked read or seen this session, e.g. on logout, and
+ * keeps fetches still under way out of the lists.
+ */
 export const resetContentOverrides = () => {
   notices.resetOverrides();
   assignments.resetOverrides();
