@@ -11,6 +11,7 @@ import Urls from 'constants/Urls';
 import { getTappedLink } from 'helpers/webContent';
 import { syncWebViewCookies } from 'services/webViewCookies';
 import { isAndroid, isApple } from 'helpers/platform';
+import useWebViewRecovery from 'hooks/useWebViewRecovery';
 
 /** Whether a load is the web view's own page: HTML at Web Learning's root. */
 const isOwnPage = (url: string) =>
@@ -99,6 +100,7 @@ const AutoHeightWebView: React.FC<AutoHeightWebViewProps> = ({
   // (`FormWebView` also waits for a login under way, see `useWebSession`).
   const [cookieString, setCookieString] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const recovery = useWebViewRecovery();
 
   const markReady = () => {
     if (!ready) {
@@ -150,6 +152,8 @@ const AutoHeightWebView: React.FC<AutoHeightWebViewProps> = ({
 
   return (
     <WebView
+      key={recovery.key}
+      {...recovery.handlers}
       injectedJavaScriptBeforeContentLoaded={injectedScript}
       onMessage={onMessage}
       javaScriptEnabled

@@ -38,28 +38,37 @@ jest.mock('modules/menus', () => ({
 const choose = (command: AppCommand) =>
   act(() => mockListeners.forEach(l => l({ command })));
 jest.mock('hooks/useFileDetailHeader', () => jest.fn());
+let mockWebViewMounts = 0;
 jest.mock('react-native-webview', () => {
+  const { useEffect } = require('react');
   const { View } = require('react-native');
   return {
     __esModule: true,
-    default: (props: {
+    default: function MockWebView(props: {
       style: object;
       decelerationRate?: string;
       javaScriptEnabled?: boolean;
       onShouldStartLoadWithRequest?: (request: object) => boolean;
       onError?: () => void;
-    }) => (
-      <View
-        testID="webview"
-        style={props.style}
-        {...{
-          decelerationRate: props.decelerationRate,
-          javaScriptEnabled: props.javaScriptEnabled,
-          onShouldStartLoadWithRequest: props.onShouldStartLoadWithRequest,
-          onError: props.onError,
-        }}
-      />
-    ),
+      onContentProcessDidTerminate?: () => void;
+    }) {
+      useEffect(() => {
+        mockWebViewMounts++;
+      }, []);
+      return (
+        <View
+          testID="webview"
+          style={props.style}
+          {...{
+            decelerationRate: props.decelerationRate,
+            javaScriptEnabled: props.javaScriptEnabled,
+            onShouldStartLoadWithRequest: props.onShouldStartLoadWithRequest,
+            onError: props.onError,
+            onContentProcessDidTerminate: props.onContentProcessDidTerminate,
+          }}
+        />
+      );
+    },
   };
 });
 jest.mock('modules/pdf', () => {
@@ -334,6 +343,19 @@ it('previews Office documents on white in the web view on iOS, as they are drawn
     backgroundColor: 'white',
   });
   expect(screen.queryByTestId('quick-look')).toBeNull();
+});
+
+it('shows the document again after iOS ends the process drawing it', async () => {
+  downloaded({ path: 'file:///a.docx' });
+  await renderScreen({
+    attachment: { ...zip, fileType: 'docx', downloadUrl: 'https://x' },
+  });
+  const mounts = mockWebViewMounts;
+  await act(async () => {
+    screen.getByTestId('webview').props.onContentProcessDidTerminate();
+  });
+  // A new web view, which loads the file again.
+  expect(mockWebViewMounts).toBe(mounts + 1);
 });
 
 it('previews Office documents with Quick Look on the Mac', async () => {

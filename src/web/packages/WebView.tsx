@@ -84,6 +84,7 @@ export const WEBVIEW_EVENTS = [
   'did-navigate-in-page',
   'did-fail-load',
   'ipc-message',
+  'render-process-gone',
 ] as const;
 
 /** Whether the web view has attached: its methods throw until then. */
@@ -193,6 +194,7 @@ type EventProps = Pick<
   | 'onLoadProgress'
   | 'onError'
   | 'onNavigationStateChange'
+  | 'onRenderProcessGone'
 >;
 
 /**
@@ -252,6 +254,15 @@ export const handleWebviewEvent = (
           },
         } as never);
       }
+      break;
+    }
+    case 'render-process-gone': {
+      // Its page is gone for good: as on Android, the app replaces the web
+      // view.
+      const { details } = event as Event & { details: { reason: string } };
+      props.onRenderProcessGone?.({
+        nativeEvent: { didCrash: details.reason !== 'killed' },
+      } as never);
       break;
     }
     case 'ipc-message': {

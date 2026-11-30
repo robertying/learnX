@@ -123,6 +123,7 @@ describe('handleWebviewEvent', () => {
     onLoadProgress: jest.fn(),
     onError: jest.fn(),
     onNavigationStateChange: jest.fn(),
+    onRenderProcessGone: jest.fn(),
   });
   const shown = () => {
     const view = new MockWebview();
@@ -189,6 +190,22 @@ describe('handleWebviewEvent', () => {
       data: '{"type":"x"}',
       url: 'https://id.tsinghua.edu.cn/',
     });
+  });
+
+  it('reports a page process that is gone, crashed or killed', () => {
+    const p = props();
+    const view = shown();
+    const gone = (reason: string) =>
+      webView.handleWebviewEvent(
+        event('render-process-gone', { details: { reason } }),
+        view,
+        p,
+      );
+    gone('crashed');
+    gone('killed');
+    expect(
+      p.onRenderProcessGone.mock.calls.map(c => c[0].nativeEvent.didCrash),
+    ).toEqual([true, false]);
   });
 
   it('reports failed loads, not cancelled ones', () => {

@@ -8,11 +8,18 @@ import { getScriptNonce } from 'helpers/webContent';
 
 jest.mock('services/crashReporting', () => ({ recordError: jest.fn() }));
 // The native web view, as a view that keeps its props.
+let mockMounts = 0;
 jest.mock('react-native-webview', () => {
+  const { useEffect } = require('react');
   const { View } = require('react-native');
   return {
     __esModule: true,
-    default: (props: object) => <View testID="webview" {...props} />,
+    default: function MockWebView(props: object) {
+      useEffect(() => {
+        mockMounts++;
+      }, []);
+      return <View testID="webview" {...props} />;
+    },
   };
 });
 
@@ -171,4 +178,13 @@ describe('loads', () => {
       shouldLoad({ url: 'https://video.example', isTopFrame: false }),
     ).toBe(true);
   });
+});
+
+it('loads the content again in a new web view after its page process ended', async () => {
+  await renderView();
+  const mounts = mockMounts;
+  await act(async () => webView().onContentProcessDidTerminate?.({} as never));
+  await act(async () => webView().onRenderProcessGone?.({} as never));
+  expect(mockMounts).toBe(mounts + 2);
+  expect(webView().source).toMatchObject({ html: '<p>Hi</p>' });
 });
