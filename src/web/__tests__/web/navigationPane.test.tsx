@@ -53,7 +53,7 @@ const renderPane = (
       <Tabs.Screen
         name="Two"
         component={Two}
-        options={{ tabBarButtonTestID: 'tab-two', lazy: true }}
+        options={{ tabBarButtonTestID: 'tab-two' }}
         listeners={onTabPress ? { tabPress: onTabPress } : undefined}
       />
       <Tabs.Screen
@@ -63,7 +63,6 @@ const renderPane = (
           title: 'Settings',
           tabBarButtonTestID: 'tab-settings',
           tabBarBadge: '',
-          lazy: false,
         }}
       />
     </Tabs.Navigator>
@@ -77,13 +76,12 @@ const renderPane = (
   );
 };
 
-it('switches tabs, keeping each mounted once shown', async () => {
+it('switches tabs, mounting each when first shown and keeping it mounted', async () => {
   setWidth(1200);
   renderPane();
   expect(screen.getByText('first screen')).toBeTruthy();
   expect(screen.queryByText('second screen')).toBeNull();
-  // Not lazy: mounted, hidden
-  expect(screen.getByText('settings screen')).toBeTruthy();
+  expect(screen.queryByText('settings screen')).toBeNull();
   expect(screen.getByTestId('tab-one').getAttribute('aria-selected')).toBe(
     'true',
   );
