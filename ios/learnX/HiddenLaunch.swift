@@ -13,10 +13,11 @@ protocol LaunchUpdates: AnyObject {
   func start(_ started: @escaping (URL?) -> Void)
 }
 
-/// Starts React Native without a window, for a launch as a login item (`MenuBar.opensHidden`), the way a window's
-/// root view does it: through expo-updates when it's active, so an update downloaded earlier runs, and with React
-/// Native's own bundle otherwise. A window that connects while expo-updates is still starting waits for the host
-/// (`whenHostStarted`): its root view would otherwise wait for an expo-updates start that never comes for it.
+/// Starts React Native without a window, for a launch as a login item on the Mac (`MenuBar.opensHidden`) or in the
+/// background on iOS (`BackgroundLaunch`), the way a window's root view does it: through expo-updates when it's
+/// active, so an update downloaded earlier runs, and with React Native's own bundle otherwise. A window that connects
+/// while expo-updates is still starting waits for the host (`whenHostStarted`): its root view would otherwise wait
+/// for an expo-updates start that never comes for it.
 @MainActor
 final class HiddenLaunch {
   private let updates: any LaunchUpdates

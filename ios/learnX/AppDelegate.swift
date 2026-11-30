@@ -42,27 +42,44 @@ class AppDelegate: ExpoAppDelegate, @MainActor ExpoReactNativeFactoryProvider {
     #if targetEnvironment(macCatalyst)
     MenuBar.start()
     if MenuBar.opensHidden {
-      // Opened as a login item, with no window: JS starts without one, to sync and show the menu bar item. A
-      // window opened later joins this runtime.
-      let hiddenLaunch = HiddenLaunch(updates: ExpoLaunchUpdates()) { bundleURL in
-        factory.rootViewFactory.initializeReactHost(
-          launchOptions: launchOptions,
-          bundleConfiguration: bundleURL.map { ExpoBundleConfiguration.configuration(bundleURL: $0) }
-            ?? factory.bundleConfiguration,
-          // Release builds have no dev menu, whose default configuration is then nil; React Native ignores it there.
-          devMenuConfiguration: factory.devMenuConfiguration
-            ?? RCTDevMenuConfiguration.default()
-            ?? RCTDevMenuConfiguration()
-        )
+      // Opened as a login item, with no window: JS starts without one, to sync and show the menu bar item.
+      startHostWithoutWindow(factory, launchOptions: launchOptions)
+    }
+    #else
+    Task { @MainActor in
+      try? await Task.sleep(for: BackgroundLaunch.wait)
+      if BackgroundLaunch.hasNoWindow(
+        state: application.applicationState,
+        connectedScenes: application.connectedScenes.count
+      ) {
+        startHostWithoutWindow(factory, launchOptions: launchOptions)
       }
-      self.hiddenLaunch = hiddenLaunch
-      hiddenLaunch.start()
     }
     #endif
     return launched
   }
 
-  /// Runs `body` once React Native's host has started, which a launch as a login item does without a window
+  /// Starts React Native's host with no window (`HiddenLaunch`). A window opened later joins this runtime.
+  private func startHostWithoutWindow(
+    _ factory: ExpoReactNativeFactory,
+    launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+  ) {
+    let hiddenLaunch = HiddenLaunch(updates: ExpoLaunchUpdates()) { bundleURL in
+      factory.rootViewFactory.initializeReactHost(
+        launchOptions: launchOptions,
+        bundleConfiguration: bundleURL.map { ExpoBundleConfiguration.configuration(bundleURL: $0) }
+          ?? factory.bundleConfiguration,
+        // Release builds have no dev menu, whose default configuration is then nil; React Native ignores it there.
+        devMenuConfiguration: factory.devMenuConfiguration
+          ?? RCTDevMenuConfiguration.default()
+          ?? RCTDevMenuConfiguration()
+      )
+    }
+    self.hiddenLaunch = hiddenLaunch
+    hiddenLaunch.start()
+  }
+
+  /// Runs `body` once React Native's host has started, which a launch with no window does by itself
   /// (`HiddenLaunch`): at once after any other launch.
   func whenHostStarted(_ body: @escaping () -> Void) {
     if let hiddenLaunch {
