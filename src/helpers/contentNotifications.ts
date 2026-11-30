@@ -1,10 +1,11 @@
 import dayjs from 'dayjs';
 import { ContentDiff } from 'data/contentDiff';
 import { BookmarkType } from 'data/userData';
-import { NotificationSettings } from 'data/types/state';
+import { Assignment, NotificationSettings } from 'data/types/state';
 import { deadlineDayTime, gradeLabel } from 'helpers/assignments';
 import { formatDate, t } from 'helpers/i18n';
 import { ItemTarget } from 'helpers/openTarget';
+import { sameServerTime } from 'helpers/serverTime';
 import { hash, removeTags, truncate } from 'helpers/text';
 
 /** Items older than this aren't news, e.g. when an old course comes back. */
@@ -117,6 +118,41 @@ const preview = (html?: string) => truncate(removeTags(html), PREVIEW_LENGTH);
 
 const joined = (...parts: (string | null | undefined)[]) =>
   parts.filter(Boolean).join(' · ');
+
+/**
+ * What a deadline change says: the deadline when it moved, else the late
+ * submission deadline, the only other time that counts as a deadline change.
+ */
+const deadlineChange = (
+  before: Assignment,
+  after: Assignment,
+): Pick<ContentItem, 'detail' | 'line'> => {
+  if (!sameServerTime(before.deadline, after.deadline)) {
+    const date = formatTime(after.deadline);
+    return {
+      detail: t('notifyDeadlineMoved', {
+        date,
+        before: formatTime(before.deadline),
+      }),
+      line: `${after.title} → ${date}`,
+    };
+  }
+  const late = after.lateSubmissionDeadline;
+  if (!late) {
+    const detail = t('notifyLateClosed');
+    return { detail, line: joined(after.title, detail) };
+  }
+  const date = formatTime(late);
+  return {
+    detail: before.lateSubmissionDeadline
+      ? t('notifyLateMoved', {
+          date,
+          before: formatTime(before.lateSubmissionDeadline),
+        })
+      : t('notifyLateUntil', { date }),
+    line: joined(after.title, t('notifyLateUntil', { date })),
+  };
+};
 
 /**
  * The key of a group assignment's submission. Submitting from this device
@@ -237,11 +273,7 @@ export const pickContentItems = (
           ...base('deadlineChanges', a),
           key: `deadline:${a.id}:${a.deadline}:${a.lateSubmissionDeadline ?? ''}`,
           title: a.title,
-          detail: t('notifyDeadlineMoved', {
-            date: formatTime(a.deadline),
-            before: formatTime(before.deadline),
-          }),
-          line: `${a.title} → ${formatTime(a.deadline)}`,
+          ...deadlineChange(before, a),
         });
       }
     }

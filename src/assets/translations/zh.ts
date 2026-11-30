@@ -420,6 +420,8 @@ const zh: typeof en = {
   notifyGrade: '成绩：{grade}',
   notifyDeadlineChanged: '作业截止时间变更',
   notifyDeadlineMoved: '改为{date}（原{before}）',
+  notifyLateMoved: '补交截止改为{date}（原{before}）',
+  notifyLateClosed: '不再接受补交',
   notifyNoticeCount: '{count}条新公告',
   notifyFileCount: '{count}个新文件',
   notifyAssignmentCount: '{count}项新作业',

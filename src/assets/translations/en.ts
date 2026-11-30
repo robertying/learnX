@@ -447,6 +447,8 @@ export default {
   notifyGrade: 'Grade: {grade}',
   notifyDeadlineChanged: 'Deadline Changed',
   notifyDeadlineMoved: 'Now due {date} (was {before})',
+  notifyLateMoved: 'Late submission now until {date} (was {before})',
+  notifyLateClosed: 'Late submission closed',
   notifyNoticeCount: '{count} New Notices',
   notifyFileCount: '{count} New Files',
   notifyAssignmentCount: '{count} New Assignments',
