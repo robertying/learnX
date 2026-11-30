@@ -29,6 +29,7 @@ import useAppCommand from 'hooks/useAppCommand';
 import useFileDetailHeader from 'hooks/useFileDetailHeader';
 import useFileDownload from 'hooks/useFileDownload';
 import useHeaderTitle from 'hooks/useHeaderTitle';
+import useWebViewRecovery from 'hooks/useWebViewRecovery';
 import StatusView from 'components/StatusView';
 import {
   Form,
@@ -109,6 +110,8 @@ const FileDetailContent: React.FC<{
     setPreviewFailure(null);
     redownload();
   };
+
+  const webViewRecovery = useWebViewRecovery();
 
   const kind = previewKind(file.fileType);
   const previewable = !!kind && !(kind === 'quickLook' && quickLookUnavailable);
@@ -216,6 +219,8 @@ const FileDetailContent: React.FC<{
           />
         ) : (
           <WebView
+            key={webViewRecovery.key}
+            {...webViewRecovery.handlers}
             style={{
               backgroundColor: needWhiteBackground(file.fileType)
                 ? 'white'

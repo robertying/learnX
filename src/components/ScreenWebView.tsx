@@ -6,6 +6,7 @@ import PageProgressBar from 'components/PageProgressBar';
 import { t } from 'helpers/i18n';
 import SafeArea from 'components/SafeArea';
 import useWebViewProgress from 'hooks/useWebViewProgress';
+import useWebViewRecovery from 'hooks/useWebViewRecovery';
 import { isApple } from 'helpers/platform';
 
 /**
@@ -22,6 +23,7 @@ const ScreenWebView: React.FC<
   }
 > = ({ ref, children, style, onLoadProgress, ...props }) => {
   const progress = useWebViewProgress();
+  const recovery = useWebViewRecovery();
   return (
     <SafeArea>
       {progress.loading ? (
@@ -31,7 +33,9 @@ const ScreenWebView: React.FC<
         />
       ) : null}
       <WebView
+        key={recovery.key}
         ref={ref}
+        {...recovery.handlers}
         style={[styles.webView, style]}
         decelerationRate={isApple() ? 'normal' : undefined}
         contentInsetAdjustmentBehavior={scrollInsetBehavior}

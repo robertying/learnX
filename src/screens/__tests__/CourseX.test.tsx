@@ -9,14 +9,18 @@ const mockWebView = {
   reload: jest.fn(),
 };
 let mockProps: Record<string, any> = {};
+let mockMounts = 0;
 jest.mock('react-native-webview', () => {
-  const { forwardRef, useImperativeHandle } = require('react');
+  const { forwardRef, useEffect, useImperativeHandle } = require('react');
   const { View } = require('react-native');
   return {
     __esModule: true,
     default: forwardRef((props: object, ref: unknown) => {
       mockProps = props;
       useImperativeHandle(ref, () => mockWebView);
+      useEffect(() => {
+        mockMounts++;
+      }, []);
       return <View testID="webview" />;
     }),
   };
@@ -92,4 +96,17 @@ it("opens the course's page in the browser before the page says where it is", as
   await renderScreen({ id: 'c1' });
   await userEvent.press(screen.getByTestId('courseXOpen'));
   expect(openURL).toHaveBeenCalledWith('https://tsinghua.app/courses/c1');
+});
+
+it('replaces a web view whose page process ended, on iOS and Android', async () => {
+  const user = userEvent.setup();
+  await renderScreen({ id: 'c1' });
+  const mounts = mockMounts;
+  await act(() => mockProps.onContentProcessDidTerminate());
+  await act(() => mockProps.onRenderProcessGone({ nativeEvent: {} }));
+  expect(mockMounts).toBe(mounts + 2);
+  expect(mockProps.source.uri).toBe('https://tsinghua.app/courses/c1');
+  // The toolbar works on the new web view.
+  await user.press(screen.getByTestId('courseXReload'));
+  expect(mockWebView.reload).toHaveBeenCalled();
 });
