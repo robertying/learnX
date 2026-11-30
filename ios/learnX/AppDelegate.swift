@@ -22,6 +22,7 @@ class AppDelegate: ExpoAppDelegate, @MainActor ExpoReactNativeFactoryProvider {
       .LaunchOptionsKey: Any]? = nil
   ) -> Bool {
     CrashReporting.start()
+    ExitMetrics.start()
     UIScrollView.preferSoftTopEdgeEffect()
     UICollectionView.keepRefreshControlAboveRows()
     TextInputRecycling.disable()
