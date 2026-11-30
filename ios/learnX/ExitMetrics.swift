@@ -103,7 +103,7 @@ enum ExitMetrics {
     #endif
   }
 
-  private final class Subscriber: NSObject, MXMetricManagerSubscriber {
+  private final class Subscriber: NSObject, MXMetricManagerSubscriber, Sendable {
     func didReceive(_ payloads: [MXMetricPayload]) {
       for payload in payloads {
         for event in ExitMetrics.events(for: ExitMetrics.report(from: payload)) {
