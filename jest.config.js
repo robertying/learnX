@@ -21,8 +21,9 @@ const base = {
   // goes away with the checkout (scripts/dev/clean-worktree.sh) instead of
   // piling up for every worktree that ever ran the tests.
   cacheDirectory: '<rootDir>/node_modules/.cache/jest',
-  // patches/__tests__ test what the patches in patches/ change.
-  roots: ['<rootDir>/src', '<rootDir>/patches'],
+  // patches/__tests__ test what the patches in patches/ change, and
+  // jest/__tests__ what the test setup does.
+  roots: ['<rootDir>/src', '<rootDir>/patches', '<rootDir>/jest'],
   // Loads Reanimated's and Worklets' web builds instead of the native ones
   resolver: 'react-native-reanimated/jest/resolver',
   setupFiles: ['<rootDir>/jest/setup.ts'],
