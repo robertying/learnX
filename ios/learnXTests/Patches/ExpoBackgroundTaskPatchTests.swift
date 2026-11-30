@@ -5,7 +5,8 @@ import Testing
 @testable internal import ExpoBackgroundTask
 
 /// What patches/expo-background-task@58.0.13.patch changes: the sync is submitted as a background app refresh task,
-/// which iOS runs through the day, not a processing task, which it runs only when the device is idle.
+/// which iOS runs through the day, not a processing task, which it runs only when the device is idle, and
+/// registering it asks for the background mode that task runs under.
 @Suite(.serialized) struct ExpoBackgroundTaskPatchTests {
   /// Records the requests the scheduler submits instead of handing them to the system.
   private final class RecordingScheduler: BackgroundTaskScheduling, @unchecked Sendable {
@@ -58,10 +59,17 @@ import Testing
     #expect(earliest.timeIntervalSince(before) >= 12 * 60 * 60 - 1)
   }
 
-  @Test func infoPlistAllowsBackgroundFetch() throws {
+  /// Registering a task is refused unless Info.plist lists the mode the module asks for. Upstream asks for
+  /// `processing`, which the app no longer lists.
+  @Test func infoPlistListsTheModeRegistrationAsksFor() throws {
+    #expect(BackgroundTaskConstants.RequiredBackgroundMode == "fetch")
     let info = try #require(Bundle.main.infoDictionary)
     let modes = try #require(info["UIBackgroundModes"] as? [String])
-    #expect(modes.contains("fetch"))
+    #expect(modes.contains(BackgroundTaskConstants.RequiredBackgroundMode))
+  }
+
+  @Test func infoPlistPermitsTheTaskIdentifier() throws {
+    let info = try #require(Bundle.main.infoDictionary)
     let identifiers = try #require(info["BGTaskSchedulerPermittedIdentifiers"] as? [String])
     #expect(identifiers.contains("com.expo.modules.backgroundtask.processing"))
   }

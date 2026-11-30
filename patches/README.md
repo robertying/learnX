@@ -61,7 +61,7 @@ An identifier the compiler writes without a source location gets none, instead o
 
 ## `expo-background-task`
 
-iOS: submits the task as a background app refresh task (`BGAppRefreshTaskRequest`) instead of a processing task, which iOS runs only while the device is idle, usually overnight on the charger; app refresh runs through the day, as often as the app is used. It keeps upstream's identifier, which `ios/learnX/Info.plist` lists.
+iOS: submits the task as a background app refresh task (`BGAppRefreshTaskRequest`) instead of a processing task, which iOS runs only while the device is idle, usually overnight on the charger; app refresh runs through the day, as often as the app is used. It keeps upstream's identifier, which `ios/learnX/Info.plist` lists. Registering a task asks for the `fetch` background mode, which app refresh runs under, instead of `processing`; upstream's check refused every registration, so only a task registered by an earlier build, which is restored at launch, kept running.
 
 **Drop when:** Upstream schedules app refresh tasks or lets the app choose.
 

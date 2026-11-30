@@ -1,3 +1,54 @@
+diff --git a/ios/BackgorundTaskExceptions.swift b/ios/BackgorundTaskExceptions.swift
+index 736521d7c92d1a60475681c385ef1a92bf7edc9b..9fc3f900b5f70f7f8baedaa30331a2b042d3567b 100644
+--- a/ios/BackgorundTaskExceptions.swift
++++ b/ios/BackgorundTaskExceptions.swift
+@@ -3,7 +3,7 @@ import ExpoModulesCore
+ 
+ internal final class BackgroundTasksNotConfigured: Exception {
+   override var reason: String {
+-    "Background Task has not been configured. To enable it, add `process` to `UIBackgroundModes` in the application's Info.plist file"
++    "Background Task has not been configured. To enable it, add `\(BackgroundTaskConstants.RequiredBackgroundMode)` to `UIBackgroundModes` in the application's Info.plist file"
+   }
+ }
+ 
+diff --git a/ios/BackgroundTaskConstants.swift b/ios/BackgroundTaskConstants.swift
+index 39478bb55f0d96e4208b5d4047cb85b7a7410b29..9ef921275ed096f50af52e6a4f5c83d00acec981 100644
+--- a/ios/BackgroundTaskConstants.swift
++++ b/ios/BackgroundTaskConstants.swift
+@@ -3,6 +3,11 @@ import Foundation
+ 
+ public struct BackgroundTaskConstants {
+   public static let BackgroundWorkerIdentifier = "com.expo.modules.backgroundtask.processing"
++  /**
++   The background mode the app's Info.plist has to list. The worker is submitted as an app refresh task
++   (BackgroundTaskScheduler), which runs under `fetch`, not `processing`.
++   */
++  public static let RequiredBackgroundMode = "fetch"
+   public static let EVENT_PERFORM_WORK = "onPerformWork"
+   public static let EVENT_WORK_DONE = "onWorkDone"
+ 
+diff --git a/ios/BackgroundTaskModule.swift b/ios/BackgroundTaskModule.swift
+index f0f4e414124b17a86f8e0a57dabf8f76afd6ce09..59f4ab73e253074dcd06aebfed93c59ae645c776 100644
+--- a/ios/BackgroundTaskModule.swift
++++ b/ios/BackgroundTaskModule.swift
+@@ -38,7 +38,7 @@ public class BackgroundTaskModule: Module {
+         throw BackgroundTasksRestricted()
+       }
+ 
+-      if !taskManager.hasBackgroundModeEnabled("processing") {
++      if !taskManager.hasBackgroundModeEnabled(BackgroundTaskConstants.RequiredBackgroundMode) {
+         throw BackgroundTasksNotConfigured()
+       }
+ 
+@@ -56,7 +56,7 @@ public class BackgroundTaskModule: Module {
+         throw BackgroundTasksRestricted()
+       }
+ 
+-      if !taskManager.hasBackgroundModeEnabled("processing") {
++      if !taskManager.hasBackgroundModeEnabled(BackgroundTaskConstants.RequiredBackgroundMode) {
+         throw BackgroundTasksNotConfigured()
+       }
+ 
 diff --git a/ios/BackgroundTaskScheduler.swift b/ios/BackgroundTaskScheduler.swift
 index 906678bacad15d4fa23ad5b61c279b0b2d8d334a..1f5305a0f560b19264462a7aa88e25a2e2810af2 100644
 --- a/ios/BackgroundTaskScheduler.swift

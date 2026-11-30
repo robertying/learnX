@@ -36,7 +36,7 @@
 ## Background sync
 
 - The background task (`services/background.ts`) refetches the current semester's content with the same per-course fetches as the screens, diffs it with the cache (`data/contentDiff.ts`) and notifies what the user turned on. A list that wasn't cached before or failed to fetch reports no changes, so the first sync isn't all new. While the app is open, only changes the unread markers don't show are notified. Everything found goes into the notified ledger before posting, so nothing is posted twice.
-- On iOS it runs as a background app refresh task (our `expo-background-task` patch), whose identifier must stay in `BGTaskSchedulerPermittedIdentifiers` in `ios/learnX/Info.plist`: this project doesn't run config plugins, and without it every schedule fails with `notPermitted`. The Mac runs the same sync on a timer of its own while learnX is open or in the menu bar (`modules/AGENTS.md`, "The menu bar on the Mac").
+- On iOS it runs as a background app refresh task (our `expo-background-task` patch), whose identifier must stay in `BGTaskSchedulerPermittedIdentifiers` in `ios/learnX/Info.plist`, next to `fetch` in `UIBackgroundModes`: this project doesn't run config plugins, and without the identifier every schedule fails with `notPermitted`, without the mode the task is never registered. The Mac runs the same sync on a timer of its own while learnX is open or in the menu bar (`modules/AGENTS.md`, "The menu bar on the Mac").
 
 ## Login and session
 
