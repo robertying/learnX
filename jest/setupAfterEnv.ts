@@ -26,20 +26,58 @@ afterEach(() => {
   }
 });
 
-// TanStack Query tells mounted components about cache changes from a timer,
-// outside the act() a test wraps its step in, which React warns about. Run
-// those notifications in act() while a test is rendering with React.
-const { notifyManager } = require('@tanstack/react-query');
+// Work that libraries schedule on a timer of their own updates React outside
+// the act() a test wraps its step in, which React warns about. Run it in act()
+// while a test is rendering with React. (Named mock… so jest.mock() factories
+// may use it.)
 const { act } = require('react');
-notifyManager.setNotifyFunction((notify: () => void) => {
+const mockInAct = (work: () => void) => {
   if (
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean })
       .IS_REACT_ACT_ENVIRONMENT
   ) {
-    act(notify);
+    act(work);
   } else {
-    notify();
+    work();
   }
+};
+
+// TanStack Query tells mounted components about cache changes from a timer.
+const { notifyManager } = require('@tanstack/react-query');
+notifyManager.setNotifyFunction(mockInAct);
+
+// React Native's lists render more cells from a real 50 ms timer after each
+// update (updateCellsBatchingPeriod), which fires outside act() whenever a
+// test is between steps then; a slow machine makes that likely. The timer
+// calls the list's _updateCellsToRender (an arrow function, so bound), so each
+// list gets one that runs in act(). A mock rather than a patch made here, so
+// the lists of every module registry (jest.isolateModules) get it too.
+type VirtualizedList = { _updateCellsToRender: () => void };
+const mockUpdateListsInAct = (list: {
+  _scheduleCellsToRenderUpdate?: (this: VirtualizedList) => void;
+}) => {
+  const schedule = list._scheduleCellsToRenderUpdate;
+  if (!schedule) {
+    throw new Error(
+      'VirtualizedList no longer has _scheduleCellsToRenderUpdate: update jest/setupAfterEnv.ts',
+    );
+  }
+  const wrapped = new WeakSet<VirtualizedList>();
+  list._scheduleCellsToRenderUpdate = function () {
+    if (!wrapped.has(this)) {
+      wrapped.add(this);
+      const update = this._updateCellsToRender;
+      this._updateCellsToRender = () => mockInAct(update);
+    }
+    schedule.call(this);
+  };
+};
+jest.mock('@react-native/virtualized-lists/Lists/VirtualizedList', () => {
+  const actual = jest.requireActual(
+    '@react-native/virtualized-lists/Lists/VirtualizedList',
+  );
+  mockUpdateListsInAct(actual.default.prototype);
+  return actual;
 });
 
 // Every test starts on real timers, in English (en-US) with a 24-hour clock,
