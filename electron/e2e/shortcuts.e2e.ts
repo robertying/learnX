@@ -75,6 +75,10 @@ test("zooms with Ctrl+wheel, also over a notice's body", async ({
   app,
   login,
 }) => {
+  test.skip(
+    process.platform === 'darwin',
+    'Chromium zooms for a pinch on macOS, never for Ctrl+wheel',
+  );
   await login();
   await openNotice(window);
   const zoom = () =>

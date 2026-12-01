@@ -52,8 +52,9 @@ export const zoomForKey = (
 };
 
 /**
- * The zoom level Ctrl+wheel (Cmd on macOS) or a touchpad's pinch asks for,
- * a step at a time as the keys go (Chromium's `zoom-changed`).
+ * The zoom level a touchpad's pinch or, except on macOS, Ctrl+wheel asks
+ * for, a step at a time as the keys go (Chromium's `zoom-changed`; on macOS
+ * Chromium zooms for a pinch only).
  * @param level the page's zoom level now
  */
 export const zoomForWheel = (direction: 'in' | 'out', level: number): number =>
