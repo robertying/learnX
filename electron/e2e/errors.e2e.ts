@@ -94,6 +94,9 @@ test('offers to log in again after the password changed', async ({
       mockSessionExpiry: 'passwordChanged',
     },
   });
+  // The lists saved a moment ago are still fresh, so nothing is fetched at
+  // launch: the refresh is the request that finds the session expired.
+  await shown(window.getByRole('button', { name: exact('T_refresh') })).click();
   await expect(byId(window, 'sync-status-relogin')).toBeVisible({
     timeout: 30_000,
   });

@@ -37,7 +37,6 @@ import { useTheme } from 'theme';
 interface TabOptions {
   title?: string;
   tabBarButtonTestID?: string;
-  lazy?: boolean;
   /** Android's drawable names (`tab_<symbol>`, `_filled` when selected). */
   tabBarIcon?: (props: { focused: boolean }) => { uri?: string } | undefined;
   /** Any string shows a dot (Settings' badge). */
@@ -283,11 +282,7 @@ function TabNavigator({
         {slot ? <Portal mountNode={slot as HTMLElement}>{pane}</Portal> : pane}
         <View style={styles.content}>
           {state.routes
-            .filter(
-              route =>
-                shown.includes(route.key) ||
-                !descriptors[route.key].options.lazy,
-            )
+            .filter(route => shown.includes(route.key))
             .map(route => (
               <View
                 key={route.key}
