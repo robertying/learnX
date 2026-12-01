@@ -153,6 +153,18 @@ class StatusTest {
   }
 
   @Test
+  fun isRefusedWhenBlockedOrFailedWithoutAsking() {
+    assertSame(InstallStatus.Refused, status(PackageInstaller.STATUS_FAILURE_BLOCKED, asked = false))
+    assertSame(InstallStatus.Refused, status(PackageInstaller.STATUS_FAILURE, asked = false))
+    assertSame(InstallStatus.Refused, status(null, asked = false))
+  }
+
+  @Test
+  fun failsWhenBlockedAfterAsking() {
+    assertEquals(InstallStatus.Failed(UpdaterModule.FAILED, "The install failed (${PackageInstaller.STATUS_FAILURE_BLOCKED})"), status(PackageInstaller.STATUS_FAILURE_BLOCKED))
+  }
+
+  @Test
   fun failsTheSameWithOrWithoutAsking() {
     assertEquals(InstallStatus.Failed(UpdaterModule.FAILED, "INSTALL_FAILED_INSUFFICIENT_STORAGE"), status(PackageInstaller.STATUS_FAILURE_STORAGE, "INSTALL_FAILED_INSUFFICIENT_STORAGE", asked = false))
   }
@@ -343,11 +355,14 @@ class InstallTest {
   }
 
   @Test
-  fun failsWhenTheConfirmationIsMissing() {
+  fun handsOffWhenTheConfirmationIsMissing() {
     val promise = RecordingPromise()
     install(promise)
     report(PackageInstaller.STATUS_PENDING_USER_ACTION)
-    assertEquals(UpdaterModule.FAILED, promise.rejected)
+    verify { activity.startActivity(match { it.action == Intent.ACTION_VIEW && it.data == shared }) }
+    assertNull(promise.rejected)
+    // Abandons the session once it settles.
+    install(RecordingPromise())
     verify { installer.abandonSession(sessionId) }
   }
 
@@ -412,6 +427,33 @@ class InstallTest {
     every { installer.abandonSession(sessionId) } throws SecurityException("Gone")
     val promise = RecordingPromise()
     install(promise)
+    assertEquals(UpdaterModule.FAILED, promise.rejected)
+  }
+
+  @Test
+  fun handsOffWhenTheSystemRefusesASession() {
+    every { installer.createSession(any()) } throws SecurityException("Not allowed")
+    val promise = RecordingPromise()
+    install(promise)
+    verify { activity.startActivity(match { it.action == Intent.ACTION_VIEW && it.data == shared }) }
+    assertNull(promise.rejected)
+  }
+
+  @Test
+  fun failsInsteadOfCrashingWhenTheConfirmationCantOpen() {
+    every { activity.startActivity(any()) } throws SecurityException("Blocked")
+    val promise = RecordingPromise()
+    install(promise)
+    report(PackageInstaller.STATUS_PENDING_USER_ACTION, Intent("android.content.pm.action.CONFIRM_INSTALL"))
+    assertEquals(UpdaterModule.FAILED, promise.rejected)
+  }
+
+  @Test
+  fun failsWhenTheSystemInstallerCantBeShared() {
+    every { FileProvider.getUriForFile(any(), any(), any<File>()) } throws IllegalArgumentException("Missing paths")
+    val promise = RecordingPromise()
+    install(promise)
+    report(PackageInstaller.STATUS_FAILURE_ABORTED)
     assertEquals(UpdaterModule.FAILED, promise.rejected)
   }
 
