@@ -230,6 +230,36 @@ export const buildAssignmentEventDetails = (
   };
 };
 
+/** A date's milliseconds, NaN for none. */
+export const time = (date: Date | string | undefined) =>
+  date === undefined ? NaN : new Date(date).getTime();
+
+/**
+ * The id of the event in `events` that has the title, start, and end of
+ * `details`: `id` when that one does, else another not in `taken`. Undefined
+ * when none does.
+ */
+export const findWrittenEvent = (
+  events: Pick<
+    Calendar.ExpoCalendarEvent,
+    'id' | 'title' | 'startDate' | 'endDate'
+  >[],
+  details: EventDetails,
+  id: string | undefined,
+  taken: ReadonlySet<string>,
+) => {
+  const matches = events.filter(
+    event =>
+      event.title === details.title &&
+      time(event.startDate) === time(details.startDate) &&
+      time(event.endDate) === time(details.endDate),
+  );
+  return (
+    matches.find(event => event.id === id) ??
+    matches.find(event => !taken.has(event.id))
+  )?.id;
+};
+
 /**
  * Assignments still open at `now` whose course is known, as event inputs.
  * The title gets the course name appended, after a middle dot.

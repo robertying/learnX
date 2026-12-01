@@ -23,6 +23,9 @@ import { queueAction, resetUserData, setArchived } from 'data/userData';
 import { buildStoreReport } from 'services/storeReport';
 import { whatsNewContext } from 'helpers/whatsNew';
 
+// The calendar sync reports through it, which loads native modules.
+jest.mock('services/crashReporting', () => ({ setCustomKey: jest.fn() }));
+
 const mocked = Calendar as unknown as {
   [K in keyof typeof import('test-utils/mocks/expoCalendar')]: jest.Mock;
 };

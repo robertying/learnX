@@ -16,6 +16,9 @@ import {
 } from 'services/calendar/classes';
 import { CalendarError } from 'services/calendar/errors';
 
+// The calendar sync reports through it, which loads native modules.
+jest.mock('services/crashReporting', () => ({ setCustomKey: jest.fn() }));
+
 const mocked = Calendar as unknown as Record<string, jest.Mock>;
 
 const cls = (start: string, courseName = 'Calculus'): CalendarClass => ({

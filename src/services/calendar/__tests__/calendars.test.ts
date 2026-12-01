@@ -18,6 +18,7 @@ import {
 } from 'services/calendar/calendars';
 import dayjs from 'dayjs';
 import { CalendarError } from 'services/calendar/errors';
+import { setCustomKey } from 'services/crashReporting';
 
 /** A sync the user started: it may ask for the permission. */
 const saveAsUser = (
@@ -28,6 +29,8 @@ const saveAsUser = (
   saveAssignmentsToReminderOrCalendar(type, assignments, removed, {
     ask: true,
   });
+
+jest.mock('services/crashReporting', () => ({ setCustomKey: jest.fn() }));
 
 jest.mock('data/queries', () => ({
   getCachedCourses: () => [{ id: 'c1', name: 'Calculus' }],
@@ -264,6 +267,82 @@ describe('saveAssignmentsToReminderOrCalendar', () => {
     expect(getCalendarSync().syncedCalendarAssignments).toEqual({
       a1: 'e1',
       a2: 'new-event',
+    });
+  });
+
+  describe('when the read-back after an update fails', () => {
+    const readBack = new Error('Event not found after update');
+    let written: { title?: string; startDate?: Date; endDate?: Date };
+
+    beforeEach(() => {
+      useCalendarSyncStore.setState({
+        syncedCalendarAssignments: { a1: 'e1', a2: 'e2' },
+      });
+      mocked.ExpoCalendarEvent.get.mockResolvedValue({
+        update: jest.fn(async (details: typeof written) => {
+          written = details;
+          throw readBack;
+        }),
+      });
+    });
+
+    const listing = (...ids: string[]) =>
+      assignments.listEvents.mockImplementation(async () =>
+        written ? ids.map(id => ({ id, ...written })) : [],
+      );
+
+    it('keeps the event when it is there under its id', async () => {
+      listing('e1');
+
+      await saveAsUser('calendar', [assignment('a1')]);
+
+      expect(setCustomKey).toHaveBeenCalledWith(
+        'calendar_update_readback',
+        'same_id',
+      );
+      expect(assignments.createEvent).not.toHaveBeenCalled();
+      expect(getCalendarSync().syncedCalendarAssignments).toEqual({
+        a1: 'e1',
+        a2: 'e2',
+      });
+      expect(getCalendarSync().writtenCalendarAssignments).toEqual({
+        a1: expect.any(String),
+      });
+    });
+
+    it('takes the new id when the event was saved under one', async () => {
+      // e2 is another assignment's and stays its.
+      listing('e2', 'e9');
+
+      await saveAsUser('calendar', [assignment('a1')]);
+
+      expect(setCustomKey).toHaveBeenCalledWith(
+        'calendar_update_readback',
+        'new_id',
+      );
+      expect(assignments.createEvent).not.toHaveBeenCalled();
+      expect(getCalendarSync().syncedCalendarAssignments).toEqual({
+        a1: 'e9',
+        a2: 'e2',
+      });
+    });
+
+    it('fails as before when the event is gone', async () => {
+      listing();
+
+      await expect(saveAsUser('calendar', [assignment('a1')])).rejects.toBe(
+        readBack,
+      );
+      expect(setCustomKey).not.toHaveBeenCalled();
+      expect(getCalendarSync().writtenCalendarAssignments).toEqual({});
+    });
+
+    it("fails as before when the calendar can't be listed", async () => {
+      assignments.listEvents.mockRejectedValue(new Error('denied'));
+
+      await expect(saveAsUser('calendar', [assignment('a1')])).rejects.toBe(
+        readBack,
+      );
     });
   });
 
