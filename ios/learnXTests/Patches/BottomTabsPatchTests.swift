@@ -4,7 +4,7 @@ import UIKit
 
 @testable import react_native_bottom_tabs
 
-/// What patches/react-native-bottom-tabs@1.5.0.patch changes that can be checked outside a running tab bar: the
+/// What patches/react-native-bottom-tabs@1.5.1.patch changes that can be checked outside a running tab bar: the
 /// label font and the tab view's retain cycle. Its tab bar changes (Mac Catalyst toolbar, sidebar state, safe area)
 /// are checked by ios/learnXUITests.
 @MainActor
@@ -48,7 +48,7 @@ import UIKit
     let tabController = UITabBarController()
     weak var delegate: UITabBarControllerDelegate?
     try autoreleasepool {
-      let view = EmptyView().onTabItemEvent({ _, _, _ in false }, onSelectTab: { _, _ in })
+      let view = EmptyView().onTabItemEvent(disablePageAnimations: false, { _, _, _ in false }, onSelectTab: { _, _ in })
       let modified = try #require(view as? ModifiedContent<EmptyView, TabItemEventModifier>)
       modified.modifier.handle(tabController: tabController)
       delegate = tabController.delegate

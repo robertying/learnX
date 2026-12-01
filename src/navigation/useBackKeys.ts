@@ -73,9 +73,9 @@ const useBackKeys = (
         return;
       }
       const container = sheets(window) ? null : ready(detail);
-      if (
-        !(container && pop(container, stackToPop(container.getRootState())))
-      ) {
+      if (!(
+        container && pop(container, stackToPop(container.getRootState()))
+      )) {
         pop(window, stackToPop(window.getRootState()));
       }
     },

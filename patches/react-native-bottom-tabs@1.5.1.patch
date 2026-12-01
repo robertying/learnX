@@ -69,19 +69,19 @@ index 3992f27d10f09ef450273017254ca2a2b8272f6f..3e4528ed9ae3e9712e2e9db1545f8b4e
      if labeled != false {
        Text(title ?? "")
 diff --git a/ios/TabItemEventModifier.swift b/ios/TabItemEventModifier.swift
-index 674e602d5b959b1c12362efdd3d7800e6917aa4f..00464f24f8621d09203da9987367c66abb9e8282 100644
+index 7fd972db8fecb748d9365c522ea3506908259edf..b6b0db5c4bbf6d4c3c6b1c7e482c0071c6841fd6 100644
 --- a/ios/TabItemEventModifier.swift
 +++ b/ios/TabItemEventModifier.swift
-@@ -8,6 +8,8 @@ import UIKit
+@@ -27,6 +27,8 @@ private final class ImmediateTabTransition: NSObject, UIViewControllerAnimatedTr
  
  private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
    var onClick: ((_ index: Int?, _ identifier: String?) -> Bool)?
 +  var onSelectTab: ((_ index: Int?, _ identifier: String?) -> Void)?
 +  private var tabReportedFromShouldSelect: String?
+   var disablePageAnimations = false
  
-   func tabBarController(_ tabBarController: UITabBarController, shouldSelect viewController: UIViewController) -> Bool {
-     if #available(iOS 27.0, *) {
-@@ -62,9 +64,34 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
+   func tabBarController(
+@@ -98,9 +100,34 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
        tab.identifier
      ) ?? false
  
@@ -116,7 +116,7 @@ index 674e602d5b959b1c12362efdd3d7800e6917aa4f..00464f24f8621d09203da9987367c66a
    @available(iOS 18.0, tvOS 18.0, visionOS 2.0, *)
    private func tabIndex(for tab: UITab, in tabBarController: UITabBarController) -> Int? {
      tabBarController.tabs.firstIndex {
-@@ -73,8 +100,43 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
+@@ -109,9 +136,44 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
    }
  }
  
@@ -155,15 +155,16 @@ index 674e602d5b959b1c12362efdd3d7800e6917aa4f..00464f24f8621d09203da9987367c66a
 +#endif
 +
  struct TabItemEventModifier: ViewModifier {
+   let disablePageAnimations: Bool
    let onTabEvent: (_ index: Int?, _ identifier: String?, _ isLongPress: Bool) -> Bool
 +  let onSelectTab: (_ index: Int?, _ identifier: String?) -> Void
    private let delegate = TabBarDelegate()
  
    func body(content: Content) -> some View {
-@@ -85,16 +147,33 @@ struct TabItemEventModifier: ViewModifier {
-   }
+@@ -123,16 +185,33 @@ struct TabItemEventModifier: ViewModifier {
  
    func handle(tabController: UITabBarController) {
+     delegate.disablePageAnimations = disablePageAnimations
 +    // Not `self`: the modifier holds the delegate, so a closure over it would hold itself.
 +    let onTabEvent = onTabEvent
      delegate.onClick = { index, identifier in
@@ -194,27 +195,30 @@ index 674e602d5b959b1c12362efdd3d7800e6917aa4f..00464f24f8621d09203da9987367c66a
      // Remove existing long press gestures
      if let existingGestures = tabController.tabBar.gestureRecognizers {
        for gesture in existingGestures where gesture is UILongPressGestureRecognizer {
-@@ -154,9 +233,13 @@ private class LongPressGestureHandler: NSObject {
+@@ -240,12 +319,16 @@ extension UIView {
  extension View {
    /**
     Event for tab items. Returns true if should prevent default (switching tabs).
 +   `onSelectTab` is called after the selected tab changed without a preceding tab item event.
     */
--  func onTabItemEvent(_ handler: @escaping (Int?, String?, Bool) -> Bool) -> some View {
--    modifier(TabItemEventModifier(onTabEvent: handler))
-+  func onTabItemEvent(
+   func onTabItemEvent(
+     disablePageAnimations: Bool,
+-    _ handler: @escaping (Int?, String?, Bool) -> Bool
 +    _ handler: @escaping (Int?, String?, Bool) -> Bool,
 +    onSelectTab: @escaping (Int?, String?) -> Void
-+  ) -> some View {
-+    modifier(TabItemEventModifier(onTabEvent: handler, onSelectTab: onSelectTab))
+   ) -> some View {
+-    modifier(TabItemEventModifier(disablePageAnimations: disablePageAnimations, onTabEvent: handler))
++    modifier(
++      TabItemEventModifier(disablePageAnimations: disablePageAnimations, onTabEvent: handler, onSelectTab: onSelectTab)
++    )
    }
  }
  
 diff --git a/ios/TabViewImpl.swift b/ios/TabViewImpl.swift
-index 6de510d0190ee9fc99b99a68f2e8f021c3776391..ccc29536f5f2864ee5411076989f68e686260438 100644
+index 21ec259850c5d675d74e201156a64fbd3f9061a5..d1ea8533b656b90da66b5abfef16669d356cf3e8 100644
 --- a/ios/TabViewImpl.swift
 +++ b/ios/TabViewImpl.swift
-@@ -58,7 +58,21 @@ struct TabViewImpl: View {
+@@ -59,7 +59,21 @@ struct TabViewImpl: View {
              onSelect(key)
              emitHapticFeedback()
            }
@@ -237,15 +241,15 @@ index 6de510d0190ee9fc99b99a68f2e8f021c3776391..ccc29536f5f2864ee5411076989f68e6
          }
        #endif
        .introspectTabView { tabController in
-@@ -239,6 +253,7 @@ struct TabViewImpl: View {
+@@ -272,6 +286,7 @@ struct TabViewImpl: View {
    /// switching tabs) breaks its selection styling on iOS 27, so `selectedImage` is only assigned when it
    /// changes, and SwiftUI updates its images only when a label changes.
    private func configureTabBarItemImages(items: [UITabBarItem], tabBar: UITabBar, props: TabViewProps) {
 +    defer { syncTabButtonIdentifiers(tabBar: tabBar) }
-     for (tabBarIndex, item) in items.enumerated() {
-       let tabIndex = declarationIndex(of: item, at: tabBarIndex, in: tabBar)
-       guard let tabData = props.filteredItems[safe: tabIndex] else { continue }
-@@ -263,7 +278,7 @@ struct TabViewImpl: View {
+     #if os(iOS)
+       // UIKit adds its "More" item only when the bar shows fewer items than there are tabs.
+       let moreItem = items.count < props.filteredItems.count
+@@ -306,7 +321,7 @@ struct TabViewImpl: View {
  
        item.setTitleTextAttributes(
          TabBarFontSize.createFontAttributes(
@@ -254,7 +258,7 @@ index 6de510d0190ee9fc99b99a68f2e8f021c3776391..ccc29536f5f2864ee5411076989f68e6
            family: props.fontFamily,
            weight: props.fontWeight,
            color: tabActiveColor
-@@ -273,6 +288,51 @@ struct TabViewImpl: View {
+@@ -316,6 +331,51 @@ struct TabViewImpl: View {
      }
    }
  
@@ -306,7 +310,7 @@ index 6de510d0190ee9fc99b99a68f2e8f021c3776391..ccc29536f5f2864ee5411076989f68e6
    private func assignSelectedImage(_ image: UIImage, to item: UITabBarItem) {
      // `UITabBarItem.selectedImage` returns a copy, so compare against the last assigned instance instead.
      let assignedImage = objc_getAssociatedObject(item, &AssociatedKeys.selectedImage) as? UIImage
-@@ -284,6 +344,7 @@ struct TabViewImpl: View {
+@@ -327,6 +387,7 @@ struct TabViewImpl: View {
  
    private enum AssociatedKeys {
      static var selectedImage: UInt8 = 0
@@ -314,7 +318,7 @@ index 6de510d0190ee9fc99b99a68f2e8f021c3776391..ccc29536f5f2864ee5411076989f68e6
    }
  
    struct TabBarItemImages {
-@@ -441,7 +502,7 @@ struct TabViewImpl: View {
+@@ -484,7 +545,7 @@ struct TabViewImpl: View {
  
    private func selectedAttributes(props: TabViewProps) -> [NSAttributedString.Key: Any] {
      TabBarFontSize.createFontAttributes(
@@ -323,7 +327,7 @@ index 6de510d0190ee9fc99b99a68f2e8f021c3776391..ccc29536f5f2864ee5411076989f68e6
        family: props.fontFamily,
        weight: props.fontWeight,
        color: props.selectedActiveTintColor
-@@ -687,3 +748,12 @@ extension View {
+@@ -726,3 +787,12 @@ extension View {
      }
    }
  }
