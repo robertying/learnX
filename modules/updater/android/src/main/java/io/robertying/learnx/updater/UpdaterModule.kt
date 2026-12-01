@@ -12,7 +12,9 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.content.ActivityNotFoundException
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
@@ -27,7 +29,8 @@ import java.security.MessageDigest
  * after checking it is the one `latest.json` names (its SHA-256) and an update of this app: the same package, signed
  * with the same key. Android would refuse a different key too, but checking first gives a clear error. The install
  * goes through a `PackageInstaller` session: Android asks to confirm, except on Android 12+ once learnX installed the
- * version it updates.
+ * version it updates. When the system aborts the session without asking (HyperOS refuses an app's session that updates
+ * the app itself), the APK goes to the system installer instead, as a downloaded APK opened from a browser does.
  *
  * Only builds that declare `REQUEST_INSTALL_PACKAGES` (the github flavor, `android/app/src/github`) can install:
  * `isSupported` is false in the Google Play build, which Google Play updates.
@@ -99,7 +102,7 @@ class UpdaterModule : Module() {
       }
     }
     val sessionId = installer.createSession(params)
-    val install = PendingInstall(context, installer, sessionId, promise)
+    val install = PendingInstall(context, installer, sessionId, file, promise)
     pending = install
     try {
       installer.openSession(sessionId).use { session ->
@@ -117,21 +120,25 @@ class UpdaterModule : Module() {
   /**
    * One install session: hears its status from the installer, shows Android's confirmation when it asks for one, and
    * settles the JS promise with the outcome. Updating learnX itself ends this process, so a successful update of the
-   * running app never resolves.
+   * running app never resolves. Handed to the system installer, it doesn't hear the outcome, so it settles only when
+   * the app closes or another install starts.
    */
   private inner class PendingInstall(
     private val context: Context,
     private val installer: PackageInstaller,
     private val sessionId: Int,
+    private val file: File,
     private val promise: Promise,
   ) {
     private val action = "${context.packageName}.updater.STATUS.$sessionId"
     private var done = false
+    private var asked = false
 
     private val receiver = object : BroadcastReceiver() {
       override fun onReceive(context: Context, intent: Intent) {
-        when (val status = statusOf(intent)) {
+        when (val status = statusOf(intent, asked)) {
           is InstallStatus.NeedsConfirmation -> confirm(status.intent)
+          is InstallStatus.Refused -> handOff()
           is InstallStatus.Done -> finish(null)
           is InstallStatus.Failed -> finish(UpdateException(status.code, status.message))
         }
@@ -150,6 +157,26 @@ class UpdaterModule : Module() {
         finish(UpdateException(FAILED, "The installer asked for a confirmation it didn't provide"))
         return
       }
+      asked = true
+      start(intent)
+    }
+
+    /** Opens the APK in the system installer, which asks to confirm and installs it. */
+    @Synchronized
+    private fun handOff() {
+      if (done) {
+        return
+      }
+      context.unregisterReceiver(receiver)
+      val uri = FileProvider.getUriForFile(context, providerAuthority(context.packageName), file)
+      try {
+        start(installIntent(uri))
+      } catch (error: ActivityNotFoundException) {
+        finish(UpdateException(FAILED, error.message ?: "No installer can open the update"))
+      }
+    }
+
+    private fun start(intent: Intent) {
       val activity = appContext.currentActivity
       if (activity != null) {
         activity.startActivity(intent)
@@ -171,7 +198,7 @@ class UpdaterModule : Module() {
       try {
         context.unregisterReceiver(receiver)
       } catch (_: IllegalArgumentException) {
-        // Not registered yet: the session failed before it was committed.
+        // Not registered: the session failed before it was committed, or the install went to the system installer.
       }
       if (error != null) {
         try {
@@ -192,6 +219,8 @@ class UpdaterModule : Module() {
     const val NOT_ALLOWED = "ERR_UPDATE_NOT_ALLOWED"
     const val CANCELLED = "ERR_UPDATE_CANCELLED"
     const val FAILED = "ERR_UPDATE_FAILED"
+
+    const val APK_TYPE = "application/vnd.android.package-archive"
 
     @Suppress("DEPRECATION")
     const val ARCHIVE_FLAGS = PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
@@ -244,12 +273,24 @@ class UpdaterModule : Module() {
       }
     }
 
-    fun statusOf(intent: Intent): InstallStatus {
+    /** The FileProvider (`UpdateFileProvider`) that shares the APK with the system installer. */
+    fun providerAuthority(packageName: String) = "$packageName.updater.files"
+
+    /** What opens the APK at `uri` in the system installer. */
+    fun installIntent(uri: Uri): Intent = Intent(Intent.ACTION_VIEW)
+      .setDataAndType(uri, APK_TYPE)
+      .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+    /**
+     * What a session's status means. An abort after the confirmation was shown (`asked`) is people declining it; one
+     * before is the system refusing the session.
+     */
+    fun statusOf(intent: Intent, asked: Boolean): InstallStatus {
       val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
       return when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
         PackageInstaller.STATUS_PENDING_USER_ACTION -> InstallStatus.NeedsConfirmation(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java))
         PackageInstaller.STATUS_SUCCESS -> InstallStatus.Done
-        PackageInstaller.STATUS_FAILURE_ABORTED -> InstallStatus.Failed(CANCELLED, message ?: "The install was cancelled")
+        PackageInstaller.STATUS_FAILURE_ABORTED -> if (asked) InstallStatus.Failed(CANCELLED, message ?: "The install was cancelled") else InstallStatus.Refused
         else -> InstallStatus.Failed(FAILED, message ?: "The install failed ($status)")
       }
     }
@@ -258,6 +299,9 @@ class UpdaterModule : Module() {
 
 internal sealed interface InstallStatus {
   data class NeedsConfirmation(val intent: Intent?) : InstallStatus
+
+  /** The system aborted the session without asking people. */
+  data object Refused : InstallStatus
 
   data object Done : InstallStatus
 

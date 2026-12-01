@@ -2,6 +2,7 @@ package io.robertying.learnx.updater
 
 import android.Manifest
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -13,6 +14,7 @@ import android.content.pm.SigningInfo
 import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.Promise
 import io.mockk.every
@@ -116,12 +118,13 @@ class InstallPermissionTest {
 
 @RunWith(RobolectricTestRunner::class)
 class StatusTest {
-  private fun status(code: Int?, message: String? = null, extra: Intent? = null) = UpdaterModule.statusOf(
+  private fun status(code: Int?, message: String? = null, extra: Intent? = null, asked: Boolean = true) = UpdaterModule.statusOf(
     Intent().apply {
       code?.let { putExtra(PackageInstaller.EXTRA_STATUS, it) }
       message?.let { putExtra(PackageInstaller.EXTRA_STATUS_MESSAGE, it) }
       extra?.let { putExtra(Intent.EXTRA_INTENT, it) }
     },
+    asked,
   )
 
   @Test
@@ -140,6 +143,28 @@ class StatusTest {
   @Test
   fun isCancelled() {
     assertEquals(InstallStatus.Failed(UpdaterModule.CANCELLED, "The install was cancelled"), status(PackageInstaller.STATUS_FAILURE_ABORTED))
+  }
+
+  @Test
+  fun isRefusedWhenAbortedWithoutAsking() {
+    // HyperOS: "INSTALL_FAILED_ABORTED: Permission denied" for an app's session that updates itself.
+    assertSame(InstallStatus.Refused, status(PackageInstaller.STATUS_FAILURE_ABORTED, "INSTALL_FAILED_ABORTED: Permission denied", asked = false))
+  }
+
+  @Test
+  fun failsTheSameWithOrWithoutAsking() {
+    assertEquals(InstallStatus.Failed(UpdaterModule.FAILED, "INSTALL_FAILED_INSUFFICIENT_STORAGE"), status(PackageInstaller.STATUS_FAILURE_STORAGE, "INSTALL_FAILED_INSUFFICIENT_STORAGE", asked = false))
+  }
+
+  @Test
+  fun opensTheApkInTheSystemInstaller() {
+    val uri = Uri.parse("content://$PACKAGE.updater.files/update/learnX-v19.2.0.apk")
+    val intent = UpdaterModule.installIntent(uri)
+    assertEquals(Intent.ACTION_VIEW, intent.action)
+    assertEquals(uri, intent.data)
+    assertEquals("application/vnd.android.package-archive", intent.type)
+    assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+    assertEquals("$PACKAGE.updater.files", UpdaterModule.providerAuthority(PACKAGE))
   }
 
   @Test
@@ -247,15 +272,18 @@ class InstallTest {
   private val module = spyk(UpdaterModule()) { every { appContext } returns this@InstallTest.appContext }
   private val receivers = mutableListOf<BroadcastReceiver>()
 
+  private val shared = Uri.parse("content://$PACKAGE.updater.files/update/update.apk")
+
   @Before
   fun setUp() {
-    mockkStatic(ContextCompat::class)
+    mockkStatic(ContextCompat::class, FileProvider::class)
     every { ContextCompat.registerReceiver(context, capture(receivers), any(), ContextCompat.RECEIVER_NOT_EXPORTED) } returns null
+    every { FileProvider.getUriForFile(context, "$PACKAGE.updater.files", apk) } returns shared
   }
 
   @After
   fun tearDown() {
-    unmockkStatic(ContextCompat::class)
+    unmockkStatic(ContextCompat::class, FileProvider::class)
   }
 
   private fun install(promise: Promise = RecordingPromise(), sha256: String = checksum) = module.install(Uri.fromFile(apk).toString(), sha256, promise)
@@ -326,11 +354,46 @@ class InstallTest {
   fun reportsACancelledInstall() {
     val promise = RecordingPromise()
     install(promise)
+    report(PackageInstaller.STATUS_PENDING_USER_ACTION, Intent("android.content.pm.action.CONFIRM_INSTALL"))
     report(PackageInstaller.STATUS_FAILURE_ABORTED)
     assertEquals(UpdaterModule.CANCELLED, promise.rejected)
     // Settles once.
     report(PackageInstaller.STATUS_SUCCESS)
     assertFalse(promise.resolved)
+  }
+
+  @Test
+  fun handsARefusedSessionToTheSystemInstaller() {
+    val promise = RecordingPromise()
+    install(promise)
+    report(PackageInstaller.STATUS_FAILURE_ABORTED)
+    verify { activity.startActivity(match { it.action == Intent.ACTION_VIEW && it.data == shared }) }
+    verify { context.unregisterReceiver(receivers.last()) }
+    // The system installer doesn't report back: still waiting.
+    assertFalse(promise.resolved)
+    assertNull(promise.rejected)
+    // Settles when another install starts.
+    install(RecordingPromise())
+    assertEquals(UpdaterModule.CANCELLED, promise.rejected)
+  }
+
+  @Test
+  fun failsWhenNoInstallerOpensTheApk() {
+    every { activity.startActivity(any()) } throws ActivityNotFoundException("No Activity found")
+    val promise = RecordingPromise()
+    install(promise)
+    report(PackageInstaller.STATUS_FAILURE_ABORTED)
+    assertEquals(UpdaterModule.FAILED, promise.rejected)
+  }
+
+  @Test
+  fun keepsAFinishedInstallFinished() {
+    val promise = RecordingPromise()
+    install(promise)
+    val receiver = receivers.last()
+    install(RecordingPromise())
+    receiver.onReceive(context, Intent().putExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE_ABORTED))
+    verify(exactly = 0) { activity.startActivity(match { it.action == Intent.ACTION_VIEW }) }
   }
 
   @Test

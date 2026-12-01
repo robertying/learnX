@@ -14,9 +14,11 @@ declare class UpdaterModule extends NativeModule {
    * Installs the APK at `uri` (a file URL) as an update of learnX, once it
    * matches `sha256` (hex) and is learnX signed with the installed app's key.
    * Android asks to confirm, except on Android 12+ once learnX installed the
-   * version it updates. Updating ends the app, so this only settles when the
-   * install fails: it rejects with the error's `code`, one of
-   * `UpdateErrorCode`.
+   * version it updates. Where the system refuses that (HyperOS), the APK opens
+   * in the system installer instead, which leaves the app without reporting
+   * back: this then settles only when another install starts or the app
+   * closes. Updating ends the app, so this only settles when the install
+   * fails: it rejects with the error's `code`, one of `UpdateErrorCode`.
    */
   install(uri: string, sha256: string): Promise<void>;
 }

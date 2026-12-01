@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- Authority: UpdaterModule.providerAuthority. -->
+    <provider
+      android:name="io.robertying.learnx.updater.UpdateFileProvider"
+      android:authorities="${applicationId}.updater.files"
+      android:exported="false"
+      android:grantUriPermissions="true" />
+  </application>
+</manifest>

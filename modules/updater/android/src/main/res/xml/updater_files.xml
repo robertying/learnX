@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The downloaded update, services/update's UPDATE_DIR. -->
+<paths>
+  <cache-path name="update" path="update/" />
+</paths>
