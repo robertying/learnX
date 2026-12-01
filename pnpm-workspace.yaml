@@ -37,6 +37,7 @@ patchedDependencies:
   '@react-navigation/native-stack@7.21.1': patches/@react-navigation__native-stack@7.21.1.patch
   'babel-plugin-react-compiler@1.0.0': patches/babel-plugin-react-compiler@1.0.0.patch
   '@shopify/flash-list@2.3.3': patches/@shopify__flash-list@2.3.3.patch
+  'app-builder-lib@26.18.0': patches/app-builder-lib@26.18.0.patch
 
 # Agent skills that packages ship. Agents here work from the repo's own
 # AGENTS.md files and .claude/skills, so none are taken from dependencies.
