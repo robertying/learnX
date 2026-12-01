@@ -185,6 +185,7 @@ patchedDependencies:
   '@expo/ui@58.0.30': a6aefb758e09942411c620fc998bd4b7a5257acc2e8a405aad7dc2212464d97c
   '@react-navigation/native-stack@7.21.1': f58af1adb7043ecb11024cafcd501c6d0fde0bef83293b9a99ce78d3e78a67b0
   '@shopify/flash-list@2.3.3': d833a2a03a0b7b60eb5d33e74c7a49d62aa156b8a7040528d2c408f2fd64bfc8
+  app-builder-lib@26.18.0: cf7e290ec0b69cff0dcccc3ff40fdcdfa847f6fcb5cb3b56a2dc7b5fe5a2d061
   babel-plugin-react-compiler@1.0.0: ab44cf055913811a4330bed0fc8ad9e9c0a84d93a9931f5add18801fd07126b5
   expo-background-task@58.0.13: 2f10f03dcbcff6feb6ff94a57f1b1860f1a4519e800d6c053195c768e33236f0
   expo-calendar@58.0.8: b62bb1b60978bf8ee6206c2c71abca18695e2d9c92263ff773ad1ae732c2f298
@@ -10271,7 +10272,7 @@ snapshots:
 
   anynum@1.0.1: {}
 
-  app-builder-lib@26.18.0(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1):
+  app-builder-lib@26.18.0(patch_hash=cf7e290ec0b69cff0dcccc3ff40fdcdfa847f6fcb5cb3b56a2dc7b5fe5a2d061)(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1):
     dependencies:
       '@electron/asar': 3.4.1
       '@electron/fuses': 1.8.0
@@ -11021,7 +11022,7 @@ snapshots:
 
   dmg-builder@26.18.0(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1):
     dependencies:
-      app-builder-lib: 26.18.0(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1)
+      app-builder-lib: 26.18.0(patch_hash=cf7e290ec0b69cff0dcccc3ff40fdcdfa847f6fcb5cb3b56a2dc7b5fe5a2d061)(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1)
       builder-util: 26.16.0(supports-color@8.1.1)
       fs-extra: 10.1.0
       js-yaml: 4.3.2
@@ -11079,7 +11080,7 @@ snapshots:
 
   electron-builder-squirrel-windows@26.18.0(dmg-builder@26.18.0)(supports-color@8.1.1):
     dependencies:
-      app-builder-lib: 26.18.0(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1)
+      app-builder-lib: 26.18.0(patch_hash=cf7e290ec0b69cff0dcccc3ff40fdcdfa847f6fcb5cb3b56a2dc7b5fe5a2d061)(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1)
       builder-util: 26.16.0(supports-color@8.1.1)
       electron-winstaller: 5.4.0(supports-color@8.1.1)
     transitivePeerDependencies:
@@ -11088,7 +11089,7 @@ snapshots:
 
   electron-builder@26.18.0(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1):
     dependencies:
-      app-builder-lib: 26.18.0(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1)
+      app-builder-lib: 26.18.0(patch_hash=cf7e290ec0b69cff0dcccc3ff40fdcdfa847f6fcb5cb3b56a2dc7b5fe5a2d061)(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.18.0)(supports-color@8.1.1)
       builder-util: 26.16.0(supports-color@8.1.1)
       builder-util-runtime: 9.7.0(supports-color@8.1.1)
       chalk: 4.1.2

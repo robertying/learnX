@@ -51,6 +51,14 @@ Web (the Electron app): a list that isn't laid out, inside a `display: none` anc
 
 **Tested by:** `patches/__tests__/web/flash-list.test.tsx`
 
+## `app-builder-lib`
+
+Windows (the Electron app's installer): electron-builder runs NSIS's `makensis.exe` directly, with the `NSISDIR` its bundle's `makensis.cmd` sets, instead of `makensis.cmd`. A batch file runs through `cmd.exe`, where cross-spawn 7.1 and later escape a double quote inside an argument as `""`; `makensis` reads that differently and ends the argument at the next space, so the installer's quoted copyright failed with "unterminated string parsing line at <command line>".
+
+**Drop when:** Upstream runs `makensis.exe` without the batch file on Windows, or its batch-file arguments reach `makensis` intact.
+
+**Tested by:** `electron/__tests__/nsis.test.ts`; the Windows installer jobs of the Electron workflow
+
 ## `babel-plugin-react-compiler`
 
 An identifier the compiler writes without a source location gets none, instead of the compiler's own marker for that (a Symbol) as its `loc`, as the compiler's other nodes already do. With Expo's tree shaking on (every production bundle, `metro.config.js`), Metro's workers send each file's AST back to the main process by structured clone, which can't clone a Symbol, so bundling failed with "DataCloneError: Symbol() could not be cloned".
