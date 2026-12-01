@@ -532,6 +532,11 @@ class UpdateFileProviderTest {
   }
 
   @Test
+  fun extendsFileProvider() {
+    assertEquals(FileProvider::class.java, UpdateFileProvider().javaClass.superclass)
+  }
+
+  @Test
   fun sharesNothingElse() {
     val other = File(context.cacheDir, "other.apk")
     assertThrows(IllegalArgumentException::class.java) { FileProvider.getUriForFile(context, authority, other) }
