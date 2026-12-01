@@ -67,10 +67,28 @@ describe('LoginFields (iOS)', () => {
   });
 
   it('leaves both fields editable otherwise', async () => {
-    jest.mocked(foregroundStyle).mockClear();
     await setup();
-    expect(foregroundStyle).not.toHaveBeenCalled();
     expect(screen.getByTestId('login-username').props.editable).toBe(true);
     expect(screen.getByTestId('login-password').props.editable).toBe(true);
+  });
+
+  // A different modifier list makes SwiftUI replace the field, which password
+  // AutoFill takes for a login that went through.
+  it('keeps the same modifiers when disabled, changing only their values', async () => {
+    const kinds = () =>
+      ['login-username', 'login-password'].map(id =>
+        (
+          screen.getByTestId(id).props.modifiers as {
+            modifier?: string;
+            disabled?: boolean;
+          }[]
+        ).map(modifier =>
+          modifier.disabled !== undefined ? 'disabled' : modifier.modifier,
+        ),
+      );
+    await setup();
+    const enabled = kinds();
+    await setup({ disabled: true });
+    expect(kinds()).toEqual(enabled);
   });
 });

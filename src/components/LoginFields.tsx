@@ -60,10 +60,15 @@ const LoginFields: React.FC<LoginFieldsProps> = ({
   style,
 }) => {
   // A disabled SwiftUI field looks the same as an enabled one: its text dims,
-  // as a disabled control's label does.
-  const disabledModifiers = disabled
-    ? [disabledModifier(true), foregroundStyle(PlatformColor('tertiaryLabel'))]
-    : [];
+  // as a disabled control's label does. Both modifiers are always there, so
+  // only their values change: @expo/ui wraps each modifier in an AnyView, and
+  // a different list makes SwiftUI replace the fields' UITextFields. Password
+  // AutoFill takes a password field that leaves the window for a login that
+  // went through, and offered to save a password the server turned down.
+  const disabledModifiers = [
+    disabledModifier(!!disabled),
+    foregroundStyle(PlatformColor(disabled ? 'tertiaryLabel' : 'label')),
+  ];
   const usernameText = useNativeState(username);
   useFieldText(usernameText, {
     value: username,
