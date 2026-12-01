@@ -1,0 +1,87 @@
+From 0fae65d73170fef2abe23a3a22e8ce0ae573820d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 10:06:05 -0800
+Subject: [PATCH] fix(ios): place a SpringBoard alert in the screen's
+ orientation
+
+SpringBoard reports an alert over an app in the screen's unrotated,
+portrait points, while the app's frames follow the screen's orientation.
+On an iPad in landscape the alert sat turned a quarter away from where it
+shows, and the tap answering a notifications request, turned again on its
+way to the screen, missed its button. Turn the alert's frames into the
+screen's orientation.
+---
+ .../Handlers/ViewHierarchyHandler.swift       | 14 +++++++++++
+ .../Routes/Helpers/ScreenSizeHelper.swift     | 24 +++++++++++++++++++
+ 2 files changed, 38 insertions(+)
+
+diff --git a/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift b/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift
+index 87ad0f8..5be7577 100644
+--- a/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift
++++ b/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift
+@@ -58,6 +58,10 @@ struct ViewHierarchyHandler: HTTPHandler {
+         // it last, on top, as it is on screen, and answer a permission request as the flow set.
+         NSLog("Adding the SpringBoard alert over \(foregroundApp.bundleID)")
+         guard ScreenSizeHelper.foregroundAppOtherDisplayID() != nil else {
++            // SpringBoard reports the alert in the screen's unrotated, portrait points, while the
++            // app's frames follow the screen's orientation (an iPad in landscape). Put it where
++            // the app's frames are; the tap answering it turns its point back.
++            alert = inScreenOrientation(alert)
+             await SystemPermissionHelper.handleSystemPermissionAlertIfNeeded(appHierarchy: alert, foregroundApp: springboardApplication)
+             return (AXElement(children: [hierarchy, alert]), nil)
+         }
+@@ -72,6 +76,16 @@ struct ViewHierarchyHandler: HTTPHandler {
+         return (AXElement(children: [hierarchy, alert]), tap)
+     }
+ 
++    /// Frames in the screen's unrotated, portrait points, in the screen's current orientation.
++    private func inScreenOrientation(_ element: AXElement) -> AXElement {
++        let (width, height) = ScreenSizeHelper.physicalScreenSize()
++        func turned(_ element: AXElement) -> AXElement {
++            copy(element, frame: ScreenSizeHelper.orientationAwareFrame(width: width, height: height, frame: element.frame),
++                 children: element.children?.map(turned) ?? [])
++        }
++        return turned(element)
++    }
++
+     /// The width of the app's widest window when that window is in landscape, else nil.
+     private func landscapeWidth(of hierarchy: AXElement) -> Double? {
+         func windows(_ element: AXElement) -> [AXFrame] {
+diff --git a/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Helpers/ScreenSizeHelper.swift b/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Helpers/ScreenSizeHelper.swift
+index 8829262..9f96c72 100644
+--- a/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Helpers/ScreenSizeHelper.swift
++++ b/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Helpers/ScreenSizeHelper.swift
+@@ -167,6 +167,30 @@ struct ScreenSizeHelper {
+             point
+         }
+     }
++
++    /// The inverse of `orientationAwarePoint` for a frame: `frame` in the screen's unrotated,
++    /// portrait points, as SpringBoard reports an alert over an app in landscape, turned into
++    /// the points of the screen's current orientation, which the app's frames are in.
++    static func orientationAwareFrame(width: Float, height: Float, frame: AXFrame) -> AXFrame {
++        let orientation = actualOrientation()
++        let isLandscape = orientation == .landscapeLeft || orientation == .landscapeRight
++        let dimsAlreadyMatchOrientation = isLandscape && (width > height)
++        let portraitWidth = Double(dimsAlreadyMatchOrientation ? height : width)
++        let portraitHeight = Double(dimsAlreadyMatchOrientation ? width : height)
++
++        let x = frame["X"] ?? 0, y = frame["Y"] ?? 0
++        let w = frame["Width"] ?? 0, h = frame["Height"] ?? 0
++        return switch orientation {
++        case .portraitUpsideDown:
++            ["X": portraitWidth - x - w, "Y": portraitHeight - y - h, "Width": w, "Height": h]
++        case .landscapeLeft:
++            ["X": y, "Y": portraitWidth - x - w, "Width": h, "Height": w]
++        case .landscapeRight:
++            ["X": portraitHeight - y - h, "Y": x, "Width": h, "Height": w]
++        default:
++            frame
++        }
++    }
+ }
+ 
+ 
+-- 
+2.56.1
+
