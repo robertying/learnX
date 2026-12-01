@@ -107,6 +107,12 @@ const seed = async () => {
 };
 
 beforeEach(() => {
+  // A test that opens the app would otherwise leave it open for the next,
+  // whose sync would then give way to it.
+  Object.defineProperty(AppState, 'currentState', {
+    value: 'background',
+    configurable: true,
+  });
   setMockNetworkConfig({ ...defaultMockNetworkConfig, latency: 'none' });
   clearQueryCache();
   resetUserData();
