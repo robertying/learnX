@@ -1,6 +1,9 @@
 # iOS: open the system Reminders app's All list and check that a reminder
 # matching MATCH is in it when FOUND is 'true', or isn't otherwise. Goes back
 # to the lists, where Reminders opens next time, and leaves it in front.
+# Reminders reopens where it was left, so a run stopped inside a list leaves
+# the next one starting in it: the list's title is All then, not the lists'
+# "All, <count>" row.
 appId: com.apple.reminders
 ---
 - launchApp:
@@ -8,8 +11,16 @@ appId: com.apple.reminders
 - runFlow:
     file: system-app-start.yaml
     env:
-      READY: '(All|全部), .*'
-- tapOn: '(All|全部), .*'
+      READY: '(All|全部)(, .*)?'
+- runFlow:
+    file: shown.yaml
+    env:
+      TEXT: '(All|全部), .*'
+- runFlow:
+    when:
+      true: ${output.shown}
+    commands:
+      - tapOn: '(All|全部), .*'
 - runFlow:
     when:
       true: ${FOUND == 'true'}
