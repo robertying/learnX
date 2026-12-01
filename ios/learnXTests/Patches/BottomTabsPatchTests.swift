@@ -48,7 +48,7 @@ import UIKit
     let tabController = UITabBarController()
     weak var delegate: UITabBarControllerDelegate?
     try autoreleasepool {
-      let view = EmptyView().onTabItemEvent({ _, _, _ in false }, onSelectTab: { _, _ in })
+      let view = EmptyView().onTabItemEvent(disablePageAnimations: false, { _, _, _ in false }, onSelectTab: { _, _ in })
       let modified = try #require(view as? ModifiedContent<EmptyView, TabItemEventModifier>)
       modified.modifier.handle(tabController: tabController)
       delegate = tabController.delegate
