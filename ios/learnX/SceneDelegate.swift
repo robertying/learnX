@@ -49,7 +49,7 @@ class SceneDelegate: ExpoAppSceneDelegate {
     }
     windowProperties = properties
 
-    // A window asked for while a launch as a login item is still starting React Native waits for it.
+    // A window asked for while a launch with no window is still starting React Native waits for it.
     let appDelegate = UIApplication.shared.delegate as? AppDelegate
     appDelegate?.whenHostStarted { [self] in
       startReactNative(scene, session: session, options: connectionOptions)
