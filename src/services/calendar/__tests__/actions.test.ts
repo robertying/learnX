@@ -64,6 +64,10 @@ describe('error toasts', () => {
       text: t('scheduleSyncNoCalendarPermission'),
       type: 'error',
     });
+    expect(courseSyncErrorToast(error('noSource'))).toEqual({
+      text: t('missingCalendarSource'),
+      type: 'error',
+    });
     expect(courseSyncErrorToast(new Error('Network'))).toEqual({
       text: t('scheduleSyncRepetitiveError'),
       type: 'error',

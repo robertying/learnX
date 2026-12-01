@@ -62,6 +62,8 @@ beforeEach(() => {
   resetCalendarSync();
   grant();
   mocked.getCalendars.mockResolvedValue([]);
+  mocked.getSourcesSync.mockReturnValue([]);
+  mocked.getDefaultCalendarSync.mockReset();
   mocked.createCalendar.mockResolvedValue({ id: 'created' });
 });
 
@@ -107,14 +109,7 @@ describe('synced calendars', () => {
   });
 
   it('creates the course calendar on the iCloud source', async () => {
-    mocked.getCalendars.mockImplementation(async (type?: string) =>
-      type === 'event'
-        ? [
-            { id: 'x', title: 'Local', source: local },
-            { id: 'y', title: 'Home', source: iCloud },
-          ]
-        : [],
-    );
+    mocked.getSourcesSync.mockReturnValue([local, iCloud]);
 
     await expect(getCourseCalendar()).resolves.toMatchObject({ id: 'created' });
     expect(mocked.createCalendar).toHaveBeenCalledWith({
@@ -131,27 +126,58 @@ describe('synced calendars', () => {
   });
 
   it("creates the course calendar in the default calendar's account", async () => {
+    const fastmail = { id: 'src-fastmail', name: 'Fastmail', type: 'caldav' };
+    mocked.getDefaultCalendarSync.mockReturnValueOnce({ source: fastmail });
+    mocked.getSourcesSync.mockReturnValue([iCloud, fastmail]);
+    await getCourseCalendar();
+    expect(mocked.createCalendar).toHaveBeenCalledTimes(1);
+    expect(mocked.createCalendar).toHaveBeenCalledWith(
+      expect.objectContaining({ sourceId: 'src-fastmail', source: fastmail }),
+    );
+  });
+
+  it('moves on to iCloud, then the device, when an account refuses new calendars', async () => {
     const google = { id: 'src-google', name: 'Google', type: 'caldav' };
     mocked.getDefaultCalendarSync.mockReturnValueOnce({ source: google });
-    await getCourseCalendar();
-    expect(mocked.createCalendar).toHaveBeenCalledWith(
-      expect.objectContaining({ sourceId: 'src-google', source: google }),
+    mocked.getSourcesSync.mockReturnValue([google, iCloud, local]);
+    const refused = new Error(
+      'That account does not allow calendars to be added or removed.',
     );
-    expect(mocked.getCalendars).toHaveBeenCalledTimes(1);
+    mocked.createCalendar
+      .mockRejectedValueOnce(refused)
+      .mockRejectedValueOnce(refused);
+
+    await expect(getCourseCalendar()).resolves.toMatchObject({ id: 'created' });
+    expect(
+      mocked.createCalendar.mock.calls.map(([options]) => options.sourceId),
+    ).toEqual(['src-google', 'src-icloud', 'src-local']);
+    expect(getCalendarSync().courseCalendarId).toBe('created');
+  });
+
+  it('throws the last failure when every account refuses', async () => {
+    mocked.getSourcesSync.mockReturnValue([iCloud, local]);
+    mocked.createCalendar
+      .mockRejectedValueOnce(new Error('iCloud'))
+      .mockRejectedValueOnce(new Error('Device'));
+
+    await expect(getCourseCalendar()).rejects.toThrow('Device');
+    expect(getCalendarSync().courseCalendarId).toBeUndefined();
   });
 
   it('throws when there is no calendar source', async () => {
+    mocked.getDefaultCalendarSync.mockImplementationOnce(() => {
+      throw new Error('No default calendar');
+    });
     await expect(getCourseCalendar()).rejects.toThrow(
       new CalendarError('noSource'),
     );
+    expect(mocked.createCalendar).not.toHaveBeenCalled();
   });
 
   it('clears synced assignment events before creating their calendar', async () => {
     useCalendarSyncStore.setState({ syncedCalendarAssignments: { a1: 'e1' } });
     useCalendarSyncStore.setState({ syncedReminderAssignments: { a1: 'r1' } });
-    mocked.getCalendars.mockResolvedValue([
-      { id: 'x', title: 'Local', source: local },
-    ]);
+    mocked.getSourcesSync.mockReturnValue([local]);
 
     await expect(getAssignmentCalendar('calendar')).resolves.toMatchObject({
       id: 'created',
@@ -174,20 +200,16 @@ describe('synced calendars', () => {
     useCalendarSyncStore.setState({
       writtenClassWeeks: { '2026-03-09': 'key' },
     });
-    mocked.getCalendars.mockResolvedValue([
-      { id: 'x', title: 'Local', source: local },
-    ]);
+    mocked.getSourcesSync.mockReturnValue([local]);
     await getCourseCalendar();
     expect(getCalendarSync().writtenClassWeeks).toEqual({});
   });
 
   it('creates the reminder list from reminder sources', async () => {
     useCalendarSyncStore.setState({ syncedReminderAssignments: { a1: 'r1' } });
-    mocked.getCalendars.mockImplementation(async (type?: string) =>
-      type === 'reminder'
-        ? [{ id: 'r', title: 'Reminders', source: local }]
-        : [],
-    );
+    // Reminders lists don't follow the default calendar's account.
+    mocked.getDefaultCalendarSync.mockReturnValue({ source: iCloud });
+    mocked.getSourcesSync.mockReturnValue([local]);
 
     await expect(getAssignmentCalendar('reminder')).resolves.toMatchObject({
       id: 'created',
@@ -200,6 +222,7 @@ describe('synced calendars', () => {
         source: local,
       }),
     );
+    expect(mocked.createCalendar).toHaveBeenCalledTimes(1);
     expect(getCalendarSync().assignmentReminderId).toBe('created');
     expect(getCalendarSync().syncedReminderAssignments).toEqual({});
   });

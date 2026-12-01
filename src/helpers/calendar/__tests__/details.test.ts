@@ -9,6 +9,7 @@ import {
   buildAssignmentEventInputs,
   buildAssignmentReminderDetails,
   buildCourseEventDetails,
+  calendarSourceOrder,
   dedupeAndSortICSEvents,
   findSyncedCalendars,
   sanitizeLocation,
@@ -344,6 +345,33 @@ describe('buildAssignmentEventInputs', () => {
         now,
       ).map(i => i.assignmentId),
     ).toEqual(['kept']);
+  });
+});
+
+describe('calendarSourceOrder', () => {
+  const google = { id: 'google', name: 'Google', type: 'caldav' };
+  const iCloud = { id: 'icloud', name: 'iCloud', type: 'caldav' };
+  const local = { id: 'local', name: 'Default', type: 'local' };
+  const birthdays = { id: 'birthdays', name: 'Other', type: 'birthdays' };
+
+  it("tries the default calendar's account, then iCloud, then the device", () => {
+    expect(
+      calendarSourceOrder([birthdays, local, google, iCloud], google),
+    ).toEqual([google, iCloud, local]);
+  });
+
+  it('lists each account once', () => {
+    expect(calendarSourceOrder([local, iCloud], iCloud)).toEqual([
+      iCloud,
+      local,
+    ]);
+  });
+
+  it('leaves out what is missing', () => {
+    expect(calendarSourceOrder([local])).toEqual([local]);
+    expect(
+      calendarSourceOrder([birthdays], { name: 'iCloud', type: 'caldav' }),
+    ).toEqual([]);
   });
 });
 
