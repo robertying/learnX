@@ -11,9 +11,10 @@ android {
 }
 
 dependencies {
-  // The app's BoM (android/build.gradle), so this resolves to the Crashlytics it already links.
+  // The app's BoM (android/build.gradle), so these resolve to the Crashlytics and Analytics it already links.
   implementation platform("com.google.firebase:firebase-bom:${rootProject.ext.firebaseBomVersion}")
   implementation("com.google.firebase:firebase-crashlytics")
+  implementation("com.google.firebase:firebase-analytics")
 }
 
 apply from: "../../unit-tests.gradle"

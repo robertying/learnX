@@ -20,6 +20,7 @@ import {
   runInMenuBar,
   setUpBackgroundFetch,
 } from 'services/background';
+import { logEvent } from 'services/crashReporting';
 import { checkForUpdate } from 'services/updateNotifications';
 
 jest.mock('expo-background-task', () => ({
@@ -37,6 +38,7 @@ jest.mock('services/updateNotifications', () => ({
   checkForUpdate: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('services/crashReporting', () => ({
+  logEvent: jest.fn(),
   recordError: jest.fn(),
   setCustomKey: jest.fn(),
 }));
@@ -110,6 +112,10 @@ it('syncs on its own timer on the Mac, with more time than a system task', async
     expect.objectContaining({ status: 'synced' }),
     expect.objectContaining({ status: 'synced' }),
   ]);
+  expect(logEvent).toHaveBeenCalledWith(
+    'background_sync',
+    expect.objectContaining({ trigger: 'timer', status: 'synced' }),
+  );
 
   // One timer, however often it was started.
   await jest.advanceTimersByTimeAsync(15 * 60_000);

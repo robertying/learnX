@@ -25,16 +25,18 @@ public struct CrashFrame: Equatable, Sendable {
   }
 }
 
-/// What the module asks of Crashlytics. The app links Firebase as a Swift package, which a pod can't import, so the
-/// app sets `CrashlyticsModule.reporter` to Crashlytics at launch; tests record into a fake.
+/// What the module asks of Crashlytics and Analytics. The app links Firebase as a Swift package, which a pod can't
+/// import, so the app sets `CrashlyticsModule.reporter` to Firebase at launch; tests record into a fake.
 public protocol CrashReporter: Sendable {
   func recordError(name: String, reason: String, frames: [CrashFrame])
   func log(_ message: String)
   func setCustomValue(_ value: String, forKey key: String)
+  /// An Analytics event; the values are strings and numbers.
+  func logEvent(_ name: String, parameters: [String: Any])
 }
 
 /// Reports JavaScript errors to Crashlytics with their JS frames as the stack, so the console shows where they
-/// happened in the bundle instead of the native frames that reported them.
+/// happened in the bundle instead of the native frames that reported them, and sends JavaScript's Analytics events.
 public final class CrashlyticsModule: Module {
   /// Set once by the app at launch, before JavaScript runs; nil reports nothing (the modules' test host).
   nonisolated(unsafe) public static var reporter: CrashReporter?
@@ -48,6 +50,7 @@ public final class CrashlyticsModule: Module {
     Function("recordError", recordError)
     Function("log", addLog)
     Function("setCustomKey", setCustomKey)
+    Function("logEvent", logEvent)
   }
 
   func recordError(name: String, message: String, frames: [JSStackFrame]) {
@@ -60,5 +63,9 @@ public final class CrashlyticsModule: Module {
 
   func setCustomKey(_ key: String, _ value: String) {
     reporter?.setCustomValue(value, forKey: key)
+  }
+
+  func logEvent(_ name: String, _ parameters: [String: Any]) {
+    reporter?.logEvent(name, parameters: parameters)
   }
 }

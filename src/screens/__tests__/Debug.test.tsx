@@ -181,7 +181,7 @@ describe('Simulate New Content', () => {
       expect.objectContaining({ id: 'missed' }),
       expect.objectContaining({ id: 'group', submitted: false }),
     ]);
-    expect(syncContent).toHaveBeenCalledWith({ manual: true });
+    expect(syncContent).toHaveBeenCalledWith({ trigger: 'manual' });
     expect(notifyContent).toHaveBeenCalledWith('diff', { inForeground: true });
     expect(toast).toHaveBeenCalledWith('2 posted, synced in 1.2 s', 'success');
   });
@@ -219,7 +219,7 @@ it("shows the last background sync's result", async () => {
       startedAt: 0,
       duration: 3000,
       status: 'failed',
-      timedOut: true,
+      stopped: 'time',
     }),
   );
   await renderScreen();

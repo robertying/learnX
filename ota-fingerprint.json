@@ -1,13 +1,13 @@
 {
   "runtimeVersion": "19.2.0",
-  "ios": "e94aa0bad7f915aa856583f492c51f48b644685b",
-  "android": "cfa52b89b993cd6a4304123117a2cc7b90b84170",
+  "ios": "af735a4dab6c05debccd833deb710fb8d4cdebba",
+  "android": "ba190cfa6e1bbf8b0e062b59e0a6d9ff2d07195e",
   "sources": {
     "ios": {
       "file src/data/storeVersions.json": "46529c4a96147c7b238c1fb8a460668086e2e2d6",
-      "dir ios": "02d10d5b44f7df55aafc895eb7ef1c342968b338",
+      "dir ios": "cf49e9e2577a1ed6ae07839515202ac5480aa241",
       "dir modules/background/ios": "25d6e379e5d468a86f92c5bc6622300d47751b1d",
-      "dir modules/crashlytics/ios": "e1f7e29111e231cd015ba44f6484e6b9aeafc6c2",
+      "dir modules/crashlytics/ios": "3d08a00ebe6e4df03369fb680ff61aea87054c65",
       "dir modules/menubar/ios": "f4a8eb2d5fb1f09ba1e3424eccedf6d933a99bec",
       "dir modules/menus/ios": "d70b6c3a7b666ff16b97d59e6a6dc1e851f50897",
       "dir modules/pdf/ios": "1a8adeff5aa55fd42770e66b2a907ddef1ddbb9f",
@@ -70,7 +70,7 @@
       "file src/data/storeVersions.json": "46529c4a96147c7b238c1fb8a460668086e2e2d6",
       "dir android": "32da318c661b6f8391affb5f3da8c2e7d5ecb355",
       "dir modules/background/android": "350bb378bc8cbd764823b6a5593a40f866995384",
-      "dir modules/crashlytics/android": "c197e1f7400e71d52bf820a626fa941218b8e4ae",
+      "dir modules/crashlytics/android": "e5064379062be329c84e51253706e4295e8c5fb6",
       "dir modules/pdf/android": "8e5cf2f24ba773cf2b6efc316cc087fe84acc7fb",
       "dir modules/perf/android": "21ae1391b2a4c5c8c10d1bd92baf353f56171e1e",
       "dir modules/share/android": "69760341fd85cb091ac06c209f12d905b601c4d9",

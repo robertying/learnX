@@ -71,7 +71,7 @@ const simulateNewContent = async () => {
         }),
       })),
   );
-  const result = await syncContent({ manual: true });
+  const result = await syncContent({ trigger: 'manual' });
   const run = useSyncLogStore.getState().runs.at(-1);
   const summary = run ? describeSyncRun(run) : result.status;
   if (result.status !== 'synced') {

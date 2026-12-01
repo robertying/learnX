@@ -519,7 +519,7 @@ describe('fetching course by course', () => {
       queryClient.fetchQuery({ ...filesQuery(semesterId), staleTime: 0 }),
     ).rejects.toThrow('server error');
   });
-  it('stops at a deadline, leaving out the courses still running', async () => {
+  it('stops when aborted, leaving out the courses still running', async () => {
     const ids = [...courseIds];
     const slow = ids[0];
     const getFileList = mockSource.getFileList;
@@ -533,22 +533,24 @@ describe('fetching course by course', () => {
               ...rest,
             )) as typeof getFileList);
 
-    // On a fake clock the deadline comes only when the stuck course is all
+    // On a fake clock the abort comes only when the stuck course is all
     // that's left, however slow the machine.
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), 200);
     const run = contentLists.files.fetchCourses(semesterId, ids, {
-      deadline: Date.now() + 200,
+      signal: stop.signal,
     });
     await jest.runAllTimersAsync();
-    const { fetched, failed, timedOut } = await run;
+    const { fetched, failed, stopped } = await run;
 
-    expect(timedOut).toBe(true);
+    expect(stopped).toBe(true);
     expect(fetched.has(slow)).toBe(false);
     expect(failed.size).toBe(0);
     expect(fetched.size).toBe(ids.length - 1);
   });
 
-  it('leaves out courses that answer after the deadline', async () => {
+  it('leaves out courses that answer after the abort', async () => {
     const [late, lateFailing] = [...courseIds];
     let answer = () => {};
     let fail = () => {};
@@ -566,7 +568,7 @@ describe('fetching course by course', () => {
     const { fetched, failed } = await contentLists.files.fetchCourses(
       semesterId,
       [late, lateFailing],
-      { deadline: Date.now() + 50 },
+      { signal: AbortSignal.timeout(50) },
     );
     answer();
     fail();
@@ -623,7 +625,7 @@ describe('fetches under way when the account’s data is forgotten', () => {
     const run = contentLists.notices.fetchCourses(semesterId, [...courseIds]);
     resetContentOverrides();
 
-    expect(await run).toMatchObject({ fetched: new Map(), timedOut: true });
+    expect(await run).toMatchObject({ fetched: new Map(), stopped: true });
   });
 });
 
@@ -817,17 +819,17 @@ describe('a detail screen left open', () => {
   });
 });
 
-describe('a deadline already passed', () => {
-  it('starts no course, and counts them all as timed out', async () => {
+describe('a signal already aborted', () => {
+  it('starts no course, and counts the run as stopped', async () => {
     const getFileList = jest.spyOn(mockSource, 'getFileList');
-    const { fetched, failed, timedOut } = await contentLists.files.fetchCourses(
+    const { fetched, failed, stopped } = await contentLists.files.fetchCourses(
       semesterId,
       [...courseIds],
-      { deadline: Date.now() - 1 },
+      { signal: AbortSignal.abort() },
     );
     expect(getFileList).not.toHaveBeenCalled();
     expect(fetched.size + failed.size).toBe(0);
-    expect(timedOut).toBe(true);
+    expect(stopped).toBe(true);
   });
 });
 

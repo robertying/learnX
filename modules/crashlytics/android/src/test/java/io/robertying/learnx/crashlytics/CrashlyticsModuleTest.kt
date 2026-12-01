@@ -1,5 +1,7 @@
 package io.robertying.learnx.crashlytics
 
+import android.os.Bundle
+import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import io.mockk.every
 import io.mockk.mockk
@@ -10,8 +12,12 @@ import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 private fun frame(symbol: String, file: String, line: Int, column: Int) =
   JSStackFrame().apply {
@@ -84,5 +90,41 @@ class CrashlyticsModuleTest {
   fun setsKeys() {
     module.setCustomKey("screen", "Notices")
     verify { crashlytics.setCustomKey("screen", "Notices") }
+  }
+}
+
+@RunWith(RobolectricTestRunner::class)
+class AnalyticsTest {
+  private val analytics = mockk<FirebaseAnalytics>(relaxed = true)
+  private val module = CrashlyticsModule().also { it.analytics = { analytics } }
+
+  @Test
+  fun logsEvents() {
+    val sent = slot<Bundle>()
+    every { analytics.logEvent("background_sync", capture(sent)) } returns Unit
+
+    module.logEvent("background_sync", mapOf("status" to "synced", "duration_ms" to 1200.0))
+
+    assertEquals("synced", sent.captured.getString("status"))
+    assertEquals(1200L, sent.captured.get("duration_ms"))
+  }
+
+  @Test
+  fun keepsFractionsAsDoubles() {
+    assertEquals(0.5, analyticsParameters(mapOf("share" to 0.5)).get("share"))
+  }
+
+  @Test
+  fun leavesOutOtherValues() {
+    val parameters = analyticsParameters(mapOf("missing" to null, "flag" to true))
+    assertFalse(parameters.containsKey("missing"))
+    assertNull(parameters.get("flag"))
+  }
+
+  @Test
+  fun sendsNothingWithoutAContext() {
+    val module = CrashlyticsModule().also { it.analytics = { null } }
+    // Nothing to send it to, and no crash.
+    module.logEvent("background_sync", emptyMap())
   }
 }

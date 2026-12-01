@@ -7,13 +7,19 @@ import {
   installRejectionTracker,
   parseStack,
   recordError,
+  logEvent,
   setCustomKey,
   trackScreen,
 } from 'services/crashReporting';
 
 jest.mock('modules/crashlytics', () => ({
   __esModule: true,
-  default: { recordError: jest.fn(), log: jest.fn(), setCustomKey: jest.fn() },
+  default: {
+    recordError: jest.fn(),
+    log: jest.fn(),
+    setCustomKey: jest.fn(),
+    logEvent: jest.fn(),
+  },
 }));
 
 const native = jest.mocked(Crashlytics!);
@@ -217,6 +223,31 @@ describe('setCustomKey', () => {
       throw new Error('native');
     });
     expect(() => setCustomKey('a', 'b')).not.toThrow();
+  });
+});
+
+describe('logEvent', () => {
+  it('sends the event', () => {
+    logEvent('background_sync', { status: 'synced', duration_ms: 1200 });
+    expect(native.logEvent).toHaveBeenCalledWith('background_sync', {
+      status: 'synced',
+      duration_ms: 1200,
+    });
+  });
+
+  it('skips debug builds and the mock account, and never throws', () => {
+    (globalThis as any).__DEV__ = true;
+    logEvent('a', {});
+    (globalThis as any).__DEV__ = false;
+    setUsername(env.DUMMY_USERNAME);
+    logEvent('a', {});
+    expect(native.logEvent).not.toHaveBeenCalled();
+
+    setUsername('2020000000');
+    native.logEvent.mockImplementationOnce(() => {
+      throw new Error('native');
+    });
+    expect(() => logEvent('a', {})).not.toThrow();
   });
 });
 
