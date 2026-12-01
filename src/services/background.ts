@@ -8,7 +8,13 @@ import { queryClient, restoreQueryCache } from 'data/queryClient';
 import { applyLatestSemester, getUserData } from 'data/userData';
 import { contentLists } from 'data/content';
 import { queryKeys } from 'data/queryKeys';
-import { SyncRun, addSyncRun, describeSyncRun } from 'data/syncLog';
+import {
+  type SyncRun,
+  type SyncTrigger,
+  addSyncRun,
+  describeSyncRun,
+  syncRunEvent,
+} from 'data/syncLog';
 import type { Assignment, ContentListName } from 'data/types/state';
 import { ContentDiff, ContentLists, diffContent } from 'data/contentDiff';
 import { flushServerActionsWithin } from 'data/serverActions';
@@ -19,7 +25,7 @@ import {
   groupContentItems,
   pickContentItems,
 } from 'helpers/contentNotifications';
-import { recordError, setCustomKey } from 'services/crashReporting';
+import { logEvent, recordError, setCustomKey } from 'services/crashReporting';
 import { checkForUpdate } from 'services/updateNotifications';
 import {
   getNotificationPermission,
@@ -28,7 +34,9 @@ import {
 import { refreshSurfaces } from 'services/surfaces';
 import { calendarWeekQuery } from 'data/schedule';
 import { startOfWeek } from 'helpers/schedule';
-import { waitAtMost } from 'helpers/waitAtMost';
+import { untilAborted, waitAtMost } from 'helpers/waitAtMost';
+import { watchStalls } from 'helpers/stalls';
+import { isElectron } from 'helpers/platform';
 import { beijingDate } from 'helpers/serverTime';
 import DeviceInfo from 'constants/DeviceInfo';
 import { t } from 'helpers/i18n';
@@ -94,20 +102,19 @@ const TIMETABLE_MIN_MS = 3_000;
  * (services/surfaces), so they keep up with a moved class while the app stays
  * closed. A week that fails keeps its saved copy.
  */
-const refreshTimetable = async (deadline: number) => {
+const refreshTimetable = async (deadline: number, signal: AbortSignal) => {
   const thisWeek = startOfWeek(beijingDate(Date.now()));
   const { graduate } = getSettings();
   for (const week of [thisWeek, thisWeek.add(7, 'day')]) {
-    const left = deadline - Date.now();
-    if (left < TIMETABLE_MIN_MS) {
+    if (signal.aborted || deadline - Date.now() < TIMETABLE_MIN_MS) {
       return;
     }
     try {
-      await waitAtMost(
+      await untilAborted(
         queryClient.fetchQuery(
           calendarWeekQuery(week.format('YYYY-MM-DD'), graduate),
         ),
-        left,
+        signal,
       );
     } catch {
       // Kept as it was; Today shows the saved week and tries again.
@@ -124,38 +131,64 @@ const SYNC_LISTS: readonly ContentListName[] = [
 
 /**
  * Logs in and refetches the current semester's notices, assignments and files
- * course by course, skipping hidden courses, within `SYNC_BUDGET_MS`. The
- * fetched courses replace theirs in the lists the screens use, so the app
- * shows them at its next launch and the persisted cache is up to date.
- * Returns what changed in the courses it fetched, and records the run.
+ * course by course, skipping hidden courses, within `budget`. The fetched
+ * courses replace theirs in the lists the screens use, so the app shows them
+ * at its next launch and the persisted cache is up to date. Returns what
+ * changed in the courses it fetched, and records the run.
+ *
+ * A run the system started (`trigger: 'system'`) gives way to the app: it
+ * doesn't start while the app is open, and stops fetching once it opens,
+ * since the app then fetches the same lists itself and the two would only
+ * slow each other down.
  */
 export const syncContent = async ({
-  manual = false,
+  trigger = 'system',
   budget = SYNC_BUDGET_MS,
-}: { manual?: boolean; budget?: number } = {}): Promise<SyncResult> => {
+}: { trigger?: SyncTrigger; budget?: number } = {}): Promise<SyncResult> => {
   const startedAt = Date.now();
   const deadline = startedAt + budget;
+  const stalls = watchStalls();
+  // Aborted with the reason the run stops early, as `SyncRun['stopped']`.
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort('time'), budget);
+  const appOpening =
+    trigger === 'system'
+      ? AppState.addEventListener('change', state => {
+          if (state === 'active') {
+            stop.abort('app');
+          }
+        })
+      : undefined;
+  let loginMs: number | undefined;
   const record = (
     result: SyncResult,
-    details: Pick<SyncRun, 'courses' | 'timedOut'> = {},
+    details: Pick<SyncRun, 'courses'> & { cutShort?: boolean } = {},
   ) => {
+    clearTimeout(timer);
+    appOpening?.remove();
+    const { cutShort, ...rest } = details;
     const run: SyncRun = {
       startedAt,
       duration: Date.now() - startedAt,
       status: result.status,
-      ...details,
-      ...(manual && { manual }),
+      ...(loginMs !== undefined && { loginMs }),
+      ...rest,
+      ...(cutShort && { stopped: stop.signal.reason as SyncRun['stopped'] }),
+      stalledMs: stalls(),
+      ...(trigger === 'manual' && { manual: true }),
     };
     addSyncRun(run);
     setCustomKey('last_sync', describeSyncRun(run));
-    if (run.timedOut && !manual) {
-      recordError(
-        new Error('Background sync ran out of time'),
-        describeSyncRun(run),
-      );
+    if (trigger !== 'manual') {
+      logEvent('background_sync', syncRunEvent(run, trigger));
     }
     return result;
   };
+
+  if (trigger === 'system' && AppState.currentState === 'active') {
+    stop.abort('app');
+    return record({ status: 'skipped' }, { cutShort: true });
+  }
 
   // The task can run before the app UI has loaded them.
   const [credentials] = await Promise.all([
@@ -175,15 +208,17 @@ export const syncContent = async ({
   // in only when it has expired, rather than a full SSO login every run. A
   // login is a few requests, each allowed a minute, so it counts against the
   // budget like the fetches.
-  const session = await waitAtMost(
+  const loginStartedAt = Date.now();
+  const session = await untilAborted(
     ensureSession().then(
       () => 'open' as const,
       () => 'failed' as const,
     ),
-    deadline - Date.now(),
+    stop.signal,
   );
+  loginMs = Date.now() - loginStartedAt;
   if (session !== 'open') {
-    return record({ status: 'skipped' }, session ? {} : { timedOut: true });
+    return record({ status: 'skipped' }, { cutShort: !session });
   }
 
   // Favorites and notices read while offline (or from a notification) go up
@@ -193,10 +228,8 @@ export const syncContent = async ({
   });
 
   const semesterId =
-    (await waitAtMost(
-      followLatestSemester(shownSemester),
-      deadline - Date.now(),
-    )) ?? shownSemester;
+    (await untilAborted(followLatestSemester(shownSemester), stop.signal)) ??
+    shownSemester;
   // Nothing is shown or notified for hidden courses, so they aren't fetched.
   const hidden = new Set(getUserData().hiddenCourses);
   const courseIds = (
@@ -220,7 +253,9 @@ export const syncContent = async ({
   const fetchStartedAt = Date.now();
   const runs = await Promise.all(
     SYNC_LISTS.map(list =>
-      contentLists[list].fetchCourses(semesterId, courseIds, { deadline }),
+      contentLists[list].fetchCourses(semesterId, courseIds, {
+        signal: stop.signal,
+      }),
     ),
   );
   const counts = Object.fromEntries(
@@ -247,14 +282,14 @@ export const syncContent = async ({
   );
   const details = {
     courses: counts,
-    timedOut: runs.some(run => run.timedOut),
+    cutShort: runs.some(run => run.stopped),
   };
 
   if (!after.notices && !after.assignments && !after.files) {
     return record({ status: 'failed' }, details);
   }
   // After the lists, which matter more if time runs short.
-  await refreshTimetable(deadline);
+  await refreshTimetable(deadline, stop.signal);
   // The lists saved above update the widgets, reminders and Spotlight
   // (services/surfaces); wait for that before the system ends the task.
   await waitAtMost(refreshSurfaces(), SURFACES_WAIT_MS);
@@ -383,12 +418,12 @@ let currentSync: Promise<SyncResult['status']> | null = null;
  * Syncs, notifies about what's new and checks for a new version, unless a
  * run is already under way, whose result it then returns.
  */
-const runSync = (budget?: number) => {
+const runSync = (options: { trigger: SyncTrigger; budget?: number }) => {
   currentSync ??= (async () => {
     // A new version of the APKs, at most every few hours; next to the sync,
     // so a slow mirror doesn't eat its time.
     const updateChecked = checkForUpdate();
-    const result = await syncContent({ budget });
+    const result = await syncContent(options);
     if (result.status === 'synced') {
       try {
         await notifyContent(result.diff);
@@ -407,8 +442,10 @@ const runSync = (budget?: number) => {
 // Runs when index.js imports this module, so the task exists on a background
 // launch too.
 
+// The Electron app's stand-in runs the task on a timer of its own, as the
+// Mac's menu bar does, rather than when the system chooses.
 TaskManager.defineTask(FETCH_ALL_CONTENT_TASK, async () =>
-  (await runSync()) === 'failed'
+  (await runSync({ trigger: isElectron() ? 'timer' : 'system' })) === 'failed'
     ? BackgroundTask.BackgroundTaskResult.Failed
     : BackgroundTask.BackgroundTaskResult.Success,
 );
@@ -437,17 +474,17 @@ export const runInMenuBar = () => {
     return;
   }
   macTimer = setInterval(() => {
-    void runSync(MAC_SYNC_BUDGET_MS);
+    void runSync({ trigger: 'timer', budget: MAC_SYNC_BUDGET_MS });
   }, SYNC_INTERVAL_MINUTES * 60_000);
   // A window fetches what it shows as it opens; started without one, learnX
   // would otherwise first check 15 minutes after login.
   setTimeout(() => {
     if (!hasOpenWindow()) {
-      void runSync(MAC_SYNC_BUDGET_MS);
+      void runSync({ trigger: 'timer', budget: MAC_SYNC_BUDGET_MS });
     }
   }, MAC_LAUNCH_SYNC_DELAY_MS);
   MenuBar?.addListener('onCheckForNewContent', () => {
-    void runSync(MAC_SYNC_BUDGET_MS);
+    void runSync({ trigger: 'timer', budget: MAC_SYNC_BUDGET_MS });
   });
   MenuBar?.showItem({
     open: t('trayOpen'),

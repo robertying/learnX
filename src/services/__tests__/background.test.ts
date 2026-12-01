@@ -40,7 +40,7 @@ import { defaultSettings, setSetting } from 'data/settings';
 import { getNotifiedKeys, resetNotified } from 'data/notified';
 import { ContentDiff } from 'data/contentDiff';
 import { resetSyncLog, useSyncLogStore } from 'data/syncLog';
-import { recordError } from 'services/crashReporting';
+import { logEvent, recordError } from 'services/crashReporting';
 import { checkForUpdate } from 'services/updateNotifications';
 import { MenuBar } from 'modules/menubar';
 
@@ -56,6 +56,7 @@ jest.mock('services/updateNotifications', () => ({
   checkForUpdate: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('services/crashReporting', () => ({
+  logEvent: jest.fn(),
   recordError: jest.fn(),
   setCustomKey: jest.fn(),
 }));
@@ -237,29 +238,48 @@ it('keeps what came back when time runs out, deadlines first', async () => {
   const [run] = useSyncLogStore.getState().runs;
   expect(run).toMatchObject({
     status: 'synced',
-    timedOut: true,
+    stopped: 'time',
     courses: {
       assignments: { fetched: courseIds.size - 1, total: courseIds.size },
       notices: { fetched: courseIds.size, total: courseIds.size },
     },
   });
-  expect(recordError).toHaveBeenCalledWith(
-    new Error('Background sync ran out of time'),
-    expect.stringContaining(`assignments ${courseIds.size - 1}/`),
+  // Counted, not reported as an error.
+  expect(recordError).not.toHaveBeenCalled();
+  expect(logEvent).toHaveBeenCalledWith(
+    'background_sync',
+    expect.objectContaining({
+      trigger: 'system',
+      status: 'synced',
+      stopped: 'time',
+    }),
   );
 });
 
 it('records each run', async () => {
   await seed();
   await syncContent();
-  await syncContent({ manual: true });
+  await syncContent({ trigger: 'manual' });
   const runs = useSyncLogStore.getState().runs;
   expect(runs).toHaveLength(2);
-  expect(runs[0]).toMatchObject({ status: 'synced', timedOut: false });
+  expect(runs[0]).toMatchObject({ status: 'synced', stalledMs: 0 });
+  expect(runs[0].stopped).toBeUndefined();
+  expect(runs[0].loginMs).toBeGreaterThanOrEqual(0);
   expect(runs[0].manual).toBeUndefined();
   expect(runs[1].manual).toBe(true);
   expect(runs[0].duration).toBeGreaterThanOrEqual(0);
   expect(recordError).not.toHaveBeenCalled();
+  // Only runs that weren't started by hand are counted.
+  expect(logEvent).toHaveBeenCalledTimes(1);
+  expect(logEvent).toHaveBeenCalledWith(
+    'background_sync',
+    expect.objectContaining({
+      trigger: 'system',
+      status: 'synced',
+      stopped: 'none',
+      fetched_percent: 100,
+    }),
+  );
 });
 
 it('fails when every list fails', async () => {
@@ -294,11 +314,9 @@ it('skips when the login takes longer than the budget', async () => {
   jest.mocked(ensureSession).mockReturnValueOnce(new Promise(() => {}));
   expect(await syncContent({ budget: 50 })).toEqual({ status: 'skipped' });
   const [run] = useSyncLogStore.getState().runs;
-  expect(run).toMatchObject({ status: 'skipped', timedOut: true });
-  expect(recordError).toHaveBeenCalledWith(
-    new Error('Background sync ran out of time'),
-    expect.any(String),
-  );
+  expect(run).toMatchObject({ status: 'skipped', stopped: 'time' });
+  expect(run.loginMs).toBeGreaterThanOrEqual(0);
+  expect(recordError).not.toHaveBeenCalled();
 });
 
 it('stays on the shown semester when its check takes the budget', async () => {
@@ -313,7 +331,122 @@ it('stays on the shown semester when its check takes the budget', async () => {
   await jest.runAllTimersAsync();
   expect(await syncing).toEqual({ status: 'failed' });
   expect(getUserData().currentSemester).toBe(semesterId);
-  expect(useSyncLogStore.getState().runs[0].timedOut).toBe(true);
+  expect(useSyncLogStore.getState().runs[0].stopped).toBe('time');
+});
+
+describe('giving way to the app', () => {
+  const setAppState = (state: string) =>
+    Object.defineProperty(AppState, 'currentState', {
+      value: state,
+      configurable: true,
+    });
+  /** Calls what the sync listens to with the app's new state. */
+  const appStateListeners = () => {
+    const listeners: ((state: string) => void)[] = [];
+    const remove = jest.fn();
+    jest.spyOn(AppState, 'addEventListener').mockImplementation(((
+      _type: string,
+      listener: (state: string) => void,
+    ) => {
+      listeners.push(listener);
+      return { remove };
+    }) as never);
+    return {
+      change: (state: string) => listeners.forEach(l => l(state)),
+      remove,
+    };
+  };
+
+  it("doesn't start while the app is open", async () => {
+    await seed();
+    setAppState('active');
+    const lists = jest.spyOn(mockSource, 'getNotificationList');
+    expect(await syncContent()).toEqual({ status: 'skipped' });
+    expect(ensureSession).not.toHaveBeenCalled();
+    expect(lists).not.toHaveBeenCalled();
+    expect(useSyncLogStore.getState().runs[0]).toMatchObject({
+      status: 'skipped',
+      stopped: 'app',
+    });
+    expect(logEvent).toHaveBeenCalledWith(
+      'background_sync',
+      expect.objectContaining({ status: 'skipped', stopped: 'app' }),
+    );
+  });
+
+  it("runs on learnX's own timer while the app is open", async () => {
+    await seed();
+    setAppState('active');
+    expect((await syncContent({ trigger: 'timer' })).status).toBe('synced');
+    expect(AppState.addEventListener).not.toHaveBeenCalled();
+  });
+
+  it('stops fetching once the app opens, keeping what came back', async () => {
+    await seed();
+    setAppState('background');
+    const app = appStateListeners();
+    // Assignments come back; notices and files only once the test ends, so
+    // they don't hold the fetch limiter's slots for the tests after it.
+    const answers: (() => void)[] = [];
+    const later = () =>
+      new Promise<never>(resolve => answers.push(() => resolve([] as never)));
+    jest.spyOn(mockSource, 'getNotificationList').mockImplementation(later);
+    jest.spyOn(mockSource, 'getFileList').mockImplementation(later);
+    const calendar = jest.spyOn(mockSource, 'getCalendar');
+
+    const syncing = syncContent({ budget: 60_000 });
+    await new Promise(resolve => setTimeout(resolve, 50));
+    app.change('active');
+    const result = await syncing;
+
+    expect(result.status).toBe('synced');
+    const [run] = useSyncLogStore.getState().runs;
+    expect(run.stopped).toBe('app');
+    expect(run.courses).toMatchObject({
+      assignments: { fetched: courseIds.size },
+      notices: { fetched: 0 },
+    });
+    // The app fetches the timetable itself.
+    expect(calendar).not.toHaveBeenCalled();
+    expect(app.remove).toHaveBeenCalled();
+    answers.forEach(answer => answer());
+  });
+
+  it('keeps going when the app only moves to the background', async () => {
+    await seed();
+    setAppState('background');
+    const app = appStateListeners();
+    const syncing = syncContent();
+    app.change('inactive');
+    app.change('background');
+    await syncing;
+    expect(useSyncLogStore.getState().runs[0].stopped).toBeUndefined();
+  });
+});
+
+it('records how long the app was frozen during a run', async () => {
+  await seed();
+  jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+  let answer = () => {};
+  jest.spyOn(mockSource, 'getCurrentSemester').mockImplementation(
+    () =>
+      new Promise(resolve => {
+        answer = () => resolve(mockCurrentSemester as never);
+      }),
+  );
+  const syncing = syncContent({ budget: 600_000 });
+  await jest.advanceTimersByTimeAsync(1_000);
+  // Frozen for two minutes: the clock moves on, no timer runs.
+  jest.setSystemTime(Date.now() + 120_000);
+  answer();
+  await jest.runAllTimersAsync();
+  await syncing;
+  const [run] = useSyncLogStore.getState().runs;
+  expect(run.stalledMs).toBeGreaterThanOrEqual(119_000);
+  expect(logEvent).toHaveBeenCalledWith(
+    'background_sync',
+    expect.objectContaining({ stalled_ms: run.stalledMs }),
+  );
 });
 
 it("moves to the school's new semester when a term starts", async () => {

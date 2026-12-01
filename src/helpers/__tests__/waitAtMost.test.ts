@@ -1,4 +1,4 @@
-import { waitAtMost } from 'helpers/waitAtMost';
+import { untilAborted, waitAtMost } from 'helpers/waitAtMost';
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -35,5 +35,44 @@ describe('waitAtMost', () => {
     void waitAtMost(new Promise(() => {}), -5).then(settled);
     await jest.advanceTimersByTimeAsync(0);
     expect(settled).toHaveBeenCalledWith(undefined);
+  });
+});
+
+describe('untilAborted', () => {
+  it('resolves to the value when it comes first', async () => {
+    const stop = new AbortController();
+    await expect(
+      untilAborted(Promise.resolve('ok'), stop.signal),
+    ).resolves.toBe('ok');
+  });
+
+  it('resolves to undefined once the signal aborts', async () => {
+    const stop = new AbortController();
+    const settled = jest.fn();
+    const waiting = untilAborted(new Promise(() => {}), stop.signal);
+    void waiting.then(settled);
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(settled).not.toHaveBeenCalled();
+    stop.abort();
+    await expect(waiting).resolves.toBeUndefined();
+  });
+
+  it("doesn't wait when the signal has already aborted", async () => {
+    const stop = new AbortController();
+    stop.abort();
+    await expect(
+      untilAborted(new Promise(() => {}), stop.signal),
+    ).resolves.toBeUndefined();
+  });
+
+  it('rejects when the promise rejects first', async () => {
+    const stop = new AbortController();
+    await expect(
+      untilAborted(Promise.reject(new Error('no')), stop.signal),
+    ).rejects.toThrow('no');
+  });
+
+  it('is the promise itself without a signal', async () => {
+    await expect(untilAborted(Promise.resolve(1))).resolves.toBe(1);
   });
 });

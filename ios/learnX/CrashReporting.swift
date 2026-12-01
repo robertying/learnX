@@ -1,3 +1,4 @@
+import FirebaseAnalytics
 import FirebaseCore
 import FirebaseCrashlytics
 internal import LearnXCrashlytics
@@ -11,7 +12,7 @@ enum CrashReporting {
   }
 }
 
-/// Records JavaScript errors in Crashlytics with their JS frames as the stack.
+/// Records JavaScript errors in Crashlytics with their JS frames as the stack, and sends JavaScript's Analytics events.
 struct CrashlyticsReporter: CrashReporter {
   func recordError(name: String, reason: String, frames: [CrashFrame]) {
     Crashlytics.crashlytics().record(exceptionModel: Self.exception(name: name, reason: reason, frames: frames))
@@ -23,6 +24,10 @@ struct CrashlyticsReporter: CrashReporter {
 
   func setCustomValue(_ value: String, forKey key: String) {
     Crashlytics.crashlytics().setCustomValue(value, forKey: key)
+  }
+
+  func logEvent(_ name: String, parameters: [String: Any]) {
+    Analytics.logEvent(name, parameters: parameters)
   }
 
   static func exception(name: String, reason: String, frames: [CrashFrame]) -> ExceptionModel {

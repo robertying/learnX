@@ -106,6 +106,23 @@ export function setCustomKey(key: string, value: string) {
   } catch {}
 }
 
+/**
+ * Sends a Firebase Analytics event, for what's worth counting but isn't an
+ * error. Its parameters show in reports once registered as custom dimensions
+ * (strings) or metrics (numbers) in the Firebase console. Never throws.
+ */
+export function logEvent(
+  name: string,
+  parameters: Record<string, string | number>,
+) {
+  if (!shouldReport()) {
+    return;
+  }
+  try {
+    Crashlytics!.logEvent(name, parameters);
+  } catch {}
+}
+
 let installed = false;
 
 /**

@@ -18,6 +18,8 @@ interface CrashlyticsModule {
   log(message: string): void;
   /** Sets a key on every later report, native crashes included. */
   setCustomKey(key: string, value: string): void;
+  /** Sends a Firebase Analytics event. */
+  logEvent(name: string, parameters: Record<string, string | number>): void;
 }
 
 /**

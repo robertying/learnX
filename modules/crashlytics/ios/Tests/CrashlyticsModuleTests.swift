@@ -14,6 +14,7 @@ final class FakeReporter: CrashReporter, @unchecked Sendable {
   var errors: [Recorded] = []
   var logs: [String] = []
   var keys: [String: String] = [:]
+  var events: [(name: String, parameters: [String: Any])] = []
 
   func recordError(name: String, reason: String, frames: [CrashFrame]) {
     errors.append(Recorded(name: name, reason: reason, frames: frames))
@@ -25,6 +26,10 @@ final class FakeReporter: CrashReporter, @unchecked Sendable {
 
   func setCustomValue(_ value: String, forKey key: String) {
     keys[key] = value
+  }
+
+  func logEvent(_ name: String, parameters: [String: Any]) {
+    events.append((name, parameters))
   }
 }
 
@@ -80,6 +85,13 @@ func frame(_ symbol: String, _ file: String, _ line: Int, _ column: Int) -> JSSt
   @Test func setsKeys() {
     module.setCustomKey("screen", "Notices")
     #expect(fake.keys == ["screen": "Notices"])
+  }
+
+  @Test func logsEvents() {
+    module.logEvent("background_sync", ["status": "synced", "duration_ms": 1200])
+    #expect(fake.events.map(\.name) == ["background_sync"])
+    #expect(fake.events.first?.parameters["status"] as? String == "synced")
+    #expect(fake.events.first?.parameters["duration_ms"] as? Int == 1200)
   }
 
   @Test func takesTheAppsReporter() {

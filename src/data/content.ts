@@ -33,7 +33,7 @@ import { getUserData, useCurrentSemester, useUserData } from 'data/userData';
 import { localChanges } from 'data/pendingActions';
 import { sortAssignments } from 'helpers/assignments';
 import { createLimiter } from 'helpers/limiter';
-import { waitAtMost } from 'helpers/waitAtMost';
+import { untilAborted } from 'helpers/waitAtMost';
 import { sameServerTime } from 'helpers/serverTime';
 
 /**
@@ -179,26 +179,25 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
 
   /**
    * Fetches these courses' items through the limiter shared by every list,
-   * the screens' refreshes and the background sync alike. With a `deadline`
-   * (a `Date.now()` time), courses not started by then aren't fetched, and
-   * it resolves at the deadline at the latest; a course still running is
-   * left out of `fetched` and `failed` and counts as timed out. So does every
-   * course if the account's data was forgotten while they were fetched.
+   * the screens' refreshes and the background sync alike. Once `signal`
+   * aborts, courses not started yet aren't fetched and it resolves right
+   * away; a course still running is left out of `fetched` and `failed`, and
+   * the run counts as `stopped`. So does every course if the account's data
+   * was forgotten while they were fetched.
    */
   const fetchCourses = async (
     semesterId: string,
     courseIds: readonly string[],
-    { deadline }: { deadline?: number } = {},
+    { signal }: { signal?: AbortSignal } = {},
   ) => {
     const fetched = new Map<string, object[]>();
     const failed = new Map<string, unknown>();
     const startedFor = account;
     let done = false;
-    const late = () => deadline !== undefined && Date.now() >= deadline;
     const run = startRun?.();
     const runs = courseIds.map(courseId =>
       courseFetches(async () => {
-        if (late()) {
+        if (signal?.aborted) {
           return;
         }
         try {
@@ -213,18 +212,15 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
         }
       }, priority),
     );
-    const all = Promise.all(runs);
-    await (deadline === undefined
-      ? all
-      : waitAtMost(all, deadline - Date.now()));
+    await untilAborted(Promise.all(runs), signal);
     done = true;
     if (account !== startedFor) {
-      return { fetched: new Map<string, object[]>(), failed, timedOut: true };
+      return { fetched: new Map<string, object[]>(), failed, stopped: true };
     }
     return {
       fetched,
       failed,
-      timedOut: fetched.size + failed.size < courseIds.length,
+      stopped: fetched.size + failed.size < courseIds.length,
     };
   };
 

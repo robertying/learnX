@@ -1,5 +1,7 @@
 package io.robertying.learnx.crashlytics
 
+import android.os.Bundle
+import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -29,9 +31,32 @@ class JavaScriptError(message: String) : Exception(message) {
   }
 }
 
+/**
+ * An Analytics event's parameters from JS, whose numbers all come as doubles: whole ones go as longs, so Analytics
+ * counts them as integers. Values of any other type are left out.
+ */
+internal fun analyticsParameters(parameters: Map<String, Any?>) =
+  Bundle().apply {
+    for ((key, value) in parameters) {
+      when (value) {
+        is String -> putString(key, value)
+        is Number -> {
+          val number = value.toDouble()
+          if (number % 1.0 == 0.0) putLong(key, number.toLong()) else putDouble(key, number)
+        }
+        else -> {}
+      }
+    }
+  }
+
 class CrashlyticsModule : Module() {
   private val crashlytics
     get() = FirebaseCrashlytics.getInstance()
+
+  /** Null before React Native has a context; tests replace it. */
+  internal var analytics: () -> FirebaseAnalytics? = {
+    appContext.reactContext?.let { FirebaseAnalytics.getInstance(it) }
+  }
 
   override fun definition() = ModuleDefinition {
     Name("Crashlytics")
@@ -43,6 +68,8 @@ class CrashlyticsModule : Module() {
     Function("log") { message: String -> log(message) }
 
     Function("setCustomKey") { key: String, value: String -> setCustomKey(key, value) }
+
+    Function("logEvent") { name: String, parameters: Map<String, Any?> -> logEvent(name, parameters) }
   }
 
   internal fun recordError(name: String, message: String, frames: List<JSStackFrame>) {
@@ -55,5 +82,9 @@ class CrashlyticsModule : Module() {
 
   internal fun setCustomKey(key: String, value: String) {
     crashlytics.setCustomKey(key, value)
+  }
+
+  internal fun logEvent(name: String, parameters: Map<String, Any?>) {
+    analytics()?.logEvent(name, analyticsParameters(parameters))
   }
 }
