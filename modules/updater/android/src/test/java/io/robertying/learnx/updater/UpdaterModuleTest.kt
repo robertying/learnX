@@ -33,7 +33,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -481,10 +480,8 @@ class UpdateFileProviderTest {
   private val context = RuntimeEnvironment.getApplication()
   private val authority = UpdaterModule.providerAuthority(context.packageName)
 
-  @Before
-  fun setUp() {
-    Robolectric.buildContentProvider(UpdateFileProvider::class.java).create(authority)
-  }
+  // The provider the manifest declares, as the app's process starts it: getUriForFile reads its paths from the
+  // manifest's meta-data.
 
   @Test
   fun sharesTheDownloadedUpdate() {

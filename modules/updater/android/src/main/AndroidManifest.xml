@@ -5,6 +5,10 @@
       android:name="io.robertying.learnx.updater.UpdateFileProvider"
       android:authorities="${applicationId}.updater.files"
       android:exported="false"
-      android:grantUriPermissions="true" />
+      android:grantUriPermissions="true">
+      <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/updater_files" />
+    </provider>
   </application>
 </manifest>
