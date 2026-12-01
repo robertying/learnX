@@ -21,7 +21,7 @@ final class TabsUITests: LearnXUITestCase {
     try waitFor(card: "notice-card", "MOCK_NOTICE")
   }
 
-  /// patches/react-native-bottom-tabs@1.5.0.patch: logging out unmounts the tabs, and their toolbar tab bar stayed
+  /// patches/react-native-bottom-tabs@1.5.1.patch: logging out unmounts the tabs, and their toolbar tab bar stayed
   /// behind and blocked the next one, so tabs didn't switch after logging in again.
   func testTabsWorkAfterLoggingOutAndIn() throws {
     try logOut()
