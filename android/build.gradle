@@ -11,6 +11,10 @@ buildscript {
         ndkVersion = "30.0.16248370"
         cmakeVersion = "4.1.2"
         javaVersion = JavaVersion.VERSION_17
+        // Held at 2.4.20: Expo's module plugin applies pika-gradle 1.1.0, which
+        // asks for the Kotlin compiler plugin pika-compiler:1.1.0-<kotlin>, and
+        // that is published only up to 2.4.20. Move once expo-modules-core uses
+        // a pika-gradle with a build for the newer Kotlin.
         kotlinVersion = "2.4.20"
         kspVersion = "2.3.14"
         // The app and modules/crashlytics link the same Firebase.
@@ -18,7 +22,7 @@ buildscript {
         // Unit tests of the local modules (modules/*/android/src/test).
         junitVersion = "4.13.2"
         robolectricVersion = "4.18.1"
-        mockkVersion = "1.14.12"
+        mockkVersion = "1.14.13"
     }
     dependencies {
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion"
@@ -30,7 +34,7 @@ plugins {
     id "expo-root-project" apply false
     id "com.google.gms.google-services" version "4.6.0" apply false
     id "com.google.firebase.crashlytics" version "3.0.8" apply false
-    id 'com.android.application' version '9.5.2' apply false
+    id 'com.android.application' version '9.5.3' apply false
 }
 
 // Libraries read minSdk and targetSdk from the ext block above.
