@@ -12,7 +12,9 @@ import {
   calendarSourceOrder,
   dedupeAndSortICSEvents,
   findSyncedCalendars,
+  findWrittenEvent,
   sanitizeLocation,
+  time,
   toICSEvent,
 } from 'helpers/calendar/details';
 import { hash } from 'helpers/text';
@@ -390,6 +392,66 @@ describe('findSyncedCalendars', () => {
     });
     expect(result.courseCalendars.map(c => c.id)).toEqual(['1', '2']);
     expect(result.assignmentCalendars.map(c => c.id)).toEqual(['3', '4']);
+  });
+});
+
+describe('findWrittenEvent', () => {
+  const details = {
+    title: 'Homework',
+    startDate: new Date('2026-12-01T15:00:00Z'),
+    endDate: new Date('2026-12-01T15:30:00Z'),
+  };
+  const event = (id: string, overrides: object = {}) => ({
+    id,
+    title: 'Homework',
+    startDate: '2026-12-01T15:00:00.000Z',
+    endDate: '2026-12-01T15:30:00.000Z',
+    ...overrides,
+  });
+  const none = new Set<string>();
+
+  it('prefers the event it was written to', () => {
+    expect(
+      findWrittenEvent([event('other'), event('e1')], details, 'e1', none),
+    ).toBe('e1');
+  });
+
+  it('finds the event under a new id', () => {
+    expect(findWrittenEvent([event('e2')], details, 'e1', none)).toBe('e2');
+  });
+
+  it("skips another assignment's event", () => {
+    expect(
+      findWrittenEvent(
+        [event('e2'), event('e3')],
+        details,
+        'e1',
+        new Set(['e2']),
+      ),
+    ).toBe('e3');
+  });
+
+  it('needs the title, start, and end to match', () => {
+    expect(
+      findWrittenEvent(
+        [
+          event('title', { title: 'Old' }),
+          event('start', { startDate: '2026-12-01T14:00:00.000Z' }),
+          event('end', { endDate: '2026-12-01T16:00:00.000Z' }),
+        ],
+        details,
+        'title',
+        none,
+      ),
+    ).toBeUndefined();
+  });
+});
+
+describe('time', () => {
+  it('reads dates and strings, NaN for none', () => {
+    expect(time(new Date(5))).toBe(5);
+    expect(time('1970-01-01T00:00:00.007Z')).toBe(7);
+    expect(time(undefined)).toBeNaN();
   });
 });
 

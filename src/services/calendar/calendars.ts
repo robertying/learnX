@@ -27,12 +27,15 @@ import {
   calendarSourceOrder,
   courseCalendarName,
   dedupeAndSortICSEvents,
+  findWrittenEvent,
+  time,
   isSyncedCalendar,
   exportCalendarName,
   findSyncedCalendars,
   toICSEvent,
 } from 'helpers/calendar/details';
 import { CalendarError } from 'services/calendar/errors';
+import { setCustomKey } from 'services/crashReporting';
 import { buildICS } from 'helpers/calendar/ics';
 import { isApple } from 'helpers/platform';
 import { hash } from 'helpers/text';
@@ -279,9 +282,6 @@ const REMINDER_LEAD_MS = 30 * DAY_MS;
 const withoutDoneMark = (title: string | undefined) =>
   title?.replace(/^✅ /, '');
 
-const time = (date: Date | string | undefined) =>
-  date === undefined ? NaN : new Date(date).getTime();
-
 /**
  * The events of `calendar` from a day before the first of these deadlines to
  * a day after the last.
@@ -429,6 +429,48 @@ const entryDetails = (
       };
 
 /**
+ * Updates the assignment's event. Some calendar providers (mostly on Honor
+ * phones) hide or replace an event while it's updated, so expo-calendar's
+ * read-back after the update fails though the update went through. When the
+ * update fails, the event is looked up by what was just written around its
+ * deadline: found, under its id or a new one, the update counts as done and
+ * the id is kept; not found, the failure stands. Which case happened goes to
+ * crash reports as a custom key.
+ */
+const updateEvent = async (
+  type: AssignmentEventType,
+  calendar: Calendar.ExpoCalendar,
+  assignmentId: string,
+  event: Calendar.ExpoCalendarEvent,
+  details: ReturnType<typeof buildAssignmentEventDetails>,
+) => {
+  try {
+    await event.update(details);
+  } catch (error) {
+    const deadline = time(details.endDate);
+    const events = await calendar
+      .listEvents(new Date(deadline - DAY_MS), new Date(deadline + DAY_MS))
+      .catch(() => []);
+    const synced = getAssignmentEventIds(type);
+    const id = synced[assignmentId];
+    const taken = new Set(
+      Object.entries(synced).flatMap(([other, otherId]) =>
+        other === assignmentId ? [] : [otherId],
+      ),
+    );
+    const written = findWrittenEvent(events, details, id, taken);
+    if (!written) {
+      throw error;
+    }
+    setCustomKey(
+      'calendar_update_readback',
+      written === id ? 'same_id' : 'new_id',
+    );
+    setEventIdForAssignment(type, assignmentId, written);
+  }
+};
+
+/**
  * Updates the assignment's event or reminder, or creates it when there is
  * none or the user deleted it.
  */
@@ -451,7 +493,13 @@ const saveAssignmentEvent = async (
     if (saved) {
       await (entry.reminder
         ? (saved as Calendar.ExpoCalendarReminder).update(entry.details)
-        : (saved as Calendar.ExpoCalendarEvent).update(entry.details));
+        : updateEvent(
+            type,
+            calendar,
+            assignmentId,
+            saved as Calendar.ExpoCalendarEvent,
+            entry.details,
+          ));
       return;
     }
   }
