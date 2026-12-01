@@ -1,4 +1,4 @@
-From d4f64ee3451ac2d3e8456706d27efb347c4a63c0 Mon Sep 17 00:00:00 2001
+From fe48a42e83460b649909f9cff27380b24b597318 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 17 Nov 2026 03:12:02 -0800
 Subject: [PATCH] fix(ios): add a SpringBoard alert over the app to its
@@ -15,10 +15,10 @@ request there as the flow's permissions say.
  1 file changed, 24 insertions(+)
 
 diff --git a/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift b/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift
-index 9d426781..66dc0f88 100644
+index 31e1206d..db3a22b1 100644
 --- a/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift
 +++ b/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift
-@@ -45,6 +45,30 @@ struct ViewHierarchyHandler: HTTPHandler {
+@@ -47,6 +47,30 @@ struct ViewHierarchyHandler: HTTPHandler {
      }
  
      func getAppViewHierarchy(foregroundApp: XCUIApplication, excludeKeyboardElements: Bool) async throws -> AXElement {

@@ -12,8 +12,7 @@
 #
 # MAESTRO_SOURCE=<checkout> builds that checkout as it is instead, and keeps
 # it, after cloning the base and applying the patches there if it doesn't
-# exist: for changing the patches or moving them to a new Maestro release. Its
-# folder must be named Maestro (the driver's build script insists on it).
+# exist: for changing the patches or moving them to a new Maestro release.
 #
 # Needs Xcode, JDK 17 and the Android SDK (platform 37).
 set -euo pipefail
@@ -31,13 +30,12 @@ if [ -e "$install" ] && [ ! -x "$install/bin/maestro" ]; then
   exit 2
 fi
 # The upstream commit the patches were written against.
-base="${MAESTRO_BASE:-aaa248d7fd4ca4924444dc027af9c7a62a9be348}"
+base="${MAESTRO_BASE:-81492bbb1f57d4aa4745d4b985a422f2c738e211}"
 
 # The patches, in the order they apply.
 patches=(
   "$here/maestro-display.patch"
   "$here/maestro-fold-posture.patch"
-  "$here/maestro-hierarchy-fallback.patch"
   "$here/maestro-tiny-elements.patch"
   "$here/maestro-springboard-alerts.patch"
   "$here/maestro-instrumentation-shell.patch"
@@ -57,10 +55,6 @@ patched_checkout() {
 
 if [ -n "${MAESTRO_SOURCE:-}" ]; then
   dir="$MAESTRO_SOURCE"
-  if [ "$(basename "$dir")" != Maestro ]; then
-    echo "MAESTRO_SOURCE's folder must be named Maestro: $dir" >&2
-    exit 2
-  fi
   if [ ! -d "$dir" ]; then
     patched_checkout "$dir" >&2
   fi
@@ -95,23 +89,11 @@ fi
 ANDROID_HOME="$sdk" ./gradlew --no-daemon :maestro-android:assemble :maestro-android:copyMaestroServer >&2
 
 # installDist bundles the iOS driver, which buildIosDriver builds (always, since
-# Gradle can take a failed earlier build for up to date) with these settings:
-# the simulator driver for Apple silicon only, enough for local runs, and
-# iOS 15 instead of the project's iOS 14, which Xcode 27 no longer builds for.
+# Gradle can take a failed earlier build for up to date), for the simulator on
+# Apple silicon only, enough for local runs.
 # --no-daemon: a one-off build with its own Gradle version, whose daemon (and
 # the Kotlin daemon it starts) would otherwise sit idle for hours.
-xcconfig="$(mktemp -t maestro-driver).xcconfig"
-trap 'rm -f "$xcconfig"; [ -z "${tmp:-}" ] || rm -rf "$tmp"' EXIT
-echo "IPHONEOS_DEPLOYMENT_TARGET = 15.0" > "$xcconfig"
-XCODE_XCCONFIG_FILE="$xcconfig" ARCHS=arm64 \
-  ./gradlew --no-daemon :maestro-ios-driver:buildIosDriver --rerun :maestro-cli:installDist >&2
-
-# A failed driver build doesn't fail the Gradle task; it leaves no driver.
-driver="maestro-ios-driver/src/main/resources/driver-iPhoneSimulator/Debug-iphonesimulator"
-if [ ! -s "$driver/maestro-driver-iosUITests-Runner.zip" ]; then
-  echo "The iOS driver didn't build; see the xcodebuild output above." >&2
-  exit 1
-fi
+ARCHS=arm64 ./gradlew --no-daemon :maestro-ios-driver:buildIosDriver --rerun :maestro-cli:installDist >&2
 
 # Swap the install in only once it is complete.
 rm -rf "$install.new"

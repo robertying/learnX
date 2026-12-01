@@ -1,4 +1,4 @@
-From 3cb93953a7161899e372d0400238add42c3740b6 Mon Sep 17 00:00:00 2001
+From 3ad39c5f046a129019190097ac603628b2d10449 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 17 Nov 2026 01:50:15 -0800
 Subject: [PATCH] fix: treat an element under 8 points across or high as not

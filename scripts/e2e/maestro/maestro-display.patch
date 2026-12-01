@@ -1,4 +1,4 @@
-From c3b5bb76453492b42d85ca3d2799a00b344e1cdc Mon Sep 17 00:00:00 2001
+From 2565076971466ae3237f2f4d70ca1b906722312b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 11 Nov 2026 20:30:21 +0000
 Subject: [PATCH] fix(ios): keep frames and taps right for apps on another
@@ -7,10 +7,10 @@ Subject: [PATCH] fix(ios): keep frames and taps right for apps on another
 ---
  .../Routes/Handlers/ScreenshotHandler.swift   |   5 +-
  .../Routes/Handlers/TouchRouteHandler.swift   |   9 +-
- .../Handlers/ViewHierarchyHandler.swift       |  36 +++++-
+ .../Handlers/ViewHierarchyHandler.swift       |  39 +++++-
  .../Routes/Helpers/ScreenSizeHelper.swift     | 114 +++++++++++++++++-
  .../Routes/XCTest/RunningApp.swift            |  29 ++++-
- 5 files changed, 183 insertions(+), 10 deletions(-)
+ 5 files changed, 187 insertions(+), 9 deletions(-)
 
 diff --git a/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ScreenshotHandler.swift b/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ScreenshotHandler.swift
 index 432db971..e7d46c6f 100644
@@ -49,10 +49,10 @@ index 648b7a1f..4429a1c8 100644
              NSLog("Tapping took \(duration)")
              return HTTPResponse(statusCode: .ok)
 diff --git a/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift b/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift
-index 1561f4dc..a47746f4 100644
+index aef947ca..31e1206d 100644
 --- a/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift
 +++ b/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift
-@@ -73,7 +73,34 @@ struct ViewHierarchyHandler: HTTPHandler {
+@@ -80,7 +80,35 @@ struct ViewHierarchyHandler: HTTPHandler {
              "Height": Double(deviceFrame.height)
          ]
          let appFrame = appHierarchy.frame
@@ -64,7 +64,7 @@ index 1561f4dc..a47746f4 100644
 +        // off its real position.
 +        if DisplayHelper.isOnOtherDisplay(appHierarchy) {
 +            NSLog("Skipping offset adjustment: app is on another display")
-+            return AXElement(children: [appHierarchy, AXElement(children: statusBars), safariWebViewHierarchy].compactMap { $0 })
++            return AXElement(children: [appHierarchy, AXElement(children: statusBars), safariWebViewHierarchy].compactMap { $0 } + hostedExtensionHierarchies)
 +        }
 +
 +        // An app in a window smaller than the screen (iPadOS windowed apps) can report its
@@ -74,38 +74,44 @@ index 1561f4dc..a47746f4 100644
 +            let offsetY = Double(window.minY) - (appFrame["Y"] ?? 0)
 +            if abs(offsetX) < 1 && abs(offsetY) < 1 {
 +                NSLog("Skipping offset adjustment: app is in a window at \(window), in screen coordinates")
-+                return AXElement(children: [appHierarchy, AXElement(children: statusBars), safariWebViewHierarchy].compactMap { $0 })
++                return AXElement(children: [appHierarchy, AXElement(children: statusBars), safariWebViewHierarchy].compactMap { $0 } + hostedExtensionHierarchies)
 +            }
 +            let offset = WindowOffset(offsetX: offsetX, offsetY: offsetY)
 +            NSLog("Moving the app's frames to its window at \(window) with offset: \(offset)")
 +            let adjustedAppHierarchy = expandElementSizes(appHierarchy, offset: offset)
-+            // Safari's view service draws in the app's window, so it reports frames relative to
-+            // the window too.
++            // Safari's view service and the extensions hosted in the app (the photo pickers) draw
++            // in the app's window, so they report frames relative to the window too.
 +            let adjustedSafariHierarchy = safariWebViewHierarchy.map { expandElementSizes($0, offset: offset) }
-+            return AXElement(children: [adjustedAppHierarchy, AXElement(children: statusBars), adjustedSafariHierarchy].compactMap { $0 })
++            let adjustedHostedHierarchies = hostedExtensionHierarchies.map { expandElementSizes($0, offset: offset) }
++            return AXElement(children: [adjustedAppHierarchy, AXElement(children: statusBars), adjustedSafariHierarchy].compactMap { $0 } + adjustedHostedHierarchies)
 +        }
 +
          if deviceAxFrame != appFrame {
              guard
                  let deviceWidth = deviceAxFrame["Width"], deviceWidth > 0,
-@@ -273,12 +300,15 @@ struct ViewHierarchyHandler: HTTPHandler {
-             return nil
-         }
-         
-+        // The same service shows the Save Password alert after a login, which the app's own
-+        // snapshot doesn't include.
-         let webViewCount = safariWebService.webViews.count
--        guard webViewCount > 0 else {
-+        let alertCount = webViewCount > 0 ? 0 : safariWebService.alerts.count
-+        guard webViewCount > 0 || alertCount > 0 else {
-             return nil
-         }
-         
--        NSLog("[Start] Fetching Safari WebView hierarchy (\(webViewCount) webview(s) detected)")
-+        NSLog("[Start] Fetching Safari WebView hierarchy (\(webViewCount) webview(s), \(alertCount) alert(s) detected)")
-         
-         do {
+@@ -235,7 +263,7 @@ struct ViewHierarchyHandler: HTTPHandler {
              AXClientSwizzler.overwriteDefaultParameters["maxDepth"] = snapshotMaxDepth
+             let safariHierarchy = try elementHierarchy(xcuiElement: safariWebService)
+             // Checked on the snapshot: a `webViews.count` query that fails ends the server's test.
+-            guard containsWebView(safariHierarchy) else { return nil }
++            guard containsWebView(safariHierarchy) || containsAlert(safariHierarchy) else { return nil }
+             NSLog("[Done] Safari WebView hierarchy fetched successfully")
+             return safariHierarchy
+         } catch {
+@@ -244,6 +272,13 @@ struct ViewHierarchyHandler: HTTPHandler {
+         }
+     }
+ 
++    // The same service shows the Save Password alert after a login, which the app's own
++    // snapshot doesn't include.
++    private func containsAlert(_ element: AXElement) -> Bool {
++        element.elementType == Int(XCUIElement.ElementType.alert.rawValue)
++            || (element.children ?? []).contains(where: containsAlert)
++    }
++
+     private func containsWebView(_ element: AXElement) -> Bool {
+         element.elementType == Int(XCUIElement.ElementType.webView.rawValue)
+             || (element.children ?? []).contains(where: containsWebView)
 diff --git a/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Helpers/ScreenSizeHelper.swift b/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Helpers/ScreenSizeHelper.swift
 index 90fbfbc7..8829262d 100644
 --- a/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Helpers/ScreenSizeHelper.swift

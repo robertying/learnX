@@ -1,4 +1,4 @@
-From 64e4f7f32591cd74d2ef827848bee61cddc9373a Mon Sep 17 00:00:00 2001
+From 0c6d45fc516a6f3f59f07bd63c72096a1eade852 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 17 Nov 2026 19:50:44 -0800
 Subject: [PATCH] fix(android): run the driver's instrumentation in the shell's

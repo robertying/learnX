@@ -43,14 +43,6 @@ flow can set the iPhone Duo's hinge:
 - setFoldPosture: halfFold # closed, halfFold or flat
 ```
 
-`maestro-hierarchy-fallback.patch` fixes the hierarchy of a screen whose
-accessibility tree is 60 or more levels deep, such as a notice on iPhone. The
-driver then snapshots each child on its own, but it took the nth `.other`
-descendant instead of the nth child. The first one is UIKit's empty touch
-fallback view, so an app with one window came back with only the status bar.
-After a login the keyboard's window happened to hide this, so it showed up
-only when a flow started with the app already logged in.
-
 `maestro-tiny-elements.patch` makes Maestro skip an element under 8 points
 across or high. UIKit leaves copies of a sheet's bar buttons outside the
 sheet, too small to see or tap: the file picker's Cancel is 7×7 points on an

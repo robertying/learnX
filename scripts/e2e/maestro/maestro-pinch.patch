@@ -1,4 +1,4 @@
-From 95c8e74374e6081900fa0599f1803d70c2407b7d Mon Sep 17 00:00:00 2001
+From 041434498f7281108e813d2995779a9fea1e4943 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 19 Nov 2026 05:32:24 -0800
 Subject: [PATCH] feat(android): add a pinch command
@@ -15,23 +15,23 @@ side edge, so they land around the point (inside a split view's pane),
 and stay at least a tenth of that apart whatever the scale. Other
 drivers fail with an unsupported-command error.
 ---
- .../mobile/maestro/MaestroDriverService.kt    |  29 ++++
- .../src/main/java/maestro/Driver.kt           |   7 +
- .../src/main/java/maestro/Maestro.kt          |  24 +++
- .../src/main/java/maestro/PinchSpans.kt       |  20 +++
- .../java/maestro/drivers/AndroidDriver.kt     |  16 ++
- .../src/test/java/maestro/PinchSpansTest.kt   |  42 ++++++
- .../main/java/maestro/orchestra/Commands.kt   |  18 +++
- .../java/maestro/orchestra/MaestroCommand.kt  |   3 +
- .../main/java/maestro/orchestra/Orchestra.kt  |  23 +++
- .../orchestra/yaml/YamlFluentCommand.kt       |  22 +++
- .../java/maestro/orchestra/yaml/YamlPinch.kt  |  13 ++
- .../MaestroCommandSerializationTest.kt        |  29 ++++
- .../error.txt                                 |   2 +-
- .../src/main/proto/maestro_android.proto      |  13 ++
- .../kotlin/maestro/test/drivers/FakeDriver.kt |  13 ++
- .../kotlin/maestro/test/IntegrationTest.kt    |  23 +++
- .../src/test/resources/161_pinch.yaml         |  11 ++
+ .../mobile/maestro/MaestroDriverService.kt    | 29 +++++++++++++
+ .../src/main/java/maestro/Driver.kt           |  7 ++++
+ .../src/main/java/maestro/Maestro.kt          | 24 +++++++++++
+ .../src/main/java/maestro/PinchSpans.kt       | 20 +++++++++
+ .../java/maestro/drivers/AndroidDriver.kt     | 16 +++++++
+ .../src/test/java/maestro/PinchSpansTest.kt   | 42 +++++++++++++++++++
+ .../main/java/maestro/orchestra/Commands.kt   | 18 ++++++++
+ .../java/maestro/orchestra/MaestroCommand.kt  |  3 ++
+ .../main/java/maestro/orchestra/Orchestra.kt  | 23 ++++++++++
+ .../orchestra/yaml/YamlFluentCommand.kt       | 22 ++++++++++
+ .../java/maestro/orchestra/yaml/YamlPinch.kt  | 13 ++++++
+ .../MaestroCommandSerializationTest.kt        | 29 +++++++++++++
+ .../error.txt                                 |  2 +-
+ .../src/main/proto/maestro_android.proto      | 13 ++++++
+ .../kotlin/maestro/test/drivers/FakeDriver.kt | 13 ++++++
+ .../kotlin/maestro/test/IntegrationTest.kt    | 23 ++++++++++
+ .../src/test/resources/161_pinch.yaml         | 11 +++++
  17 files changed, 307 insertions(+), 1 deletion(-)
  create mode 100644 maestro-client/src/main/java/maestro/PinchSpans.kt
  create mode 100644 maestro-client/src/test/java/maestro/PinchSpansTest.kt
@@ -39,7 +39,7 @@ drivers fail with an unsupported-command error.
  create mode 100644 maestro-test/src/test/resources/161_pinch.yaml
 
 diff --git a/maestro-android/src/androidTest/java/dev/mobile/maestro/MaestroDriverService.kt b/maestro-android/src/androidTest/java/dev/mobile/maestro/MaestroDriverService.kt
-index 9e75fec..51f129a 100644
+index 9e75fec6..51f129a3 100644
 --- a/maestro-android/src/androidTest/java/dev/mobile/maestro/MaestroDriverService.kt
 +++ b/maestro-android/src/androidTest/java/dev/mobile/maestro/MaestroDriverService.kt
 @@ -41,6 +41,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -100,7 +100,7 @@ index 9e75fec..51f129a 100644
          return object : StreamObserver<MaestroAndroid.AddMediaRequest> {
  
 diff --git a/maestro-client/src/main/java/maestro/Driver.kt b/maestro-client/src/main/java/maestro/Driver.kt
-index 0b4f128..7b35f2e 100644
+index 0b4f1284..7b35f2e2 100644
 --- a/maestro-client/src/main/java/maestro/Driver.kt
 +++ b/maestro-client/src/main/java/maestro/Driver.kt
 @@ -121,6 +121,13 @@ interface Driver {
@@ -118,7 +118,7 @@ index 0b4f128..7b35f2e 100644
  
      fun queryOnDeviceElements(query: OnDeviceElementQuery): List<TreeNode> {
 diff --git a/maestro-client/src/main/java/maestro/Maestro.kt b/maestro-client/src/main/java/maestro/Maestro.kt
-index aba775f..7b57911 100644
+index aba775fa..7b57911b 100644
 --- a/maestro-client/src/main/java/maestro/Maestro.kt
 +++ b/maestro-client/src/main/java/maestro/Maestro.kt
 @@ -794,6 +794,30 @@ class Maestro(
@@ -154,7 +154,7 @@ index aba775f..7b57911 100644
      }
 diff --git a/maestro-client/src/main/java/maestro/PinchSpans.kt b/maestro-client/src/main/java/maestro/PinchSpans.kt
 new file mode 100644
-index 0000000..2fd70e9
+index 00000000..2fd70e9e
 --- /dev/null
 +++ b/maestro-client/src/main/java/maestro/PinchSpans.kt
 @@ -0,0 +1,20 @@
@@ -179,7 +179,7 @@ index 0000000..2fd70e9
 +    }
 +}
 diff --git a/maestro-client/src/main/java/maestro/drivers/AndroidDriver.kt b/maestro-client/src/main/java/maestro/drivers/AndroidDriver.kt
-index 2f98656..1d5d468 100644
+index 2f98656d..1d5d4685 100644
 --- a/maestro-client/src/main/java/maestro/drivers/AndroidDriver.kt
 +++ b/maestro-client/src/main/java/maestro/drivers/AndroidDriver.kt
 @@ -282,6 +282,22 @@ class AndroidDriver(
@@ -207,7 +207,7 @@ index 2f98656..1d5d468 100644
              shell("input swipe ${point.x} ${point.y} ${point.x} ${point.y} 3000")
 diff --git a/maestro-client/src/test/java/maestro/PinchSpansTest.kt b/maestro-client/src/test/java/maestro/PinchSpansTest.kt
 new file mode 100644
-index 0000000..db7637e
+index 00000000..db7637e5
 --- /dev/null
 +++ b/maestro-client/src/test/java/maestro/PinchSpansTest.kt
 @@ -0,0 +1,42 @@
@@ -254,7 +254,7 @@ index 0000000..db7637e
 +    }
 +}
 diff --git a/maestro-orchestra-models/src/main/java/maestro/orchestra/Commands.kt b/maestro-orchestra-models/src/main/java/maestro/orchestra/Commands.kt
-index 492f17d..ed23a80 100644
+index 492f17d7..ed23a80b 100644
 --- a/maestro-orchestra-models/src/main/java/maestro/orchestra/Commands.kt
 +++ b/maestro-orchestra-models/src/main/java/maestro/orchestra/Commands.kt
 @@ -1301,6 +1301,24 @@ data class SetFoldPostureCommand(
@@ -283,7 +283,7 @@ index 492f17d..ed23a80 100644
      return if (isLongPress == true) "Long press"
      else if (repeat != null) {
 diff --git a/maestro-orchestra-models/src/main/java/maestro/orchestra/MaestroCommand.kt b/maestro-orchestra-models/src/main/java/maestro/orchestra/MaestroCommand.kt
-index 10e8df6..b3e410a 100644
+index 10e8df67..b3e410a5 100644
 --- a/maestro-orchestra-models/src/main/java/maestro/orchestra/MaestroCommand.kt
 +++ b/maestro-orchestra-models/src/main/java/maestro/orchestra/MaestroCommand.kt
 @@ -78,6 +78,7 @@ data class MaestroCommand(
@@ -311,7 +311,7 @@ index 10e8df6..b3e410a 100644
          else -> null
      }
 diff --git a/maestro-orchestra/src/main/java/maestro/orchestra/Orchestra.kt b/maestro-orchestra/src/main/java/maestro/orchestra/Orchestra.kt
-index 46e12b7..277a700 100644
+index 46e12b75..277a700b 100644
 --- a/maestro-orchestra/src/main/java/maestro/orchestra/Orchestra.kt
 +++ b/maestro-orchestra/src/main/java/maestro/orchestra/Orchestra.kt
 @@ -494,6 +494,7 @@ class Orchestra(
@@ -359,7 +359,7 @@ index 46e12b7..277a700 100644
      }
  
 diff --git a/maestro-orchestra/src/main/java/maestro/orchestra/yaml/YamlFluentCommand.kt b/maestro-orchestra/src/main/java/maestro/orchestra/yaml/YamlFluentCommand.kt
-index 7512681..96905b3 100644
+index 75126813..96905b35 100644
 --- a/maestro-orchestra/src/main/java/maestro/orchestra/yaml/YamlFluentCommand.kt
 +++ b/maestro-orchestra/src/main/java/maestro/orchestra/yaml/YamlFluentCommand.kt
 @@ -63,6 +63,7 @@ import maestro.orchestra.ScrollUntilVisibleCommand
@@ -407,7 +407,7 @@ index 7512681..96905b3 100644
      }
 diff --git a/maestro-orchestra/src/main/java/maestro/orchestra/yaml/YamlPinch.kt b/maestro-orchestra/src/main/java/maestro/orchestra/yaml/YamlPinch.kt
 new file mode 100644
-index 0000000..b866394
+index 00000000..b8663944
 --- /dev/null
 +++ b/maestro-orchestra/src/main/java/maestro/orchestra/yaml/YamlPinch.kt
 @@ -0,0 +1,13 @@
@@ -425,7 +425,7 @@ index 0000000..b866394
 +    val optional: Boolean = false,
 +)
 diff --git a/maestro-orchestra/src/test/java/maestro/orchestra/MaestroCommandSerializationTest.kt b/maestro-orchestra/src/test/java/maestro/orchestra/MaestroCommandSerializationTest.kt
-index b67b779..0f408a8 100644
+index b67b779a..0f408a8a 100644
 --- a/maestro-orchestra/src/test/java/maestro/orchestra/MaestroCommandSerializationTest.kt
 +++ b/maestro-orchestra/src/test/java/maestro/orchestra/MaestroCommandSerializationTest.kt
 @@ -760,6 +760,35 @@ internal class MaestroCommandSerializationTest {
@@ -465,7 +465,7 @@ index b67b779..0f408a8 100644
          objectMapper
              .writerWithDefaultPrettyPrinter()
 diff --git a/maestro-orchestra/src/test/resources/workspaces/e016_config_invalid_command_in_onFlowStart/error.txt b/maestro-orchestra/src/test/resources/workspaces/e016_config_invalid_command_in_onFlowStart/error.txt
-index b723d4d..6e8b62e 100644
+index b723d4d6..6e8b62e3 100644
 --- a/maestro-orchestra/src/test/resources/workspaces/e016_config_invalid_command_in_onFlowStart/error.txt
 +++ b/maestro-orchestra/src/test/resources/workspaces/e016_config_invalid_command_in_onFlowStart/error.txt
 @@ -8,5 +8,5 @@ Invalid Command: inp at /tmp/WorkspaceExecutionPlannerErrorsTest_workspace/works
@@ -477,7 +477,7 @@ index b723d4d..6e8b62e 100644
    See: https://docs.maestro.dev/api-reference/commands
 \ No newline at end of file
 diff --git a/maestro-proto/src/main/proto/maestro_android.proto b/maestro-proto/src/main/proto/maestro_android.proto
-index 51a65d5..2bff63b 100644
+index 51a65d55..2bff63bf 100644
 --- a/maestro-proto/src/main/proto/maestro_android.proto
 +++ b/maestro-proto/src/main/proto/maestro_android.proto
 @@ -12,6 +12,8 @@ service MaestroDriver {
@@ -508,7 +508,7 @@ index 51a65d5..2bff63b 100644
    string text = 1;
  }
 diff --git a/maestro-test/src/main/kotlin/maestro/test/drivers/FakeDriver.kt b/maestro-test/src/main/kotlin/maestro/test/drivers/FakeDriver.kt
-index 60f5efd..080c670 100644
+index 60f5efd5..080c670d 100644
 --- a/maestro-test/src/main/kotlin/maestro/test/drivers/FakeDriver.kt
 +++ b/maestro-test/src/main/kotlin/maestro/test/drivers/FakeDriver.kt
 @@ -110,6 +110,12 @@ open class FakeDriver : Driver {
@@ -539,7 +539,7 @@ index 60f5efd..080c670 100644
              val posture: FoldPosture,
          ) : Event()
 diff --git a/maestro-test/src/test/kotlin/maestro/test/IntegrationTest.kt b/maestro-test/src/test/kotlin/maestro/test/IntegrationTest.kt
-index 0c38a9b..e7ca1b4 100644
+index 0c38a9b0..e7ca1b4a 100644
 --- a/maestro-test/src/test/kotlin/maestro/test/IntegrationTest.kt
 +++ b/maestro-test/src/test/kotlin/maestro/test/IntegrationTest.kt
 @@ -5563,6 +5563,29 @@ class IntegrationTest {
@@ -574,7 +574,7 @@ index 0c38a9b..e7ca1b4 100644
          val driver = driver { } // darkMode defaults to false
 diff --git a/maestro-test/src/test/resources/161_pinch.yaml b/maestro-test/src/test/resources/161_pinch.yaml
 new file mode 100644
-index 0000000..0aebd60
+index 00000000..0aebd604
 --- /dev/null
 +++ b/maestro-test/src/test/resources/161_pinch.yaml
 @@ -0,0 +1,11 @@
