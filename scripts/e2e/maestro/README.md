@@ -44,10 +44,11 @@ flow can set the iPhone Duo's hinge:
 ```
 
 `maestro-tiny-elements.patch` makes Maestro skip an element under 8 points
-across or high. UIKit leaves copies of a sheet's bar buttons outside the
-sheet, too small to see or tap: the file picker's Cancel is 7×7 points on an
-iPhone and one point wide on the closed iPhone Duo, whose bars sit at the
-side. Maestro matched the copy first, and the tap did nothing.
+across or high, and an element with text under 12 points both across and
+high. UIKit leaves copies of a sheet's bar buttons outside the sheet, too
+small to see or tap: the file picker's Cancel is 7×7 points on an iPhone (in
+some runs 10×9) and one point wide on the closed iPhone Duo, whose bars sit at
+the side. Maestro matched the copy first, and the tap did nothing.
 
 `maestro-look-alike-elements.patch` keeps a tap on its element when the screen moves first. A
 tap right after a scroll waits for the element to stop moving, finding it in each new hierarchy by
