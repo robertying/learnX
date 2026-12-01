@@ -66,6 +66,11 @@ foreground app while it shows, so flows couldn't see or answer it and their
 taps landed under it. A notifications request is answered as `launchApp`'s
 permissions say, as the driver already did when SpringBoard was in front.
 
+`maestro-landscape-alerts.patch` places that alert in the screen's orientation. SpringBoard
+reports it in the screen's unrotated, portrait points, while the app's frames follow the screen
+(an iPad in landscape), so the alert sat a quarter turn away from where it shows and the tap
+answering a notifications request, turned again on its way to the screen, missed its button.
+
 `maestro-instrumentation-shell.patch` runs the Android driver's
 instrumentation (`am instrument`) in the foreground of its adb shell. Run in
 the background, the shell exited at once and stayed a zombie while Maestro
