@@ -24,6 +24,7 @@ import {
   buildAssignmentEventDetails,
   buildAssignmentEventInputs,
   buildAssignmentReminderDetails,
+  calendarSourceOrder,
   courseCalendarName,
   dedupeAndSortICSEvents,
   isSyncedCalendar,
@@ -110,35 +111,26 @@ export const requireAssignmentAccess = (
   { ask }: { ask: boolean },
 ) => requirePermission(assignmentAccess(type), { ask });
 
-/**
- * Where a new calendar or list goes: the account of the user's default
- * calendar for events, else iCloud, else the device.
- */
-const getDefaultCalendarSource = async (entityType: Calendar.EntityTypes) => {
-  if (entityType === Calendar.EntityTypes.EVENT) {
-    try {
-      const source = Calendar.getDefaultCalendarSync().source;
-      if (source.id) {
-        return source;
-      }
-    } catch {}
-  }
-  const calendars = await Calendar.getCalendars(entityType);
-
-  const iCloudCalendar = calendars.find(c => c.source.name === 'iCloud');
-  if (iCloudCalendar) {
-    return iCloudCalendar.source;
-  }
-
-  const localCalendar = calendars.find(
-    c => c.source.type === Calendar.SourceType.LOCAL,
-  );
-  if (localCalendar) {
-    return localCalendar.source;
-  } else {
-    throw new CalendarError('noSource');
+/** The account of the user's default calendar for new events, if any. */
+const defaultEventSource = () => {
+  try {
+    return Calendar.getDefaultCalendarSync().source;
+  } catch {
+    return undefined;
   }
 };
+
+/**
+ * Where a new calendar or list may go, in the order to try: see
+ * `calendarSourceOrder`. Reminders have no default list to follow.
+ */
+const appleCalendarSources = (entityType: Calendar.EntityTypes) =>
+  calendarSourceOrder(
+    Calendar.getSourcesSync(),
+    entityType === Calendar.EntityTypes.EVENT
+      ? defaultEventSource()
+      : undefined,
+  );
 
 const androidCalendarSource = {
   name: 'learnX',
@@ -197,26 +189,39 @@ const createCalendar = async ({
 }: CalendarSpec) => {
   onCreate?.();
 
-  const defaultCalendarSource =
-    isApple() || entityType === Calendar.EntityTypes.REMINDER
-      ? await getDefaultCalendarSource(entityType)
-      : androidCalendarSource;
-
-  const newCalendar = await Calendar.createCalendar({
-    title,
-    color: brandColors.light,
-    entityType,
-    sourceId: defaultCalendarSource.id,
-    source: defaultCalendarSource,
-    name,
-    ownerAccount: 'learnX',
-    accessLevel: Calendar.CalendarAccessLevel.OWNER,
-  });
-
-  if (newCalendar.id) {
-    setSyncedCalendarId(setting, newCalendar.id);
+  const sources = isApple()
+    ? appleCalendarSources(entityType)
+    : [androidCalendarSource];
+  if (sources.length === 0) {
+    throw new CalendarError('noSource');
   }
-  return newCalendar;
+
+  // An account that refuses new calendars (Google, Exchange) fails the save:
+  // the next one is tried, and the last failure is thrown.
+  let failure: unknown;
+  for (const source of sources) {
+    let newCalendar: Calendar.ExpoCalendar;
+    try {
+      newCalendar = await Calendar.createCalendar({
+        title,
+        color: brandColors.light,
+        entityType,
+        sourceId: source.id,
+        source,
+        name,
+        ownerAccount: 'learnX',
+        accessLevel: Calendar.CalendarAccessLevel.OWNER,
+      });
+    } catch (err) {
+      failure = err;
+      continue;
+    }
+    if (newCalendar.id) {
+      setSyncedCalendarId(setting, newCalendar.id);
+    }
+    return newCalendar;
+  }
+  throw failure;
 };
 
 const courseCalendar: CalendarSpec = {

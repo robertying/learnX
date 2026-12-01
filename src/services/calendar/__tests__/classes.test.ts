@@ -311,8 +311,9 @@ describe('updateSyncedClasses', () => {
 
     // The user deletes the whole calendar.
     const remade = fakeCalendar();
-    mocked.getCalendars.mockResolvedValue([
-      { id: 'x', title: 'Home', source: { id: 'src', type: 'local' } },
+    mocked.getCalendars.mockResolvedValue([]);
+    mocked.getSourcesSync.mockReturnValue([
+      { id: 'src', name: 'Default', type: 'local' },
     ]);
     mocked.createCalendar.mockImplementation(async () => {
       mocked.getCalendars.mockResolvedValue([remade]);
@@ -363,8 +364,9 @@ describe('updateSyncedClasses', () => {
 
   it('makes the calendar when there is none', async () => {
     useCalendarSyncStore.setState({ courseCalendarId: undefined });
-    mocked.getCalendars.mockResolvedValue([
-      { id: 'x', title: 'Home', source: { id: 'src', type: 'local' } },
+    mocked.getCalendars.mockResolvedValue([]);
+    mocked.getSourcesSync.mockReturnValue([
+      { id: 'src', name: 'Default', type: 'local' },
     ]);
     mocked.createCalendar.mockResolvedValue(calendar);
     await updateSyncedClasses(now);

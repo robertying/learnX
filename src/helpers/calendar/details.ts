@@ -261,6 +261,28 @@ export const buildAssignmentEventInputs = (
       ];
     });
 
+/**
+ * The accounts to try, in order, for a new calendar or Reminders list: the
+ * default calendar's, then iCloud, then the device. Accounts such as Google
+ * and Exchange refuse new calendars, and EventKit can't tell which do before
+ * a save fails, so each is tried until one takes it.
+ */
+export const calendarSourceOrder = (
+  sources: Calendar.Source[],
+  defaultSource?: Calendar.Source,
+) => {
+  const candidates = [
+    defaultSource,
+    sources.find(source => source.name === 'iCloud'),
+    sources.find(source => source.type === Calendar.SourceType.LOCAL),
+  ];
+  return candidates.filter(
+    (source, index): source is Calendar.Source =>
+      !!source?.id &&
+      candidates.findIndex(other => other?.id === source.id) === index,
+  );
+};
+
 /** Whether learnX created or adopted this calendar or reminder list. */
 export const isSyncedCalendar = (
   calendar: { id: string; title: string },

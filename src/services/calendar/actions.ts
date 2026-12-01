@@ -53,6 +53,8 @@ export const courseSyncErrorToast = (err: unknown): ToastMessage => {
   switch (calendarErrorCode(err)) {
     case 'calendarPermission':
       return noCalendarPermission('scheduleSyncNoCalendarPermission');
+    case 'noSource':
+      return { text: t('missingCalendarSource'), type: 'error' };
     default:
       return { text: t('scheduleSyncRepetitiveError'), type: 'error' };
   }
