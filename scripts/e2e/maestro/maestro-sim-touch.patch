@@ -1,4 +1,4 @@
-From 460e25ed47a17bb91e971e1ed5c4ccddc867322c Mon Sep 17 00:00:00 2001
+From 68bb1f71953e10e591ed70670be1e54a921d364d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 18 Nov 2026 10:11:07 -0800
 Subject: [PATCH] feat(ios): send touches and typing through an outside helper
@@ -18,7 +18,7 @@ before typing: keys sent to a field tapped a moment ago, before its keyboard is 
  create mode 100644 maestro-client/src/main/java/maestro/drivers/SimTouch.kt
 
 diff --git a/maestro-client/src/main/java/maestro/drivers/IOSDriver.kt b/maestro-client/src/main/java/maestro/drivers/IOSDriver.kt
-index 4ab48f8..12090e5 100644
+index 4ab48f80..12090e5c 100644
 --- a/maestro-client/src/main/java/maestro/drivers/IOSDriver.kt
 +++ b/maestro-client/src/main/java/maestro/drivers/IOSDriver.kt
 @@ -83,6 +83,10 @@ class IOSDriver(
@@ -112,7 +112,7 @@ index 4ab48f8..12090e5 100644
  
 diff --git a/maestro-client/src/main/java/maestro/drivers/SimTouch.kt b/maestro-client/src/main/java/maestro/drivers/SimTouch.kt
 new file mode 100644
-index 0000000..3a0b924
+index 00000000..3a0b9247
 --- /dev/null
 +++ b/maestro-client/src/main/java/maestro/drivers/SimTouch.kt
 @@ -0,0 +1,77 @@
@@ -194,5 +194,5 @@ index 0000000..3a0b924
 +    }
 +}
 -- 
-2.43.0
+2.56.1
 

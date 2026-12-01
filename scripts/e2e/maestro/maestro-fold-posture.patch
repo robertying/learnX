@@ -1,4 +1,4 @@
-From 8c9a9f3c88bacab61cd873f52c07092badf1abcc Mon Sep 17 00:00:00 2001
+From 4632a102f4ec2c93290cec925552e6284d86fc84 Mon Sep 17 00:00:00 2001
 From: Mauricio Chirino <1657723+mchirino89@users.noreply.github.com>
 Date: Tue, 22 Sep 2026 15:52:04 -0300
 Subject: [PATCH 1/4] feat(ios): add setFoldPosture for foldable simulators
@@ -183,18 +183,18 @@ index 2894584c..44d932b5 100644
          TODO("Not yet implemented")
      }
 diff --git a/maestro-ios-driver/src/main/kotlin/util/LocalSimulatorUtils.kt b/maestro-ios-driver/src/main/kotlin/util/LocalSimulatorUtils.kt
-index d324f520..15d95634 100644
+index 8440f8ed..11eed54f 100644
 --- a/maestro-ios-driver/src/main/kotlin/util/LocalSimulatorUtils.kt
 +++ b/maestro-ios-driver/src/main/kotlin/util/LocalSimulatorUtils.kt
-@@ -17,6 +17,7 @@ import java.time.Instant
- import java.time.LocalDateTime
+@@ -18,6 +18,7 @@ import java.time.LocalDateTime
  import java.time.format.DateTimeFormatter
+ import java.util.concurrent.TimeUnit
  import kotlin.io.path.Path
 +import kotlin.math.abs
  
  class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
  
-@@ -24,6 +25,8 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
+@@ -25,6 +26,8 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
  
      companion object {
          private const val LOG_DIR_DATE_FORMAT = "yyyy-MM-dd_HHmmss"
@@ -203,7 +203,7 @@ index d324f520..15d95634 100644
      }
  
      private val homedir = System.getProperty("user.home")
-@@ -384,6 +387,73 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
+@@ -418,6 +421,73 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
          )
      }
  
@@ -663,10 +663,10 @@ index 00000000..ca7ef254
 +    posture: flat
 +    label: Unfold the device
 -- 
-2.43.0
+2.56.1
 
 
-From faf64e5fe4d2cb8927fed20046404f7e9007b179 Mon Sep 17 00:00:00 2001
+From 0a6402bca8b88df2d82a5b773d257737b9b4d8fa Mon Sep 17 00:00:00 2001
 From: Mauricio Chirino <1657723+mchirino89@users.noreply.github.com>
 Date: Tue, 22 Sep 2026 18:21:57 -0300
 Subject: [PATCH 2/4] fix(ios): fail setFoldPosture as a command, not a crash
@@ -718,10 +718,10 @@ index dca80a2e..4ab48f80 100644
      }
  
 -- 
-2.43.0
+2.56.1
 
 
-From d6e38687b1bbab0a6d6165d5f6171efad76d7455 Mon Sep 17 00:00:00 2001
+From f895b9261bd4980c9e7bb9a7fdf5ada94ce24a30 Mon Sep 17 00:00:00 2001
 From: Mauricio Chirino <1657723+mchirino89@users.noreply.github.com>
 Date: Wed, 14 Oct 2026 10:29:32 -0300
 Subject: [PATCH 3/4] feat(ios): turn foldable simulators with setOrientation
@@ -815,10 +815,10 @@ index 44d932b5..77a3ef16 100644
  
      override fun setHingeAngle(degrees: Double) {
 diff --git a/maestro-ios-driver/src/main/kotlin/util/LocalSimulatorUtils.kt b/maestro-ios-driver/src/main/kotlin/util/LocalSimulatorUtils.kt
-index 15d95634..0c22148e 100644
+index 11eed54f..deb9ea34 100644
 --- a/maestro-ios-driver/src/main/kotlin/util/LocalSimulatorUtils.kt
 +++ b/maestro-ios-driver/src/main/kotlin/util/LocalSimulatorUtils.kt
-@@ -27,6 +27,17 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
+@@ -28,6 +28,17 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
          private const val LOG_DIR_DATE_FORMAT = "yyyy-MM-dd_HHmmss"
          private const val HINGE_ANGLE_TOLERANCE = 1.0
          private val HINGE_ANGLE_PATTERN = Regex("""\bAngle:\s*(\d+(?:[.,]\d+)?)""")
@@ -836,7 +836,7 @@ index 15d95634..0c22148e 100644
      }
  
      private val homedir = System.getProperty("user.home")
-@@ -434,12 +445,32 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
+@@ -468,12 +479,32 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
          }
      }
  
@@ -874,7 +874,7 @@ index 15d95634..0c22148e 100644
          resource.use { input -> source.outputStream().use { input.copyTo(it) } }
  
          // Simulators run the host's architecture.
-@@ -451,7 +482,7 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
+@@ -485,7 +516,7 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
              )
          )
          runCommand(listOf("codesign", "-f", "-s", "-", binary.path))
@@ -1005,10 +1005,10 @@ index 588942e0..42b7788e 100644
  
      override fun isDarkModeEnabled(): Boolean {
 -- 
-2.43.0
+2.56.1
 
 
-From b3f2d9cf8f453a10525f1e714878a20a8d451f09 Mon Sep 17 00:00:00 2001
+From b52fc8a8510b9988285758122dd339e2ee99905c Mon Sep 17 00:00:00 2001
 From: Mauricio Chirino <1657723+mchirino89@users.noreply.github.com>
 Date: Wed, 14 Oct 2026 10:34:07 -0300
 Subject: [PATCH 4/4] fix(ios): read the fold back from the displays when
@@ -1038,10 +1038,10 @@ Claude-Session: https://claude.ai/code/session_01BXMTZrpfcCmT9NQqpXAC99
  2 files changed, 84 insertions(+), 4 deletions(-)
 
 diff --git a/maestro-ios-driver/src/main/kotlin/util/LocalSimulatorUtils.kt b/maestro-ios-driver/src/main/kotlin/util/LocalSimulatorUtils.kt
-index 0c22148e..a7555c7c 100644
+index deb9ea34..a4a09df3 100644
 --- a/maestro-ios-driver/src/main/kotlin/util/LocalSimulatorUtils.kt
 +++ b/maestro-ios-driver/src/main/kotlin/util/LocalSimulatorUtils.kt
-@@ -28,6 +28,21 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
+@@ -29,6 +29,21 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
          private const val HINGE_ANGLE_TOLERANCE = 1.0
          private val HINGE_ANGLE_PATTERN = Regex("""\bAngle:\s*(\d+(?:[.,]\d+)?)""")
  
@@ -1063,7 +1063,7 @@ index 0c22148e..a7555c7c 100644
          /**
           * Maps a `DeviceOrientation` camelCase name to the value Device Hub's rotate event carries, or null
           * for `upsideDown`: Device Hub has no upside-down position, so that one is left to XCUIDevice.
-@@ -403,15 +418,25 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
+@@ -437,15 +452,25 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
       *
       * simctl has no hinge command, so a small helper posts Device Hub's private hinge event from inside
       * the simulator. The angle is then read back through devicectl, which catches both a simulator that
@@ -1093,7 +1093,7 @@ index 0c22148e..a7555c7c 100644
          if (abs(actual - degrees) > HINGE_ANGLE_TOLERANCE) {
              throw SimctlError("Device $deviceId reports a hinge angle of $actual° after setting it to $degrees°")
          }
-@@ -445,6 +470,26 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
+@@ -479,6 +504,26 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
          }
      }
  
@@ -1165,5 +1165,5 @@ index 67b61c7c..efac4ad9 100644
 +    """.trimIndent()
  }
 -- 
-2.43.0
+2.56.1
 

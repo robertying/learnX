@@ -1,4 +1,4 @@
-From e28f58ed41c78f38fdd7823b4c449310ba09d469 Mon Sep 17 00:00:00 2001
+From 1f8abb1c4a4be6f3caca384c9d86bdb598d59f26 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 18 Nov 2026 11:02:56 -0800
 Subject: [PATCH] fix(ios): keep the whole app in the hierarchy on the open
@@ -25,10 +25,10 @@ elements right of a width: learnX's tab column at the right edge.
  2 files changed, 26 insertions(+)
 
 diff --git a/maestro-client/src/main/java/maestro/drivers/IOSDriver.kt b/maestro-client/src/main/java/maestro/drivers/IOSDriver.kt
-index 9fdaf576..ab304b71 100644
+index 12090e5c..d63df12d 100644
 --- a/maestro-client/src/main/java/maestro/drivers/IOSDriver.kt
 +++ b/maestro-client/src/main/java/maestro/drivers/IOSDriver.kt
-@@ -574,6 +574,10 @@ class IOSDriver(
+@@ -588,6 +588,10 @@ class IOSDriver(
              runDeviceCall("setFoldPosture") {
                  try {
                      iosDevice.setHingeAngle(posture.hingeAngle)
@@ -40,10 +40,10 @@ index 9fdaf576..ab304b71 100644
                      throw deviceError
                  } catch (e: Throwable) {
 diff --git a/maestro-ios-driver/src/main/kotlin/util/LocalSimulatorUtils.kt b/maestro-ios-driver/src/main/kotlin/util/LocalSimulatorUtils.kt
-index a7555c7c..8bbca0c0 100644
+index a4a09df3..fffa9ebd 100644
 --- a/maestro-ios-driver/src/main/kotlin/util/LocalSimulatorUtils.kt
 +++ b/maestro-ios-driver/src/main/kotlin/util/LocalSimulatorUtils.kt
-@@ -230,6 +230,19 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
+@@ -232,6 +232,19 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
          logger.info("[Done] Terminating app $bundleId")
      }
  
@@ -63,7 +63,7 @@ index a7555c7c..8bbca0c0 100644
      private fun isAppRunning(deviceId: String, bundleId: String): Boolean {
          val process = ProcessBuilder(
              listOf(
-@@ -362,14 +375,23 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
+@@ -396,14 +409,23 @@ class LocalSimulatorUtils(private val tempFileHandler: TempFileHandler) {
          bundleId: String,
          launchArguments: List<String> = emptyList(),
      ) {

@@ -1,4 +1,4 @@
-From b597afc031307e9086dc80643f7805e942e2f9c7 Mon Sep 17 00:00:00 2001
+From 36c6d0f66e8e625df244d76ebbd843ffa3fac55b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 18 Nov 2026 16:34:14 -0800
 Subject: [PATCH] fix(ios): place and answer a SpringBoard alert on another
@@ -21,7 +21,7 @@ helper (MAESTRO_IOS_SIM_TOUCH) and reads the screen again.
  5 files changed, 93 insertions(+), 9 deletions(-)
 
 diff --git a/maestro-client/src/main/java/maestro/drivers/IOSDriver.kt b/maestro-client/src/main/java/maestro/drivers/IOSDriver.kt
-index ab304b71..649357b1 100644
+index d63df12d..1d0bfd00 100644
 --- a/maestro-client/src/main/java/maestro/drivers/IOSDriver.kt
 +++ b/maestro-client/src/main/java/maestro/drivers/IOSDriver.kt
 @@ -205,7 +205,15 @@ class IOSDriver(
@@ -58,10 +58,10 @@ index 84170b9d..97be87cb 100644
  
  data class AXElement(
 diff --git a/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift b/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift
-index 66dc0f88..dd40bc76 100644
+index db3a22b1..87ad0f84 100644
 --- a/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift
 +++ b/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift
-@@ -29,8 +29,8 @@ struct ViewHierarchyHandler: HTTPHandler {
+@@ -31,8 +31,8 @@ struct ViewHierarchyHandler: HTTPHandler {
                  return HTTPResponse(statusCode: .ok, body: body)
              }
              NSLog("[Start] View hierarchy snapshot for \(foregroundApp)")
@@ -72,7 +72,7 @@ index 66dc0f88..dd40bc76 100644
              
              NSLog("[Done] View hierarchy snapshot for \(foregroundApp) ")
              let body = try JSONEncoder().encode(viewHierarchy)
-@@ -44,17 +44,72 @@ struct ViewHierarchyHandler: HTTPHandler {
+@@ -46,17 +46,72 @@ struct ViewHierarchyHandler: HTTPHandler {
          }
      }
  
@@ -151,10 +151,10 @@ index 66dc0f88..dd40bc76 100644
  
      private func springboardAlert(over app: XCUIApplication) -> AXElement? {
 diff --git a/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Helpers/SystemPermissionHelper.swift b/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Helpers/SystemPermissionHelper.swift
-index 69cf5811..be59ccdb 100644
+index 74487c61..a972d90e 100644
 --- a/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Helpers/SystemPermissionHelper.swift
 +++ b/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Helpers/SystemPermissionHelper.swift
-@@ -37,6 +37,21 @@ final class SystemPermissionHelper {
+@@ -54,6 +54,21 @@ final class SystemPermissionHelper {
          NSLog("[Done] Foreground app is springboard attempting to tap on permissions dialog")
      }
  

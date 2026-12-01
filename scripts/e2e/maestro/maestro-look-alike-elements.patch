@@ -1,4 +1,4 @@
-From a178508efa31a3b03c3f428d1943628a92d0bf90 Mon Sep 17 00:00:00 2001
+From 2d5c3326ad6d13bdf5b6323ed04a3d4a1ed1a36e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 24 Nov 2026 03:30:42 +0000
 Subject: [PATCH] fix: find a tapped look-alike element again after the screen
@@ -25,7 +25,7 @@ list moved: on another row.
  create mode 100644 maestro-client/src/test/java/maestro/ViewHierarchyTest.kt
 
 diff --git a/maestro-client/src/main/java/maestro/Maestro.kt b/maestro-client/src/main/java/maestro/Maestro.kt
-index 7b57911..e7f469a 100644
+index 7b57911b..e7f469ad 100644
 --- a/maestro-client/src/main/java/maestro/Maestro.kt
 +++ b/maestro-client/src/main/java/maestro/Maestro.kt
 @@ -244,7 +244,7 @@ class Maestro(
@@ -47,7 +47,7 @@ index 7b57911..e7f469a 100644
              when {
                  freshElement == null ->
 diff --git a/maestro-client/src/main/java/maestro/ViewHierarchy.kt b/maestro-client/src/main/java/maestro/ViewHierarchy.kt
-index 67fe3d0..e800198 100644
+index 67fe3d04..e8001981 100644
 --- a/maestro-client/src/main/java/maestro/ViewHierarchy.kt
 +++ b/maestro-client/src/main/java/maestro/ViewHierarchy.kt
 @@ -49,17 +49,44 @@ value class ViewHierarchy(val root: TreeNode) {
@@ -100,7 +100,7 @@ index 67fe3d0..e800198 100644
      fun getElementAt(
 diff --git a/maestro-client/src/test/java/maestro/ViewHierarchyTest.kt b/maestro-client/src/test/java/maestro/ViewHierarchyTest.kt
 new file mode 100644
-index 0000000..cee00c3
+index 00000000..cee00c38
 --- /dev/null
 +++ b/maestro-client/src/test/java/maestro/ViewHierarchyTest.kt
 @@ -0,0 +1,82 @@
@@ -187,7 +187,7 @@ index 0000000..cee00c3
 +    }
 +}
 diff --git a/maestro-orchestra/src/main/java/maestro/orchestra/Orchestra.kt b/maestro-orchestra/src/main/java/maestro/orchestra/Orchestra.kt
-index 277a700..db1ddf6 100644
+index 277a700b..db1ddf68 100644
 --- a/maestro-orchestra/src/main/java/maestro/orchestra/Orchestra.kt
 +++ b/maestro-orchestra/src/main/java/maestro/orchestra/Orchestra.kt
 @@ -1566,7 +1566,9 @@ class Orchestra(
@@ -202,5 +202,5 @@ index 277a700..db1ddf6 100644
  
  
 -- 
-2.43.0
+2.56.1
 
