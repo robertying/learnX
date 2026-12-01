@@ -296,7 +296,8 @@ export const useNativeState = <T,>(initial: T) =>
 /**
  * A plain text input showing the native state's text. The return key runs
  * the `onSubmit` modifier's handler, and the ref's `focus` is a `jest.fn`.
- * Its `tabKey` prop is the `onTabKey` modifier's handler (`modules/menus`).
+ * Its `tabKey` prop is the `onTabKey` modifier's handler (`modules/menus`),
+ * and its `modifiers` prop the list it was given.
  */
 export const TextField = ({
   text,
@@ -348,7 +349,7 @@ export const TextField = ({
         onTextChange?.(typed);
       }}
       onSubmitEditing={submit}
-      {...{ focus, tabKey }}
+      {...{ focus, tabKey, modifiers }}
       testID={testID}
     />
   );

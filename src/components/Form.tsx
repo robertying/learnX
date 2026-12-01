@@ -652,7 +652,7 @@ export const FormButton: React.FC<FormButtonProps> = ({
       role={destructive ? 'destructive' : undefined}
       testID={testID}
       modifiers={[
-        ...(loading || isDisabled ? [disabled(true)] : []),
+        disabled(!!(loading || isDisabled)),
         ...(selected ? selectedModifiers : []),
       ]}
     >
@@ -741,7 +741,7 @@ export const FormFile: React.FC<FormFileProps> = ({
   <Button
     onPress={onPress}
     testID={testID}
-    modifiers={isDisabled ? [disabled(true)] : undefined}
+    modifiers={[disabled(!!isDisabled)]}
   >
     <HStack modifiers={rowEnd}>
       <RowLabel
@@ -795,7 +795,10 @@ export const FormTextField: React.FC<FormTextFieldProps> = props => {
             : multilineModifiers
           : []),
         ...(plain ? plainTextModifiers : []),
-        ...(isDisabled ? [disabled(true)] : []),
+        // Always there, with only its value changing: @expo/ui wraps each
+        // modifier in an AnyView, and a different list makes SwiftUI replace
+        // the field, dropping its focus and keyboard.
+        disabled(!!isDisabled),
         ...(label ? [accessibilityLabel(label)] : []),
         ...rowEnd,
       ]}
@@ -833,11 +836,7 @@ export const FormToggle: React.FC<FormToggleProps> = ({
         icon && !DeviceInfo.isMac() ? systemIcons[icon].ios : undefined
       }
       testID={testID}
-      modifiers={[
-        switchStyle,
-        ...(isDisabled ? [disabled(true)] : []),
-        ...rowEnd,
-      ]}
+      modifiers={[switchStyle, disabled(!!isDisabled), ...rowEnd]}
     >
       {DeviceInfo.isMac() ? <RowLabel title={title} icon={icon} plain /> : null}
     </Toggle>
