@@ -38,6 +38,7 @@ import {
   syncDeadlineReminders,
 } from 'services/deadlineReminders';
 import { upcomingAssignments } from 'helpers/assignments';
+import { isNetworkError } from 'helpers/errors';
 import { startOfWeek } from 'helpers/schedule';
 import { isShownBy } from 'helpers/shown';
 import { beijingDate } from 'helpers/serverTime';
@@ -410,9 +411,12 @@ export const refreshSurfaces = () => {
       try {
         await surface.update(inputs);
       } catch (error) {
-        // Tried again with the next change.
+        // Tried again with the next change. Going offline isn't worth a
+        // report: it's common in the background, and the next try covers it.
         lastDeps.delete(surface.name);
-        recordError(error, `Updating ${surface.name}`);
+        if (!isNetworkError(error)) {
+          recordError(error, `Updating ${surface.name}`);
+        }
       }
     }
   });

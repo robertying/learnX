@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import { FailReason } from '@robertying/thu-learn-lib';
 import { assignmentsQuery, noticesQuery } from 'data/content';
 import { mockAssignments, mockNotices } from 'data/mock';
 import { clearQueryCache, queryClient } from 'data/queryClient';
@@ -387,6 +388,27 @@ it('records a widget that failed to update and tries it again', async () => {
 
   await refreshSurfaces();
   expect(updateDeadlineWidget).toHaveBeenCalledTimes(2);
+});
+
+it("doesn't record an output that couldn't reach its server, and tries it again", async () => {
+  const { uploadCourses } = jest.requireMock('services/coursex') as {
+    uploadCourses: jest.Mock;
+  };
+  const { coursesQuery } = jest.requireActual('data/queries');
+  queryClient.setQueryData(coursesQuery(semester).queryKey, [
+    { id: 'c1', name: '微积分', semesterId: semester },
+  ]);
+  setSetting('courseInformationSharing', true);
+  uploadCourses.mockRejectedValueOnce(
+    Object.assign(new Error('courseX could not be reached'), {
+      reason: FailReason.NETWORK_ERROR,
+    }),
+  );
+  await refreshSurfaces();
+  expect(recordError).not.toHaveBeenCalled();
+
+  await refreshSurfaces();
+  expect(uploadCourses).toHaveBeenCalledTimes(2);
 });
 
 it('clears the other outputs when one fails to clear', async () => {

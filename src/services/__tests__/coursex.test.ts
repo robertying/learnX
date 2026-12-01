@@ -2,6 +2,7 @@ import { useCredentialsStore } from 'data/credentials';
 import type { Course } from 'data/types/state';
 import { uploadCourses } from 'services/coursex';
 import { setServerWritesAllowed } from 'helpers/serverWrites';
+import { isNetworkError } from 'helpers/errors';
 
 jest.mock('helpers/env', () => ({
   __esModule: true,
@@ -88,8 +89,16 @@ it('uploads the courses to the courseX route, with no token or cookies', async (
 });
 
 it('passes a failed upload on to the caller', async () => {
-  post.mockResolvedValueOnce(new Response('', { status: 429 }));
-  await expect(uploadCourses([course])).rejects.toThrow('429');
-  post.mockRejectedValueOnce(new TypeError('Network request failed'));
-  await expect(uploadCourses([course])).rejects.toThrow('Network');
+  post.mockResolvedValueOnce(new Response('', { status: 521 }));
+  const refused = await uploadCourses([course]).catch((err: unknown) => err);
+  expect(refused).toEqual(new Error('Request failed with status code 521'));
+  expect(isNetworkError(refused)).toBe(false);
+});
+
+it('fails as a network error when courseX gives no answer', async () => {
+  const offline = new TypeError('Network request timed out');
+  post.mockRejectedValueOnce(offline);
+  const failed = await uploadCourses([course]).catch((err: unknown) => err);
+  expect(isNetworkError(failed)).toBe(true);
+  expect(failed).toMatchObject({ extra: offline });
 });

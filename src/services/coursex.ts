@@ -1,3 +1,4 @@
+import { ApiError, FailReason } from '@robertying/thu-learn-lib';
 import { Course } from 'data/types/state';
 import { getCredentials } from 'data/credentials';
 import { isMockUser } from 'helpers/mock';
@@ -9,7 +10,8 @@ import { assertServerWritesAllowed } from 'helpers/serverWrites';
  * no cookies: courseX's page in the app (screens/CourseX) may have left some
  * for tsinghua.app, which would tie the upload to whoever browsed it. Does
  * nothing for the mock account: its made-up courses must never reach the
- * real courseX.
+ * real courseX. Fails with a `NETWORK_ERROR` (`isNetworkError`) when
+ * courseX can't be reached, as is common in the background.
  */
 export const uploadCourses = async (courses: Course[]) => {
   if (isMockUser(getCredentials()?.username)) {
@@ -17,7 +19,7 @@ export const uploadCourses = async (courses: Course[]) => {
   }
   assertServerWritesAllowed('Course information sharing');
 
-  const res = await fetch('https://tsinghua.app/api/learnx/courses', {
+  const sent = fetch('https://tsinghua.app/api/learnx/courses', {
     method: 'POST',
     credentials: 'omit',
     headers: { 'Content-Type': 'application/json' },
@@ -35,6 +37,13 @@ export const uploadCourses = async (courses: Course[]) => {
         timeAndLocation: c.timeAndLocation,
       })),
     }),
+  });
+  // fetch rejects only when no answer came: no connection, or a timeout.
+  const res = await sent.catch((err: unknown) => {
+    throw Object.assign(new Error('courseX could not be reached'), {
+      reason: FailReason.NETWORK_ERROR,
+      extra: err,
+    } satisfies ApiError);
   });
   if (!res.ok) {
     throw new Error(`Request failed with status code ${res.status}`);
