@@ -33,7 +33,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -471,5 +473,28 @@ class InstallTest {
     every { appContext.currentActivity } returns null
     module.openInstallSettings()
     verify { context.startActivity(match { it.action == Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES && it.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0 }) }
+  }
+}
+
+@RunWith(RobolectricTestRunner::class)
+class UpdateFileProviderTest {
+  private val context = RuntimeEnvironment.getApplication()
+  private val authority = UpdaterModule.providerAuthority(context.packageName)
+
+  @Before
+  fun setUp() {
+    Robolectric.buildContentProvider(UpdateFileProvider::class.java).create(authority)
+  }
+
+  @Test
+  fun sharesTheDownloadedUpdate() {
+    val apk = File(context.cacheDir, "update/learnX-v19.2.0.apk").apply { parentFile?.mkdirs() }
+    assertEquals(Uri.parse("content://$authority/update/learnX-v19.2.0.apk"), FileProvider.getUriForFile(context, authority, apk))
+  }
+
+  @Test
+  fun sharesNothingElse() {
+    val other = File(context.cacheDir, "other.apk")
+    assertThrows(IllegalArgumentException::class.java) { FileProvider.getUriForFile(context, authority, other) }
   }
 }
