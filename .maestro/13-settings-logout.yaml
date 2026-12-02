@@ -26,6 +26,18 @@ tags:
     file: subflows/back.yaml
     env:
       LIST: '.*(${T_about}).*'
+# The list can come back scrolled with About under the tab bar again: the
+# same scroll as above.
+- runFlow:
+    file: subflows/scroll-list.yaml
+    env:
+      LIST: settings-list
+      TARGET: '.*(${T_about}).*'
+      DIRECTION: UP
+- swipe:
+    from:
+      id: settings-list
+    direction: UP
 - tapOn: '.*(${T_about}).*'
 - assertVisible: '.*© \d+ Rui Ying.*'
 - runFlow:
