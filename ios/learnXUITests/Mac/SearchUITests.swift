@@ -11,12 +11,13 @@ final class SearchUITests: LearnXUITestCase {
     try waitFor(card: "notice-card", "MOCK_SEARCH_NOTICE")
     try waitFor(card: "assignment-card", "MOCK_SEARCH_ASSIGNMENT")
 
-    // A tab per kind shows only that kind.
+    // A tab per kind shows only that kind. Search is a sheet over the Notices list, whose cards are still there.
+    let results = app.sheets.firstMatch
     try scope("T_assignments")
-    waitForAbsence(card: "notice-card", "MOCK_SEARCH_NOTICE")
+    waitForAbsence(card: "notice-card", "MOCK_SEARCH_NOTICE", in: results)
     try waitFor(card: "assignment-card", "MOCK_SEARCH_ASSIGNMENT")
     try scope("T_files")
-    waitForAbsence(card: "assignment-card", "MOCK_SEARCH_ASSIGNMENT")
+    waitForAbsence(card: "assignment-card", "MOCK_SEARCH_ASSIGNMENT", in: results)
     try waitFor(id: "file-card")
     try scope("T_all")
     try waitFor(card: "notice-card", "MOCK_SEARCH_NOTICE")

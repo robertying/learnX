@@ -12,12 +12,7 @@ final class LoginServerUITests: LearnXUITestCase {
   /// Launches with the test login instead of logging in with the mock account.
   override func setUp() async throws {
     continueAfterFailure = false
-    app = XCUIApplication()
-    app.launchArguments += [
-      "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN",
-      "-liveUsername", nobody, "-liveFingerprint", String(repeating: "0", count: 32),
-    ]
-    app.launch()
+    try launch(["liveUsername": nobody, "liveFingerprint": String(repeating: "0", count: 32)])
   }
 
   func testReachesTheLoginServer() throws {
