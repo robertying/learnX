@@ -35,7 +35,8 @@ class LearnXUITestCase: XCTestCase {
 
   // MARK: - Steps
 
-  /// (Re)launches the app with `options` as launch arguments, after the default of no emulated server delay.
+  /// (Re)launches the app with `options` as launch arguments, after the default of no emulated server delay, and leaves
+  /// it one window (`closeOtherWindows`), unless `launchHidden` starts it with none.
   func launch(_ options: [String: String] = [:]) throws {
     app?.terminate()
     app = XCUIApplication()
@@ -49,6 +50,11 @@ class LearnXUITestCase: XCTestCase {
     }
     app.launchEnvironment.merge(launchEnvironment, uniquingKeysWith: { $1 })
     app.launch()
+    if options["launchHidden"] != "YES" {
+      // The windows UIKit restores connect with the first one.
+      XCTAssertTrue(windows.firstMatch.waitForExistence(timeout: 60), "no window opened")
+      closeOtherWindows()
+    }
   }
 
   /// Waits for the app to start, logs out once per run (see `loggedOutOnce`), and logs in with the mock account
@@ -56,7 +62,6 @@ class LearnXUITestCase: XCTestCase {
   func logIn() throws {
     let started = element(idMatching: "welcome-continue|login-username|tab-notices")
     XCTAssertTrue(started.waitForExistence(timeout: 60), "the app didn't start")
-    closeOtherWindows()
     if element(id: "tab-notices").exists {
       // The run's own login after the first test: no What's New, so no wait for it.
       if Self.loggedOutOnce {
@@ -102,17 +107,25 @@ class LearnXUITestCase: XCTestCase {
     try waitFor(id: "tab-notices")
   }
 
-  /// Closes every window but one with its close button. A window left open (`WindowsUITests`, or a run stopped
-  /// midway) comes back at the next launch, and its sidebar would match the tests' queries twice.
+  /// Closes every window but one with its close button. The windows open when the app last quit come back at the next
+  /// launch (`WindowsUITests`, a run stopped midway), and their sidebars would match the tests' queries twice.
   func closeOtherWindows() {
-    for _ in 0..<5 where windows.count > 1 {
+    for _ in 0..<5 {
+      let count = windows.count
+      if count <= 1 {
+        break
+      }
       app.typeKey(.escape, modifierFlags: [])
       let close = windows.element(boundBy: 0).buttons["_XCUI:CloseWindow"]
       if !close.waitForExistence(timeout: 2) {
-        return
+        break
       }
       close.click()
+      // Gone before the next round, which would otherwise close the window that stays.
+      let closed = expectation(for: NSPredicate(format: "count < %d", count), evaluatedWith: windows)
+      _ = XCTWaiter().wait(for: [closed], timeout: 5)
     }
+    XCTAssertEqual(windows.count, 1, "the app isn't down to one window\n\(app.debugDescription)")
   }
 
   func logOut() throws {
@@ -176,8 +189,21 @@ class LearnXUITestCase: XCTestCase {
   /// Opens a row in Settings by its id and waits for the page it opens.
   func openSetting(_ row: String, page: String) throws {
     try open(tab: "tab-settings")
-    try waitFor(id: row).click()
+    try settingsRow(row).click()
     try waitFor(id: page)
+  }
+
+  /// The Settings row `id`. In a short window (a new window's default size) the last rows are below the fold, where
+  /// the list leaves them out of the accessibility tree and the tests' scrolling doesn't reach them, so the window
+  /// fills the screen first (Window › Move & Resize › Fill).
+  func settingsRow(_ id: String) throws -> XCUIElement {
+    let row = element(id: id)
+    if !row.waitForExistence(timeout: 2) {
+      try wait(app.menuBars.menuBarItems["com.apple.menu.window"], "the Window menu", 5).click()
+      try wait(app.menuItems["移动与调整大小"], "Move & Resize", 5).hover()
+      try wait(app.menuItems["_zoomFill:"], "Fill", 5).click()
+    }
+    return try waitFor(id: id)
   }
 
   /// Flips the switch in the settings row `id` and waits for it to read `on`. `confirm` is the value naming the button
@@ -270,12 +296,15 @@ class LearnXUITestCase: XCTestCase {
     app.descendants(matching: .any).matching(predicate).firstMatch
   }
 
-  /// A card (`notice-card`, …) whose text contains the value `name`.
-  func card(_ id: String, _ name: String) -> XCUIElement {
-    element(
-      NSCompoundPredicate(andPredicateWithSubpredicates: [
-        NSPredicate(format: "identifier == %@", id), predicate(name, "CONTAINS", ["label", "value"]),
-      ]))
+  /// A card (`notice-card`, …) whose text contains the value `name`, anywhere in the app or only inside `scope`.
+  func card(_ id: String, _ name: String, in scope: XCUIElement? = nil) -> XCUIElement {
+    let shows = NSCompoundPredicate(andPredicateWithSubpredicates: [
+      NSPredicate(format: "identifier == %@", id), predicate(name, "CONTAINS", ["label", "value"]),
+    ])
+    guard let scope else {
+      return element(shows)
+    }
+    return scope.descendants(matching: .any).matching(shows).firstMatch
   }
 
   /// Text that contains the value `name`.
@@ -347,8 +376,8 @@ class LearnXUITestCase: XCTestCase {
     }
   }
 
-  func waitForAbsence(card id: String, _ name: String, timeout: TimeInterval = 10) {
-    waitForAbsence(card(id, name), "\(id) \(name)", timeout: timeout)
+  func waitForAbsence(card id: String, _ name: String, in scope: XCUIElement? = nil, timeout: TimeInterval = 10) {
+    waitForAbsence(card(id, name, in: scope), "\(id) \(name)", timeout: timeout)
   }
 
   func waitForAbsence(id: String, timeout: TimeInterval = 10) {
