@@ -7,8 +7,11 @@
 //
 //   node scripts/e2e/ota-e2e-server.mjs <ios|android> [--port 8199]
 //
-// It exports the app's JS once (`expo export`, as an E2E build bundles it,
-// into build/ota-e2e/<platform>/) and serves it as one update. What it answers
+// It exports the app's JS (`expo export`, as an E2E build bundles it, into
+// build/ota-e2e/<platform>/) and serves it as one update. The export is kept
+// for the next run while the checkout's JS stays the same (`exportSource`):
+// an update made from other JS than the build's own can crash on its native
+// code. What it answers
 // is switched over HTTP, so a Maestro flow can drive it:
 //   GET /mode/update    the update (the default); each /mode/… answers with
 //                       /status
@@ -28,7 +31,7 @@ import {
   generateKeyPairSync,
   sign,
 } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join, normalize } from 'node:path';
 
@@ -170,10 +173,49 @@ export const respond = ({ mode, platform, headers, update, origin, keys }) => {
   };
 };
 
+/** The file in an export that names what it was made from (`exportSource`). */
+const SOURCE_FILE = 'source.txt';
+
+/**
+ * What an export is made from: the commit, the changes not committed yet
+ * (`git diff HEAD`, and untracked files with their contents) and `.env`,
+ * which the bundle inlines.
+ */
+export const exportSource = ({ head, diff, untracked, env }) =>
+  createHash('sha256')
+    .update(JSON.stringify({ head, diff, untracked, env }))
+    .digest('hex');
+
+/** Whether `dist` holds a whole export made from `source`. */
+export const isCurrentExport = (dist, source) =>
+  existsSync(join(dist, 'metadata.json')) &&
+  existsSync(join(dist, SOURCE_FILE)) &&
+  readFileSync(join(dist, SOURCE_FILE), 'utf8') === source;
+
+/** `exportSource` of the checkout at `root`. */
+const checkoutSource = () => {
+  const git = (...args) =>
+    execFileSync('git', args, { cwd: root, encoding: 'utf8' });
+  const read = path =>
+    existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8') : '';
+  return exportSource({
+    head: git('rev-parse', 'HEAD').trim(),
+    diff: git('diff', 'HEAD'),
+    untracked: git('ls-files', '--others', '--exclude-standard', '-z')
+      .split('\0')
+      .filter(Boolean)
+      .map(path => [path, md5(readFileSync(join(root, path)))]),
+    env: read('.env'),
+  });
+};
+
 const exportUpdate = (platform, dist) => {
-  if (existsSync(join(dist, 'metadata.json'))) {
+  const source = checkoutSource();
+  if (isCurrentExport(dist, source)) {
     return;
   }
+  // An export of other JS, or one stopped midway.
+  rmSync(dist, { recursive: true, force: true });
   console.log(`Exporting the ${platform} bundle to ${dist}`);
   execFileSync(
     'npx',
@@ -189,6 +231,7 @@ const exportUpdate = (platform, dist) => {
     // The same bundle an E2E build embeds (babel/inline-env.js).
     { cwd: root, stdio: 'inherit', env: { ...process.env, TEST_LOGIN: '1' } },
   );
+  writeFileSync(join(dist, SOURCE_FILE), source);
 };
 
 const main = () => {

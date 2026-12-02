@@ -159,3 +159,56 @@ test('has no update for other runtime versions or platforms, or in none mode', (
     answer('update', { ...request, 'expo-platform': 'android' }).status,
   ).toBe(400);
 });
+
+/** Runs `script` with the server's exports in scope and returns what it prints as JSON. */
+const run = (script: string) =>
+  JSON.parse(
+    execFileSync(
+      'node',
+      [
+        '--input-type=module',
+        '-e',
+        `const server = await import(${JSON.stringify(server)});\n${script}`,
+      ],
+      { encoding: 'utf8' },
+    ),
+  );
+
+const source = {
+  head: 'abc123',
+  diff: '',
+  untracked: [] as [string, string][],
+  env: 'DUMMY_USERNAME=a',
+};
+
+test('tells exports of different JS apart', () => {
+  const sources = run(`
+const source = ${JSON.stringify(source)};
+process.stdout.write(JSON.stringify([
+  server.exportSource(source),
+  server.exportSource(source),
+  server.exportSource({ ...source, head: 'def456' }),
+  server.exportSource({ ...source, diff: '+ changed' }),
+  server.exportSource({ ...source, untracked: [['src/new.ts', 'hash']] }),
+  server.exportSource({ ...source, env: 'DUMMY_USERNAME=b' }),
+]));`) as string[];
+  expect(sources[1]).toBe(sources[0]);
+  expect(new Set(sources).size).toBe(5);
+});
+
+test('reuses an export only when it was made from the same JS', () => {
+  const exported = mkdtempSync(join(tmpdir(), 'ota-e2e-export-'));
+  const check = (made: string) =>
+    run(
+      `process.stdout.write(JSON.stringify(server.isCurrentExport(${JSON.stringify(exported)}, ${JSON.stringify(made)})));`,
+    ) as boolean;
+
+  // Nothing exported yet.
+  expect(check('one')).toBe(false);
+  // An export from before exports named their source, or one stopped midway.
+  writeFileSync(join(exported, 'metadata.json'), '{}');
+  expect(check('one')).toBe(false);
+  writeFileSync(join(exported, 'source.txt'), 'one');
+  expect(check('one')).toBe(true);
+  expect(check('two')).toBe(false);
+});
