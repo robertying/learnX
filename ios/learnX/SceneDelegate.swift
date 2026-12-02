@@ -106,6 +106,11 @@ class SceneDelegate: ExpoAppSceneDelegate {
     MenuBar.windowDidDisconnect(
       remainingWindows: UIApplication.shared.connectedScenes.count { $0 !== scene && $0 is UIWindowScene }
     )
+    // A window disconnects when it closes, and a closed one stays closed after a relaunch. Its session is no longer
+    // among the app's open ones by now.
+    if ClosedWindows.shared.destroysSession() {
+      UIApplication.shared.requestSceneSessionDestruction(scene.session, options: nil)
+    }
     #endif
   }
 

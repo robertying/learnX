@@ -27,6 +27,23 @@ final class MenuBarUITests: LearnXUITestCase {
     XCTAssertTrue(app.wait(for: .notRunning, timeout: 30), "learnX didn't quit")
   }
 
+  /// Quitting from the menu bar item with no window open leaves none to bring back: opening learnX again opens one,
+  /// even with "Close windows when quitting an application" off.
+  func testOpensAWindowAfterQuittingWithNoneOpen() throws {
+    try launch(["NSQuitAlwaysKeepsWindows": "YES"])
+    try waitFor(id: "tab-notices", timeout: 60)
+    let item = try wait(statusItem, "the menu bar item", 10)
+    try wait(windows.element(boundBy: 0).buttons["_XCUI:CloseWindow"], "the close button", 5).click()
+    waitForAbsence(windows.firstMatch, "the window")
+
+    item.click()
+    try itemMenu("T_trayQuit").click()
+    XCTAssertTrue(app.wait(for: .notRunning, timeout: 30), "learnX didn't quit")
+    app.launch()
+    try waitFor(id: "tab-notices", timeout: 60)
+    XCTAssertEqual(windows.count, 1)
+  }
+
   /// Opened as a login item (`-launchHidden YES` does as Open at Login would), learnX starts React Native with no
   /// window, shows its menu bar item, and opens a window on what's logged in when asked.
   func testOpensAWindowAfterStartingHidden() throws {

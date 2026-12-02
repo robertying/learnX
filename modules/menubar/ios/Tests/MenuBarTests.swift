@@ -150,8 +150,18 @@ private final class FakeWindows: AppWindows {
     #expect(host.activations == 1)
   }
 
+  @Test func opensNoOtherWindowWhenLaunchingBringsLearnXToTheFront() {
+    start()
+    // Before UIKit connects the windows it opens at launch.
+    comeToFront()
+    #expect(windows.shown.isEmpty)
+    #expect(MenuBar.windowWillConnect())
+  }
+
   @Test func opensAWindowWhenBroughtToTheFrontWithoutOne() {
     start()
+    #expect(MenuBar.windowWillConnect())
+    MenuBar.windowDidDisconnect(remainingWindows: 0)
     comeToFront()
     #expect(windows.shown == [true])
     // Coming to the front for that window asks for no other.
