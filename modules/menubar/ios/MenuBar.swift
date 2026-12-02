@@ -46,6 +46,10 @@ public enum MenuBar {
   /// Whether a new window was asked for and hasn't connected yet, so coming to the front for it doesn't ask again.
   private static var windowRequested = false
 
+  /// Whether a window has connected since launch. Launching brings the app to the front before UIKit connects the
+  /// windows it opens or restores, which then needs no other.
+  private static var windowConnected = false
+
   /// Loads the plugin and reads how learnX was launched. Call while the app finishes launching, before any window
   /// connects.
   public static func start() {
@@ -70,7 +74,7 @@ public enum MenuBar {
     // Opening learnX from Finder, Spotlight or a notification brings it to the front, which asks for a window.
     activationObserver = center.addObserver(forName: didBecomeActive, object: nil, queue: nil) { _ in
       MainActor.assumeIsolated {
-        if !windowRequested, opensHidden || MenuBar.windows?.hasOpenWindow == false {
+        if !windowRequested, opensHidden || (windowConnected && MenuBar.windows?.hasOpenWindow == false) {
           open()
         }
       }
@@ -87,6 +91,7 @@ public enum MenuBar {
       opensHidden = false
     }
     windowRequested = false
+    windowConnected = true
     host?.setShowsInDock(true)
     return true
   }
@@ -134,6 +139,7 @@ public enum MenuBar {
     windows = nil
     opensHidden = false
     windowRequested = false
+    windowConnected = false
   }
 }
 

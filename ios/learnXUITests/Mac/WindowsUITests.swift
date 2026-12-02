@@ -71,7 +71,68 @@ final class WindowsUITests: LearnXUITestCase {
     waitForAbsence(switchSemester, "Switch Semester")
   }
 
+  /// With "Close windows when quitting an application" off, quitting and opening learnX again brings back the windows
+  /// that were open, where they were, and not one closed before quitting (`ClosedWindows` in modules/windows).
+  func testBringsBackTheWindowsLeftOpenWhenQuittingKeepsThem() throws {
+    try openTwoWindows(quitAlwaysKeepsWindows: true)
+    try quitAndOpenAgain()
+    try waitFor(windows: 2)
+    try waitForSidebars()
+    _ = try wait(window(showing: "notice-detail"), "the window on the notice", 30)
+
+    try wait(windows.element(boundBy: 0).buttons["_XCUI:CloseWindow"], "the close button", 5).click()
+    try waitFor(windows: 1)
+    try quitAndOpenAgain()
+    try waitForNoOtherWindow("the closed window came back")
+  }
+
+  /// With "Close windows when quitting an application" on (the Mac's default), opening learnX again after quitting
+  /// opens one window, afresh.
+  func testOpensOneWindowAfreshWhenQuittingClosesThem() throws {
+    try openTwoWindows(quitAlwaysKeepsWindows: false)
+    try quitAndOpenAgain()
+    try waitForNoOtherWindow("quitting kept the windows")
+    XCTAssertFalse(window(showing: "notice-detail").exists, "the window came back on the notice")
+  }
+
+  /// The app menu's Quit and Keep Windows (⌥⌘Q) keeps the windows that the setting would close.
+  func testQuitAndKeepWindowsBringsThemBack() throws {
+    try openTwoWindows(quitAlwaysKeepsWindows: false)
+    try quitAndOpenAgain(modifierFlags: [.command, .option])
+    try waitFor(windows: 2)
+    try waitForSidebars()
+    _ = try wait(window(showing: "notice-detail"), "the window on the notice", 30)
+  }
+
   // MARK: - Windows
+
+  /// Launches with "Close windows when quitting an application" off (`quitAlwaysKeepsWindows`) or on, and opens a
+  /// notice in the first window and a second window beside it.
+  private func openTwoWindows(quitAlwaysKeepsWindows: Bool) throws {
+    try launch(["NSQuitAlwaysKeepsWindows": quitAlwaysKeepsWindows ? "YES" : "NO"])
+    try waitFor(id: "tab-notices", timeout: 60).click()
+    try open(card: "notice-card", "MOCK_NOTICE", detail: "notice-detail")
+    try openNewWindow()
+    try waitFor(windows: 2)
+    try waitForSidebars()
+  }
+
+  /// ⌘Q (or ⌥⌘Q, Quit and Keep Windows), then opens learnX again as the Dock would, leaving the windows it restores
+  /// open. Quitting can take over 15 s (`MenuBarUITests`).
+  private func quitAndOpenAgain(modifierFlags: XCUIElement.KeyModifierFlags = .command) throws {
+    app.typeKey("q", modifierFlags: modifierFlags)
+    XCTAssertTrue(app.wait(for: .notRunning, timeout: 30), "learnX didn't quit")
+    app.launch()
+    try waitFor(id: "tab-notices", timeout: 60)
+  }
+
+  /// Fails if a second window opens: the windows UIKit restores connect with the first one, so any would be back by
+  /// now.
+  private func waitForNoOtherWindow(_ message: String) throws {
+    let reopened = expectation(for: NSPredicate(format: "count > 1"), evaluatedWith: windows)
+    reopened.isInverted = true
+    XCTAssertEqual(XCTWaiter().wait(for: [reopened], timeout: 3), .completed, message)
+  }
 
   private func waitFor(windows count: Int) throws {
     let opened = expectation(for: NSPredicate(format: "count == %d", count), evaluatedWith: windows)

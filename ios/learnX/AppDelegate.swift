@@ -40,6 +40,7 @@ class AppDelegate: ExpoAppDelegate, @MainActor ExpoReactNativeFactoryProvider {
       didFinishLaunchingWithOptions: launchOptions
     )
     #if targetEnvironment(macCatalyst)
+    ClosedWindows.shared.start()
     MenuBar.start()
     if MenuBar.opensHidden {
       // Opened as a login item, with no window: JS starts without one, to sync and show the menu bar item.
