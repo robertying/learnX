@@ -133,6 +133,12 @@ android)
 esac
 
 export MAESTRO_DEVICE="$device"
+# 1-use-18.0.3.yaml matches 18.0.3's English labels, so the device is set to
+# English: the simulator's language is its own, but an emulator keeps the
+# language a run set last (android-min runs in Chinese).
+if [ "$platform" = android ]; then
+  scripts/e2e/android-locale.sh en-US
+fi
 scripts/e2e/e2e.sh "$platform" .maestro/upgrade/1-use-18.0.3.yaml
 
 # Over it, keeping the data.
