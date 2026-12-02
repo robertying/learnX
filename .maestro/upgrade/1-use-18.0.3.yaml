@@ -24,7 +24,9 @@ appId: ${APP_ID}
 - inputText: ${USERNAME}
 - tapOn: 'Password'
 - inputText: ${PASSWORD}
-- tapOn: 'Login'
+# Return submits the login: the keyboard covers the Login button on an iPhone,
+# where a tap on it would land on a key.
+- pressKey: Enter
 - extendedWaitUntil:
     visible: 'Settings'
     timeout: 15000
@@ -79,9 +81,9 @@ appId: ${APP_ID}
     when:
       platform: iOS
     commands:
-      - swipe:
-          start: 2%, 50%
-          end: 80%, 50%
+      # Before iOS 26 an edge swipe doesn't reliably pop: back.yaml taps the
+      # back button there.
+      - runFlow: ../subflows/back.yaml
 - runFlow:
     when:
       platform: Android
@@ -107,9 +109,7 @@ appId: ${APP_ID}
           point: 88%, 20%
       - waitForAnimationToEnd:
           timeout: 5000
-      - swipe:
-          start: 2%, 50%
-          end: 80%, 50%
+      - runFlow: ../subflows/back.yaml
 - runFlow:
     when:
       platform: Android
@@ -138,9 +138,7 @@ appId: ${APP_ID}
           point: 88%, 35%
       - tapOn:
           point: 88%, 20%
-      - swipe:
-          start: 2%, 50%
-          end: 80%, 50%
+      - runFlow: ../subflows/back.yaml
 - runFlow:
     when:
       platform: Android

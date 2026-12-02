@@ -18,8 +18,7 @@
 #   scripts/e2e/e2e-updater.sh android [dir]
 #
 # The newer builds are learnX-99.0.0.apk and learnX-99.0.1.apk in dir; without
-# one, they're built (-Pe2eVersion, for the ABI of $ANDROID_ABI, default
-# arm64-v8a) into build/updater-e2e/apks. Boot one emulator (or set
+# one, scripts/e2e/updater-apks.sh builds them into build/updater-e2e/apks. Boot one emulator (or set
 # MAESTRO_DEVICE), as for scripts/e2e/e2e.sh. UPDATER_E2E_PORT (default 8198) must
 # match the build's (services/updateFeed.ts).
 set -euo pipefail
@@ -36,19 +35,7 @@ versions=(99.0.0 99.0.1)
 apks="${2:-}"
 if [ -z "$apks" ]; then
   apks=build/updater-e2e/apks
-  abi="${ANDROID_ABI:-arm64-v8a}"
-  mkdir -p "$apks"
-  # As scripts/e2e/e2e-build.sh builds: TEST_LOGIN, which Gradle doesn't know the
-  # JS bundle depends on, so the bundle is made again.
-  export TEST_LOGIN=1
-  scripts/e2e/ota-e2e-cert.sh
-  for version in "${versions[@]}"; do
-    (cd android && ./gradlew app:createBundleGithubReleaseJsAndAssets --rerun \
-      app:assembleGithubRelease -PciRelease -PreactNativeArchitectures="$abi" \
-      -Pe2eVersion="$version")
-    cp "android/app/build/outputs/apk/github/release/app-github-$abi-release.apk" \
-      "$apks/learnX-$version.apk"
-  done
+  scripts/e2e/updater-apks.sh "$apks" "${versions[@]}"
 fi
 for version in "${versions[@]}"; do
   if [ ! -f "$apks/learnX-$version.apk" ]; then
@@ -71,9 +58,16 @@ server=
 # The installed build, to put back afterwards.
 original=build/updater-e2e/original.apk
 adb_ pull "$(adb_ shell pm path "$package" | sed -n 's/^package://p' | head -1 | tr -d '\r')" "$original" >/dev/null
+# The flows open the notification shade, and one that fails there leaves it
+# open over the app for whatever runs next.
+close_shade() {
+  adb_ shell cmd statusbar collapse >/dev/null 2>&1 || true
+}
+close_shade
 # shellcheck disable=SC2329 # run by the EXIT trap
 restore() {
   kill "$server" 2>/dev/null || true
+  close_shade
   if ! adb_ install -r -d "$original" >/dev/null 2>&1; then
     adb_ uninstall "$package" >/dev/null
     adb_ install "$original" >/dev/null

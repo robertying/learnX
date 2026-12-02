@@ -5,13 +5,31 @@
 appId: ${APP_ID}
 ---
 # Off center: on a large screen (the unfolded Fold) the top center holds the
-# app's handle, which a swipe there pulls instead of the shade.
+# app's handle, which a swipe there pulls instead of the shade. A swipe made
+# while the launcher is still animating in (after Home) can miss the shade:
+# then it's made once more.
 - swipe:
     start: 25%, 0%
     end: 25%, 70%
 - extendedWaitUntil:
     visible: ${ACTION}
     timeout: 15000
+    optional: true
+- runFlow:
+    file: shown.yaml
+    env:
+      ID: ''
+      TEXT: ${ACTION}
+- runFlow:
+    when:
+      true: ${!output.shown}
+    commands:
+      - swipe:
+          start: 25%, 0%
+          end: 25%, 70%
+      - extendedWaitUntil:
+          visible: ${ACTION}
+          timeout: 15000
 - tapOn: ${ACTION}
 - extendedWaitUntil:
     notVisible: ${ACTION}
