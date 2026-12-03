@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useContext, useRef } from 'react';
 import {
   NavigationContainer,
   NavigationContainerRef,
@@ -19,6 +19,8 @@ import CourseX from 'screens/CourseX';
 import StatusView from 'components/StatusView';
 import SafeArea from 'components/SafeArea';
 import NativeSplitViewProvider from './NativeSplitView';
+import { SplitViewContext } from './SplitView';
+import { headerButtons } from './headerButtons';
 import DeviceInfo from 'constants/DeviceInfo';
 import { useNavigationTheme } from 'theme';
 import { nativeSplit } from './layout';
@@ -45,41 +47,59 @@ const EmptyDetail = () => (
   </SafeArea>
 );
 
-export const DetailStack = () => (
-  <DetailNavigator.Navigator
-    screenLayout={screenLayout}
-    // Has to be in place when the screen mounts; set from the screen itself, it
-    // races the native transition.
-    screenOptions={({ route }) => ({
-      ...stackScreenOptions,
-      animation: (route.params as ExtraParams | undefined)?.disableAnimation
-        ? 'none'
-        : undefined,
-    })}
-  >
-    <DetailNavigator.Screen
-      name="EmptyDetail"
-      component={EmptyDetail}
-      options={{
-        ...getTitleOptions(''),
-        headerShown: !nativeSplit || DeviceInfo.isIPad(),
-      }}
-    />
-    {renderTodayDetails()}
-    {renderItemDetails(allItemDetails)}
-    <DetailNavigator.Screen
-      name="AssignmentSubmission"
-      component={AssignmentSubmission}
-      options={getDetailScreenOptions()}
-    />
-    <DetailNavigator.Screen
-      name="CourseX"
-      component={CourseX}
-      options={getDetailScreenOptions(t('courseX'))}
-    />
-    {renderSettingDetails()}
-  </DetailNavigator.Navigator>
-);
+export const DetailStack = () => {
+  const { showList } = useContext(SplitViewContext);
+
+  return (
+    <DetailNavigator.Navigator
+      screenLayout={screenLayout}
+      // Has to be in place when the screen mounts; set from the screen itself, it
+      // races the native transition.
+      screenOptions={({ route, navigation }) => ({
+        ...stackScreenOptions,
+        animation: (route.params as ExtraParams | undefined)?.disableAnimation
+          ? 'none'
+          : undefined,
+        // Where a plain split view has its button to show the list: at the
+        // start of the first screen's header. Later screens have a back button
+        // there.
+        ...(showList &&
+          navigation.getState().routes[0]?.key === route.key &&
+          headerButtons('left', [
+            {
+              id: 'showList',
+              label: t('showSidebar'),
+              icon: 'showList',
+              onPress: showList,
+              testID: 'show-list',
+            },
+          ])),
+      })}
+    >
+      <DetailNavigator.Screen
+        name="EmptyDetail"
+        component={EmptyDetail}
+        options={{
+          ...getTitleOptions(''),
+          headerShown: !nativeSplit || DeviceInfo.isIPad(),
+        }}
+      />
+      {renderTodayDetails()}
+      {renderItemDetails(allItemDetails)}
+      <DetailNavigator.Screen
+        name="AssignmentSubmission"
+        component={AssignmentSubmission}
+        options={getDetailScreenOptions()}
+      />
+      <DetailNavigator.Screen
+        name="CourseX"
+        component={CourseX}
+        options={getDetailScreenOptions(t('courseX'))}
+      />
+      {renderSettingDetails()}
+    </DetailNavigator.Navigator>
+  );
+};
 
 /** A split view's detail stack, in a navigation container of its own. */
 export const DetailContainer: React.FC<{

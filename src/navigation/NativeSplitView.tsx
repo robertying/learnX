@@ -17,7 +17,10 @@ import {
 } from 'react-native-safe-area-context';
 import type { Metrics } from 'react-native-safe-area-context';
 import { Split } from 'react-native-screens/experimental';
-import type { SplitDisplayMode } from 'react-native-screens/experimental';
+import type {
+  SplitDisplayMode,
+  SplitHostCommands,
+} from 'react-native-screens/experimental';
 import SplitSizes from 'constants/SplitSizes';
 import { SplitViewContext } from './SplitView';
 
@@ -125,9 +128,8 @@ const NativeSplitViewProvider: React.FC<
   // Only ever set by the user. UIKit passes through other display modes on its
   // own, e.g. while expanding; were those fed back as the preferred one, the
   // master pane could be left hidden for good.
-  // The master pane starts shown: without a sidebar there's no system button
-  // to bring it back. The sidebar starts as it was last left (natively, see
-  // `sidebarAutosaveName`).
+  // The master pane starts beside the detail one where it fits. The sidebar
+  // starts as it was last left (natively, see `sidebarAutosaveName`).
   const [preferredDisplayMode, setPreferredDisplayMode] =
     useState<SplitDisplayMode>(
       sidebar === undefined ? 'oneBesideSecondary' : 'automatic',
@@ -151,7 +153,25 @@ const NativeSplitViewProvider: React.FC<
 
   const hasSidebar = sidebar !== undefined;
   const showDetail = expanded;
-  const showMaster = displayMode !== 'secondaryOnly';
+  const fullScreen = preferredDisplayMode === 'secondaryOnly';
+  // Not hidden for full screen. UIKit also shows the detail pane alone where the list doesn't fit beside
+  // it, an iPad window narrower than about 730 points, as in a plain split
+  // view. The list then slides in over the detail pane from a button in the
+  // detail pane's header, and goes away once it opens an item there.
+  const showMaster = displayMode !== 'secondaryOnly' || !fullScreen;
+  const splitRef = useRef<SplitHostCommands>(null);
+  const listHiddenForRoom =
+    !hasSidebar && showDetail && displayMode === 'secondaryOnly' && !fullScreen;
+  const showList = useCallback(() => splitRef.current?.show('primary'), []);
+  const listOverDetail = !hasSidebar && displayMode === 'oneOverSecondary';
+  useEffect(() => {
+    if (!listOverDetail) {
+      return;
+    }
+    return detailNavigationContainerRef.current?.addListener('state', () =>
+      splitRef.current?.show('secondary'),
+    );
+  }, [listOverDetail, detailNavigationContainerRef]);
   // Hidden with the system's button. Taken to be shown until UIKit reports a
   // display mode.
   const sidebarHidden =
@@ -181,12 +201,11 @@ const NativeSplitViewProvider: React.FC<
   // back hidden on the next launch, with nothing open to undo it. It's shown
   // while in the background and hidden again on return, which is in time for
   // the save when quitting on Mac (on iPad the save comes first, but that split
-  // starts with the master pane shown anyway).
-  const fullScreen = preferredDisplayMode === 'secondaryOnly';
-  // That save can still happen without it (e.g. the app is killed, or it was
-  // saved by an older version), and the master pane comes back hidden without
-  // the screen that hid it. UIKit reports the restored display mode once laid
-  // out; show the master pane again unless it was hidden in this session.
+  // starts with the master pane shown anyway). That save can still happen
+  // without it (e.g. the app is killed, or it was saved by an older version),
+  // and the master pane comes back hidden without the screen that hid it.
+  // UIKit reports the restored display mode once laid out; show the master
+  // pane again unless it was hidden in this session.
   const handleDisplayModeWillChange = (nextDisplayMode: SplitDisplayMode) => {
     setDisplayMode(nextDisplayMode);
     if (nextDisplayMode === 'secondaryOnly' && !fullScreen) {
@@ -219,10 +238,12 @@ const NativeSplitViewProvider: React.FC<
         laidOut,
         showMaster,
         toggleMaster,
+        showList: listHiddenForRoom ? showList : undefined,
         masterWidth: masterWidth ?? SplitSizes.masterWidth,
       }}
     >
       <Split.Host
+        ref={splitRef}
         preferredDisplayMode={preferredDisplayMode}
         // Kept in the app's user defaults, as an NSSplitView's autosave keeps
         // it on the Mac: UIKit only restores it with the window's saved state,
@@ -239,7 +260,10 @@ const NativeSplitViewProvider: React.FC<
             : undefined
         }
         // In the sidebar's bar, which is in the window's title bar on Mac.
-        displayModeButtonVisibility={hasSidebar ? 'automatic' : 'never'}
+        // Without a sidebar the column's own bar is hidden, so the detail
+        // stack's header draws the button (`showList`); with none, UIKit
+        // squeezes the list beside the detail pane however narrow the window.
+        displayModeButtonVisibility="automatic"
         primaryBackgroundStyle={hasSidebar ? 'sidebar' : undefined}
         topColumnForCollapsing={hasSidebar ? 'supplementary' : 'primary'}
         onCollapse={() => setExpanded(false)}

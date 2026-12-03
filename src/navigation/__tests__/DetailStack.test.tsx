@@ -1,11 +1,13 @@
 import { Text } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 import DeviceInfo from 'constants/DeviceInfo';
+import SplitSizes from 'constants/SplitSizes';
 import {
   DetailStack,
   renderDetailContainer,
   TabSplit,
 } from 'navigation/DetailStack';
+import { SplitViewContext } from 'navigation/SplitView';
 import { t } from 'helpers/i18n';
 import {
   lastNavigatorProps,
@@ -93,6 +95,44 @@ it('opens a screen without animation when asked', async () => {
     screenOptions({ route: { params: { disableAnimation: true } } }),
   ).toEqual({ animation: 'none' });
   expect(screenOptions({ route: {} })).toEqual({ animation: undefined });
+});
+
+it("puts a button to show the list at the start of the first screen's header while the split has no room for it", async () => {
+  const showList = jest.fn();
+  await render(
+    <SplitViewContext.Provider
+      value={{
+        detailNavigationContainerRef: null,
+        showDetail: true,
+        laidOut: true,
+        showMaster: true,
+        toggleMaster: jest.fn(),
+        showList,
+        masterWidth: SplitSizes.masterWidth,
+      }}
+    >
+      <DetailStack />
+    </SplitViewContext.Provider>,
+  );
+  const screenOptions = lastNavigatorProps().screenOptions as (args: {
+    route: { key: string };
+    navigation: { getState: () => { routes: { key: string }[] } };
+  }) => { unstable_headerLeftItems?: () => Record<string, any>[] };
+  const navigation = {
+    getState: () => ({ routes: [{ key: 'first' }, { key: 'second' }] }),
+  };
+  const [item] = screenOptions({
+    route: { key: 'first' },
+    navigation,
+  }).unstable_headerLeftItems!();
+  expect(item).toMatchObject({ label: t('showSidebar') });
+  item.onPress();
+  expect(showList).toHaveBeenCalled();
+  // Later screens have a back button there.
+  expect(
+    screenOptions({ route: { key: 'second' }, navigation })
+      .unstable_headerLeftItems,
+  ).toBeUndefined();
 });
 
 it('gives each tab split a detail container of its own', async () => {

@@ -377,6 +377,9 @@ export default {
   ok: 'OK',
   // The navigation pane's menu button (Windows)
   collapseSidebar: 'Collapse Navigation',
+  // Brings a narrow iPad window's list in over the item it shows, as the
+  // system's own button does
+  showSidebar: 'Show Sidebar',
   expandSidebar: 'Expand Navigation',
   dragToReorder: 'Hold and drag to reorder',
   moveToReorder: 'Move courses up or down to reorder',

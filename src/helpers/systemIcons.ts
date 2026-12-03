@@ -426,6 +426,14 @@ export const systemIcons = {
     android: 'swap_vert',
     windows: 'ArrowSortRegular',
   },
+  // Brings a narrow iPad window's list in over the detail pane, as the
+  // system's own button does. Only the native split hides the list for lack of
+  // room, so the other platforms' names only fill the entry.
+  showList: {
+    ios: 'sidebar.leading',
+    android: 'arrow_back',
+    windows: 'NavigationRegular',
+  },
   // Shows or hides a sidebar (the Electron app's navigation pane)
   sidebar: {
     ios: 'sidebar.left',

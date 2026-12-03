@@ -11,8 +11,10 @@ import XCTest
 final class SplitViewUITests: SimulatorUITestCase {
   private let listTabs = ["tab-notices", "tab-assignments", "tab-files", "tab-courses"]
   private let springBoard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-  /// A window narrower than an iPad mini in portrait (744 points) that isn't compact (about 680 points and narrower).
+  /// A window narrower than an iPad mini in portrait (744 points) that isn't compact.
   private let narrowWidths: ClosedRange<CGFloat> = 690...740
+  /// Narrow windows too narrow for the list beside the detail pane: UIKit's split view needs about 730 points.
+  private let bandWidths: ClosedRange<CGFloat> = 672...720
 
   override var onlyOn: (idiom: UIUserInterfaceIdiom, reason: String)? {
     (.pad, "the tab bar and the sidebar are an iPad's")
@@ -140,11 +142,12 @@ final class SplitViewUITests: SimulatorUITestCase {
     XCTAssertFalse(isSidebarShown(), "the sidebar was open after a relaunch")
   }
 
-  /// As in a plain split view, a window narrower than an iPad mini's but not compact, where the tab bar stays at the
-  /// top, keeps the list beside the detail pane, whether the window had the tab bar or the sidebar before. The split
-  /// only collapses in compact width, where the tab bar moves to the bottom. Needs an iPad set to Windowed Apps, whose
-  /// window this resizes by its corner.
-  func testSplitStaysExpandedUnderTheTabBarInANarrowWindow() throws {
+  /// As in a plain split view, a window too narrow for the list beside the detail pane but not compact, where the tab
+  /// bar stays at the top, shows the detail pane alone, whether the window had the tab bar or the sidebar before. A
+  /// button at the start of the detail pane's bar slides the list in over it, and picking an item there closes the
+  /// list again. The split only collapses in compact width, where the tab bar moves to the bottom. Needs an iPad set to
+  /// Windowed Apps, whose window this resizes by its corner.
+  func testDetailPaneShowsAloneUnderTheTabBarInANarrowWindow() throws {
     guard isWindowed() else {
       throw XCTSkip("the window can't be resized; run on an iPad set to Windowed Apps")
     }
@@ -163,14 +166,18 @@ final class SplitViewUITests: SimulatorUITestCase {
       }
       try waitFor(id: "file-detail")
 
-      // Regular width, as compact moves the tab bar to the bottom: about 680 points and wider in a window.
-      try resizeWindow(to: narrowWidths)
+      try resizeWindow(to: bandWidths)
       XCTAssertLessThan(try tabBarBottom(), 120, "the tab bar isn't at the top")
       let what = "in a narrow window (sidebar before: \(sidebar))"
-      let listShown = expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: card)
-      XCTAssertEqual(XCTWaiter().wait(for: [listShown], timeout: 5), .completed, "the list isn't shown \(what)")
       try waitFor(id: "file-detail")
+      try expect(card, hittable: false, "the list is beside the detail pane \(what)")
       try waitForColumnBarsUnderTheTabBar(what)
+
+      try wait(showListButton(), "the button to show the list \(what)", 5).tap()
+      try expect(card, hittable: true, "the list didn't slide in \(what)")
+      app.buttons.matching(identifier: "file-card").element(boundBy: 1).tap()
+      try expect(card, hittable: false, "the list stayed over the detail pane after picking an item \(what)")
+      try waitFor(id: "file-detail")
     }
   }
 
@@ -297,7 +304,18 @@ final class SplitViewUITests: SimulatorUITestCase {
     body()
   }
 
+  private func expect(_ element: XCUIElement, hittable: Bool, _ message: String) throws {
+    let done = expectation(for: NSPredicate(format: "isHittable == %@", NSNumber(value: hittable)), evaluatedWith: element)
+    XCTAssertEqual(XCTWaiter().wait(for: [done], timeout: 5), .completed, message)
+  }
+
   // MARK: - Queries
+
+  /// The detail pane's button to show the list, where a plain split view has the system's (`showSidebar` in the
+  /// translations; the tests run in Chinese).
+  private func showListButton() -> XCUIElement {
+    app.navigationBars.buttons.matching(NSPredicate(format: "label == %@", "显示边栏")).firstMatch
+  }
 
   /// Whether the app runs in a window SpringBoard can resize (Windowed Apps).
   private func isWindowed() -> Bool {

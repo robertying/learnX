@@ -166,6 +166,20 @@ it('toggles full screen in a split view, but not in search', async () => {
   expect(items()[0].identifier).toBe('refresh');
 });
 
+it('leaves out full screen while the split has no room for the list anyway', async () => {
+  await renderHook(
+    () => useFileDetailHeader({ navigation: navigation(), ...props }),
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <SplitViewContext.Provider value={{ ...split, showList: jest.fn() }}>
+          {children}
+        </SplitViewContext.Provider>
+      ),
+    },
+  );
+  expect(items()[0].identifier).toBe('refresh');
+});
+
 it('brings the list back from full screen, and the preview back from the info', async () => {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <SplitViewContext.Provider value={{ ...split, showMaster: false }}>
