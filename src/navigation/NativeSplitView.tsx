@@ -25,7 +25,7 @@ export interface NativeSplitViewProps {
   detailNavigationContainerRef: DetailNavigationContainerRef;
   /**
    * Shown in a column of its own before the master one, which makes it the
-   * system's sidebar. The split then only collapses in compact width.
+   * system's sidebar.
    */
   sidebar?: React.ReactNode;
 }
@@ -242,12 +242,6 @@ const NativeSplitViewProvider: React.FC<
         displayModeButtonVisibility={hasSidebar ? 'automatic' : 'never'}
         primaryBackgroundStyle={hasSidebar ? 'sidebar' : undefined}
         topColumnForCollapsing={hasSidebar ? 'supplementary' : 'primary'}
-        // Compared with the split's bounds natively, so that it can't lag
-        // behind a resize (or the hinge, which is handled natively too).
-        // Collapsed, the sidebar would be out of reach.
-        maxCollapsedWidth={
-          hasSidebar ? undefined : SplitSizes.maxCollapsedWidth
-        }
         onCollapse={() => setExpanded(false)}
         onExpand={() => setExpanded(true)}
         onDisplayModeWillChange={e =>

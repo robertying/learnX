@@ -73,7 +73,6 @@ it('lays the panes side by side until UIKit collapses them', async () => {
     preferredDisplayMode: 'oneBesideSecondary',
     displayModeButtonVisibility: 'never',
     topColumnForCollapsing: 'primary',
-    maxCollapsedWidth: SplitSizes.maxCollapsedWidth,
   });
   expect(mockColumns).toHaveLength(2);
   expect(context().detailNavigationContainerRef).toBe(ref);
@@ -129,7 +128,6 @@ describe('with a sidebar', () => {
       displayModeButtonVisibility: 'automatic',
       primaryBackgroundStyle: 'sidebar',
       topColumnForCollapsing: 'supplementary',
-      maxCollapsedWidth: undefined,
       columnMetrics: {
         minimumSecondaryColumnWidth: SplitSizes.minDetailWidth,
       },

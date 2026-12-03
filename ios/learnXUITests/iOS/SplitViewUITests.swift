@@ -11,6 +11,8 @@ import XCTest
 final class SplitViewUITests: SimulatorUITestCase {
   private let listTabs = ["tab-notices", "tab-assignments", "tab-files", "tab-courses"]
   private let springBoard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+  /// A window narrower than an iPad mini in portrait (744 points) that isn't compact (about 680 points and narrower).
+  private let narrowWidths: ClosedRange<CGFloat> = 690...740
 
   override var onlyOn: (idiom: UIUserInterfaceIdiom, reason: String)? {
     (.pad, "the tab bar and the sidebar are an iPad's")
@@ -36,7 +38,6 @@ final class SplitViewUITests: SimulatorUITestCase {
   }
 
   func testColumnBarsStayBelowTheTabBarAcrossTabs() throws {
-    try skipIfCollapsed()
     for tab in listTabs {
       try open(tab: tab)
       try waitForColumnBarsUnderTheTabBar("in \(tab)")
@@ -44,7 +45,6 @@ final class SplitViewUITests: SimulatorUITestCase {
   }
 
   func testColumnBarsFollowTheTabBarIntoTheSidebarAndBack() throws {
-    try skipIfCollapsed()
     try open(tab: "tab-notices")
     let tabBarBottom = try tabBarBottom()
     try waitForColumnBarsUnderTheTabBar("at first")
@@ -66,7 +66,6 @@ final class SplitViewUITests: SimulatorUITestCase {
   /// tap, so this runs in landscape, where a full-screen window is wide enough for it to sit beside the tab.
   func testSidebarStateStaysAcrossTabs() throws {
     XCUIDevice.shared.orientation = .landscapeLeft
-    try skipIfCollapsed()
     try showTabBar()
     try toggleSidebar()
     try expectSidebar(shown: true, across: ["tab-assignments", "tab-files"])
@@ -79,7 +78,6 @@ final class SplitViewUITests: SimulatorUITestCase {
   /// where the sidebar sits beside the columns rather than over them.
   func testQuickTogglesMoveTheColumnBarsAndKeepTheLastChoice() throws {
     XCUIDevice.shared.orientation = .landscapeLeft
-    try skipIfCollapsed()
     // UIKit may show the sidebar on turning to landscape.
     try showTabBar()
     try open(tab: "tab-files")
@@ -142,34 +140,11 @@ final class SplitViewUITests: SimulatorUITestCase {
     XCTAssertFalse(isSidebarShown(), "the sidebar was open after a relaunch")
   }
 
-  /// patches/react-native-screens@4.30.1.patch adds `maxCollapsedWidth`: a window no wider than it (744 points,
-  /// `constants/SplitSizes.ts`) keeps the split collapsed, so a notice opens over the list, as on an iPhone. An iPad
-  /// mini in portrait is that wide; wider, the notice shows beside the list.
-  func testNarrowWindowOpensANoticeOverTheList() throws {
-    guard isNarrow() else {
-      throw XCTSkip("the window is wider than maxCollapsedWidth in portrait; run on an iPad mini")
-    }
-    try open(tab: "tab-notices")
-    let card = app.buttons.matching(identifier: "notice-card").firstMatch
-    try wait(card, "a notice", 10).tap()
-    try waitFor(id: "notice-detail")
-    let listHidden = expectation(for: NSPredicate(format: "isHittable == false"), evaluatedWith: card)
-    wait(for: [listHidden], timeout: 5)
-
-    XCUIDevice.shared.orientation = .landscapeLeft
-    let listShown = expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: card)
-    wait(for: [listShown], timeout: 5)
-    // The list is back on screen with the notice still open. (Frames and hittability of the notice come relative
-    // to its column here, so they can't be compared with the list's.)
-    try waitFor(id: "notice-detail")
-  }
-
-  /// A window between the compact width and maxCollapsedWidth keeps the split collapsed with the tab bar at the top,
-  /// whether the window had the tab bar or the sidebar before. UIKit gives the space under the tab bar only to an
-  /// expanded split's columns, so the react-native-screens patch gives it to a collapsed split, whose bar the tab bar
-  /// covered, with the gap a plain split view's bar has. Needs an iPad set to Windowed Apps, whose window this resizes
-  /// by its corner.
-  func testColumnBarsStayBelowTheTabBarWhenTheWindowNarrows() throws {
+  /// As in a plain split view, a window narrower than an iPad mini's but not compact, where the tab bar stays at the
+  /// top, keeps the list beside the detail pane, whether the window had the tab bar or the sidebar before. The split
+  /// only collapses in compact width, where the tab bar moves to the bottom. Needs an iPad set to Windowed Apps, whose
+  /// window this resizes by its corner.
+  func testSplitStaysExpandedUnderTheTabBarInANarrowWindow() throws {
     guard isWindowed() else {
       throw XCTSkip("the window can't be resized; run on an iPad set to Windowed Apps")
     }
@@ -177,7 +152,6 @@ final class SplitViewUITests: SimulatorUITestCase {
     defer { try? fillScreen() }
     for sidebar in [false, true] {
       try fillScreen()
-      try skipIfCollapsed()
       if isSidebarShown() != sidebar {
         try toggleSidebar()
       }
@@ -190,10 +164,13 @@ final class SplitViewUITests: SimulatorUITestCase {
       try waitFor(id: "file-detail")
 
       // Regular width, as compact moves the tab bar to the bottom: about 680 points and wider in a window.
-      try resizeWindow(to: 690...740)
-      XCTAssertTrue(isNarrow(), "the window didn't narrow")
+      try resizeWindow(to: narrowWidths)
       XCTAssertLessThan(try tabBarBottom(), 120, "the tab bar isn't at the top")
-      try waitForColumnBarsUnderTheTabBar("in a narrow window (sidebar before: \(sidebar))")
+      let what = "in a narrow window (sidebar before: \(sidebar))"
+      let listShown = expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: card)
+      XCTAssertEqual(XCTWaiter().wait(for: [listShown], timeout: 5), .completed, "the list isn't shown \(what)")
+      try waitFor(id: "file-detail")
+      try waitForColumnBarsUnderTheTabBar(what)
     }
   }
 
@@ -205,8 +182,7 @@ final class SplitViewUITests: SimulatorUITestCase {
       throw XCTSkip("the window can't be resized; run on an iPad set to Windowed Apps")
     }
     defer { try? fillScreen() }
-    try resizeWindow(to: 690...740)
-    XCTAssertTrue(isNarrow(), "the window didn't narrow")
+    try resizeWindow(to: narrowWidths)
     try open(tab: "tab-notices")
     try waitForColumnBarsUnderTheTabBar("in a narrow window")
     for tab in ["tab-assignments", "tab-files", "tab-courses", "tab-notices"] {
@@ -219,13 +195,6 @@ final class SplitViewUITests: SimulatorUITestCase {
   }
 
   // MARK: - Steps
-
-  /// Collapsed, a list's bar shares the tab bar's row, its title below it.
-  private func skipIfCollapsed() throws {
-    if isNarrow() {
-      throw XCTSkip("the split is collapsed in a window this narrow")
-    }
-  }
 
   private func toggleSidebar() throws {
     let shown = isSidebarShown()
@@ -333,11 +302,6 @@ final class SplitViewUITests: SimulatorUITestCase {
   /// Whether the app runs in a window SpringBoard can resize (Windowed Apps).
   private func isWindowed() -> Bool {
     springBoard.otherElements["resize-grabber"].exists
-  }
-
-  /// At most maxCollapsedWidth (744 points, `constants/SplitSizes.ts`) wide.
-  private func isNarrow() -> Bool {
-    app.windows.firstMatch.frame.width <= 744
   }
 
   /// The sidebar lists the tabs as rows; the tab bar has them as buttons.

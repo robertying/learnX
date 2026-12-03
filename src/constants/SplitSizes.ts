@@ -7,7 +7,9 @@ const SplitSizes = {
   // from about a phone's width to wide enough for long titles on one line.
   minMasterWidth: 280,
   maxMasterWidth: 640,
-  // Width of an iPad mini in portrait. No split at or below it.
+  // Width of an iPad mini in portrait. The JS split view shows no detail pane
+  // at or below it; the native one collapses only in compact width, as UIKit
+  // decides.
   maxCollapsedWidth: 744,
   // Narrowest detail pane beside the list on Mac. Below UIKit's default, which
   // is about 450, so that the list fits beside it in the narrowest window

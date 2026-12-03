@@ -10,7 +10,7 @@
 #
 # The UI tests run after the flows when every flow ran (no flow passed, no
 # --live); --ui runs only them, E2E_UI_TESTS=0 skips them. Each is for a kind
-# of device (an iPhone, an iPad, an iPad mini) and skips itself on others.
+# of device (an iPhone or an iPad) and skips itself on others.
 # xcodebuild builds the Release app with them, in scripts/e2e/e2e-build.sh's
 # DerivedData ($DERIVED_DATA, default
 # ~/Library/Developer/Xcode/DerivedData/learnX-e2e, which checkouts take turns
