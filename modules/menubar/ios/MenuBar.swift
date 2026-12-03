@@ -4,8 +4,8 @@ import UIKit
 @MainActor
 protocol AppWindows {
   var hasOpenWindow: Bool { get }
-  /// Brings an open window to the front, or opens a new one; returns whether a new one is coming.
-  func showWindow() -> Bool
+  /// Opens a new window, which connects later.
+  func openWindow()
 }
 
 extension UIApplication: AppWindows {
@@ -13,10 +13,8 @@ extension UIApplication: AppWindows {
     connectedScenes.contains { $0 is UIWindowScene }
   }
 
-  func showWindow() -> Bool {
-    let session = connectedScenes.first { $0 is UIWindowScene }?.session
-    requestSceneSessionActivation(session, userActivity: nil, options: nil)
-    return session == nil
+  func openWindow() {
+    requestSceneSessionActivation(nil, userActivity: nil, options: nil)
   }
 }
 
@@ -119,13 +117,15 @@ public enum MenuBar {
     )
   }
 
-  /// Brings learnX to the front with a window: the one open, or a new one.
+  /// Brings learnX to the front as clicking it in the Dock does: all its windows, or a new one without any.
   static func open() {
     opensHidden = false
     host?.setShowsInDock(true)
-    // A new window connects later; an open one only comes to the front. Asked for before coming to the front, which
-    // would ask for another.
-    windowRequested = windows?.showWindow() ?? false
+    // Asked for before coming to the front, which would ask for another.
+    if windows?.hasOpenWindow == false {
+      windows?.openWindow()
+      windowRequested = true
+    }
     host?.activate()
   }
 

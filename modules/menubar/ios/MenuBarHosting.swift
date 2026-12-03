@@ -26,7 +26,8 @@ protocol MenuBarHosting: NSObjectProtocol {
   /// Shows learnX in the Dock and the app switcher, with its menus, or leaves it only in the menu bar.
   func setShowsInDock(_ shows: Bool)
 
-  /// Brings learnX to the front.
+  /// Brings learnX to the front with all its windows, as clicking it in the Dock does, bringing back a minimized one
+  /// when none is showing.
   func activate()
 }
 
