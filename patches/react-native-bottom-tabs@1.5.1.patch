@@ -69,7 +69,7 @@ index 3992f27d10f09ef450273017254ca2a2b8272f6f..3e4528ed9ae3e9712e2e9db1545f8b4e
      if labeled != false {
        Text(title ?? "")
 diff --git a/ios/TabItemEventModifier.swift b/ios/TabItemEventModifier.swift
-index 7fd972db8fecb748d9365c522ea3506908259edf..fb4ccadc32b4cecb5e327e11fff0a710893c4408 100644
+index 7fd972db8fecb748d9365c522ea3506908259edf..8c7c986ebfbec438fae23ae28d9a96f60832ab51 100644
 --- a/ios/TabItemEventModifier.swift
 +++ b/ios/TabItemEventModifier.swift
 @@ -27,6 +27,8 @@ private final class ImmediateTabTransition: NSObject, UIViewControllerAnimatedTr
@@ -116,7 +116,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..fb4ccadc32b4cecb5e327e11fff0a710
    @available(iOS 18.0, tvOS 18.0, visionOS 2.0, *)
    private func tabIndex(for tab: UITab, in tabBarController: UITabBarController) -> Int? {
      tabBarController.tabs.firstIndex {
-@@ -109,9 +136,129 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
+@@ -109,9 +136,133 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
    }
  }
  
@@ -153,6 +153,9 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..fb4ccadc32b4cecb5e327e11fff0a710
 +  }
 +}
 +
++// Only the iPad's tab bar moves between the top of the screen and the sidebar. Mac Catalyst keeps its tabs in the
++// window's toolbar, which rebuilds its sidebar button when the selected tab is laid out during a sidebar move.
++#if !targetEnvironment(macCatalyst)
 +private var sidebarLayoutKey: UInt8 = 0
 +
 +/// Where the sidebar was at a tab bar controller's last layout, and whether the next layout hands the safe area over.
@@ -238,6 +241,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..fb4ccadc32b4cecb5e327e11fff0a710
 +  }
 +}
 +#endif
++#endif
 +
  struct TabItemEventModifier: ViewModifier {
    let disablePageAnimations: Bool
@@ -246,7 +250,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..fb4ccadc32b4cecb5e327e11fff0a710
    private let delegate = TabBarDelegate()
  
    func body(content: Content) -> some View {
-@@ -123,16 +270,39 @@ struct TabItemEventModifier: ViewModifier {
+@@ -123,16 +274,41 @@ struct TabItemEventModifier: ViewModifier {
  
    func handle(tabController: UITabBarController) {
      delegate.disablePageAnimations = disablePageAnimations
@@ -265,7 +269,9 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..fb4ccadc32b4cecb5e327e11fff0a710
 +      sidebarDelegate.tabViewDelegate = tabController.sidebar.delegate
 +      objc_setAssociatedObject(tabController, &AssociatedKeys.sidebarDelegate, sidebarDelegate, .OBJC_ASSOCIATION_RETAIN)
 +      tabController.sidebar.delegate = sidebarDelegate
++#if !targetEnvironment(macCatalyst)
 +      SidebarSafeArea.follow(tabController)
++#endif
 +    }
 +#endif
  
@@ -286,7 +292,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..fb4ccadc32b4cecb5e327e11fff0a710
      // Remove existing long press gestures
      if let existingGestures = tabController.tabBar.gestureRecognizers {
        for gesture in existingGestures where gesture is UILongPressGestureRecognizer {
-@@ -154,6 +324,7 @@ struct TabItemEventModifier: ViewModifier {
+@@ -154,6 +330,7 @@ struct TabItemEventModifier: ViewModifier {
  
  private struct AssociatedKeys {
    static var gestureHandler: UInt8 = 0
@@ -294,7 +300,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..fb4ccadc32b4cecb5e327e11fff0a710
  }
  
  private class LongPressGestureHandler: NSObject {
-@@ -240,12 +411,16 @@ extension UIView {
+@@ -240,12 +417,16 @@ extension UIView {
  extension View {
    /**
     Event for tab items. Returns true if should prevent default (switching tabs).
