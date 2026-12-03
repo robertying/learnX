@@ -810,7 +810,7 @@ index 6162b537895d33b0bc2edcdc5bbef8c60db76fb0..1994e0639a34d36e13d597349b1d909c
  
  #pragma mark - Updating
 diff --git a/ios/gamma/split/RNSSplitHostController.mm b/ios/gamma/split/RNSSplitHostController.mm
-index c7d2db75965d2cd661d9a56922d4d201a89564c1..023dab7a7c937f0193924d796f3dd92ee21bd4d6 100644
+index c7d2db75965d2cd661d9a56922d4d201a89564c1..32b9ff356d6a9ff929a6caf9a6b53def739fbb8a 100644
 --- a/ios/gamma/split/RNSSplitHostController.mm
 +++ b/ios/gamma/split/RNSSplitHostController.mm
 @@ -41,6 +41,17 @@ static const NSInteger maxNumberOfInspectors = 1;
@@ -926,7 +926,7 @@ index c7d2db75965d2cd661d9a56922d4d201a89564c1..023dab7a7c937f0193924d796f3dd92e
  
  #if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0)
    if (@available(iOS 26.0, *)) {
-@@ -469,14 +541,76 @@ static const NSInteger maxNumberOfInspectors = 1;
+@@ -469,14 +541,45 @@ static const NSInteger maxNumberOfInspectors = 1;
  
  - (void)splitViewControllerDidCollapse:(UISplitViewController *)svc
  {
@@ -940,37 +940,6 @@ index c7d2db75965d2cd661d9a56922d4d201a89564c1..023dab7a7c937f0193924d796f3dd92e
    [[self reactEventEmitter] emitOnExpand];
  }
  
-+- (void)viewWillLayoutSubviews
-+{
-+  [self updateTabBarSafeArea];
-+  [super viewWillLayoutSubviews];
-+}
-+
-+// A tab bar controller gives the columns of an expanded split view the space under its floating tab bar as safe area,
-+// but a collapsed one none: UIKit leaves it to the collapsed navigation bar to make room for the tab bar. Here that bar
-+// is the hidden wrapper's (RNSSplitNavigationController), and React's bar inside it doesn't know of the tab bar, which
-+// then covers it, as in a window that maxCollapsedWidth keeps collapsed though it's wide enough for the tab bar to stay
-+// at the top. So a collapsed split takes the space the tab bar covers as safe area itself.
-+- (void)updateTabBarSafeArea
-+{
-+  CGFloat top = 0;
-+#if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0)
-+  if (@available(iOS 26.0, tvOS 26.0, *)) {
-+    UITabBarController *tabBarController = self.tabBarController;
-+    if (self.isCollapsed && tabBarController != nil) {
-+      CGRect content = [tabBarController.view convertRect:tabBarController.contentLayoutGuide.layoutFrame
-+                                                   toView:self.view];
-+      CGFloat safeTop = self.view.safeAreaInsets.top - self.additionalSafeAreaInsets.top;
-+      top = MAX(0, CGRectGetMinY(content) - safeTop);
-+    }
-+  }
-+#endif
-+  UIEdgeInsets insets = self.additionalSafeAreaInsets;
-+  if (fabs(insets.top - top) > 0.5) {
-+    self.additionalSafeAreaInsets = UIEdgeInsetsMake(top, insets.left, insets.bottom, insets.right);
-+  }
-+}
-+
 +// Whether a column shows its bar and separator depends on which column it is and on the split, neither of which
 +// necessarily lays the column out again when it changes: e.g. collapsing, or the split coming up with its sidebar
 +// hidden, where the bar the system's toggle moves into would be left hidden.
@@ -1003,7 +972,7 @@ index c7d2db75965d2cd661d9a56922d4d201a89564c1..023dab7a7c937f0193924d796f3dd92e
  #if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0)
  
  /**
-@@ -520,9 +654,11 @@ static const NSInteger maxNumberOfInspectors = 1;
+@@ -520,9 +623,11 @@ static const NSInteger maxNumberOfInspectors = 1;
  - (void)splitViewController:(UISplitViewController *)svc
      willChangeToDisplayMode:(UISplitViewControllerDisplayMode)displayMode
  {
@@ -1115,6 +1084,62 @@ index 612a1c037ab7d77b200c395ec849a9f38ad3213a..8a8b4918a13b3cd9917450d0df74d758
  }
  
  - (void)dealloc
+diff --git a/ios/gamma/split/RNSSplitScreenController.mm b/ios/gamma/split/RNSSplitScreenController.mm
+index 14cbd29a68c86b5c13bd166bbd6bb5b5e4eb06bf..b91159aaea8dbc7491795ce1c97cf0ed294728db 100644
+--- a/ios/gamma/split/RNSSplitScreenController.mm
++++ b/ios/gamma/split/RNSSplitScreenController.mm
+@@ -1,6 +1,7 @@
+ #import "RNSSplitScreenController.h"
+ 
+ #import <React/RCTAssert.h>
++#import "RNSDefines.h"
+ #import "RNSSplitHostComponentView.h"
+ #import "RNSSplitHostController.h"
+ #import "RNSSplitScreenComponentView.h"
+@@ -69,6 +70,43 @@
+ 
+ #pragma mark - Layout
+ 
++- (void)viewWillLayoutSubviews
++{
++  [self updateTabBarSafeArea];
++  [super viewWillLayoutSubviews];
++}
++
++// The gap UIKit leaves between a floating tab bar at the top and a split view column's navigation bar. No public API
++// says how wide it is: this is UIKit's value on iOS 27. Check it against a plain UISplitViewController's bar when an
++// iOS release changes the floating tab bar.
++static const CGFloat kFloatingTabBarNavigationBarSpacing = 10;
++
++// Under a floating tab bar at the top, a screen's safe area starts where UIKit puts a column's navigation bar. UIKit
++// only does so for a column whose navigation controller shows its bar, and here that's React's, inside a column's
++// navigation controller with a hidden bar (RNSSplitNavigationController). So UIKit put an expanded split's bars
++// 10 points lower, and gave a collapsed split no room for the tab bar, which then covered its bar. Not on Mac, whose
++// tabs are in the window's toolbar.
++- (void)updateTabBarSafeArea
++{
++  CGFloat top = 0;
++#if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0) && !TARGET_OS_MACCATALYST
++  if (@available(iOS 26.0, tvOS 26.0, *)) {
++    UITabBarController *tabBarController = self.tabBarController;
++    UIView *tabs = tabBarController.view;
++    CGRect content = tabBarController.contentLayoutGuide.layoutFrame;
++    if (tabBarController != nil && CGRectGetMinY(content) > tabs.safeAreaInsets.top) {
++      CGFloat contentTop = [tabs convertPoint:content.origin toView:self.view].y;
++      CGFloat safeTop = self.view.safeAreaInsets.top - self.additionalSafeAreaInsets.top;
++      top = contentTop + kFloatingTabBarNavigationBarSpacing - safeTop;
++    }
++  }
++#endif
++  UIEdgeInsets insets = self.additionalSafeAreaInsets;
++  if (fabs(insets.top - top) > 0.5) {
++    self.additionalSafeAreaInsets = UIEdgeInsetsMake(top, insets.left, insets.bottom, insets.right);
++  }
++}
++
+ - (void)viewDidLayoutSubviews
+ {
+   [super viewDidLayoutSubviews];
 diff --git a/lib/typescript/components/gamma/split/SplitHost.types.d.ts b/lib/typescript/components/gamma/split/SplitHost.types.d.ts
 index 944efd6e51ad0179efbee431d34c09a42cb39937..47d3f59766f9dd4c78022dd4a450fe3690d8bb9f 100644
 --- a/lib/typescript/components/gamma/split/SplitHost.types.d.ts

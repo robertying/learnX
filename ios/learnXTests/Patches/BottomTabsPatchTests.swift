@@ -125,7 +125,39 @@ import UIKit
     layOut()
     #expect(tab.changes == [1, 0, 1, 0, 1, 0, 1, 0])
   }
+
+  /// The tab bar can come back over a tab without a sidebar move, as when a narrow window's sidebar overlay closes on
+  /// a tab tap: the tab is handed the safe area again when the area the tab bar leaves it changes.
+  @available(iOS 26.0, *)
+  @Test func handsTheSafeAreaOverWhenTheAreaUnderTheTabBarChanges() throws {
+    let tab = SafeAreaRecordingController()
+    let tabController = ContentChangeTabBarController()
+    tabController.viewControllers = [tab]
+    tabController.view.frame = CGRect(x: 0, y: 0, width: 800, height: 1000)
+    let view = EmptyView().onTabItemEvent(disablePageAnimations: false, { _, _, _ in false }, onSelectTab: { _, _ in })
+    let modified = try #require(view as? ModifiedContent<EmptyView, TabItemEventModifier>)
+    modified.modifier.handle(tabController: tabController)
+
+    func layOut() {
+      tabController.view.setNeedsLayout()
+      tabController.view.layoutIfNeeded()
+    }
+    layOut()
+    layOut()
+    #expect(tab.changes.isEmpty)
+
+    let content = tabController.contentLayoutGuide.layoutFrame
+    tabController.setTabBarHidden(!tabController.isTabBarHidden, animated: false)
+    layOut()
+    try #require(tabController.contentLayoutGuide.layoutFrame != content, "the tab bar didn't change the content area")
+    #expect(tab.changes == [1, 0])
+    layOut()
+    #expect(tab.changes == [1, 0])
+  }
 }
+
+/// Its own class, as the patch hooks the layout of each tab bar controller class it is given.
+private final class ContentChangeTabBarController: UITabBarController {}
 
 /// Its own class, as the patch hooks the layout of each tab bar controller class it is given.
 private final class SidebarMoveTabBarController: UITabBarController {}
