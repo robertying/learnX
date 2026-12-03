@@ -19,11 +19,7 @@ beforeEach(() => {
 
 it("takes the 'automatic' display mode with any split behavior", async () => {
   await render(
-    <Split.Host
-      preferredDisplayMode="automatic"
-      preferredSplitBehavior="tile"
-      maxCollapsedWidth={700}
-    >
+    <Split.Host preferredDisplayMode="automatic" preferredSplitBehavior="tile">
       <Split.Column>
         <Text>primary</Text>
       </Split.Column>
@@ -33,8 +29,6 @@ it("takes the 'automatic' display mode with any split behavior", async () => {
     </Split.Host>,
   );
   expect(console.warn).not.toHaveBeenCalled();
-  // The prop the patch adds reaches the native view.
-  expect(host().props.maxCollapsedWidth).toBe(700);
 });
 
 it('passes the sidebar autosave name to the native split', async () => {

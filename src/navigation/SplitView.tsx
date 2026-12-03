@@ -31,6 +31,12 @@ const SplitViewContext = createContext<{
   laidOut: boolean;
   showMaster: boolean;
   toggleMaster: (show: boolean) => void;
+  /**
+   * Set while the native split shows the detail pane alone because the list
+   * doesn't fit beside it (a narrow iPad window): brings the list in over the
+   * detail pane.
+   */
+  showList?: () => void;
   /** Width of the master pane beside the detail one. */
   masterWidth: number;
   /**

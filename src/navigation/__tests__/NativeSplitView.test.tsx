@@ -10,11 +10,14 @@ import { SplitViewContext } from 'navigation/SplitView';
 
 let mockHost: Record<string, any> = {};
 const mockColumns: Record<string, any>[] = [];
+const mockShowColumn = jest.fn();
 jest.mock('react-native-screens/experimental', () => {
+  const { useImperativeHandle } = require('react');
   const { View } = require('react-native');
   return {
     Split: {
-      Host: (props: { children: React.ReactNode }) => {
+      Host: (props: { children: React.ReactNode; ref: React.Ref<unknown> }) => {
+        useImperativeHandle(props.ref, () => ({ show: mockShowColumn }));
         mockHost = props;
         mockColumns.length = 0;
         return <View testID="split-host">{props.children}</View>;
@@ -51,10 +54,17 @@ const Insets = ({ name }: { name: string }) => {
 };
 
 const ref = { current: null };
-const renderSplit = (props: { sidebar?: React.ReactNode } = {}) =>
+const renderSplit = (
+  props: {
+    sidebar?: React.ReactNode;
+    detailNavigationContainerRef?: React.ComponentProps<
+      typeof NativeSplitViewProvider
+    >['detailNavigationContainerRef'];
+  } = {},
+) =>
   render(
     <NativeSplitViewProvider
-      detailNavigationContainerRef={ref}
+      detailNavigationContainerRef={props.detailNavigationContainerRef ?? ref}
       sidebar={props.sidebar}
     >
       <Master />
@@ -71,9 +81,8 @@ it('lays the panes side by side until UIKit collapses them', async () => {
   await renderSplit();
   expect(mockHost).toMatchObject({
     preferredDisplayMode: 'oneBesideSecondary',
-    displayModeButtonVisibility: 'never',
+    displayModeButtonVisibility: 'automatic',
     topColumnForCollapsing: 'primary',
-    maxCollapsedWidth: SplitSizes.maxCollapsedWidth,
   });
   expect(mockColumns).toHaveLength(2);
   expect(context().detailNavigationContainerRef).toBe(ref);
@@ -91,11 +100,44 @@ it('hides the master pane for full screen and brings it back', async () => {
   expect(mockHost.preferredDisplayMode).toBe('secondaryOnly');
   await displayMode('secondaryOnly');
   expect(context().showMaster).toBe(false);
+  expect(context().showList).toBeUndefined();
   // Hidden by the user, so it stays hidden.
   expect(mockHost.preferredDisplayMode).toBe('secondaryOnly');
 
   await act(() => context().toggleMaster(true));
   expect(mockHost.preferredDisplayMode).toBe('oneBesideSecondary');
+});
+
+it('slides the list over a detail pane UIKit shows alone for lack of room', async () => {
+  await renderSplit();
+  expect(context().showList).toBeUndefined();
+  await displayMode('secondaryOnly');
+  // Not hidden for full screen.
+  expect(context().showMaster).toBe(true);
+  expect(mockHost.preferredDisplayMode).toBe('oneBesideSecondary');
+  await act(() => context().showList!());
+  expect(mockShowColumn).toHaveBeenCalledWith('primary');
+});
+
+it('closes the list over the detail pane once it opens an item there', async () => {
+  const unsubscribe = jest.fn();
+  const addListener = jest.fn<() => void, [string, () => void]>(
+    () => unsubscribe,
+  );
+  await renderSplit({
+    detailNavigationContainerRef: { current: { addListener } } as any,
+  });
+  expect(addListener).not.toHaveBeenCalled();
+
+  await displayMode('oneOverSecondary');
+  expect(context().showList).toBeUndefined();
+  expect(addListener).toHaveBeenCalledWith('state', expect.any(Function));
+  await act(() => addListener.mock.lastCall![1]());
+  expect(mockShowColumn).toHaveBeenCalledWith('secondary');
+
+  await displayMode('secondaryOnly');
+  expect(unsubscribe).toHaveBeenCalled();
+  expect(context().showList).toBeDefined();
 });
 
 it('shows a master pane restored hidden from a previous session', async () => {
@@ -129,7 +171,6 @@ describe('with a sidebar', () => {
       displayModeButtonVisibility: 'automatic',
       primaryBackgroundStyle: 'sidebar',
       topColumnForCollapsing: 'supplementary',
-      maxCollapsedWidth: undefined,
       columnMetrics: {
         minimumSecondaryColumnWidth: SplitSizes.minDetailWidth,
       },
@@ -149,6 +190,8 @@ describe('with a sidebar', () => {
 
     await displayMode('secondaryOnly');
     expect(mockHost.preferredDisplayMode).toBe('twoBesideSecondary');
+    // The system's own button brings it back.
+    expect(context().showList).toBeUndefined();
   });
 });
 

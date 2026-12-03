@@ -51,7 +51,8 @@ const useFileDetailHeader = ({
   const routeNames: readonly string[] = navigation.getState().routeNames;
   const isSearch = routeNames.includes('Search');
 
-  const { showDetail, showMaster, toggleMaster } = useContext(SplitViewContext);
+  const { showDetail, showMaster, toggleMaster, showList } =
+    useContext(SplitViewContext);
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -79,8 +80,10 @@ const useFileDetailHeader = ({
 
   const unavailable = error || !path;
   useHeaderButtons(navigation, 'right', [
+    // Not while the window has no room for the list beside the item anyway.
     showDetail &&
-      !isSearch && {
+      !isSearch &&
+      !showList && {
         id: 'toggleMaster',
         label: showMaster ? t('fullscreen') : t('exitFullscreen'),
         icon: showMaster ? 'fullscreen' : 'exitFullscreen',

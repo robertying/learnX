@@ -541,29 +541,10 @@ index 2345734e9142c5f2ace02ba4f1e6463e53783e29..4191a4b57d3614e446591684aff11945
  {
    [self emitOnSearchButtonPressEventWithText:_controller.searchBar.text];
 diff --git a/ios/gamma/split/RNSSplitAppearanceApplicator.mm b/ios/gamma/split/RNSSplitAppearanceApplicator.mm
-index e33c804f732db1cb9f0921aabf70155996b340cd..6dd175c7b2efbd0fb2f69fcb451c5c3f10e68378 100644
+index e33c804f732db1cb9f0921aabf70155996b340cd..5230154c9826d33c5564854d71f50eb47e1060bd 100644
 --- a/ios/gamma/split/RNSSplitAppearanceApplicator.mm
 +++ b/ios/gamma/split/RNSSplitAppearanceApplicator.mm
-@@ -72,6 +72,18 @@
-   splitHostController.presentsWithGesture = splitHost.presentsWithGesture;
-   splitHostController.primaryEdge = splitHost.primaryEdge;
-   splitHostController.showsSecondaryOnlyButton = splitHost.showSecondaryToggleButton;
-+#if !TARGET_OS_TV
-+  if (@available(iOS 17.0, *)) {
-+    // UISplitViewController collapses in compact width; there is no API to collapse it directly.
-+    // Written only on a change, so that unrelated appearance updates don't set off trait updates.
-+    BOOL overridden = [splitHostController.traitOverrides containsTrait:UITraitHorizontalSizeClass.class];
-+    if (splitHost.collapsedForWidth && !overridden) {
-+      splitHostController.traitOverrides.horizontalSizeClass = UIUserInterfaceSizeClassCompact;
-+    } else if (!splitHost.collapsedForWidth && overridden) {
-+      [splitHostController.traitOverrides removeTrait:UITraitHorizontalSizeClass.class];
-+    }
-+  }
-+#endif
- 
-   // Step 2.1 - validating column constraints
-   [self validateColumnConstraintsWithMinWidth:splitHost.minimumPrimaryColumnWidth
-@@ -92,14 +104,27 @@
+@@ -92,14 +92,27 @@
      splitHostController.minimumPrimaryColumnWidth = splitHost.minimumPrimaryColumnWidth;
    }
  
@@ -598,7 +579,7 @@ index e33c804f732db1cb9f0921aabf70155996b340cd..6dd175c7b2efbd0fb2f69fcb451c5c3f
    }
  
    if (splitHost.minimumSupplementaryColumnWidth >= 0) {
-@@ -167,7 +192,7 @@
+@@ -167,7 +180,7 @@
  - (void)updateSplitViewDisplayModeFor:(RNSSplitHostComponentView *)splitHost
                         withController:(RNSSplitHostController *)splitHostController
  {
@@ -608,10 +589,10 @@ index e33c804f732db1cb9f0921aabf70155996b340cd..6dd175c7b2efbd0fb2f69fcb451c5c3f
  
  - (void)validateColumnConstraintsWithMinWidth:(CGFloat)minWidth maxWidth:(CGFloat)maxWidth
 diff --git a/ios/gamma/split/RNSSplitHostComponentView.h b/ios/gamma/split/RNSSplitHostComponentView.h
-index dca7ea15e381a33b6d66cd777985b2374b511f54..9b1f73cddf50e7dd85ff9980f4c0eda75cac79e6 100644
+index dca7ea15e381a33b6d66cd777985b2374b511f54..a36743ba0dfa0c41d7613fdd84fc58c91358823f 100644
 --- a/ios/gamma/split/RNSSplitHostComponentView.h
 +++ b/ios/gamma/split/RNSSplitHostComponentView.h
-@@ -36,12 +36,19 @@ NS_ASSUME_NONNULL_BEGIN
+@@ -36,12 +36,16 @@ NS_ASSUME_NONNULL_BEGIN
  @property (nonatomic, readonly) UISplitViewControllerSplitBehavior preferredSplitBehavior;
  @property (nonatomic, readonly) UISplitViewControllerPrimaryEdge primaryEdge;
  @property (nonatomic, readonly) UISplitViewControllerDisplayMode preferredDisplayMode;
@@ -623,16 +604,13 @@ index dca7ea15e381a33b6d66cd777985b2374b511f54..9b1f73cddf50e7dd85ff9980f4c0eda7
  #endif // !TARGET_OS_TV
  @property (nonatomic, readonly) BOOL presentsWithGesture;
  @property (nonatomic, readonly) BOOL showSecondaryToggleButton;
-+@property (nonatomic, readonly) double maxCollapsedWidth;
-+// Not a prop: whether the host's bounds are at most maxCollapsedWidth wide. While set, the split is kept collapsed.
-+@property (nonatomic, readonly) BOOL collapsedForWidth;
 +// Not a prop: tracked natively with UIHingeInteraction. While set, the columns meet at the hinge.
 +@property (nonatomic, readonly) BOOL hingePartiallyOpen;
  @property (nonatomic, readonly) BOOL showInspector;
  @property (nonatomic, readonly) BOOL hasCustomTopColumnForCollapsing;
  @property (nonatomic, readonly) UISplitViewControllerColumn topColumnForCollapsingColumn;
 diff --git a/ios/gamma/split/RNSSplitHostComponentView.mm b/ios/gamma/split/RNSSplitHostComponentView.mm
-index e2d5259add5d8ad00b1acdde27cd013e70ce6013..bcf4272f446d22bca91a89ff4b35524265cb267d 100644
+index e2d5259add5d8ad00b1acdde27cd013e70ce6013..76f9b287d5e5c31339a5ba0ca46c3731e12629d7 100644
 --- a/ios/gamma/split/RNSSplitHostComponentView.mm
 +++ b/ios/gamma/split/RNSSplitHostComponentView.mm
 @@ -33,6 +33,7 @@ static const CGFloat epsilon = 1e-6;
@@ -643,12 +621,11 @@ index e2d5259add5d8ad00b1acdde27cd013e70ce6013..bcf4272f446d22bca91a89ff4b355242
  }
  
  - (instancetype)initWithFrame:(CGRect)frame
-@@ -55,6 +56,19 @@ static const CGFloat epsilon = 1e-6;
+@@ -55,6 +56,18 @@ static const CGFloat epsilon = 1e-6;
    _needsSplitDisplayModeUpdate = false;
    _needsSplitOrientationUpdate = false;
    _reactSubviews = [NSMutableArray new];
 +
-+  _collapsedForWidth = NO;
 +  _hingePartiallyOpen = NO;
 +  _lastHingeLayoutWidth = 0.0;
 +#if !TARGET_OS_TV && RNS_IPHONE_OS_VERSION_AVAILABLE(27_1)
@@ -663,7 +640,7 @@ index e2d5259add5d8ad00b1acdde27cd013e70ce6013..bcf4272f446d22bca91a89ff4b355242
  }
  
  - (void)resetProps
-@@ -65,6 +79,7 @@ static const CGFloat epsilon = 1e-6;
+@@ -65,6 +78,7 @@ static const CGFloat epsilon = 1e-6;
    _preferredSplitBehavior = UISplitViewControllerSplitBehaviorAutomatic;
    _primaryEdge = UISplitViewControllerPrimaryEdgeLeading;
    _preferredDisplayMode = UISplitViewControllerDisplayModeAutomatic;
@@ -671,15 +648,7 @@ index e2d5259add5d8ad00b1acdde27cd013e70ce6013..bcf4272f446d22bca91a89ff4b355242
    _displayModeButtonVisibility = UISplitViewControllerDisplayModeButtonVisibilityAutomatic;
  #if !TARGET_OS_TV
    UISplitViewController *tempSplitVC = [[UISplitViewController alloc] init];
-@@ -72,6 +87,7 @@ static const CGFloat epsilon = 1e-6;
- #endif // !TARGET_OS_TV
-   _presentsWithGesture = true;
-   _showSecondaryToggleButton = false;
-+  _maxCollapsedWidth = -1.0;
-   _showInspector = false;
- 
-   _minimumPrimaryColumnWidth = -1.0;
-@@ -122,14 +138,86 @@ static const CGFloat epsilon = 1e-6;
+@@ -122,14 +136,69 @@ static const CGFloat epsilon = 1e-6;
  
  - (void)didMoveToWindow
  {
@@ -724,32 +693,15 @@ index e2d5259add5d8ad00b1acdde27cd013e70ce6013..bcf4272f446d22bca91a89ff4b355242
 +    return;
 +  }
 +  _hingePartiallyOpen = hingePartiallyOpen;
-+  [self updateCollapsedForWidth];
 +  [self applyNativeLayout];
-+}
-+
-+// Returns whether it changed.
-+- (BOOL)updateCollapsedForWidth
-+{
-+  CGFloat width = self.bounds.size.width;
-+  // Before the first layout there is no width to go by.
-+  BOOL collapsedForWidth = _maxCollapsedWidth >= 0 && width > 0 && width <= _maxCollapsedWidth + epsilon;
-+  if (_collapsedForWidth == collapsedForWidth) {
-+    return NO;
-+  }
-+  _collapsedForWidth = collapsedForWidth;
-+  return YES;
 +}
 +
 +- (void)layoutSubviews
 +{
 +  [super layoutSubviews];
-+  // Both go by the bounds, so a resize brings the collapse and the hinge up to date together, before the
-+  // split lays out its columns. Coming from React, either would arrive after the resize.
-+  BOOL collapsedForWidthChanged = [self updateCollapsedForWidth];
-+  // The hinge follows the middle of the view, which moves when the view is resized (e.g. on rotation).
-+  BOOL hingeMoved = _hingePartiallyOpen && fabs(self.bounds.size.width - _lastHingeLayoutWidth) > epsilon;
-+  if (collapsedForWidthChanged || hingeMoved) {
++  // The hinge follows the middle of the view, which moves when the view is resized (e.g. on rotation). Checked
++  // here, before the split lays out its columns: coming from React, it would arrive after the resize.
++  if (_hingePartiallyOpen && fabs(self.bounds.size.width - _lastHingeLayoutWidth) > epsilon) {
 +    [self applyNativeLayout];
 +  }
 +}
@@ -766,7 +718,7 @@ index e2d5259add5d8ad00b1acdde27cd013e70ce6013..bcf4272f446d22bca91a89ff4b355242
  }
  
  RNS_IGNORE_SUPER_CALL_BEGIN
-@@ -212,6 +300,12 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -212,6 +281,12 @@ RNS_IGNORE_SUPER_CALL_END
          rnscreens::conversion::SplitViewPreferredDisplayModeFromHostProp(newComponentProps.preferredDisplayMode);
    }
  
@@ -779,19 +731,6 @@ index e2d5259add5d8ad00b1acdde27cd013e70ce6013..bcf4272f446d22bca91a89ff4b355242
    if (oldComponentProps.colorScheme != newComponentProps.colorScheme) {
      _needsSplitAppearanceUpdate = true;
      _colorScheme = rnscreens::conversion::UIUserInterfaceStyleFromHostProp(newComponentProps.colorScheme);
-@@ -230,6 +324,12 @@ RNS_IGNORE_SUPER_CALL_END
-     _presentsWithGesture = newComponentProps.presentsWithGesture;
-   }
- 
-+  if (fabs(oldComponentProps.maxCollapsedWidth - newComponentProps.maxCollapsedWidth) > epsilon) {
-+    _needsSplitAppearanceUpdate = true;
-+    _maxCollapsedWidth = newComponentProps.maxCollapsedWidth;
-+    [self updateCollapsedForWidth];
-+  }
-+
-   if (oldComponentProps.showSecondaryToggleButton != newComponentProps.showSecondaryToggleButton) {
-     _needsSplitAppearanceUpdate = true;
-     _needsSplitSecondaryScreenNavBarUpdate = true;
 diff --git a/ios/gamma/split/RNSSplitHostController.h b/ios/gamma/split/RNSSplitHostController.h
 index 6162b537895d33b0bc2edcdc5bbef8c60db76fb0..1994e0639a34d36e13d597349b1d909c8d793f68 100644
 --- a/ios/gamma/split/RNSSplitHostController.h
@@ -1085,7 +1024,7 @@ index 612a1c037ab7d77b200c395ec849a9f38ad3213a..8a8b4918a13b3cd9917450d0df74d758
  
  - (void)dealloc
 diff --git a/ios/gamma/split/RNSSplitScreenController.mm b/ios/gamma/split/RNSSplitScreenController.mm
-index 14cbd29a68c86b5c13bd166bbd6bb5b5e4eb06bf..b91159aaea8dbc7491795ce1c97cf0ed294728db 100644
+index 14cbd29a68c86b5c13bd166bbd6bb5b5e4eb06bf..95df228f15ce2bc1237e719ad1633fa25409a49f 100644
 --- a/ios/gamma/split/RNSSplitScreenController.mm
 +++ b/ios/gamma/split/RNSSplitScreenController.mm
 @@ -1,6 +1,7 @@
@@ -1113,9 +1052,9 @@ index 14cbd29a68c86b5c13bd166bbd6bb5b5e4eb06bf..b91159aaea8dbc7491795ce1c97cf0ed
 +
 +// Under a floating tab bar at the top, a screen's safe area starts where UIKit puts a column's navigation bar. UIKit
 +// only does so for a column whose navigation controller shows its bar, and here that's React's, inside a column's
-+// navigation controller with a hidden bar (RNSSplitNavigationController). So UIKit put an expanded split's bars
-+// 10 points lower, and gave a collapsed split no room for the tab bar, which then covered its bar. Not on Mac, whose
-+// tabs are in the window's toolbar.
++// navigation controller with a hidden bar (RNSSplitNavigationController), so UIKit put the bars 10 points lower.
++// A collapsed split is in compact width, where the tab bar is at the bottom. Not on Mac, whose tabs are in the
++// window's toolbar.
 +- (void)updateTabBarSafeArea
 +{
 +  CGFloat top = 0;
@@ -1141,7 +1080,7 @@ index 14cbd29a68c86b5c13bd166bbd6bb5b5e4eb06bf..b91159aaea8dbc7491795ce1c97cf0ed
  {
    [super viewDidLayoutSubviews];
 diff --git a/lib/typescript/components/gamma/split/SplitHost.types.d.ts b/lib/typescript/components/gamma/split/SplitHost.types.d.ts
-index 944efd6e51ad0179efbee431d34c09a42cb39937..47d3f59766f9dd4c78022dd4a450fe3690d8bb9f 100644
+index 944efd6e51ad0179efbee431d34c09a42cb39937..b9c8c89f3b622b09b9a52d8c801bf56271d1f26f 100644
 --- a/lib/typescript/components/gamma/split/SplitHost.types.d.ts
 +++ b/lib/typescript/components/gamma/split/SplitHost.types.d.ts
 @@ -230,6 +230,13 @@ export interface SplitHostProps extends ViewProps {
@@ -1158,21 +1097,6 @@ index 944efd6e51ad0179efbee431d34c09a42cb39937..47d3f59766f9dd4c78022dd4a450fe36
      /**
       * @summary Specifies the split behavior which will be preferred to use, if the layout requirements are met.
       *
-@@ -293,6 +300,14 @@ export interface SplitHostProps extends ViewProps {
-      * @supported iOS 26 or higher
-      */
-     showInspector?: boolean | undefined;
-+    /**
-+     * @summary Collapses the Split to a single column while it is at most this wide, as if it were in compact width.
-+     *
-+     * Compared natively against the Split's own bounds, in the same layout pass as the resize.
-+     *
-+     * @supported iOS 17 or higher
-+     */
-+    maxCollapsedWidth?: number | undefined;
-     /**
-      * @summary Determines whether a button to toggle to and from secondaryOnly display mode is visible.
-      */
 diff --git a/lib/typescript/fabric/gamma/split/SplitHostNativeComponent.d.ts b/lib/typescript/fabric/gamma/split/SplitHostNativeComponent.d.ts
 index f57648812e251ff7b28e0376782b09674d7da5e6..4035489295015d43ae2c49658f2e5b15188955df 100644
 --- a/lib/typescript/fabric/gamma/split/SplitHostNativeComponent.d.ts
@@ -1201,7 +1125,7 @@ index 7a5de71374ec4d6c88e50b4c01121b0a55e4be13..d6e18e8a0ccc9e00019a1ec6109b8a93
      return true;
    }
 diff --git a/src/components/gamma/split/SplitHost.types.ts b/src/components/gamma/split/SplitHost.types.ts
-index 9039e5a1b1c23308e4417dd6f294a5701e267b1b..e9eb4e7e92e6ec034705bec5c1a10723771adb32 100644
+index 9039e5a1b1c23308e4417dd6f294a5701e267b1b..d7f2a41af829fec86717dee2137c972430701cfe 100644
 --- a/src/components/gamma/split/SplitHost.types.ts
 +++ b/src/components/gamma/split/SplitHost.types.ts
 @@ -257,6 +257,17 @@ export interface SplitHostProps extends ViewProps {
@@ -1222,21 +1146,6 @@ index 9039e5a1b1c23308e4417dd6f294a5701e267b1b..e9eb4e7e92e6ec034705bec5c1a10723
    /**
     * @summary Specifies the split behavior which will be preferred to use, if the layout requirements are met.
     *
-@@ -320,6 +331,14 @@ export interface SplitHostProps extends ViewProps {
-    * @supported iOS 26 or higher
-    */
-   showInspector?: boolean | undefined;
-+  /**
-+   * @summary Collapses the Split to a single column while it is at most this wide, as if it were in compact width.
-+   *
-+   * Compared natively against the Split's own bounds, in the same layout pass as the resize.
-+   *
-+   * @supported iOS 17 or higher
-+   */
-+  maxCollapsedWidth?: number | undefined;
-   /**
-    * @summary Determines whether a button to toggle to and from secondaryOnly display mode is visible.
-    */
 diff --git a/src/components/gamma/split/SplitScreen.tsx b/src/components/gamma/split/SplitScreen.tsx
 index 52b7d211a23e907b76a80069d6a8c45911d599e9..1ac28ef09828ec133ab78c98d8b2a43a0e416201 100644
 --- a/src/components/gamma/split/SplitScreen.tsx
@@ -1263,10 +1172,10 @@ index da28c51c6ffd29b996c876742a11cfdf322db969..ef0cb5f6573fbe6d8c994d417ebc0eee
    titleFontSize?: CT.Int32 | undefined;
    titleFontWeight?: string | undefined;
 diff --git a/src/fabric/gamma/split/SplitHostNativeComponent.ts b/src/fabric/gamma/split/SplitHostNativeComponent.ts
-index b3dfa2d5231aea5ec33cb8d889d2510ca459f960..163cb5874a9e93190cd8488cbeaf201307b5a508 100644
+index b3dfa2d5231aea5ec33cb8d889d2510ca459f960..73a3f37fd6126c714c811be076509a14a3798e37 100644
 --- a/src/fabric/gamma/split/SplitHostNativeComponent.ts
 +++ b/src/fabric/gamma/split/SplitHostNativeComponent.ts
-@@ -71,9 +71,11 @@ interface NativeProps extends ViewProps {
+@@ -71,6 +71,7 @@ interface NativeProps extends ViewProps {
    // Appearance
  
    preferredDisplayMode?: CT.WithDefault<SplitViewDisplayMode, 'automatic'>;
@@ -1274,10 +1183,6 @@ index b3dfa2d5231aea5ec33cb8d889d2510ca459f960..163cb5874a9e93190cd8488cbeaf2013
    preferredSplitBehavior?: CT.WithDefault<SplitViewSplitBehavior, 'automatic'>;
    primaryEdge?: CT.WithDefault<SplitViewPrimaryEdge, 'leading'>;
    showSecondaryToggleButton?: CT.WithDefault<boolean, false>;
-+  maxCollapsedWidth?: CT.WithDefault<CT.Float, -1.0>;
-   displayModeButtonVisibility?: CT.WithDefault<
-     SplitViewDisplayModeButtonVisibility,
-     'automatic'
 diff --git a/src/types.tsx b/src/types.tsx
 index 3ec38fa0c19fc3aa444394e22737d23d4220e978..2e4417be3b100b401a809adaf65f9e7c90f741ce 100644
 --- a/src/types.tsx

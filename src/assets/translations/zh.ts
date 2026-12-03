@@ -351,6 +351,7 @@ const zh: typeof en = {
   ok: '确定',
   // The navigation pane's menu button (Windows)
   collapseSidebar: '收起导航',
+  showSidebar: '显示边栏',
   expandSidebar: '展开导航',
   dragToReorder: '按住并拖动以排序',
   moveToReorder: '上移或下移课程以排序',
