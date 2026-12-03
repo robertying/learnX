@@ -4,8 +4,7 @@ import XCTest
 /// The tabs' split views on an iPad. A tab bar controller hands the safe area of its bar, at the top, down to the
 /// columns of a split view in a tab; `patches/react-native-screens@4.30.1.patch` makes it do so when the split view
 /// joins a tab that is already showing, and `patches/react-native-bottom-tabs@1.5.1.patch` when the tab bar moves
-/// into the sidebar and back (and between the bottom and the top across a compact and a regular width, which a test can't
-/// bring about by resizing the window). Without them, the columns' bars were left under the tab bar. The bottom-tabs patch also
+/// into the sidebar and back. Without them, the columns' bars were left under the tab bar. The bottom-tabs patch also
 /// keeps the choice between the tab bar and the sidebar across launches.
 @MainActor
 final class SplitViewUITests: SimulatorUITestCase {
@@ -57,6 +56,56 @@ final class SplitViewUITests: SimulatorUITestCase {
     try waitForColumnBars("below the tab bar in another tab") { $0 >= tabBarBottom }
   }
 
+  /// Toggled again soon after the last move, UIKit skips that move's completion, where the bottom-tabs patch hands the
+  /// safe area over and keeps the choice, so the patch also does both once the move is done. In landscape, where the
+  /// sidebar sits beside the columns rather than over them.
+  func testQuickTogglesMoveTheColumnBarsAndKeepTheLastChoice() throws {
+    XCUIDevice.shared.orientation = .landscapeLeft
+    try skipIfCollapsed()
+    try open(tab: "tab-files")
+    let card = app.buttons.matching(identifier: "file-card").firstMatch
+    try wait(card, "a file", 10).tap()
+    try waitFor(id: "file-detail")
+    let tabBarBottom = try tabBarBottom()
+    try waitForColumnBars("below the tab bar") { $0 >= tabBarBottom }
+
+    let showSidebar = try sidebarToggle()
+    try toggleSidebar()
+    let hideSidebar = try sidebarToggle()
+    try toggleSidebar()
+
+    // About a second from one toggle to the next, as a touch takes half of it.
+    for (round, pause) in [0.3, 0.4, 0.5, 0.6].enumerated() {
+      withoutWaitingForIdle {
+        for _ in 1...2 {
+          showSidebar.tap()
+          Thread.sleep(forTimeInterval: pause)
+          hideSidebar.tap()
+          Thread.sleep(forTimeInterval: pause)
+        }
+        showSidebar.tap()
+      }
+      try waitForColumnBars("up with the sidebar after quick toggles (\(round))") { $0 < tabBarBottom }
+      withoutWaitingForIdle {
+        Thread.sleep(forTimeInterval: pause)
+        hideSidebar.tap()
+      }
+      try waitForColumnBars("below the tab bar after quick toggles (\(round))") { $0 >= tabBarBottom }
+    }
+
+    // The choice is kept when the move is done, and the last move is closing the sidebar quickly after opening it.
+    withoutWaitingForIdle {
+      showSidebar.tap()
+      Thread.sleep(forTimeInterval: 0.4)
+      hideSidebar.tap()
+    }
+    try waitForColumnBars("below the tab bar after closing the sidebar quickly") { $0 >= tabBarBottom }
+    app.terminate()
+    app.launch()
+    try waitFor(idMatching: "tab-.*", timeout: 30)
+    XCTAssertFalse(isSidebarShown(), "the sidebar was open after a relaunch, though last closed")
+  }
+
   func testSidebarChoiceSurvivesARelaunch() throws {
     try toggleSidebar()
     XCTAssertTrue(isSidebarShown())
@@ -106,19 +155,38 @@ final class SplitViewUITests: SimulatorUITestCase {
 
   private func toggleSidebar() throws {
     let shown = isSidebarShown()
-    // The system's toggle: "ToggleSideBar" in the tab bar, "ToggleSidebar" in the sidebar.
+    try sidebarToggle().tap()
+    let toggled = expectation(for: NSPredicate { _, _ in self.isSidebarShown() != shown }, evaluatedWith: nil)
+    wait(for: [toggled], timeout: 5)
+  }
+
+  /// Where the system's toggle is now: "ToggleSideBar" in the tab bar, "ToggleSidebar" in the sidebar.
+  private func sidebarToggle() throws -> XCUICoordinate {
     try waitFor(idMatching: "ToggleSide[Bb]ar")
     let toggle = app.buttons.matching(NSPredicate(format: "identifier MATCHES %@", "ToggleSide[Bb]ar"))
       .allElementsBoundByIndex.first { $0.isHittable }
-    try XCTUnwrap(toggle, "no sidebar toggle on screen").tap()
-    let toggled = expectation(for: NSPredicate { _, _ in self.isSidebarShown() != shown }, evaluatedWith: nil)
-    wait(for: [toggled], timeout: 5)
+    let frame = try XCTUnwrap(toggle, "no sidebar toggle on screen").frame
+    return app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY))
   }
 
   private func showTabBar() throws {
     if isSidebarShown() {
       try toggleSidebar()
     }
+  }
+
+  /// XCUITest waits for the app to go idle, its animations included, before each touch, so its touches come at most
+  /// about once a second and a half. A person's can come sooner: this skips the wait while `body` runs.
+  private func withoutWaitingForIdle(_ body: () -> Void) {
+    let selector = NSSelectorFromString("_waitForQuiescenceAsPreEvent:")
+    guard let method = class_getInstanceMethod(XCUIApplication.self, selector) else {
+      XCTFail("XCUIApplication no longer has \(selector)")
+      return
+    }
+    let skip: @convention(block) (AnyObject, Bool) -> Void = { _, _ in }
+    let original = method_setImplementation(method, imp_implementationWithBlock(skip))
+    defer { method_setImplementation(method, original) }
+    body()
   }
 
   // MARK: - Queries
@@ -139,11 +207,21 @@ final class SplitViewUITests: SimulatorUITestCase {
     return try XCTUnwrap(tab, "no tab bar").frame.maxY
   }
 
-  /// The tops of the bars of the selected tab's columns (the sidebar's own bar has no identifier).
+  /// The tops of the bars of the selected tab's columns (the sidebar's own bar has no identifier), from one snapshot
+  /// of the app, so a bar that goes away during a move can't fail the query.
   private func columnBarTops() -> [CGFloat] {
-    app.navigationBars.allElementsBoundByIndex
-      .filter { !$0.identifier.isEmpty && !$0.frame.isEmpty }
-      .map(\.frame.minY)
+    guard let root = try? app.snapshot() else {
+      return []
+    }
+    var tops: [CGFloat] = []
+    var pending = [root]
+    while let snapshot = pending.popLast() {
+      if snapshot.elementType == .navigationBar, !snapshot.identifier.isEmpty, !snapshot.frame.isEmpty {
+        tops.append(snapshot.frame.minY)
+      }
+      pending += snapshot.children
+    }
+    return tops
   }
 
   /// Waits until every column bar's top passes `check`, and fails with where they are if they don't.
