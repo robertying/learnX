@@ -144,6 +144,7 @@ Mac Catalyst: leaves the pan gesture alone when KVO already subclassed the scrol
   - `sidebarAutosaveName`: a three-column split keeps whether its sidebar is hidden in user defaults, as NSSplitView's autosave does on the Mac. A display mode UIKit restores with the scene is reported to JS once the split is laid out with it, and `displayMode: 'automatic'` is accepted with any split behavior.
   - The primary column draws an opaque separator against the secondary one (UIKit draws none), hidden when collapsed; with three columns only the sidebar's bar (and on Mac the supplementary column's, which hold the system's sidebar toggle) is left to UIKit.
   - Columns are wrapped in new navigation controllers only when they change, since UIKit throws on re-wrapping one nested in a collapsed primary column before iOS 26. A host that joins the window after its columns mounted (inside a tab) picks them up before it joins, so it collapses as it appears, and gets the tab's safe area so its bars don't sit under the tab bar.
+  - A collapsed split in a tab takes the space under a floating tab bar as safe area itself, since UIKit gives that only to an expanded split's columns: a window that `maxCollapsedWidth` keeps collapsed, but that's wide enough for the tab bar to stay at the top, had the column's bar under the tab bar.
   - `SplitScreen` passes its `style` on.
 - Mac:
   - Each split view column keeps its own bar instead of competing for the window's single toolbar, as on iPad; stacks in the detail column, nested stacks in the sidebar, and stacks in a modal stay out of the view controller hierarchy for this, with their bars pinned to the first real top safe-area inset.
@@ -157,7 +158,7 @@ Mac Catalyst: leaves the pan gesture alone when KVO already subclassed the scrol
 
 **Drop when:** Fixed upstream.
 
-**Tested by:** `patches/__tests__/react-native-screens.test.tsx`, `patches/__tests__/native-stack.test.tsx`, `ios/learnXTests/Patches/ScreensPatchTests.swift`; `maxCollapsedWidth` by `ios/learnXUITests/iOS/SplitViewUITests.swift` (iPad mini); the Mac column bars by `ios/learnXUITests/Mac/TabsUITests.swift` and search field by `ios/learnXUITests/Mac/SearchUITests.swift`; Android's Close beside the search field by `.maestro/06-search.yaml`; header items still answering after header updates by the flows' Filter and Search buttons (`.maestro/subflows/filter.yaml`, `search.yaml`)
+**Tested by:** `patches/__tests__/react-native-screens.test.tsx`, `patches/__tests__/native-stack.test.tsx`, `ios/learnXTests/Patches/ScreensPatchTests.swift`; `maxCollapsedWidth` by `ios/learnXUITests/iOS/SplitViewUITests.swift` (iPad mini, and the collapsed split's safe area on an iPad set to Windowed Apps); the Mac column bars by `ios/learnXUITests/Mac/TabsUITests.swift` and search field by `ios/learnXUITests/Mac/SearchUITests.swift`; Android's Close beside the search field by `.maestro/06-search.yaml`; header items still answering after header updates by the flows' Filter and Search buttons (`.maestro/subflows/filter.yaml`, `search.yaml`)
 
 ## `react-native-tab-view`
 

@@ -9,6 +9,7 @@ import XCTest
 @MainActor
 final class SplitViewUITests: SimulatorUITestCase {
   private let listTabs = ["tab-notices", "tab-assignments", "tab-files", "tab-courses"]
+  private let springBoard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
   override var onlyOn: (idiom: UIUserInterfaceIdiom, reason: String)? {
     (.pad, "the tab bar and the sidebar are an iPad's")
@@ -17,6 +18,10 @@ final class SplitViewUITests: SimulatorUITestCase {
   override func setUp() async throws {
     try await super.setUp()
     XCUIDevice.shared.orientation = .portrait
+    // On an iPad set to Windowed Apps, the tests start from a window that fills the screen, as one does otherwise.
+    if isWindowed() {
+      try fillScreen()
+    }
     try showTabBar()
   }
 
@@ -159,6 +164,39 @@ final class SplitViewUITests: SimulatorUITestCase {
     try waitFor(id: "notice-detail")
   }
 
+  /// A window between the compact width and maxCollapsedWidth keeps the split collapsed with the tab bar at the top,
+  /// whether the window had the tab bar or the sidebar before. UIKit gives the space under the tab bar only to an
+  /// expanded split's columns, so the react-native-screens patch gives it to a collapsed split, whose bar the tab bar
+  /// covered. Needs an iPad set to Windowed Apps, whose window this resizes by its corner.
+  func testColumnBarsStayBelowTheTabBarWhenTheWindowNarrows() throws {
+    guard isWindowed() else {
+      throw XCTSkip("the window can't be resized; run on an iPad set to Windowed Apps")
+    }
+    // Left filling the screen for what runs next.
+    defer { try? fillScreen() }
+    for sidebar in [false, true] {
+      try fillScreen()
+      try skipIfCollapsed()
+      if isSidebarShown() != sidebar {
+        try toggleSidebar()
+      }
+      try open(tab: "tab-files")
+      // The sidebar can cover the list in portrait, with the file from the last round still open.
+      let card = app.buttons.matching(identifier: "file-card").firstMatch
+      if card.waitForExistence(timeout: 10), card.isHittable {
+        card.tap()
+      }
+      try waitFor(id: "file-detail")
+
+      // Regular width, as compact moves the tab bar to the bottom: about 680 points and wider in a window.
+      try resizeWindow(to: 690...740)
+      XCTAssertTrue(isNarrow(), "the window didn't narrow")
+      let tabBarBottom = try tabBarBottom()
+      XCTAssertLessThan(tabBarBottom, 120, "the tab bar isn't at the top")
+      try waitForColumnBars("below the tab bar in a narrow window (sidebar before: \(sidebar))") { $0 >= tabBarBottom }
+    }
+  }
+
   // MARK: - Steps
 
   /// Collapsed, a list's bar shares the tab bar's row, its title below it.
@@ -200,6 +238,61 @@ final class SplitViewUITests: SimulatorUITestCase {
     }
   }
 
+  /// The app's window in SpringBoard (Windowed Apps), in screen points.
+  private func windowFrame() throws -> CGRect {
+    let card = springBoard.otherElements.matching(
+      NSPredicate(format: "identifier BEGINSWITH %@", "card:io.robertying.learnX:")
+    ).firstMatch
+    return try wait(card, "the app's window", 5).frame
+  }
+
+  /// Fills the screen with the window, by the green one of its window controls.
+  private func fillScreen() throws {
+    if try windowFrame().width >= springBoard.windows.firstMatch.frame.width {
+      return
+    }
+    // The controls show as a button until tapped, which shows the close, minimize and zoom buttons in its place.
+    let zoom = springBoard.buttons["Zoom-button"]
+    if !zoom.exists {
+      try wait(springBoard.buttons["window-controls:io.robertying.learnX"], "the window controls", 5).tap()
+    }
+    try wait(zoom, "the zoom button", 5).tap()
+    let filled = expectation(
+      for: NSPredicate { _, _ in
+        (try? self.windowFrame().width) == self.springBoard.windows.firstMatch.frame.width
+      }, evaluatedWith: nil)
+    wait(for: [filled], timeout: 5)
+  }
+
+  /// Drags the window's bottom-right corner until the window's width is in `widths`. SpringBoard resizes a window
+  /// around its center or from its corner, depending on where it is, so the drags are scaled by how the last one did.
+  private func resizeWindow(to widths: ClosedRange<CGFloat>) throws {
+    let target = (widths.lowerBound + widths.upperBound) / 2
+    var scale: CGFloat = 1
+    for _ in 1...5 {
+      let frame = try windowFrame()
+      if widths.contains(frame.width) {
+        return
+      }
+      let offset = (target - frame.width) * scale
+      // The grabber is centered on the corner.
+      drag(from: CGPoint(x: frame.maxX - 14, y: frame.maxY - 14), by: CGVector(dx: offset, dy: 0))
+      let resized = expectation(
+        for: NSPredicate { _, _ in (try? self.windowFrame().width) != frame.width }, evaluatedWith: nil)
+      _ = XCTWaiter().wait(for: [resized], timeout: 3)
+      let change = try windowFrame().width - frame.width
+      if abs(change) > 1 {
+        scale = min(max(offset / change, 0.25), 2)
+      }
+    }
+    XCTFail("the window is \(try windowFrame().width) wide, not in \(widths)")
+  }
+
+  private func drag(from point: CGPoint, by offset: CGVector) {
+    let start = springBoard.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x, dy: point.y))
+    start.press(forDuration: 0.3, thenDragTo: start.withOffset(offset), withVelocity: .slow, thenHoldForDuration: 0.3)
+  }
+
   /// XCUITest waits for the app to go idle, its animations included, before each touch, so its touches come at most
   /// about once a second and a half. A person's can come sooner: this skips the wait while `body` runs.
   private func withoutWaitingForIdle(_ body: () -> Void) {
@@ -215,6 +308,11 @@ final class SplitViewUITests: SimulatorUITestCase {
   }
 
   // MARK: - Queries
+
+  /// Whether the app runs in a window SpringBoard can resize (Windowed Apps).
+  private func isWindowed() -> Bool {
+    springBoard.otherElements["resize-grabber"].exists
+  }
 
   /// At most maxCollapsedWidth (744 points, `constants/SplitSizes.ts`) wide.
   private func isNarrow() -> Bool {
