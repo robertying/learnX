@@ -69,29 +69,19 @@ index 3992f27d10f09ef450273017254ca2a2b8272f6f..3e4528ed9ae3e9712e2e9db1545f8b4e
      if labeled != false {
        Text(title ?? "")
 diff --git a/ios/TabItemEventModifier.swift b/ios/TabItemEventModifier.swift
-index 7fd972db8fecb748d9365c522ea3506908259edf..625423cea50388589a5b5845fa86633af98fa9b5 100644
+index 7fd972db8fecb748d9365c522ea3506908259edf..cfeb0a07eca87da3132b6574a867439196576f4d 100644
 --- a/ios/TabItemEventModifier.swift
 +++ b/ios/TabItemEventModifier.swift
-@@ -27,7 +27,18 @@ private final class ImmediateTabTransition: NSObject, UIViewControllerAnimatedTr
+@@ -27,6 +27,8 @@ private final class ImmediateTabTransition: NSObject, UIViewControllerAnimatedTr
  
  private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
    var onClick: ((_ index: Int?, _ identifier: String?) -> Bool)?
 +  var onSelectTab: ((_ index: Int?, _ identifier: String?) -> Void)?
 +  private var tabReportedFromShouldSelect: String?
    var disablePageAnimations = false
-+  /// A `SidebarDelegate` on iOS 18 and later. The sidebar holds its delegate weakly.
-+  lazy var sidebarDelegate: NSObject? = {
-+#if os(iOS)
-+    if #available(iOS 18.0, *) {
-+      return SidebarDelegate()
-+    }
-+#endif
-+    return nil
-+  }()
  
    func tabBarController(
-     _ tabBarController: UITabBarController,
-@@ -98,9 +109,34 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
+@@ -98,9 +100,34 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
        tab.identifier
      ) ?? false
  
@@ -126,7 +116,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..625423cea50388589a5b5845fa86633a
    @available(iOS 18.0, tvOS 18.0, visionOS 2.0, *)
    private func tabIndex(for tab: UITab, in tabBarController: UITabBarController) -> Int? {
      tabBarController.tabs.firstIndex {
-@@ -109,9 +145,59 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
+@@ -109,9 +136,59 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
    }
  }
  
@@ -186,7 +176,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..625423cea50388589a5b5845fa86633a
    private let delegate = TabBarDelegate()
  
    func body(content: Content) -> some View {
-@@ -123,16 +209,36 @@ struct TabItemEventModifier: ViewModifier {
+@@ -123,16 +200,38 @@ struct TabItemEventModifier: ViewModifier {
  
    func handle(tabController: UITabBarController) {
      delegate.disablePageAnimations = disablePageAnimations
@@ -198,10 +188,12 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..625423cea50388589a5b5845fa86633a
 +    delegate.onSelectTab = onSelectTab
      tabController.delegate = delegate
 +#if os(iOS)
-+    if #available(iOS 18.0, *),
-+       let sidebarDelegate = delegate.sidebarDelegate as? SidebarDelegate,
-+       tabController.sidebar.delegate !== sidebarDelegate {
++    // One per tab bar controller, which keeps it: the modifier, and the tab bar delegate with it, is made again on
++    // every update of the tab view, and a new one would take the last one, about to be freed, for SwiftUI's.
++    if #available(iOS 18.0, *), !(tabController.sidebar.delegate is SidebarDelegate) {
++      let sidebarDelegate = SidebarDelegate()
 +      sidebarDelegate.tabViewDelegate = tabController.sidebar.delegate
++      objc_setAssociatedObject(tabController, &AssociatedKeys.sidebarDelegate, sidebarDelegate, .OBJC_ASSOCIATION_RETAIN)
 +      tabController.sidebar.delegate = sidebarDelegate
 +    }
 +#endif
@@ -223,7 +215,15 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..625423cea50388589a5b5845fa86633a
      // Remove existing long press gestures
      if let existingGestures = tabController.tabBar.gestureRecognizers {
        for gesture in existingGestures where gesture is UILongPressGestureRecognizer {
-@@ -240,12 +346,16 @@ extension UIView {
+@@ -154,6 +253,7 @@ struct TabItemEventModifier: ViewModifier {
+ 
+ private struct AssociatedKeys {
+   static var gestureHandler: UInt8 = 0
++  static var sidebarDelegate: UInt8 = 0
+ }
+ 
+ private class LongPressGestureHandler: NSObject {
+@@ -240,12 +340,16 @@ extension UIView {
  extension View {
    /**
     Event for tab items. Returns true if should prevent default (switching tabs).

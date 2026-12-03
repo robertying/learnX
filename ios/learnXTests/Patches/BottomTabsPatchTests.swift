@@ -66,11 +66,14 @@ import UIKit
     let tabView = SidebarDelegateRecorder()
     tabController.sidebar.delegate = tabView
 
-    let view = EmptyView().onTabItemEvent(disablePageAnimations: false, { _, _, _ in false }, onSelectTab: { _, _ in })
-    let modified = try #require(view as? ModifiedContent<EmptyView, TabItemEventModifier>)
-    modified.modifier.handle(tabController: tabController)
-    // Each update of the tab view handles the tab bar controller again.
-    modified.modifier.handle(tabController: tabController)
+    // Each update of the tab view makes the modifier again, which handles the tab bar controller and is dropped.
+    for _ in 0..<2 {
+      try autoreleasepool {
+        let view = EmptyView().onTabItemEvent(disablePageAnimations: false, { _, _, _ in false }, onSelectTab: { _, _ in })
+        let modified = try #require(view as? ModifiedContent<EmptyView, TabItemEventModifier>)
+        modified.modifier.handle(tabController: tabController)
+      }
+    }
 
     let delegate = try #require(tabController.sidebar.delegate)
     #expect(delegate !== tabView)
