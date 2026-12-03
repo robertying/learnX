@@ -5,8 +5,8 @@ import UIKit
 @testable import react_native_bottom_tabs
 
 /// What patches/react-native-bottom-tabs@1.5.1.patch changes that can be checked outside a running tab bar: the
-/// label font and the tab view's retain cycle. Its tab bar changes (Mac Catalyst toolbar, sidebar state, safe area)
-/// are checked by ios/learnXUITests.
+/// label font, the tab view's retain cycle and when the safe area is handed over again. Its tab bar changes (Mac
+/// Catalyst toolbar, sidebar state, where the columns' bars end up) are checked by ios/learnXUITests.
 @MainActor
 @Suite struct BottomTabsPatchTests {
   @Test func keepsTheSystemLabelFontWithoutASize() {
@@ -56,5 +56,48 @@ import UIKit
     }
     // The tab bar controller holds its delegate weakly, so only the modifier keeps it.
     #expect(delegate == nil)
+  }
+
+  @available(iOS 18.0, *)
+  @Test func handsTheSafeAreaOverOnceAfterEachSidebarMove() throws {
+    let tab = SafeAreaRecordingController()
+    let tabController = SidebarMoveTabBarController()
+    tabController.mode = .tabSidebar
+    tabController.viewControllers = [tab]
+    let view = EmptyView().onTabItemEvent(disablePageAnimations: false, { _, _, _ in false }, onSelectTab: { _, _ in })
+    let modified = try #require(view as? ModifiedContent<EmptyView, TabItemEventModifier>)
+    modified.modifier.handle(tabController: tabController)
+
+    func layOut() {
+      tabController.view.setNeedsLayout()
+      tabController.view.layoutIfNeeded()
+    }
+    // UIKit hands the safe area over for the sidebar it starts with, and for layouts that don't move it.
+    layOut()
+    layOut()
+    #expect(tab.changes.isEmpty)
+
+    tabController.sidebar.isHidden.toggle()
+    layOut()
+    // Once, changed and put back.
+    #expect(tab.changes == [1, 0])
+    layOut()
+    #expect(tab.changes == [1, 0])
+
+    tabController.sidebar.isHidden.toggle()
+    layOut()
+    #expect(tab.changes == [1, 0, 1, 0])
+  }
+}
+
+/// Its own class, as the patch hooks the layout of each tab bar controller class it is given.
+private final class SidebarMoveTabBarController: UITabBarController {}
+
+/// The tops of the extra safe area it is given.
+private final class SafeAreaRecordingController: UIViewController {
+  var changes: [CGFloat] = []
+
+  override var additionalSafeAreaInsets: UIEdgeInsets {
+    didSet { changes.append(additionalSafeAreaInsets.top) }
   }
 }
