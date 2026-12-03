@@ -95,7 +95,7 @@ import UIKit
     #expect(WindowTracker.mainWindow(of: scene) == main ?? scene.keyWindow)
   }
 
-  @MainActor @Test func presentsFromWhatTheWindowShowsOnTop() throws {
+  @MainActor @Test func presentsFromWhatTheWindowShowsOnTop() async throws {
     #expect(WindowTracker.topViewController(in: nil) == nil)
 
     let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
@@ -107,9 +107,11 @@ import UIKit
     window.makeKeyAndVisible()
     defer { window.isHidden = true }
     let sheet = UIViewController()
-    root.present(sheet, animated: false)
+    // UIKit puts off a dismissal asked for while the presentation is still under way.
+    await withCheckedContinuation { done in root.present(sheet, animated: false) { done.resume() } }
     #expect(WindowTracker.topViewController(in: window) === sheet)
-    root.dismiss(animated: false)
+    root.dismiss(animated: true)
+    #expect(sheet.isBeingDismissed)
     #expect(WindowTracker.topViewController(in: window) === root)
   }
 

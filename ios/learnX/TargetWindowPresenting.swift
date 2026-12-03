@@ -31,7 +31,7 @@ enum TargetWindowPresenting {
   }()
 
   /// Runs `body` when on the main thread, where UIKit's presenters are asked for; nil elsewhere.
-  private static func onMain<T>(_ body: @MainActor () -> T?) -> T? {
+  private static func onMain<T: Sendable>(_ body: @MainActor () -> T?) -> T? {
     Thread.isMainThread ? MainActor.assumeIsolated(body) : nil
   }
 
