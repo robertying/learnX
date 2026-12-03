@@ -5,7 +5,7 @@ import XCTest
 /// columns of a split view in a tab; `patches/react-native-screens@4.30.1.patch` makes it do so when the split view
 /// joins a tab that is already showing, and `patches/react-native-bottom-tabs@1.5.1.patch` when the tab bar moves
 /// into the sidebar and back. Without them, the columns' bars were left under the tab bar. The bottom-tabs patch also
-/// keeps the choice between the tab bar and the sidebar across launches.
+/// keeps the choice between the tab bar and the sidebar across tabs and launches.
 @MainActor
 final class SplitViewUITests: SimulatorUITestCase {
   private let listTabs = ["tab-notices", "tab-assignments", "tab-files", "tab-courses"]
@@ -54,6 +54,19 @@ final class SplitViewUITests: SimulatorUITestCase {
     // And in a tab first shown since.
     try open(tab: "tab-files")
     try waitForColumnBars("below the tab bar in another tab") { $0 >= tabBarBottom }
+  }
+
+  /// SwiftUI's TabView puts back the sidebar state it last saw on its next update, so it has to see the user's
+  /// changes, every time and not only the first. In a narrow window the sidebar overlays the tab and closes on a tab
+  /// tap, so this runs in landscape, where a full-screen window is wide enough for it to sit beside the tab.
+  func testSidebarStateStaysAcrossTabs() throws {
+    XCUIDevice.shared.orientation = .landscapeLeft
+    try skipIfCollapsed()
+    try showTabBar()
+    try toggleSidebar()
+    try expectSidebar(shown: true, across: ["tab-assignments", "tab-files"])
+    try toggleSidebar()
+    try expectSidebar(shown: false, across: ["tab-notices", "tab-courses"])
   }
 
   /// Toggled again soon after the last move, UIKit skips that move's completion, where the bottom-tabs patch hands the
@@ -167,6 +180,16 @@ final class SplitViewUITests: SimulatorUITestCase {
       .allElementsBoundByIndex.first { $0.isHittable }
     let frame = try XCTUnwrap(toggle, "no sidebar toggle on screen").frame
     return app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY))
+  }
+
+  private func expectSidebar(shown: Bool, across tabs: [String]) throws {
+    for tab in tabs {
+      try open(tab: tab)
+      // The tab renders, and the tab view updates, after the tap.
+      let changed = expectation(for: NSPredicate { _, _ in self.isSidebarShown() != shown }, evaluatedWith: nil)
+      changed.isInverted = true
+      wait(for: [changed], timeout: 3)
+    }
   }
 
   private func showTabBar() throws {
