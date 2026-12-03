@@ -38,7 +38,7 @@ final class MenuBarHost: NSObject, MenuBarHosting {
     menu.addItem(Self.item(openTitle, action: #selector(open), target: self))
     menu.addItem(Self.item(checkTitle, action: #selector(check), target: self))
     menu.addItem(.separator())
-    menu.addItem(Self.item(quitTitle, action: #selector(NSApplication.terminate(_:)), target: NSApp))
+    menu.addItem(Self.item(quitTitle, action: #selector(quit), target: self))
     item.menu = menu
   }
 
@@ -65,6 +65,13 @@ final class MenuBarHost: NSObject, MenuBarHosting {
 
   @objc private func check() {
     onCheck?()
+  }
+
+  /// Mac Catalyst hides the app before it quits and waits until AppKit says it has, which AppKit never does for an app
+  /// with no window open: Catalyst gives up only after 5 s. Hidden first, the app quits at once.
+  @objc private func quit() {
+    NSApp.hide(nil)
+    NSApp.terminate(nil)
   }
 
   private static func item(_ title: String, action: Selector, target: AnyObject) -> NSMenuItem {
