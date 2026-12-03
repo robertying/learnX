@@ -21,10 +21,10 @@ final class MenuBarUITests: LearnXUITestCase {
     try itemMenu("T_trayOpen").click()
     try waitFor(id: "tab-notices", timeout: 30)
 
-    // Quit learnX ends it. Quitting with a window just opened takes about 8 s, and sometimes over 15.
+    // Quit learnX ends it at once, as quitting any Mac app does.
     item.click()
     try itemMenu("T_trayQuit").click()
-    XCTAssertTrue(app.wait(for: .notRunning, timeout: 30), "learnX didn't quit")
+    XCTAssertTrue(app.wait(for: .notRunning, timeout: 5), "learnX didn't quit within 5 s")
   }
 
   /// Quitting from the menu bar item with no window open leaves none to bring back: opening learnX again opens one,
@@ -38,7 +38,7 @@ final class MenuBarUITests: LearnXUITestCase {
 
     item.click()
     try itemMenu("T_trayQuit").click()
-    XCTAssertTrue(app.wait(for: .notRunning, timeout: 30), "learnX didn't quit")
+    XCTAssertTrue(app.wait(for: .notRunning, timeout: 5), "learnX didn't quit within 5 s")
     app.launch()
     try waitFor(id: "tab-notices", timeout: 60)
     XCTAssertEqual(windows.count, 1)

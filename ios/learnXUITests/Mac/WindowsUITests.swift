@@ -118,10 +118,10 @@ final class WindowsUITests: LearnXUITestCase {
   }
 
   /// ⌘Q (or ⌥⌘Q, Quit and Keep Windows), then opens learnX again as the Dock would, leaving the windows it restores
-  /// open. Quitting can take over 15 s (`MenuBarUITests`).
+  /// open.
   private func quitAndOpenAgain(modifierFlags: XCUIElement.KeyModifierFlags = .command) throws {
     app.typeKey("q", modifierFlags: modifierFlags)
-    XCTAssertTrue(app.wait(for: .notRunning, timeout: 30), "learnX didn't quit")
+    XCTAssertTrue(app.wait(for: .notRunning, timeout: 5), "learnX didn't quit within 5 s")
     app.launch()
     try waitFor(id: "tab-notices", timeout: 60)
   }

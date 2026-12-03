@@ -21,6 +21,9 @@ class AppDelegate: ExpoAppDelegate, @MainActor ExpoReactNativeFactoryProvider {
     didFinishLaunchingWithOptions launchOptions: [UIApplication
       .LaunchOptionsKey: Any]? = nil
   ) -> Bool {
+    #if targetEnvironment(macCatalyst)
+    QuitWithoutWaiting.install()
+    #endif
     CrashReporting.start()
     ExitMetrics.start()
     UIScrollView.preferSoftTopEdgeEffect()
