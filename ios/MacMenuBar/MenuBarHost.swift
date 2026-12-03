@@ -4,9 +4,6 @@ import AppKit
 /// Mac Catalyst has no API for. This bundle's principal class; the Mac app loads it from its PlugIns.
 @objc(LXMenuBarHost)
 final class MenuBarHost: NSObject, MenuBarHosting {
-  /// The icon's height in points; menu bar icons are about 16 to 18 points.
-  private static let iconHeight: CGFloat = 16
-
   private var statusItem: NSStatusItem?
   private var onOpen: (() -> Void)?
   private var onCheck: (() -> Void)?
@@ -69,11 +66,7 @@ final class MenuBarHost: NSObject, MenuBarHosting {
 
   /// The X of the app icon as a template image, which macOS tints for the menu bar.
   private static func icon() -> NSImage {
-    let size = NSSize(
-      width: (iconHeight * MenuBarIcon.artSize.width / MenuBarIcon.artSize.height).rounded(.up),
-      height: iconHeight
-    )
-    let image = NSImage(size: size, flipped: true) { rect in
+    let image = NSImage(size: MenuBarIcon.size, flipped: true) { rect in
       let points = MenuBarIcon.outline(fitting: rect.size)
       guard let first = points.first else {
         return false

@@ -44,6 +44,13 @@ enum MenuBarIcon {
   /// The SVG's size.
   static let artSize = CGSize(width: 531, height: 632)
 
+  /// The icon's size in points. The X fills its whole height with thick strokes, so it's drawn as tall as the
+  /// tallest system glyphs in the menu bar (Control Center, Spotlight), not at the 16-point size meant for round or
+  /// boxed icons, where it would stand out as bigger and heavier than the rest.
+  static let size = CGSize(width: (height * artSize.width / artSize.height).rounded(.up), height: height)
+
+  private static let height: CGFloat = 14
+
   /// The outline fit into `size`, centered, origin at the top left.
   static func outline(fitting size: CGSize) -> [CGPoint] {
     let scale = min(size.width / artSize.width, size.height / artSize.height)
