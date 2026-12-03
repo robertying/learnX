@@ -28,7 +28,7 @@ import UIKit
   }
 
   @Test func refusesToSaveWithNoWindowToAskIn() async throws {
-    // The test host's window belongs to no scene, so there is no key window to present the save panel from.
+    // No window is the target in the test host, so there is none to present the save panel from.
     #expect(ShareModule.presenter() == nil)
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("save-test.txt")
     await #expect(throws: NoWindowError.self) {

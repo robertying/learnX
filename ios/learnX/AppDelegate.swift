@@ -27,6 +27,7 @@ class AppDelegate: ExpoAppDelegate, @MainActor ExpoReactNativeFactoryProvider {
     UICollectionView.keepRefreshControlAboveRows()
     TextInputRecycling.disable()
     WindowTracker.start(application)
+    TargetWindowPresenting.start()
 
     let delegate = ReactNativeDelegate()
     let factory = ExpoReactNativeFactory(delegate: delegate)

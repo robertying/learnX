@@ -69,6 +69,50 @@ import UIKit
     #expect(WindowTracker.targetWindowId == scene.session.persistentIdentifier)
   }
 
+  @MainActor @Test func presentsInTheTargetWindowWhileItIsOnScreen() throws {
+    let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+    WindowTracker.setTarget(scene)
+    #expect(WindowTracker.targetScene() == (WindowTracker.isOnScreen(scene.activationState) ? scene : nil))
+
+    WindowTracker.setTarget("another-window")
+    #expect(WindowTracker.targetScene() == nil)
+    #expect(WindowTracker.presenter() == nil)
+  }
+
+  @Test(arguments: [
+    (UIScene.ActivationState.foregroundActive, true),
+    (.foregroundInactive, true),
+    (.background, false),
+    (.unattached, false),
+  ])
+  func presentsOnlyInWindowsOnScreen(state: UIScene.ActivationState, onScreen: Bool) {
+    #expect(WindowTracker.isOnScreen(state) == onScreen)
+  }
+
+  @MainActor @Test func presentsFromTheSceneDelegatesWindow() throws {
+    let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+    let main = (scene.delegate as? UIWindowSceneDelegate)?.window.flatMap { $0 }
+    #expect(WindowTracker.mainWindow(of: scene) == main ?? scene.keyWindow)
+  }
+
+  @MainActor @Test func presentsFromWhatTheWindowShowsOnTop() throws {
+    #expect(WindowTracker.topViewController(in: nil) == nil)
+
+    let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+    let window = UIWindow(windowScene: scene)
+    let root = UIViewController()
+    window.rootViewController = root
+    #expect(WindowTracker.topViewController(in: window) === root)
+
+    window.makeKeyAndVisible()
+    defer { window.isHidden = true }
+    let sheet = UIViewController()
+    root.present(sheet, animated: false)
+    #expect(WindowTracker.topViewController(in: window) === sheet)
+    root.dismiss(animated: false)
+    #expect(WindowTracker.topViewController(in: window) === root)
+  }
+
   @MainActor @Test func knowsWhetherTheAppCanShowSeveralWindows() {
     WindowTracker.start(.shared)
     #expect(WindowTracker.supportsMultipleWindows == UIApplication.shared.supportsMultipleScenes)

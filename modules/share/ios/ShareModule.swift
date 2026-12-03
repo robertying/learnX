@@ -1,4 +1,5 @@
 import ExpoModulesCore
+internal import LearnXWindows
 
 /// Hands files shared through the share extension to JS. The extension saves the file (`SharedFileInbox`) and opens
 /// `learnx://`; the link reaches `ShareAppDelegateSubscriber`, which tells a listening module to send it. Before JS
@@ -33,17 +34,9 @@ public final class ShareModule: Module {
     }
   }
 
-  /// What the key window shows on top, to present the save panel from.
+  /// What the window the person is using shows on top, to present the save panel from.
   @MainActor static func presenter() -> UIViewController? {
-    let window = UIApplication.shared.connectedScenes
-      .compactMap { $0 as? UIWindowScene }
-      .flatMap(\.windows)
-      .first(where: \.isKeyWindow)
-    var top = window?.rootViewController
-    while let presented = top?.presentedViewController {
-      top = presented
-    }
-    return top
+    WindowTracker.presenter()
   }
 
   /// The app's inbox, in the group the share extension shares with it (`LearnXAppGroup` in both Info.plists).
