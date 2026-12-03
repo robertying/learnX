@@ -56,6 +56,9 @@ class SceneDelegate: ExpoAppSceneDelegate {
     }
     #if targetEnvironment(macCatalyst)
     if let windowScene = scene as? UIWindowScene {
+      // Each screen draws its own title in its header. The window's title (`WindowTracker.setTitle`) is for the Dock
+      // and the Window menu, so the title bar shouldn't draw it a second time.
+      windowScene.titlebar?.titleVisibility = .hidden
       if let restrictions = windowScene.sizeRestrictions {
         restrictions.minimumSize.width = max(
           restrictions.minimumSize.width,
