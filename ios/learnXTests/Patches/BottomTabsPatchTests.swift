@@ -96,11 +96,13 @@ import UIKit
     tabController.viewControllers = [tab]
     let view = EmptyView().onTabItemEvent(disablePageAnimations: false, { _, _, _ in false }, onSelectTab: { _, _ in })
     let modified = try #require(view as? ModifiedContent<EmptyView, TabItemEventModifier>)
+    // With its superclass hooked too, whose layout the subclass's hook calls: each layout still counts once.
+    modified.modifier.handle(tabController: UITabBarController())
     modified.modifier.handle(tabController: tabController)
 
-    // One call for each layout: a layout pass can lay the controller out more than once.
     func layOut() {
-      tabController.viewDidLayoutSubviews()
+      tabController.view.setNeedsLayout()
+      tabController.view.layoutIfNeeded()
     }
     // UIKit hands the safe area over for the sidebar it starts with, and for layouts that don't move it.
     layOut()
