@@ -3,7 +3,8 @@ import Testing
 import UIKit
 
 /// What patches/react-native-screens@4.30.1.patch changes in header items: an empty badge value is the system's
-/// indicator dot (in the system red), not an empty pill; and the line under a Mac header is in the separator color.
+/// indicator dot (in the system red), not an empty pill; a menu without a title gets an empty one; and the line under
+/// a Mac header is in the separator color.
 /// Its split view and header changes are checked by ios/learnXUITests.
 @MainActor
 @Suite struct ScreensPatchTests {
@@ -45,6 +46,25 @@ import UIKit
     #endif
     // A hidden line stays hidden.
     #expect(try platformShadow(hidden: true) == nil)
+  }
+
+  /// RNSBarButtonItem's menu builder, as a header item's `menu` config reaches it.
+  private func menu(_ config: [String: Any]) throws -> UIMenu {
+    let itemClass: AnyClass = try #require(NSClassFromString("RNSBarButtonItem"))
+    let selector = NSSelectorFromString("initUIMenuWithDict:menuAction:imageLoader:")
+    let method = try #require(class_getClassMethod(itemClass, selector))
+    typealias Build = @convention(c) (AnyClass, Selector, NSDictionary, AnyObject?, AnyObject?) -> UIMenu
+    let build = unsafeBitCast(method_getImplementation(method), to: Build.self)
+    return build(itemClass, selector, config as NSDictionary, nil, nil)
+  }
+
+  // Before macOS 26, AppKit refuses an NSMenu with a nil title, and the menu never opens.
+  @Test func untitledMenuHasAnEmptyTitle() throws {
+    let untitled = try menu(["items": [["menuId": "a", "title": "All"], ["items": [["menuId": "b", "title": "B"]]]]])
+    #expect(untitled.title == "")
+    let section = try #require(untitled.children.last as? UIMenu)
+    #expect(section.title == "")
+    #expect(try menu(["title": "Show in results", "items": []]).title == "Show in results")
   }
 
   @Test func emptyBadgeIsTheIndicatorDot() throws {
