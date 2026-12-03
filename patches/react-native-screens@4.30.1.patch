@@ -810,7 +810,7 @@ index 6162b537895d33b0bc2edcdc5bbef8c60db76fb0..1994e0639a34d36e13d597349b1d909c
  
  #pragma mark - Updating
 diff --git a/ios/gamma/split/RNSSplitHostController.mm b/ios/gamma/split/RNSSplitHostController.mm
-index c7d2db75965d2cd661d9a56922d4d201a89564c1..32b9ff356d6a9ff929a6caf9a6b53def739fbb8a 100644
+index c7d2db75965d2cd661d9a56922d4d201a89564c1..023dab7a7c937f0193924d796f3dd92ee21bd4d6 100644
 --- a/ios/gamma/split/RNSSplitHostController.mm
 +++ b/ios/gamma/split/RNSSplitHostController.mm
 @@ -41,6 +41,17 @@ static const NSInteger maxNumberOfInspectors = 1;
@@ -926,7 +926,7 @@ index c7d2db75965d2cd661d9a56922d4d201a89564c1..32b9ff356d6a9ff929a6caf9a6b53def
  
  #if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0)
    if (@available(iOS 26.0, *)) {
-@@ -469,14 +541,45 @@ static const NSInteger maxNumberOfInspectors = 1;
+@@ -469,14 +541,76 @@ static const NSInteger maxNumberOfInspectors = 1;
  
  - (void)splitViewControllerDidCollapse:(UISplitViewController *)svc
  {
@@ -940,6 +940,37 @@ index c7d2db75965d2cd661d9a56922d4d201a89564c1..32b9ff356d6a9ff929a6caf9a6b53def
    [[self reactEventEmitter] emitOnExpand];
  }
  
++- (void)viewWillLayoutSubviews
++{
++  [self updateTabBarSafeArea];
++  [super viewWillLayoutSubviews];
++}
++
++// A tab bar controller gives the columns of an expanded split view the space under its floating tab bar as safe area,
++// but a collapsed one none: UIKit leaves it to the collapsed navigation bar to make room for the tab bar. Here that bar
++// is the hidden wrapper's (RNSSplitNavigationController), and React's bar inside it doesn't know of the tab bar, which
++// then covers it, as in a window that maxCollapsedWidth keeps collapsed though it's wide enough for the tab bar to stay
++// at the top. So a collapsed split takes the space the tab bar covers as safe area itself.
++- (void)updateTabBarSafeArea
++{
++  CGFloat top = 0;
++#if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0)
++  if (@available(iOS 26.0, tvOS 26.0, *)) {
++    UITabBarController *tabBarController = self.tabBarController;
++    if (self.isCollapsed && tabBarController != nil) {
++      CGRect content = [tabBarController.view convertRect:tabBarController.contentLayoutGuide.layoutFrame
++                                                   toView:self.view];
++      CGFloat safeTop = self.view.safeAreaInsets.top - self.additionalSafeAreaInsets.top;
++      top = MAX(0, CGRectGetMinY(content) - safeTop);
++    }
++  }
++#endif
++  UIEdgeInsets insets = self.additionalSafeAreaInsets;
++  if (fabs(insets.top - top) > 0.5) {
++    self.additionalSafeAreaInsets = UIEdgeInsetsMake(top, insets.left, insets.bottom, insets.right);
++  }
++}
++
 +// Whether a column shows its bar and separator depends on which column it is and on the split, neither of which
 +// necessarily lays the column out again when it changes: e.g. collapsing, or the split coming up with its sidebar
 +// hidden, where the bar the system's toggle moves into would be left hidden.
@@ -972,7 +1003,7 @@ index c7d2db75965d2cd661d9a56922d4d201a89564c1..32b9ff356d6a9ff929a6caf9a6b53def
  #if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0)
  
  /**
-@@ -520,9 +623,11 @@ static const NSInteger maxNumberOfInspectors = 1;
+@@ -520,9 +654,11 @@ static const NSInteger maxNumberOfInspectors = 1;
  - (void)splitViewController:(UISplitViewController *)svc
      willChangeToDisplayMode:(UISplitViewControllerDisplayMode)displayMode
  {
