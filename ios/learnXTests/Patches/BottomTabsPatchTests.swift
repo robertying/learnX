@@ -89,7 +89,7 @@ import UIKit
   }
 
   @available(iOS 18.0, *)
-  @Test func handsTheSafeAreaOverOnceAfterEachSidebarMove() throws {
+  @Test func handsTheSafeAreaOverAtTheTwoLayoutsAfterEachSidebarMove() throws {
     let tab = SafeAreaRecordingController()
     let tabController = SidebarMoveTabBarController()
     tabController.mode = .tabSidebar
@@ -107,16 +107,21 @@ import UIKit
     layOut()
     #expect(tab.changes.isEmpty)
 
+    // Each time changed and put back: at the layout that sees the move (SwiftUI's, which can come before UIKit has
+    // the bar's new safe area) and at the next one, and not after.
     tabController.sidebar.isHidden.toggle()
     layOut()
-    // Once, changed and put back.
     #expect(tab.changes == [1, 0])
     layOut()
-    #expect(tab.changes == [1, 0])
+    #expect(tab.changes == [1, 0, 1, 0])
+    layOut()
+    #expect(tab.changes == [1, 0, 1, 0])
 
     tabController.sidebar.isHidden.toggle()
     layOut()
-    #expect(tab.changes == [1, 0, 1, 0])
+    layOut()
+    layOut()
+    #expect(tab.changes == [1, 0, 1, 0, 1, 0, 1, 0])
   }
 }
 

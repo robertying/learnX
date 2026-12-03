@@ -69,7 +69,7 @@ index 3992f27d10f09ef450273017254ca2a2b8272f6f..3e4528ed9ae3e9712e2e9db1545f8b4e
      if labeled != false {
        Text(title ?? "")
 diff --git a/ios/TabItemEventModifier.swift b/ios/TabItemEventModifier.swift
-index 7fd972db8fecb748d9365c522ea3506908259edf..7550df46bc5b1d3ab7ae8e4204f8c8ccd504da72 100644
+index 7fd972db8fecb748d9365c522ea3506908259edf..082d43b8f76dc5f3daea67e9c829e3dd87dc074f 100644
 --- a/ios/TabItemEventModifier.swift
 +++ b/ios/TabItemEventModifier.swift
 @@ -27,6 +27,8 @@ private final class ImmediateTabTransition: NSObject, UIViewControllerAnimatedTr
@@ -116,7 +116,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..7550df46bc5b1d3ab7ae8e4204f8c8cc
    @available(iOS 18.0, tvOS 18.0, visionOS 2.0, *)
    private func tabIndex(for tab: UITab, in tabBarController: UITabBarController) -> Int? {
      tabBarController.tabs.firstIndex {
-@@ -109,9 +136,104 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
+@@ -109,9 +136,121 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
    }
  }
  
@@ -153,19 +153,31 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..7550df46bc5b1d3ab7ae8e4204f8c8cc
 +  }
 +}
 +
-+private var handedOverSidebarHiddenKey: UInt8 = 0
++private var sidebarLayoutKey: UInt8 = 0
++
++/// Where the sidebar was at a tab bar controller's last layout, and whether the next layout hands the safe area over.
++private final class SidebarLayout {
++  var hidden: Bool
++  var handOverAtNextLayout = false
++
++  init(hidden: Bool) {
++    self.hidden = hidden
++  }
++}
 +
 +/// The safe area at the top moves with the tab bar, between the top of the screen and the sidebar. A tab bar
 +/// controller hands it to the columns of a split view inside the selected tab, but not reliably again when the bar
 +/// moves, so their bars can stay where they were, under the tab bar or below where it was. UIKit lays the tab bar
 +/// controller out once a move has begun (for a toggle soon after another, without the move's animator, whose
-+/// completion never comes), so the move is handed over from there.
++/// completion never comes), so the move is handed over from there. SwiftUI's TabView, updating for the move, can lay
++/// it out first, before UIKit has the bar's new safe area, so the layout after the one that sees the move hands it
++/// over again.
 +@available(iOS 18.0, *)
 +@MainActor
 +private enum SidebarSafeArea {
 +  private static var hookedClasses = Set<ObjectIdentifier>()
 +
-+  /// Hands the safe area over again after each layout of a tab bar controller of this class that follows a move.
++  /// Hands the safe area over again after the layouts of a tab bar controller of this class that follow a move.
 +  static func follow(_ tabBarController: UITabBarController) {
 +    let cls: AnyClass = type(of: tabBarController)
 +    let selector = #selector(UIViewController.viewDidLayoutSubviews)
@@ -187,14 +199,19 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..7550df46bc5b1d3ab7ae8e4204f8c8cc
 +
 +  private static func didLayout(_ tabBarController: UITabBarController) {
 +    let hidden = tabBarController.sidebar.isHidden
-+    let handedOver = objc_getAssociatedObject(tabBarController, &handedOverSidebarHiddenKey) as? Bool
-+    guard hidden != handedOver else {
++    guard let last = objc_getAssociatedObject(tabBarController, &sidebarLayoutKey) as? SidebarLayout else {
++      // The first layout is UIKit's own hand-over.
++      let layout = SidebarLayout(hidden: hidden)
++      objc_setAssociatedObject(tabBarController, &sidebarLayoutKey, layout, .OBJC_ASSOCIATION_RETAIN)
 +      return
 +    }
-+    // Set first: handing over lays the tab out again.
-+    objc_setAssociatedObject(tabBarController, &handedOverSidebarHiddenKey, hidden, .OBJC_ASSOCIATION_RETAIN)
-+    // The first layout is UIKit's own hand-over.
-+    if handedOver != nil {
++    if hidden != last.hidden {
++      last.hidden = hidden
++      handOver(tabBarController)
++      // After handing over, which lays the tab out again.
++      last.handOverAtNextLayout = true
++    } else if last.handOverAtNextLayout {
++      last.handOverAtNextLayout = false
 +      handOver(tabBarController)
 +    }
 +  }
@@ -221,7 +238,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..7550df46bc5b1d3ab7ae8e4204f8c8cc
    private let delegate = TabBarDelegate()
  
    func body(content: Content) -> some View {
-@@ -123,16 +245,39 @@ struct TabItemEventModifier: ViewModifier {
+@@ -123,16 +262,39 @@ struct TabItemEventModifier: ViewModifier {
  
    func handle(tabController: UITabBarController) {
      delegate.disablePageAnimations = disablePageAnimations
@@ -261,7 +278,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..7550df46bc5b1d3ab7ae8e4204f8c8cc
      // Remove existing long press gestures
      if let existingGestures = tabController.tabBar.gestureRecognizers {
        for gesture in existingGestures where gesture is UILongPressGestureRecognizer {
-@@ -154,6 +299,7 @@ struct TabItemEventModifier: ViewModifier {
+@@ -154,6 +316,7 @@ struct TabItemEventModifier: ViewModifier {
  
  private struct AssociatedKeys {
    static var gestureHandler: UInt8 = 0
@@ -269,7 +286,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..7550df46bc5b1d3ab7ae8e4204f8c8cc
  }
  
  private class LongPressGestureHandler: NSObject {
-@@ -240,12 +386,16 @@ extension UIView {
+@@ -240,12 +403,16 @@ extension UIView {
  extension View {
    /**
     Event for tab items. Returns true if should prevent default (switching tabs).

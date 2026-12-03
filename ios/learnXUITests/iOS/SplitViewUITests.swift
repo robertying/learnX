@@ -70,7 +70,7 @@ final class SplitViewUITests: SimulatorUITestCase {
   }
 
   /// Toggled again soon after the last move, UIKit drops the move's animator, so the bottom-tabs patch keeps the choice
-  /// as the move begins and hands the safe area over once the tab bar controller has laid the move out. In landscape,
+  /// as the move begins and hands the safe area over at the tab bar controller's layouts of the move. In landscape,
   /// where the sidebar sits beside the columns rather than over them.
   func testQuickTogglesMoveTheColumnBarsAndKeepTheLastChoice() throws {
     XCUIDevice.shared.orientation = .landscapeLeft
