@@ -47,7 +47,12 @@ final class MenuBarHost: NSObject, MenuBarHosting {
   }
 
   func activate() {
-    NSApp.activate()
+    // Activating brings only the key and main windows forward unless asked for all.
+    NSRunningApplication.current.activate(options: .activateAllWindows)
+    let windows = NSApp.windows.filter(\.canBecomeMain)
+    if !windows.contains(where: \.isVisible), let minimized = windows.first(where: \.isMiniaturized) {
+      minimized.deminiaturize(nil)
+    }
   }
 
   @objc private func open() {
