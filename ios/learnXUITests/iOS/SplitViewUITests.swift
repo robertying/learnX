@@ -69,12 +69,14 @@ final class SplitViewUITests: SimulatorUITestCase {
     try expectSidebar(shown: false, across: ["tab-notices", "tab-courses"])
   }
 
-  /// Toggled again soon after the last move, UIKit skips that move's completion, where the bottom-tabs patch hands the
-  /// safe area over and keeps the choice, so the patch also does both once the move is done. In landscape, where the
-  /// sidebar sits beside the columns rather than over them.
+  /// Toggled again soon after the last move, UIKit drops the move's animator, so the bottom-tabs patch keeps the choice
+  /// as the move begins and hands the safe area over at the tab bar controller's layouts of the move. In landscape,
+  /// where the sidebar sits beside the columns rather than over them.
   func testQuickTogglesMoveTheColumnBarsAndKeepTheLastChoice() throws {
     XCUIDevice.shared.orientation = .landscapeLeft
     try skipIfCollapsed()
+    // UIKit may show the sidebar on turning to landscape.
+    try showTabBar()
     try open(tab: "tab-files")
     let card = app.buttons.matching(identifier: "file-card").firstMatch
     try wait(card, "a file", 10).tap()

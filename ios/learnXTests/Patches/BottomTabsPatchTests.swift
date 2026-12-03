@@ -5,8 +5,9 @@ import UIKit
 @testable import react_native_bottom_tabs
 
 /// What patches/react-native-bottom-tabs@1.5.1.patch changes that can be checked outside a running tab bar: the
-/// label font, the tab view's retain cycle, and passing sidebar events on to SwiftUI's own sidebar delegate. Its tab
-/// bar changes (Mac Catalyst toolbar, sidebar state, safe area) are checked by ios/learnXUITests.
+/// label font, the tab view's retain cycle, passing sidebar events on to SwiftUI's own sidebar delegate, and when
+/// the safe area is handed over again. Its tab bar changes (Mac Catalyst toolbar, sidebar state, where the columns'
+/// bars end up) are checked by ios/learnXUITests.
 @MainActor
 @Suite struct BottomTabsPatchTests {
   @Test func keepsTheSystemLabelFontWithoutASize() {
@@ -85,6 +86,56 @@ import UIKit
     #expect(tabView.visibilityChanges == 1)
     let forwarded = #selector(SidebarDelegateRecorder.tabBarController(_:sidebar:willBeginDisplaying:))
     #expect(delegate.responds(to: forwarded))
+  }
+
+  @available(iOS 18.0, *)
+  @Test func handsTheSafeAreaOverAtTheTwoLayoutsAfterEachSidebarMove() throws {
+    let tab = SafeAreaRecordingController()
+    let tabController = SidebarMoveTabBarController()
+    tabController.mode = .tabSidebar
+    tabController.viewControllers = [tab]
+    let view = EmptyView().onTabItemEvent(disablePageAnimations: false, { _, _, _ in false }, onSelectTab: { _, _ in })
+    let modified = try #require(view as? ModifiedContent<EmptyView, TabItemEventModifier>)
+    // With its superclass hooked too, whose layout the subclass's hook calls: each layout still counts once.
+    modified.modifier.handle(tabController: UITabBarController())
+    modified.modifier.handle(tabController: tabController)
+
+    func layOut() {
+      tabController.view.setNeedsLayout()
+      tabController.view.layoutIfNeeded()
+    }
+    // UIKit hands the safe area over for the sidebar it starts with, and for layouts that don't move it.
+    layOut()
+    layOut()
+    #expect(tab.changes.isEmpty)
+
+    // Each time changed and put back: at the layout that sees the move (SwiftUI's, which can come before UIKit has
+    // the bar's new safe area) and at the next one, and not after.
+    tabController.sidebar.isHidden.toggle()
+    layOut()
+    #expect(tab.changes == [1, 0])
+    layOut()
+    #expect(tab.changes == [1, 0, 1, 0])
+    layOut()
+    #expect(tab.changes == [1, 0, 1, 0])
+
+    tabController.sidebar.isHidden.toggle()
+    layOut()
+    layOut()
+    layOut()
+    #expect(tab.changes == [1, 0, 1, 0, 1, 0, 1, 0])
+  }
+}
+
+/// Its own class, as the patch hooks the layout of each tab bar controller class it is given.
+private final class SidebarMoveTabBarController: UITabBarController {}
+
+/// The tops of the extra safe area it is given.
+private final class SafeAreaRecordingController: UIViewController {
+  var changes: [CGFloat] = []
+
+  override var additionalSafeAreaInsets: UIEdgeInsets {
+    didSet { changes.append(additionalSafeAreaInsets.top) }
   }
 }
 
