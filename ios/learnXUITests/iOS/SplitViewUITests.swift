@@ -57,10 +57,11 @@ final class SplitViewUITests: SimulatorUITestCase {
   }
 
   /// SwiftUI's TabView puts back the sidebar state it last saw on its next update, so it has to see the user's
-  /// changes. In portrait the sidebar overlays the tab and closes on a tab tap, so this runs in landscape, where it
-  /// sits beside the tab.
+  /// changes. In a narrow window the sidebar overlays the tab and closes on a tab tap, so this runs in landscape,
+  /// where a full-screen window is wide enough for it to sit beside the tab.
   func testSidebarStaysOpenAcrossTabs() throws {
     XCUIDevice.shared.orientation = .landscapeLeft
+    try skipIfCollapsed()
     try showTabBar()
     try toggleSidebar()
     for tab in ["tab-assignments", "tab-files", "tab-notices"] {
