@@ -4,8 +4,9 @@ import XCTest
 /// The tabs' split views on an iPad. A tab bar controller hands the safe area of its bar, at the top, down to the
 /// columns of a split view in a tab; `patches/react-native-screens@4.30.1.patch` makes it do so when the split view
 /// joins a tab that is already showing, and `patches/react-native-bottom-tabs@1.5.1.patch` when the tab bar moves
-/// into the sidebar and back. Without them, the columns' bars were left under the tab bar. The bottom-tabs patch also
-/// keeps the choice between the tab bar and the sidebar across tabs and launches.
+/// into the sidebar and back. Without them, the columns' bars were left under the tab bar. The screens patch also puts
+/// the bars where a plain split view's are, 10 points below the tab bar. The bottom-tabs patch also keeps the choice
+/// between the tab bar and the sidebar across tabs and launches.
 @MainActor
 final class SplitViewUITests: SimulatorUITestCase {
   private let listTabs = ["tab-notices", "tab-assignments", "tab-files", "tab-courses"]
@@ -38,8 +39,7 @@ final class SplitViewUITests: SimulatorUITestCase {
     try skipIfCollapsed()
     for tab in listTabs {
       try open(tab: tab)
-      let tabBarBottom = try tabBarBottom()
-      try waitForColumnBars("below the tab bar in \(tab)") { $0 >= tabBarBottom }
+      try waitForColumnBarsUnderTheTabBar("in \(tab)")
     }
   }
 
@@ -47,18 +47,18 @@ final class SplitViewUITests: SimulatorUITestCase {
     try skipIfCollapsed()
     try open(tab: "tab-notices")
     let tabBarBottom = try tabBarBottom()
-    try waitForColumnBars("below the tab bar") { $0 >= tabBarBottom }
+    try waitForColumnBarsUnderTheTabBar("at first")
 
     try toggleSidebar()
     // The bar moved into the sidebar, so the columns' bars go up to the top of the screen.
     try waitForColumnBars("up with the sidebar") { $0 < tabBarBottom }
 
     try toggleSidebar()
-    try waitForColumnBars("below the tab bar again") { $0 >= tabBarBottom }
+    try waitForColumnBarsUnderTheTabBar("again")
 
     // And in a tab first shown since.
     try open(tab: "tab-files")
-    try waitForColumnBars("below the tab bar in another tab") { $0 >= tabBarBottom }
+    try waitForColumnBarsUnderTheTabBar("in another tab")
   }
 
   /// SwiftUI's TabView puts back the sidebar state it last saw on its next update, so it has to see the user's
@@ -87,7 +87,7 @@ final class SplitViewUITests: SimulatorUITestCase {
     try wait(card, "a file", 10).tap()
     try waitFor(id: "file-detail")
     let tabBarBottom = try tabBarBottom()
-    try waitForColumnBars("below the tab bar") { $0 >= tabBarBottom }
+    try waitForColumnBarsUnderTheTabBar("at first")
 
     let showSidebar = try sidebarToggle()
     try toggleSidebar()
@@ -110,7 +110,7 @@ final class SplitViewUITests: SimulatorUITestCase {
         Thread.sleep(forTimeInterval: pause)
         hideSidebar.tap()
       }
-      try waitForColumnBars("below the tab bar after quick toggles (\(round))") { $0 >= tabBarBottom }
+      try waitForColumnBarsUnderTheTabBar("after quick toggles (\(round))")
     }
 
     // The choice is kept when the move is done, and the last move is closing the sidebar quickly after opening it.
@@ -119,7 +119,7 @@ final class SplitViewUITests: SimulatorUITestCase {
       Thread.sleep(forTimeInterval: 0.4)
       hideSidebar.tap()
     }
-    try waitForColumnBars("below the tab bar after closing the sidebar quickly") { $0 >= tabBarBottom }
+    try waitForColumnBarsUnderTheTabBar("after closing the sidebar quickly")
     app.terminate()
     app.launch()
     try waitFor(idMatching: "tab-.*", timeout: 30)
@@ -167,7 +167,8 @@ final class SplitViewUITests: SimulatorUITestCase {
   /// A window between the compact width and maxCollapsedWidth keeps the split collapsed with the tab bar at the top,
   /// whether the window had the tab bar or the sidebar before. UIKit gives the space under the tab bar only to an
   /// expanded split's columns, so the react-native-screens patch gives it to a collapsed split, whose bar the tab bar
-  /// covered. Needs an iPad set to Windowed Apps, whose window this resizes by its corner.
+  /// covered, with the gap a plain split view's bar has. Needs an iPad set to Windowed Apps, whose window this resizes
+  /// by its corner.
   func testColumnBarsStayBelowTheTabBarWhenTheWindowNarrows() throws {
     guard isWindowed() else {
       throw XCTSkip("the window can't be resized; run on an iPad set to Windowed Apps")
@@ -191,9 +192,29 @@ final class SplitViewUITests: SimulatorUITestCase {
       // Regular width, as compact moves the tab bar to the bottom: about 680 points and wider in a window.
       try resizeWindow(to: 690...740)
       XCTAssertTrue(isNarrow(), "the window didn't narrow")
-      let tabBarBottom = try tabBarBottom()
-      XCTAssertLessThan(tabBarBottom, 120, "the tab bar isn't at the top")
-      try waitForColumnBars("below the tab bar in a narrow window (sidebar before: \(sidebar))") { $0 >= tabBarBottom }
+      XCTAssertLessThan(try tabBarBottom(), 120, "the tab bar isn't at the top")
+      try waitForColumnBarsUnderTheTabBar("in a narrow window (sidebar before: \(sidebar))")
+    }
+  }
+
+  /// In a narrow window the tab bar's sidebar opens over the tab and closes on a tab tap, and the tab bar comes back
+  /// over the tab it opened without the move UIKit hands the safe area over after (plain UIKit apps leave that tab's
+  /// bars under the tab bar too). The bottom-tabs patch hands it over again when the area under the tab bar changes.
+  func testColumnBarsStayBelowTheTabBarAfterPickingATabInANarrowWindowsSidebar() throws {
+    guard isWindowed() else {
+      throw XCTSkip("the window can't be resized; run on an iPad set to Windowed Apps")
+    }
+    defer { try? fillScreen() }
+    try resizeWindow(to: 690...740)
+    XCTAssertTrue(isNarrow(), "the window didn't narrow")
+    try open(tab: "tab-notices")
+    try waitForColumnBarsUnderTheTabBar("in a narrow window")
+    for tab in ["tab-assignments", "tab-files", "tab-courses", "tab-notices"] {
+      try toggleSidebar()
+      try open(tab: tab)
+      let closed = expectation(for: NSPredicate { _, _ in !self.isSidebarShown() }, evaluatedWith: nil)
+      wait(for: [closed], timeout: 5)
+      try waitForColumnBarsUnderTheTabBar("after picking \(tab) in the sidebar")
     }
   }
 
@@ -324,10 +345,16 @@ final class SplitViewUITests: SimulatorUITestCase {
     app.cells.matching(identifier: "tab-notices").allElementsBoundByIndex.contains { $0.isHittable }
   }
 
-  /// The bottom of the tab bar at the top of the screen.
+  /// The bottom of the tab bar at the top of the screen: of the smallest element around its buttons, which are inset
+  /// in it.
   private func tabBarBottom() throws -> CGFloat {
     let tab = app.buttons.matching(identifier: "tab-notices").allElementsBoundByIndex.first { $0.isHittable }
-    return try XCTUnwrap(tab, "no tab bar").frame.maxY
+    let button = try XCTUnwrap(tab, "no tab bar").frame
+    let bar = app.otherElements.containing(.button, identifier: "tab-notices").allElementsBoundByIndex
+      .map(\.frame)
+      .filter { $0.contains(button) }
+      .min { $0.height < $1.height }
+    return try XCTUnwrap(bar, "nothing around the tab bar's buttons").maxY
   }
 
   /// The tops of the bars of the selected tab's columns (the sidebar's own bar has no identifier), from one snapshot
@@ -345,6 +372,13 @@ final class SplitViewUITests: SimulatorUITestCase {
       pending += snapshot.children
     }
     return tops
+  }
+
+  /// Waits until the column bars sit where a plain split view's do: 10 points below the tab bar, a gap UIKit has no API
+  /// for.
+  private func waitForColumnBarsUnderTheTabBar(_ what: String) throws {
+    let expected = try tabBarBottom() + 10
+    try waitForColumnBars("at \(expected), 10 points below the tab bar \(what)") { abs($0 - expected) <= 1 }
   }
 
   /// Waits until every column bar's top passes `check`, and fails with where they are if they don't.
