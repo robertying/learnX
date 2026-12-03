@@ -69,7 +69,7 @@ index 3992f27d10f09ef450273017254ca2a2b8272f6f..3e4528ed9ae3e9712e2e9db1545f8b4e
      if labeled != false {
        Text(title ?? "")
 diff --git a/ios/TabItemEventModifier.swift b/ios/TabItemEventModifier.swift
-index 7fd972db8fecb748d9365c522ea3506908259edf..082d43b8f76dc5f3daea67e9c829e3dd87dc074f 100644
+index 7fd972db8fecb748d9365c522ea3506908259edf..8b845080cf8f1cb4654765480d7150cb82c1502a 100644
 --- a/ios/TabItemEventModifier.swift
 +++ b/ios/TabItemEventModifier.swift
 @@ -27,6 +27,8 @@ private final class ImmediateTabTransition: NSObject, UIViewControllerAnimatedTr
@@ -116,7 +116,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..082d43b8f76dc5f3daea67e9c829e3dd
    @available(iOS 18.0, tvOS 18.0, visionOS 2.0, *)
    private func tabIndex(for tab: UITab, in tabBarController: UITabBarController) -> Int? {
      tabBarController.tabs.firstIndex {
-@@ -109,9 +136,121 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
+@@ -109,9 +136,127 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
    }
  }
  
@@ -176,6 +176,8 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..082d43b8f76dc5f3daea67e9c829e3dd
 +@MainActor
 +private enum SidebarSafeArea {
 +  private static var hookedClasses = Set<ObjectIdentifier>()
++  /// Handing over lays the tab bar controller out again, which is no layout of the move.
++  private static var isHandingOver = false
 +
 +  /// Hands the safe area over again after the layouts of a tab bar controller of this class that follow a move.
 +  static func follow(_ tabBarController: UITabBarController) {
@@ -198,6 +200,9 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..082d43b8f76dc5f3daea67e9c829e3dd
 +  }
 +
 +  private static func didLayout(_ tabBarController: UITabBarController) {
++    guard !isHandingOver else {
++      return
++    }
 +    let hidden = tabBarController.sidebar.isHidden
 +    guard let last = objc_getAssociatedObject(tabBarController, &sidebarLayoutKey) as? SidebarLayout else {
 +      // The first layout is UIKit's own hand-over.
@@ -207,9 +212,8 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..082d43b8f76dc5f3daea67e9c829e3dd
 +    }
 +    if hidden != last.hidden {
 +      last.hidden = hidden
-+      handOver(tabBarController)
-+      // After handing over, which lays the tab out again.
 +      last.handOverAtNextLayout = true
++      handOver(tabBarController)
 +    } else if last.handOverAtNextLayout {
 +      last.handOverAtNextLayout = false
 +      handOver(tabBarController)
@@ -221,6 +225,8 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..082d43b8f76dc5f3daea67e9c829e3dd
 +    guard let viewController = tabBarController.selectedViewController else {
 +      return
 +    }
++    isHandingOver = true
++    defer { isHandingOver = false }
 +    let insets = viewController.additionalSafeAreaInsets
 +    viewController.additionalSafeAreaInsets =
 +      UIEdgeInsets(top: insets.top + 1, left: insets.left, bottom: insets.bottom, right: insets.right)
@@ -238,7 +244,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..082d43b8f76dc5f3daea67e9c829e3dd
    private let delegate = TabBarDelegate()
  
    func body(content: Content) -> some View {
-@@ -123,16 +262,39 @@ struct TabItemEventModifier: ViewModifier {
+@@ -123,16 +268,39 @@ struct TabItemEventModifier: ViewModifier {
  
    func handle(tabController: UITabBarController) {
      delegate.disablePageAnimations = disablePageAnimations
@@ -278,7 +284,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..082d43b8f76dc5f3daea67e9c829e3dd
      // Remove existing long press gestures
      if let existingGestures = tabController.tabBar.gestureRecognizers {
        for gesture in existingGestures where gesture is UILongPressGestureRecognizer {
-@@ -154,6 +316,7 @@ struct TabItemEventModifier: ViewModifier {
+@@ -154,6 +322,7 @@ struct TabItemEventModifier: ViewModifier {
  
  private struct AssociatedKeys {
    static var gestureHandler: UInt8 = 0
@@ -286,7 +292,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..082d43b8f76dc5f3daea67e9c829e3dd
  }
  
  private class LongPressGestureHandler: NSObject {
-@@ -240,12 +403,16 @@ extension UIView {
+@@ -240,12 +409,16 @@ extension UIView {
  extension View {
    /**
     Event for tab items. Returns true if should prevent default (switching tabs).
