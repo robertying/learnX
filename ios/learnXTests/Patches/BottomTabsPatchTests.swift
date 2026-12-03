@@ -98,9 +98,9 @@ import UIKit
     let modified = try #require(view as? ModifiedContent<EmptyView, TabItemEventModifier>)
     modified.modifier.handle(tabController: tabController)
 
+    // One call for each layout: a layout pass can lay the controller out more than once.
     func layOut() {
-      tabController.view.setNeedsLayout()
-      tabController.view.layoutIfNeeded()
+      tabController.viewDidLayoutSubviews()
     }
     // UIKit hands the safe area over for the sidebar it starts with, and for layouts that don't move it.
     layOut()
