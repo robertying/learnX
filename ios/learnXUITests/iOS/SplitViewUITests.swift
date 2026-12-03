@@ -5,7 +5,7 @@ import XCTest
 /// columns of a split view in a tab; `patches/react-native-screens@4.30.1.patch` makes it do so when the split view
 /// joins a tab that is already showing, and `patches/react-native-bottom-tabs@1.5.1.patch` when the tab bar moves
 /// into the sidebar and back. Without them, the columns' bars were left under the tab bar. The bottom-tabs patch also
-/// keeps the choice between the tab bar and the sidebar across launches.
+/// keeps the choice between the tab bar and the sidebar across tabs and launches.
 @MainActor
 final class SplitViewUITests: SimulatorUITestCase {
   private let listTabs = ["tab-notices", "tab-assignments", "tab-files", "tab-courses"]
@@ -54,6 +54,22 @@ final class SplitViewUITests: SimulatorUITestCase {
     // And in a tab first shown since.
     try open(tab: "tab-files")
     try waitForColumnBars("below the tab bar in another tab") { $0 >= tabBarBottom }
+  }
+
+  /// SwiftUI's TabView puts back the sidebar state it last saw on its next update, so it has to see the user's
+  /// changes. In portrait the sidebar overlays the tab and closes on a tab tap, so this runs in landscape, where it
+  /// sits beside the tab.
+  func testSidebarStaysOpenAcrossTabs() throws {
+    XCUIDevice.shared.orientation = .landscapeLeft
+    try showTabBar()
+    try toggleSidebar()
+    for tab in ["tab-assignments", "tab-files", "tab-notices"] {
+      try open(tab: tab)
+      // The tab renders, and the tab view updates, after the tap.
+      let closed = expectation(for: NSPredicate { _, _ in !self.isSidebarShown() }, evaluatedWith: nil)
+      closed.isInverted = true
+      wait(for: [closed], timeout: 3)
+    }
   }
 
   func testSidebarChoiceSurvivesARelaunch() throws {

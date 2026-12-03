@@ -122,7 +122,7 @@ iOS: `SceneGeometry.preferredScene` lets the app say which scene it's working in
 
 ## `react-native-bottom-tabs`
 
-iOS: lets SwiftUI pick an SF Symbol tab icon's variant (filled in the tab bar, outline in the iPad sidebar) instead of forcing the outline; keeps the system label font when no size is set; removes a stale Mac Catalyst 27 toolbar tab bar when the navigator unmounts; sidebar state; gives tab bar buttons their `testID` when the tabs mount while XCUITest or VoiceOver is connected (UIKit copies a tab's identifier to its button only when it makes the button, before SwiftUI sets it). The tab bar's delegate doesn't hold itself through its tap handler (upstream's captures the modifier, which owns the delegate), so each one made for the tab bar is freed when the next replaces it.
+iOS: lets SwiftUI pick an SF Symbol tab icon's variant (filled in the tab bar, outline in the iPad sidebar) instead of forcing the outline; keeps the system label font when no size is set; removes a stale Mac Catalyst 27 toolbar tab bar when the navigator unmounts; keeps the sidebar state across tabs (passing sidebar events on to SwiftUI's own delegate, which puts back the state it last saw on each update) and launches; gives tab bar buttons their `testID` when the tabs mount while XCUITest or VoiceOver is connected (UIKit copies a tab's identifier to its button only when it makes the button, before SwiftUI sets it). The tab bar's delegate doesn't hold itself through its tap handler (upstream's captures the modifier, which owns the delegate), so each one made for the tab bar is freed when the next replaces it.
 
 **Drop when:** Fixed upstream.
 

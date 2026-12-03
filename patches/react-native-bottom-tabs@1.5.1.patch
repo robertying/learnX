@@ -69,19 +69,29 @@ index 3992f27d10f09ef450273017254ca2a2b8272f6f..3e4528ed9ae3e9712e2e9db1545f8b4e
      if labeled != false {
        Text(title ?? "")
 diff --git a/ios/TabItemEventModifier.swift b/ios/TabItemEventModifier.swift
-index 7fd972db8fecb748d9365c522ea3506908259edf..b6b0db5c4bbf6d4c3c6b1c7e482c0071c6841fd6 100644
+index 7fd972db8fecb748d9365c522ea3506908259edf..625423cea50388589a5b5845fa86633af98fa9b5 100644
 --- a/ios/TabItemEventModifier.swift
 +++ b/ios/TabItemEventModifier.swift
-@@ -27,6 +27,8 @@ private final class ImmediateTabTransition: NSObject, UIViewControllerAnimatedTr
+@@ -27,7 +27,18 @@ private final class ImmediateTabTransition: NSObject, UIViewControllerAnimatedTr
  
  private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
    var onClick: ((_ index: Int?, _ identifier: String?) -> Bool)?
 +  var onSelectTab: ((_ index: Int?, _ identifier: String?) -> Void)?
 +  private var tabReportedFromShouldSelect: String?
    var disablePageAnimations = false
++  /// A `SidebarDelegate` on iOS 18 and later. The sidebar holds its delegate weakly.
++  lazy var sidebarDelegate: NSObject? = {
++#if os(iOS)
++    if #available(iOS 18.0, *) {
++      return SidebarDelegate()
++    }
++#endif
++    return nil
++  }()
  
    func tabBarController(
-@@ -98,9 +100,34 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
+     _ tabBarController: UITabBarController,
+@@ -98,9 +109,34 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
        tab.identifier
      ) ?? false
  
@@ -116,20 +126,35 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..b6b0db5c4bbf6d4c3c6b1c7e482c0071
    @available(iOS 18.0, tvOS 18.0, visionOS 2.0, *)
    private func tabIndex(for tab: UITab, in tabBarController: UITabBarController) -> Int? {
      tabBarController.tabs.firstIndex {
-@@ -109,9 +136,44 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
+@@ -109,9 +145,59 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
    }
  }
  
 +#if os(iOS)
 +private let sidebarHiddenKey = "RNBottomTabsSidebarHidden"
 +
++/// Saves the user's sidebar choice and keeps the split view inside the tab under the tab bar. SwiftUI's TabView
++/// installs a sidebar delegate of its own that tracks whether the sidebar shows, and puts that back on its next
++/// update, as when the selected tab changes. So everything is passed on to it as well.
 +@available(iOS 18.0, *)
-+extension TabBarDelegate: UITabBarController.Sidebar.Delegate {
++private final class SidebarDelegate: NSObject, UITabBarController.Sidebar.Delegate {
++  weak var tabViewDelegate: UITabBarController.Sidebar.Delegate?
++
++  override func responds(to aSelector: Selector!) -> Bool {
++    super.responds(to: aSelector) || tabViewDelegate?.responds(to: aSelector) == true
++  }
++
++  override func forwardingTarget(for aSelector: Selector!) -> Any? {
++    tabViewDelegate?.responds(to: aSelector) == true ? tabViewDelegate : super.forwardingTarget(for: aSelector)
++  }
++
 +  func tabBarController(
 +    _ tabBarController: UITabBarController,
 +    sidebarVisibilityWillChange sidebar: UITabBarController.Sidebar,
 +    animator: any UITabBarController.Sidebar.Animating
 +  ) {
++    tabViewDelegate?.tabBarController?(tabBarController, sidebarVisibilityWillChange: sidebar, animator: animator)
++
 +    // The tab bar moves between the top and the sidebar, and with it the safe area at the top. A tab bar controller
 +    // hands that safe area to the columns of a split view inside the tab, but not again when it changes, so their
 +    // bars stay where they were. A change to the tab's own safe area makes it hand it over again.
@@ -161,7 +186,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..b6b0db5c4bbf6d4c3c6b1c7e482c0071
    private let delegate = TabBarDelegate()
  
    func body(content: Content) -> some View {
-@@ -123,16 +185,33 @@ struct TabItemEventModifier: ViewModifier {
+@@ -123,16 +209,36 @@ struct TabItemEventModifier: ViewModifier {
  
    func handle(tabController: UITabBarController) {
      delegate.disablePageAnimations = disablePageAnimations
@@ -173,8 +198,11 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..b6b0db5c4bbf6d4c3c6b1c7e482c0071
 +    delegate.onSelectTab = onSelectTab
      tabController.delegate = delegate
 +#if os(iOS)
-+    if #available(iOS 18.0, *) {
-+      tabController.sidebar.delegate = delegate
++    if #available(iOS 18.0, *),
++       let sidebarDelegate = delegate.sidebarDelegate as? SidebarDelegate,
++       tabController.sidebar.delegate !== sidebarDelegate {
++      sidebarDelegate.tabViewDelegate = tabController.sidebar.delegate
++      tabController.sidebar.delegate = sidebarDelegate
 +    }
 +#endif
  
@@ -195,7 +223,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..b6b0db5c4bbf6d4c3c6b1c7e482c0071
      // Remove existing long press gestures
      if let existingGestures = tabController.tabBar.gestureRecognizers {
        for gesture in existingGestures where gesture is UILongPressGestureRecognizer {
-@@ -240,12 +319,16 @@ extension UIView {
+@@ -240,12 +346,16 @@ extension UIView {
  extension View {
    /**
     Event for tab items. Returns true if should prevent default (switching tabs).
