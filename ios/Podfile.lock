@@ -214,8 +214,10 @@ PODS:
     - ExpoModulesCore
   - LearnXShare (1.0.0):
     - ExpoModulesCore
+    - LearnXWindows
   - LearnXShare/Tests (1.0.0):
     - ExpoModulesCore
+    - LearnXWindows
   - LearnXShortcuts (1.0.0):
     - ExpoModulesCore
   - LearnXShortcuts/Tests (1.0.0):
@@ -2936,7 +2938,7 @@ SPEC CHECKSUMS:
   LearnXMenus: 2dcfdffd7d21297d1235b14669f1256ec039f030
   LearnXPdf: 56c8308a1a67a23f6def9c35f208a0a3f16b52d1
   LearnXQuickLook: 5a07c6af2e517166ac3e4a896533d7f0e308abfb
-  LearnXShare: 593f47ced0cdb48861422731919d6f541c5e8085
+  LearnXShare: abbcf4d9047460a99387e4318706e05abbd7093f
   LearnXShortcuts: f7d94d3eab97e8ecb2feaaf05c27ca59f6ef6cd9
   LearnXSpotlight: 149cdd723faf121ec4ebc8549cc072b50ccd1806
   LearnXToast: 1d1d0eaea35574578f5e3af391df8d694c89e4ea
