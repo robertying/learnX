@@ -43,6 +43,43 @@ public enum WindowTracker {
     }
   }
 
+  // MARK: Presenting
+
+  /// The scene of the target window, while it's on screen.
+  @MainActor public static func targetScene(application: UIApplication = .shared) -> UIWindowScene? {
+    guard let id = targetWindowId else {
+      return nil
+    }
+    return application.connectedScenes.lazy
+      .compactMap { $0 as? UIWindowScene }
+      .first { $0.session.persistentIdentifier == id && isOnScreen($0.activationState) }
+  }
+
+  static func isOnScreen(_ state: UIScene.ActivationState) -> Bool {
+    state == .foregroundActive || state == .foregroundInactive
+  }
+
+  /// What the target window shows on top, to present from what JS opens without saying which window it's for: a
+  /// share sheet, an alert, a picker. React Native and Expo take the first scene in the foreground, which on iPad is
+  /// any of the windows side by side.
+  @MainActor public static func presenter(application: UIApplication = .shared) -> UIViewController? {
+    targetScene(application: application).flatMap { topViewController(in: mainWindow(of: $0)) }
+  }
+
+  /// The window the scene delegate made, which React draws in. The key window may be an alert's own.
+  @MainActor static func mainWindow(of scene: UIWindowScene) -> UIWindow? {
+    (scene.delegate as? UIWindowSceneDelegate)?.window.flatMap { $0 } ?? scene.keyWindow
+  }
+
+  /// The controller presented last in `window`, leaving out one on its way out, as React Native picks.
+  @MainActor static func topViewController(in window: UIWindow?) -> UIViewController? {
+    var top = window?.rootViewController
+    while let presented = top?.presentedViewController, !presented.isBeingDismissed {
+      top = presented
+    }
+    return top
+  }
+
   // MARK: Restoring windows
 
   /// Remembers the learnx:// link of what a window shows, which reopens it when the window comes back after a

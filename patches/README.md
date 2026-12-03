@@ -92,6 +92,14 @@ Android: picks with `ACTION_GET_CONTENT` so cloud and local providers both show.
 
 **Tested by:** `android/patch-tests/src/test/java/io/robertying/learnx/patches/ExpoDocumentPickerPatchTest.kt`
 
+## `expo-modules-core`
+
+iOS: `SceneGeometry.preferredScene` lets the app say which scene it's working in, and `foregroundScene()` (which `currentViewController()` and the key window go by) takes it while it's on screen. Without it, Expo takes the first scene in the foreground, and on iPad every window side by side is in the foreground, so a document or photo picker could open in another window than the one it was asked for in. The app sets it to the window the person last touched (`ios/learnX/TargetWindowPresenting.swift`).
+
+**Drop when:** Upstream lets the app choose the scene, or presents in the scene of the view that asked.
+
+**Tested by:** `ios/learnXTests/Patches/ExpoModulesCorePatchTests.swift`
+
 ## `expo-widgets`
 
 - iOS: compiles out Live Activities on Mac Catalyst, leaves `isActivityFullscreen` out of a Live Activity's environment (Xcode 27's SDK marks it back-deployed to iOS 17, but iOS 17's WidgetKit doesn't export it, so linking it stops the app from launching there), and a `ViewThatFitsView` for widget layouts.

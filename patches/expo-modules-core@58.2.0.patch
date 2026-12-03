@@ -1,0 +1,22 @@
+diff --git a/ios/Utilities/SceneGeometry.swift b/ios/Utilities/SceneGeometry.swift
+index 3cb0cfe..cca4253 100644
+--- a/ios/Utilities/SceneGeometry.swift
++++ b/ios/Utilities/SceneGeometry.swift
+@@ -22,9 +22,17 @@ public enum SceneGeometry {
+     return windowScenes().first { $0.activationState == .foregroundActive }
+   }
+ 
++  /// The scene an app with several windows says the person is using, when no view says which. Every window side by
++  /// side on iPad is in the foreground, so the first one found may be another than the one the call came from.
++  nonisolated(unsafe) public static var preferredScene: (@MainActor () -> UIWindowScene?)?
++
+   /// Nil when no scene is on screen, so callers don't present UI into a background scene.
+   public static func foregroundScene() -> UIWindowScene? {
+     let scenes = windowScenes()
++    if Thread.isMainThread, let preferred = MainActor.assumeIsolated({ preferredScene?() }),
++      preferred.activationState == .foregroundActive || preferred.activationState == .foregroundInactive {
++      return preferred
++    }
+     return scenes.first { $0.activationState == .foregroundActive }
+       ?? scenes.first { $0.activationState == .foregroundInactive }
+   }
