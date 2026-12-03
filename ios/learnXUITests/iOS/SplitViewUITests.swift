@@ -4,7 +4,8 @@ import XCTest
 /// The tabs' split views on an iPad. A tab bar controller hands the safe area of its bar, at the top, down to the
 /// columns of a split view in a tab; `patches/react-native-screens@4.30.1.patch` makes it do so when the split view
 /// joins a tab that is already showing, and `patches/react-native-bottom-tabs@1.5.1.patch` when the tab bar moves
-/// into the sidebar and back. Without them, the columns' bars were left under the tab bar. The bottom-tabs patch also
+/// into the sidebar and back (and between the bottom and the top across a compact and a regular width, which a test can't
+/// bring about by resizing the window). Without them, the columns' bars were left under the tab bar. The bottom-tabs patch also
 /// keeps the choice between the tab bar and the sidebar across launches.
 @MainActor
 final class SplitViewUITests: SimulatorUITestCase {

@@ -69,7 +69,7 @@ index 3992f27d10f09ef450273017254ca2a2b8272f6f..3e4528ed9ae3e9712e2e9db1545f8b4e
      if labeled != false {
        Text(title ?? "")
 diff --git a/ios/TabItemEventModifier.swift b/ios/TabItemEventModifier.swift
-index 7fd972db8fecb748d9365c522ea3506908259edf..b6b0db5c4bbf6d4c3c6b1c7e482c0071c6841fd6 100644
+index 7fd972db8fecb748d9365c522ea3506908259edf..ef3bbe92a821fc8baaa03c469b6a6a3d7efabe9d 100644
 --- a/ios/TabItemEventModifier.swift
 +++ b/ios/TabItemEventModifier.swift
 @@ -27,6 +27,8 @@ private final class ImmediateTabTransition: NSObject, UIViewControllerAnimatedTr
@@ -116,7 +116,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..b6b0db5c4bbf6d4c3c6b1c7e482c0071
    @available(iOS 18.0, tvOS 18.0, visionOS 2.0, *)
    private func tabIndex(for tab: UITab, in tabBarController: UITabBarController) -> Int? {
      tabBarController.tabs.firstIndex {
-@@ -109,9 +136,44 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
+@@ -109,9 +136,50 @@ private final class TabBarDelegate: NSObject, UITabBarControllerDelegate {
    }
  }
  
@@ -130,9 +130,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..b6b0db5c4bbf6d4c3c6b1c7e482c0071
 +    sidebarVisibilityWillChange sidebar: UITabBarController.Sidebar,
 +    animator: any UITabBarController.Sidebar.Animating
 +  ) {
-+    // The tab bar moves between the top and the sidebar, and with it the safe area at the top. A tab bar controller
-+    // hands that safe area to the columns of a split view inside the tab, but not again when it changes, so their
-+    // bars stay where they were. A change to the tab's own safe area makes it hand it over again.
++    // The tab bar moves between the top and the sidebar, and with it the safe area at the top.
 +    animator.addCompletion {
 +      // Keep the user's choice between the tab bar and the sidebar across launches. UIKit would otherwise pick one
 +      // by orientation each launch. Only a regular width shows the sidebar at all.
@@ -140,17 +138,25 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..b6b0db5c4bbf6d4c3c6b1c7e482c0071
 +        UserDefaults.standard.set(sidebar.isHidden, forKey: sidebarHiddenKey)
 +      }
 +
-+      guard let viewController = tabBarController.selectedViewController else {
-+        return
-+      }
-+      let insets = viewController.additionalSafeAreaInsets
-+      viewController.additionalSafeAreaInsets =
-+        UIEdgeInsets(top: insets.top + 1, left: insets.left, bottom: insets.bottom, right: insets.right)
-+      viewController.view.layoutIfNeeded()
-+      viewController.additionalSafeAreaInsets = insets
-+      viewController.view.layoutIfNeeded()
++      handOverTabBarSafeArea(tabBarController)
 +    }
 +  }
++}
++
++/// A tab bar controller hands the safe area of its bar to the columns of a split view inside the selected tab, but not
++/// reliably again when the bar moves, so their bars can stay where they were, under the tab bar or below where it was.
++/// A change to the tab's own safe area makes it hand it over again.
++@MainActor
++private func handOverTabBarSafeArea(_ tabBarController: UITabBarController) {
++  guard let viewController = tabBarController.selectedViewController else {
++    return
++  }
++  let insets = viewController.additionalSafeAreaInsets
++  viewController.additionalSafeAreaInsets =
++    UIEdgeInsets(top: insets.top + 1, left: insets.left, bottom: insets.bottom, right: insets.right)
++  viewController.view.layoutIfNeeded()
++  viewController.additionalSafeAreaInsets = insets
++  viewController.view.layoutIfNeeded()
 +}
 +#endif
 +
@@ -161,7 +167,7 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..b6b0db5c4bbf6d4c3c6b1c7e482c0071
    private let delegate = TabBarDelegate()
  
    func body(content: Content) -> some View {
-@@ -123,16 +185,33 @@ struct TabItemEventModifier: ViewModifier {
+@@ -123,16 +191,53 @@ struct TabItemEventModifier: ViewModifier {
  
    func handle(tabController: UITabBarController) {
      delegate.disablePageAnimations = disablePageAnimations
@@ -190,12 +196,32 @@ index 7fd972db8fecb748d9365c522ea3506908259edf..b6b0db5c4bbf6d4c3c6b1c7e482c0071
 +       let hidden = UserDefaults.standard.object(forKey: sidebarHiddenKey) as? Bool {
 +      tabController.sidebar.isHidden = hidden
 +    }
++
++    // On an iPad the tab bar is at the bottom in a compact width and at the top in a regular one, so resizing the
++    // window across the two moves it. Once the resize is done, so the bar is where it ends up.
++    if #available(iOS 18.0, *) {
++      tabController.registerForTraitChanges([UITraitHorizontalSizeClass.self]) {
++        (tabBarController: UITabBarController, _: UITraitCollection) in
++        guard tabBarController.traitCollection.userInterfaceIdiom == .pad else {
++          return
++        }
++        if let coordinator = tabBarController.transitionCoordinator {
++          coordinator.animate(alongsideTransition: nil) { _ in
++            handOverTabBarSafeArea(tabBarController)
++          }
++        } else {
++          DispatchQueue.main.async {
++            handOverTabBarSafeArea(tabBarController)
++          }
++        }
++      }
++    }
 +#endif
 +
      // Remove existing long press gestures
      if let existingGestures = tabController.tabBar.gestureRecognizers {
        for gesture in existingGestures where gesture is UILongPressGestureRecognizer {
-@@ -240,12 +319,16 @@ extension UIView {
+@@ -240,12 +345,16 @@ extension UIView {
  extension View {
    /**
     Event for tab items. Returns true if should prevent default (switching tabs).
