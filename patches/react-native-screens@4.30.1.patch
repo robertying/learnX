@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfig.kt b/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfig.kt
-index 68b8d852b8433a05e02372356d00a10530ccb8c9..90807ab2e819d8e8b740be7514377bf9b9de94b7 100644
+index 68b8d852b8433a05e02372356d00a10530ccb8c9..5ab966fc256456ef5ae46095a81d1495cc0a6d2f 100644
 --- a/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfig.kt
 +++ b/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfig.kt
 @@ -344,9 +344,17 @@ class ScreenStackHeaderConfig(
@@ -150,10 +150,21 @@ index 48d9567e05f4f124e742c442bbf9673145fb4f57..ac09c682b457b04dcc8384cb4249bd18
  
      private val surfaceId = UIManagerHelper.getSurfaceId(this)
 diff --git a/ios/RNSBarButtonItem.mm b/ios/RNSBarButtonItem.mm
-index c435fdd1dab11f39dc78367860e8f568c953ea8c..3018ba65e2f63c28b4befbde0dd7bc06d966ed34 100644
+index c435fdd1dab11f39dc78367860e8f568c953ea8c..6fdc0bb009c2eac6dbd69cc23dc092cdf932d298 100644
 --- a/ios/RNSBarButtonItem.mm
 +++ b/ios/RNSBarButtonItem.mm
-@@ -345,8 +345,15 @@ static UIMenuOptions RNSMakeUIMenuOptionsFromConfig(NSDictionary *config);
+@@ -203,7 +203,9 @@ static UIMenuOptions RNSMakeUIMenuOptionsFromConfig(NSDictionary *config);
+                  image = img;
+                }];
+ 
+-  UIMenu *menu = [UIMenu menuWithTitle:dict[@"title"]
++  // learnX: a menu without a title gets an empty one. Before macOS 26 the Mac builds an NSMenu from it, which
++  // throws on a nil title, so the menu never opens.
++  UIMenu *menu = [UIMenu menuWithTitle:dict[@"title"] ?: @""
+                                  image:image
+                             identifier:nil
+                                options:RNSMakeUIMenuOptionsFromConfig(dict)
+@@ -345,8 +347,15 @@ static UIMenuOptions RNSMakeUIMenuOptionsFromConfig(NSDictionary *config);
  - (void)setBadgeFromConfig:(NSDictionary *)badgeObj
  {
    if (@available(iOS 26.0, *)) {
