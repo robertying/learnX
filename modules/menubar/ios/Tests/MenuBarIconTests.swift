@@ -17,6 +17,10 @@ struct MenuBarIconTests {
     #expect(xs.allSatisfy { $0 >= 0 && $0 <= 14 })
   }
 
+  @Test func isAsTallAsTheSystemGlyphs() {
+    #expect(MenuBarIcon.size == CGSize(width: 12, height: 14))
+  }
+
   @Test func keepsTheArtsShape() {
     let points = MenuBarIcon.outline(fitting: MenuBarIcon.artSize)
     #expect(points == MenuBarIcon.outline)
