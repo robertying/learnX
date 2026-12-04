@@ -20,19 +20,14 @@ name: Say a new version in a notification once logged in
     file: wait-checked.js
     env:
       AFTER: '0'
-# Off center, as subflows/notification-action.yaml opens the shade.
-- swipe:
-    start: 25%, 0%
-    end: 25%, 70%
+- runFlow: ../subflows/open-shade.yaml
 - assertNotVisible: '.*(${T_updateNotificationBody}).*'
 - pressKey: Back
 
 # Logging in says the version it found, once, and tapping the notification
 # opens Settings with the update on top.
 - runFlow: ../subflows/login.yaml
-- swipe:
-    start: 25%, 0%
-    end: 25%, 70%
+- runFlow: ../subflows/open-shade.yaml
 - extendedWaitUntil:
     visible: '.*(${T_updateNotificationBody}).*'
     timeout: 15000
