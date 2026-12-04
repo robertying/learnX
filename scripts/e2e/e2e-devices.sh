@@ -194,7 +194,7 @@ use_sim() {
   if [ -n "$booted" ] && [ "$booted" != "ios $udid" ]; then
     release_device
   fi
-  if ! xcrun simctl list devices | grep -F "$udid" | grep -q '(Booted)'; then
+  if ! grep -q "($udid) (Booted)" < <(xcrun simctl list devices); then
     check_room || return 1
     log "Booting $1 ($udid)"
     xcrun simctl boot "$udid" || return 1
@@ -283,7 +283,7 @@ use_emulator() {
     'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' ||
     return 1
   install_app android "$serial" || return 1
-  if ! adb -s "$serial" shell pm path "$android_app_id" | grep -q '^package:'; then
+  if ! grep -q '^package:' < <(adb -s "$serial" shell pm path "$android_app_id"); then
     echo "learnX isn't installed on $1; install the Release app with scripts/e2e/e2e-build.sh" >&2
     return 1
   fi

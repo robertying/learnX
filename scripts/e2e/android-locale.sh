@@ -30,8 +30,8 @@ country="${locale#*-}"
 
 # The running configuration's language: zh-rCN, or b+zh+Hans+CN with a script.
 configured() {
-  "${adb[@]}" shell am get-config |
-    grep -Eq "^config: .*-(${language}-r${country}|b\+${language}(\+[A-Za-z]+)?\+${country})-"
+  grep -Eq "^config: .*-(${language}-r${country}|b\+${language}(\+[A-Za-z]+)?\+${country})-" \
+    < <("${adb[@]}" shell am get-config)
 }
 
 if configured; then
