@@ -55,3 +55,4 @@ learnX is a React Native app (iOS, iPadOS, Mac Catalyst, Android, and an Electro
 
 - One change per pull request, squash-merged once the required checks pass. The title and description say what the change does compared with `main` and why, for a reader who hasn't seen how it came about: no history of earlier attempts or review rounds. The squash commit message follows the same rule.
 - Docs and comments say why, and what isn't plain from the code. They don't restate what the code shows, or keep lists (of files, scripts, flows, versions, counts) that a change elsewhere would leave stale: point to where the list lives instead.
+- A Markdown paragraph or list item is one line, with no hard wraps: the viewer wraps it.
