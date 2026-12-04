@@ -26,6 +26,7 @@ class AppDelegate: ExpoAppDelegate, @MainActor ExpoReactNativeFactoryProvider {
     #endif
     CrashReporting.start()
     ExitMetrics.start()
+    TsinghuaHttps.install()
     UIScrollView.preferSoftTopEdgeEffect()
     UICollectionView.keepRefreshControlAboveRows()
     TextInputRecycling.disable()

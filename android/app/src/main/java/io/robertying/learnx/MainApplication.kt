@@ -39,6 +39,7 @@ class MainApplication : Application(), ReactApplication {
                 FirebaseAnalytics.getInstance(this).logEvent(name, parameters)
             }
         }
+        TsinghuaHttps.install(this)
         loadReactNative(this)
         ApplicationLifecycleDispatcher.onApplicationCreate(this)
     }
