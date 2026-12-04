@@ -25,7 +25,9 @@ tags:
 - runFlow:
     file: subflows/back.yaml
     env:
-      LIST: '.*(${T_about}).*'
+      # Not About: Changelog is GitHub's releases page, live, and while it
+      # loads its text can include "About", which would skip the back.
+      LIST: '.*(${T_helpAndFeedback}).*'
 # The list can come back scrolled with About under the tab bar again: the
 # same scroll as above.
 - runFlow:
