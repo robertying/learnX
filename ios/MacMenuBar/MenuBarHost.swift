@@ -47,8 +47,16 @@ final class MenuBarHost: NSObject, MenuBarHosting {
   }
 
   func activate() {
-    // Activating brings only the key and main windows forward unless asked for all.
-    NSRunningApplication.current.activate(options: .activateAllWindows)
+    // Opened as the Dock or Finder opens it. An app asking to activate itself can lose to the app that was in front,
+    // which takes the front back a moment later; one that Launch Services activates stays in front.
+    let configuration = NSWorkspace.OpenConfiguration()
+    configuration.activates = true
+    NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, _ in
+      DispatchQueue.main.async {
+        // Activating brings only the key and main windows forward; bring the rest, in their order, as the Dock does.
+        NSApp.arrangeInFront(nil)
+      }
+    }
     // Like the Dock, bring back a minimized window when none is showing. Minimized windows can't become main, and
     // the menu bar's own windows never minimize.
     let windows = NSApp.windows
