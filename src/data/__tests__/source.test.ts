@@ -1,6 +1,7 @@
 import { AppState, Platform } from 'react-native';
 import CookieManager from '@preeternal/react-native-cookie-manager';
 import { FailReason } from '@robertying/thu-learn-lib';
+import * as SecureStore from 'expo-secure-store';
 import { getAuth, initialAuth, useAuthStore } from 'data/auth';
 import {
   REFUSED_LOGIN_RETRY_MS,
@@ -550,6 +551,20 @@ describe('a refused saved login', () => {
     await dataSource.ensureSession();
     await settle();
     expect(savedLoginRefusal()).toBeUndefined();
+  });
+
+  it('is left for the caller to replace when a typed login goes through', async () => {
+    await noteSavedLoginRefused('badCredential');
+    jest.mocked(SecureStore.setItemAsync).mockClear();
+    mockLogin.mockImplementationOnce(async () => {
+      mockToken.current = 'new token';
+    });
+    await loginWithFingerPrint({ ...saved, password: 'new' });
+    await settle();
+    // The saved login isn't written again, so it can't land after the save
+    // of the typed one.
+    expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+    expect(savedLoginRefusal()).toBeDefined();
   });
 });
 

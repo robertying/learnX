@@ -345,7 +345,10 @@ export const loginWithFingerPrint = async (credential?: Credential) => {
   } finally {
     noteSession(source.getCSRFToken());
   }
-  if (!isMock) {
+  // A typed login says nothing about the saved one, which the caller saves it
+  // over, refusal included: writing the saved one again here could reach the
+  // keychain after that save and bring the refused password back.
+  if (!isMock && !credential) {
     noteSavedLogin(tokenBefore);
   }
 };
