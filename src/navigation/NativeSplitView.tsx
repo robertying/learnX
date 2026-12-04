@@ -154,10 +154,11 @@ const NativeSplitViewProvider: React.FC<
   const hasSidebar = sidebar !== undefined;
   const showDetail = expanded;
   const fullScreen = preferredDisplayMode === 'secondaryOnly';
-  // Not hidden for full screen. UIKit also shows the detail pane alone where the list doesn't fit beside
-  // it, an iPad window narrower than about 730 points, as in a plain split
-  // view. The list then slides in over the detail pane from a button in the
-  // detail pane's header, and goes away once it opens an item there.
+  // Not hidden for full screen. UIKit also shows the detail pane alone where
+  // the list doesn't fit beside it, an iPad window narrower than about 730
+  // points, as in a plain split view. The list then slides in over the detail
+  // pane from a button in the detail pane's header, and goes away once it
+  // opens an item there.
   const showMaster = displayMode !== 'secondaryOnly' || !fullScreen;
   const splitRef = useRef<SplitHostCommands>(null);
   const listHiddenForRoom =

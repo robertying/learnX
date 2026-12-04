@@ -13,10 +13,10 @@ display. Xcode 27's simulators take touches and keys from `dtuhidd`, a daemon
 inside the simulator, which names the display each touch is for.
 `maestro-sim-touch.patch` sends taps, long presses, swipes, typing and erasing
 through `scripts/e2e/sim-touch.swift`, which talks to it, whenever a display
-other than the main one is lit, waiting first for the keyboard before typing, as Maestro's own
-typing does. `scripts/e2e/e2e.sh` builds the helper and
-names it in `MAESTRO_IOS_SIM_TOUCH`; without it, or on the main display,
-Maestro sends its own events. The helper only types ASCII.
+other than the main one is lit, waiting first for the keyboard before typing,
+as Maestro's own typing does. `scripts/e2e/e2e.sh` builds the helper and names
+it in `MAESTRO_IOS_SIM_TOUCH`; without it, or on the main display, Maestro
+sends its own events. The helper only types ASCII.
 
 `maestro-inner-display-tree.patch` keeps the whole app in the hierarchy on the open iPhone
 Duo, whose tree left out every element right of a width, such as learnX's tab column. UIKit
@@ -95,16 +95,16 @@ so the one flow that pinches, `.maestro/pinch/zoom-pdf.yaml`, isn't among the fl
 runs: `scripts/e2e/e2e.sh android` runs it after them when the Maestro on `PATH` is a build of
 `build.sh`'s with this patch, which `build.sh` lists in `learnx-patches` beside its `bin` folder.
 
-Until a Maestro release includes all of them, build
-it from source and put it first on `PATH`:
+Until a Maestro release includes all of them, build it from source and put it
+first on `PATH`:
 
 ```sh
 bin="$(scripts/e2e/maestro/build.sh <install folder> | tail -n 1)"
 PATH="$bin:$PATH" scripts/e2e/e2e.sh ios
 ```
 
-`build.sh` needs Xcode, JDK 17 and the Android SDK. It builds in a temporary clone of
-Maestro's base commit, without history, and keeps only the installed tool in
-the folder it's given (about 370 MB; the clone and its build outputs take
-some 2 GB). To change the patches, give it a checkout to build in with
+`build.sh` needs Xcode, JDK 17 and the Android SDK. It builds in a temporary
+clone of Maestro's base commit, without history, and keeps only the installed
+tool in the folder it's given (about 370 MB; the clone and its build outputs
+take some 2 GB). To change the patches, give it a checkout to build in with
 `MAESTRO_SOURCE` (its header says how).

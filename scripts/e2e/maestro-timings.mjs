@@ -9,8 +9,9 @@
 // prints each flow's time, then the time each kind of command took and the
 // commands that took longest, both by their own time: a runFlow's or
 // repeat's own time is checking its `when` or `while` condition, its
-// commands' time is counted under them. A `visible` / `notVisible` condition that waits out Maestro's
-// lookup timeout (7 s) shows up here as a slow skipped runFlow or repeat.
+// commands' time is counted under them. A `visible` / `notVisible` condition
+// that waits out Maestro's lookup timeout (7 s) shows up here as a slow
+// skipped runFlow or repeat.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 

@@ -6,8 +6,9 @@ import { isApple } from 'helpers/platform';
 
 /**
  * A web page's loading progress (or an upload's), over the top of the screen
- * and right below the header: on iPhone and iPad, where the page is under the header, it keeps
- * clear of the top safe area, which includes the header (`underHeader`).
+ * and right below the header: on iPhone and iPad, where the page is under the
+ * header, it keeps clear of the top safe area, which includes the header
+ * (`underHeader`).
  */
 const PageProgressBar: React.FC<{
   progress: number;

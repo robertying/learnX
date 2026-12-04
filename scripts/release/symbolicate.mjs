@@ -15,8 +15,8 @@
 // - The built-in bundle uses the map the release build kept,
 //   build/release/v<version>/sourcemaps/learnX-<platform>-v<version>-<build>.map
 //   (fastlane/Fastfile), for the report's version and build (Android's build is
-//   its version code, a per-ABI APK's too). Without it, the maps zip is taken from that version's
-//   GitHub release (`gh`).
+//   its version code, a per-ABI APK's too). Without it, the maps zip is taken
+//   from that version's GitHub release (`gh`).
 // - `--map` names the map directly.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';

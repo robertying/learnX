@@ -8,9 +8,9 @@
 # 99.0.0: allowing learnX to install apps, a download whose SHA-256 doesn't
 # match refused, then the update, with the app in the background while it
 # downloads, installed (through Android's confirmation before Android 17). On
-# Android 12+,
-# .maestro/updater/update-again.yaml then updates to 99.0.1, which Android
-# installs without asking, since learnX installed the version it replaces.
+# Android 12+, .maestro/updater/update-again.yaml then updates to 99.0.1, which
+# Android installs without asking, since learnX installed the version it
+# replaces.
 # After each, it checks that Android installed that version and names learnX
 # as its installer. At the end it puts back the build that was installed
 # (reinstalling it, without its data, where Android won't downgrade).
@@ -18,9 +18,10 @@
 #   scripts/e2e/e2e-updater.sh android [dir]
 #
 # The newer builds are learnX-99.0.0.apk and learnX-99.0.1.apk in dir; without
-# one, scripts/e2e/updater-apks.sh builds them into build/updater-e2e/apks. Boot one emulator (or set
-# MAESTRO_DEVICE), as for scripts/e2e/e2e.sh. UPDATER_E2E_PORT (default 8198) must
-# match the build's (services/updateFeed.ts).
+# one, scripts/e2e/updater-apks.sh builds them into build/updater-e2e/apks.
+# Boot one emulator (or set MAESTRO_DEVICE), as for scripts/e2e/e2e.sh.
+# UPDATER_E2E_PORT (default 8198) must match the build's
+# (services/updateFeed.ts).
 set -euo pipefail
 
 platform="${1:-}"
