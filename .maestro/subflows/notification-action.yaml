@@ -4,13 +4,9 @@
 # waits for, then closes the shade.
 appId: ${APP_ID}
 ---
-# Off center: on a large screen (the unfolded Fold) the top center holds the
-# app's handle, which a swipe there pulls instead of the shade. A swipe made
-# while the launcher is still animating in (after Home) can miss the shade:
-# then it's made once more.
-- swipe:
-    start: 25%, 0%
-    end: 25%, 70%
+# A swipe made while the launcher is still animating in (after Home) can miss
+# the shade: then it's made once more.
+- runFlow: open-shade.yaml
 - extendedWaitUntil:
     visible: ${ACTION}
     timeout: 15000
@@ -24,9 +20,7 @@ appId: ${APP_ID}
     when:
       true: ${!output.shown}
     commands:
-      - swipe:
-          start: 25%, 0%
-          end: 25%, 70%
+      - runFlow: open-shade.yaml
       - extendedWaitUntil:
           visible: ${ACTION}
           timeout: 15000

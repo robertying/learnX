@@ -1,0 +1,11 @@
+# Android: pull the notification shade down. Off center: on a large screen
+# (the unfolded Fold) the top center holds the app's handle, which a swipe
+# there pulls instead of the shade. Slow: SystemUI can be late to follow the
+# first drag after an app goes to the background, and a 400 ms drag (Maestro's
+# default) can end while the shade is barely open, so it springs back closed.
+appId: ${APP_ID}
+---
+- swipe:
+    start: 25%, 0%
+    end: 25%, 70%
+    duration: 1500
