@@ -350,7 +350,7 @@ if [ "$live" = false ]; then
   # Maestro's two-finger `pinch`, which a Maestro release can't read. Its own
   # run, so the flows' report (--output) stays theirs.
   if [ "$platform" = android ] && [ "$has_flow" = false ] &&
-    maestro_patches | grep -qx maestro-pinch.patch; then
+    grep -qx maestro-pinch.patch < <(maestro_patches); then
     maestro "${device_args[@]+"${device_args[@]}"}" --platform "$platform" test \
       "${test_args[@]}" ${test_out:+--test-output-dir "$test_out"} \
       .maestro/pinch/zoom-pdf.yaml || status=$?

@@ -90,7 +90,7 @@ serve() {
     --port "$port" --version "$version" >>"$log" 2>&1 &
   server=$!
   for _ in $(seq 1 30); do
-    if tail -n +"$((lines + 1))" "$log" | grep -q '^Serving'; then
+    if grep -q '^Serving' < <(tail -n +"$((lines + 1))" "$log"); then
       break
     fi
     if ! kill -0 "$server" 2>/dev/null; then
@@ -150,7 +150,7 @@ fi
 # offers to scan an app it hasn't seen before it installs. Once the Play Store
 # has updated itself, its path only names its split_phonesky_* splits.
 play_protect=false
-if adb_ shell pm path com.android.vending | grep -qi phonesky; then
+if grep -qi phonesky < <(adb_ shell pm path com.android.vending); then
   play_protect=true
 fi
 flow_env=(-e UPDATER_SERVER="http://localhost:$port" -e CONFIRMS="$confirms"
