@@ -30,6 +30,8 @@ export interface SidebarSplitNavigationOptions {
   badge?: boolean;
   /** The sidebar row's accessibility identifier, for UI tests. */
   testID?: string;
+  /** Whether to wait until the tab is first selected to mount it. */
+  lazy?: boolean;
 }
 
 export interface SidebarSplitNavigationConfig {
@@ -161,8 +163,8 @@ function SidebarSplitNavigator({
   }
   const getDetailRef = (key: string) => currentDetailRefs.get(key)!;
 
-  const mountedRoutes = state.routes.filter(route =>
-    loaded.includes(route.key),
+  const mountedRoutes = state.routes.filter(
+    route => loaded.includes(route.key) || !descriptors[route.key].options.lazy,
   );
 
   return (
