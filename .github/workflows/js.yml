@@ -35,6 +35,10 @@ jobs:
     name: Checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      SHELLCHECK_VERSION: 0.12.0
+      # SHA-256 of that release's linux.x86_64 tar.gz
+      SHELLCHECK_SHA256: 11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,10 +69,23 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm ota:check
 
+      # The release's binary, checked against its recorded checksum, so CI
+      # warns about what the same ShellCheck warns about locally rather than
+      # what the runner image happens to ship.
+      - name: Install ShellCheck
+        id: shellcheck
+        if: ${{ !cancelled() }}
+        run: |
+          archive="$RUNNER_TEMP/shellcheck.tar.gz"
+          curl -fsSL -o "$archive" "https://github.com/koalaman/shellcheck/releases/download/v$SHELLCHECK_VERSION/shellcheck-v$SHELLCHECK_VERSION.linux.x86_64.tar.gz"
+          echo "$SHELLCHECK_SHA256  $archive" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/shellcheck-v$SHELLCHECK_VERSION" >> "$GITHUB_PATH"
+
       # Catches shell mistakes before a script only runs on main
       - name: Shell scripts
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: shellcheck --version | head -2 && pnpm lint:shell
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.shellcheck.outcome == 'success' }}
+        run: shellcheck --version && pnpm lint:shell
 
       # The release logic the Fastfile uses (fastlane/release.rb). Plain Ruby
       # and minitest, which comes with Ruby, so no gems to install. The Ruby

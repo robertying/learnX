@@ -106,7 +106,7 @@ if [ "$discard" = 0 ]; then
   [ -z "$changes" ] ||
     refuse "$wt has uncommitted changes (--discard-changes drops them):
 $changes"
-  unpushed="$(git -C "$wt" log --oneline HEAD --not --remotes | head -5)"
+  unpushed="$(git -C "$wt" log --oneline HEAD --not --remotes | sed -n 1,5p)"
   [ -z "$unpushed" ] || [ -n "$landed_in" ] ||
     refuse "$wt has commits on no remote branch (push them, or --discard-changes drops them):
 $unpushed"
