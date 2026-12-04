@@ -9,9 +9,9 @@
 //
 // The private key is never in the repo: --key, or the file
 // LEARNX_UPDATE_SIGNING_KEY names (a process substitution that reads it from
-// a password manager, such as `--key <(op read …)`, keeps it off the disk). Every
-// update file must name package.json's version, or `--version`'s for a test
-// build made with another (`pnpm electron:package --version`). Each
+// a password manager, such as `--key <(op read …)`, keeps it off the disk).
+// Every update file must name package.json's version, or `--version`'s for a
+// test build made with another (`pnpm electron:package --version`). Each
 // signature is checked against the committed public key, so a wrong key
 // fails here and not on every user's update check, and a placeholder key is
 // refused.
