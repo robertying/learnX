@@ -41,7 +41,7 @@ fi
 # The driver app ships inside Maestro's client library. Maestro removes it at
 # the end of each run and installs it again at the start of the next.
 lib="$(dirname "$(command -v maestro)")/../lib"
-jar="$(grep -l maestro-app.apk "$lib"/*.jar | head -n 1)"
+jar="$(grep -l maestro-app.apk "$lib"/*.jar | sed -n 1p)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 unzip -q -o "$jar" maestro-app.apk -d "$tmp"

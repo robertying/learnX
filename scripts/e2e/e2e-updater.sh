@@ -108,10 +108,10 @@ adb_ reverse "tcp:$port" "tcp:$port"
 # When Android last installed the app, its version, and which app installed
 # it.
 last_update() {
-  adb_ shell dumpsys package "$package" | sed -n 's/^ *lastUpdateTime=//p' | head -1
+  adb_ shell dumpsys package "$package" | sed -n 's/^ *lastUpdateTime=//p' | sed -n 1p
 }
 installed_version() {
-  adb_ shell dumpsys package "$package" | sed -n 's/^ *versionName=//p' | head -1 | tr -d '\r'
+  adb_ shell dumpsys package "$package" | sed -n 's/^ *versionName=//p' | sed -n 1p | tr -d '\r'
 }
 installer() {
   adb_ shell pm list packages -i "$package" | sed -n "s/^package:$package  *installer=//p" | tr -d '\r'

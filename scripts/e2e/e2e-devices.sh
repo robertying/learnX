@@ -172,7 +172,7 @@ sim_udid() {
     return
   fi
   xcrun simctl list devices available | grep -F "    $1 (" |
-    grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' | head -n 1
+    grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' | sed -n 1p
 }
 
 # Boot simulator $1 (a name or UDID, from variable $2) if needed and set
