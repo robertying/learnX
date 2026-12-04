@@ -60,7 +60,7 @@ import Testing
   }
 
   /// Registering a task is refused unless Info.plist lists the mode the module asks for. Upstream asks for
-  /// `processing`, which the app no longer lists.
+  /// `processing`, which the app doesn't list.
   @Test func infoPlistListsTheModeRegistrationAsksFor() throws {
     #expect(BackgroundTaskConstants.RequiredBackgroundMode == "fetch")
     let info = try #require(Bundle.main.infoDictionary)

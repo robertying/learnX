@@ -26,11 +26,11 @@
 # locked, one with uncommitted changes or commits on no remote branch (unless
 # --discard-changes; commits whose changes a squash merge already put in a
 # remote's default branch don't count), one that a running process other than
-# a shell or a Claude session has files open in, and one whose DerivedData folder a script
-# is building or testing in (its lock, scripts/lib/derived-data.sh). Shared
-# caches (~/.gradle, the pnpm store, CocoaPods' cache, DerivedData's
-# ModuleCache.noindex and CompilationCache.noindex, simulators and emulators)
-# are never touched.
+# a shell or a Claude session has files open in, and one whose DerivedData
+# folder a script is building or testing in (its lock,
+# scripts/lib/derived-data.sh). Shared caches (~/.gradle, the pnpm store,
+# CocoaPods' cache, DerivedData's ModuleCache.noindex and
+# CompilationCache.noindex, simulators and emulators) are never touched.
 set -euo pipefail
 
 apply=0

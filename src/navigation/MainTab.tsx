@@ -1,3 +1,4 @@
+import { startTransition, useEffect, useState } from 'react';
 import { createNativeBottomTabNavigator } from '@bottom-tabs/react-navigation';
 import type { SFSymbol } from 'sf-symbols-typescript';
 import type { DayPart } from 'helpers/dayPart';
@@ -5,6 +6,7 @@ import { t } from 'helpers/i18n';
 import { systemIcons } from 'helpers/systemIcons';
 import { useTheme } from 'theme';
 import { MainTabParams } from './types';
+import { useSplitLaidOut } from './NativeSplitView';
 import createSidebarSplitNavigator from './SidebarSplitNavigator';
 import DeviceInfo from 'constants/DeviceInfo';
 import { useDayPart } from 'hooks/useClock';
@@ -25,6 +27,7 @@ import {
   TodayStack,
 } from './stacks';
 import { isAndroid, isApple } from 'helpers/platform';
+import { afterFirstListDrawn } from 'services/perf';
 
 const MainNativeNavigator = createNativeBottomTabNavigator<MainTabParams>();
 const MainSidebarNavigator = createSidebarSplitNavigator<MainTabParams>();
@@ -88,7 +91,8 @@ const withSplit = (name: keyof MainTabParams, Master: React.ComponentType) =>
 // Today, Notices, Assignments, Files, Courses, and in a sidebar (Mac, the
 // Electron app's navigation pane) Settings. Elsewhere Settings open from
 // Today's header: Android's navigation bar holds at most five tabs, and
-// iPhone moves a sixth into "More".
+// iPhone moves a sixth into "More". The first one mounts with
+// the app, the rest one by one after it (`useMountedTabCount`).
 interface Tab {
   name: keyof MainTabParams;
   component: React.ComponentType;
@@ -146,14 +150,58 @@ const tabs: Tab[] = [
       ] satisfies Tab[])
     : []),
 ];
+const mainTabCount = tabs.length;
 
-// A tab mounts when it's first opened, the navigators' default and what the
-// system's own tab bar does. Mounting them all at launch made the app 40 to
-// 50 MB larger for as long as it ran, which matters most while it's suspended,
-// when the system ends the largest apps first. A tab's list draws from the
-// saved cache, so its first open doesn't wait for the network.
+/**
+ * How long the other tabs wait for the first list to be drawn before they
+ * mount anyway: a window can open on a page without a list (Settings).
+ */
+const FIRST_LIST_WAIT_MS = 2000;
+
+// A tab that only mounts once it's selected shows up empty first. Mounting them
+// all with the first one would delay it, so the rest follow once its list has
+// been drawn (or, for a window that opens on a page without one, after a
+// moment), one at a time while idle, in renders that give way to anything the
+// user does. Started any earlier, the idle callback runs before the first
+// frame on Android, and the next tab's list is built before the first one is
+// shown.
+const useMountedTabCount = () => {
+  const [count, setCount] = useState(1);
+  const [firstDrawn, setFirstDrawn] = useState(false);
+  const splitLaidOut = useSplitLaidOut();
+
+  useEffect(() => {
+    const drawn = () => setFirstDrawn(true);
+    const timer = setTimeout(drawn, FIRST_LIST_WAIT_MS);
+    const cancel = afterFirstListDrawn(drawn);
+    return () => {
+      clearTimeout(timer);
+      cancel();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (
+      !firstDrawn ||
+      count >= mainTabCount ||
+      (nativeSplit && !splitLaidOut)
+    ) {
+      return;
+    }
+
+    const handle = requestIdleCallback(
+      () => startTransition(() => setCount(c => c + 1)),
+      { timeout: 2000 },
+    );
+    return () => cancelIdleCallback(handle);
+  }, [count, firstDrawn, splitLaidOut]);
+
+  return count;
+};
+
 const MainTab = () => {
   const theme = useTheme();
+  const mountedTabCount = useMountedTabCount();
   // The window resizes for the keyboard on Android (adjustResize), which would
   // lift the bottom navigation bar on top of it. Material hides it instead.
   const keyboardShown = useKeyboardShown();
@@ -170,12 +218,13 @@ const MainTab = () => {
   if (sidebarSplit) {
     return (
       <MainSidebarNavigator.Navigator renderDetail={renderDetailContainer}>
-        {tabs.map(tab => (
+        {tabs.map((tab, index) => (
           <MainSidebarNavigator.Screen
             key={tab.name}
             name={tab.name}
             component={tab.component}
             options={{
+              lazy: mountedTabCount <= index,
               title: tab.title,
               sfSymbol: systemIcons[iconOf(tab)].ios,
               badge: tab.name === 'SettingStack' && settingsBadge,
@@ -207,12 +256,13 @@ const MainTab = () => {
       activeIndicatorColor={theme.colors.secondaryContainer}
       tabBarHidden={keyboardShown}
     >
-      {tabs.map(tab => (
+      {tabs.map((tab, index) => (
         <MainNativeNavigator.Screen
           key={tab.name}
           name={tab.name}
           component={tab.component}
           options={{
+            lazy: mountedTabCount <= index,
             title: tab.title,
             tabBarButtonTestID: tab.testID,
             tabBarIcon: ({ focused }) => getTabBarIcon(iconOf(tab), focused),

@@ -82,7 +82,7 @@ const renderNavigator = () =>
         <Sidebar.Screen
           name="Third"
           component={Third}
-          options={{ title: 'Three', sfSymbol: 'doc' }}
+          options={{ title: 'Three', sfSymbol: 'doc', lazy: true }}
         />
       </Sidebar.Navigator>
     </NavigationContainer>,
@@ -125,10 +125,11 @@ it('lists the tabs in the sidebar, with their symbols, badges and test ids', asy
 
 const hidden = { includeHiddenElements: true };
 
-it('mounts a tab when first selected, and keeps it mounted but hidden after', async () => {
+it('mounts lazy tabs once selected, keeping the others mounted but hidden', async () => {
   await renderNavigator();
   expect(screen.getByText('First')).toBeTruthy();
-  expect(screen.queryByText('Second', hidden)).toBeNull();
+  expect(screen.queryByText('Second')).toBeNull();
+  expect(screen.getByText('Second', hidden)).toBeTruthy();
   expect(screen.queryByText('Third', hidden)).toBeNull();
 
   await select('Third');
@@ -140,12 +141,12 @@ it('mounts a tab when first selected, and keeps it mounted but hidden after', as
 
 it('gives each tab a detail container of its own, which the split shows for the selected one', async () => {
   await renderNavigator();
-  expect(mockSplitRef).toBe(detailRefs().First);
-
-  await select('Second');
   const refs = new Set(renderDetail.mock.calls.map(([ref]) => ref));
   expect(refs.size).toBe(2);
   expect(detailRefs().First).not.toBe(detailRefs().Second);
   expect(refs).toEqual(new Set([detailRefs().First, detailRefs().Second]));
+  expect(mockSplitRef).toBe(detailRefs().First);
+
+  await select('Second');
   expect(mockSplitRef).toBe(detailRefs().Second);
 });

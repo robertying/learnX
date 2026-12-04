@@ -1,8 +1,9 @@
 import { Platform } from 'react-native';
-import { render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import { t } from 'helpers/i18n';
 import useKeyboardShown from 'hooks/useKeyboardShown';
 import useSettingsBadge from 'hooks/useSettingsBadge';
+import { useSplitLaidOut } from 'navigation/NativeSplitView';
 import {
   lastNavigatorScreens,
   navigatorConfig,
@@ -15,6 +16,9 @@ jest.mock('@bottom-tabs/react-navigation', () => ({
 jest.mock('navigation/SidebarSplitNavigator', () => ({
   __esModule: true,
   default: require('test-utils/mocks/navigator').createNavigator,
+}));
+jest.mock('navigation/NativeSplitView', () => ({
+  useSplitLaidOut: jest.fn(() => true),
 }));
 jest.mock('navigation/DetailStack', () => ({
   renderDetailContainer: jest.fn(),
@@ -37,6 +41,15 @@ jest.mock('hooks/useMainCommands', () => jest.fn());
 jest.mock('hooks/useLaunchSheet', () => jest.fn());
 jest.mock('hooks/useMainStartup', () => jest.fn());
 jest.mock('hooks/useSettingsBadge', () => jest.fn(() => false));
+// What waits for the launch's first list to be drawn.
+const mockDrawnCallbacks: (() => void)[] = [];
+jest.mock('services/perf', () => ({
+  afterFirstListDrawn: (callback: () => void) => {
+    mockDrawnCallbacks.push(callback);
+    return () => {};
+  },
+}));
+
 let mockLayout = {
   nativeSplit: true,
   sidebarSplit: false,
@@ -77,6 +90,18 @@ const loadMainTab = (layout: typeof mockLayout) => {
 };
 
 const config = () => navigatorConfig(screen.getByTestId('navigator'));
+const lazy = () => config().screens.map(s => s.options?.lazy);
+
+const idle: (() => void)[] = [];
+beforeEach(() => {
+  idle.length = 0;
+  mockDrawnCallbacks.length = 0;
+  globalThis.requestIdleCallback = jest.fn(callback => {
+    idle.push(callback as () => void);
+    return idle.length;
+  });
+  globalThis.cancelIdleCallback = jest.fn();
+});
 
 // Beijing time, as Jest runs in Asia/Shanghai
 const at = (time: string) =>
@@ -87,13 +112,17 @@ const tabBarIcon = (index: number, focused = false) =>
     focused,
   });
 
+const runIdle = () => act(() => idle.shift()!());
+const drawFirstList = () =>
+  act(() => mockDrawnCallbacks.splice(0).forEach(callback => callback()));
+
 const iPhone = { nativeSplit: true, sidebarSplit: false, settingsTab: false };
 const mac = { nativeSplit: true, sidebarSplit: true, settingsTab: true };
 const android = { nativeSplit: false, sidebarSplit: false, settingsTab: false };
 // The Electron app: Android's JS split, with Settings in its navigation pane
 const electron = { nativeSplit: false, sidebarSplit: false, settingsTab: true };
 
-it('shows five tabs in the tab bar, each left to mount when first opened', async () => {
+it('shows five tabs in the tab bar, mounting the first and then, once its list is drawn, the rest one by one', async () => {
   const MainTab = loadMainTab(iPhone);
   await render(<MainTab />);
   expect(config().screens.map(s => s.name)).toEqual([
@@ -111,11 +140,39 @@ it('shows five tabs in the tab bar, each left to mount when first opened', async
   expect(config().screens[1].options).toMatchObject({
     tabBarButtonTestID: 'tab-notices',
   });
-  // The navigators' default, as the system's own tab bar does: nothing asks
-  // for a tab to be mounted before it's opened.
-  expect(config().screens.map(s => s.options?.lazy)).toEqual(
-    Array(5).fill(undefined),
-  );
+  expect(lazy()).toEqual([false, true, true, true, true]);
+  // Nothing more until the first tab's list is on screen.
+  expect(idle).toHaveLength(0);
+  await drawFirstList();
+
+  for (let mounted = 2; mounted <= 5; mounted++) {
+    await runIdle();
+    expect(lazy().filter(Boolean)).toHaveLength(5 - mounted);
+  }
+  expect(idle).toHaveLength(0);
+});
+
+it('waits for a split to be laid out before mounting the other tabs', async () => {
+  jest.mocked(useSplitLaidOut).mockReturnValue(false);
+  const MainTab = loadMainTab(iPhone);
+  await render(<MainTab />);
+  await drawFirstList();
+  expect(idle).toHaveLength(0);
+});
+
+it('mounts the other tabs after a moment when no list is drawn', async () => {
+  jest.mocked(useSplitLaidOut).mockReturnValue(true);
+  jest.useFakeTimers();
+  try {
+    const MainTab = loadMainTab(iPhone);
+    await render(<MainTab />);
+    await act(() => jest.advanceTimersByTime(1999));
+    expect(idle).toHaveLength(0);
+    await act(() => jest.advanceTimersByTime(1));
+    expect(idle).toHaveLength(1);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 it('wraps each tab in a split of its own, with outline SF Symbols, filled when selected', async () => {

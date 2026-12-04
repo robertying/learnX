@@ -11,9 +11,8 @@ const path = require('path');
 
 // The app version and the committed build number don't make a build's native
 // code any different to the JS it runs, so these lines of the files that hold
-// them don't count: a release that changes only JS keeps
-// the runtime version, which is set in app.json, not taken from the app's
-// version.
+// them don't count: a release that changes only JS keeps the runtime version,
+// which is set in app.json, not taken from the app's version.
 const versionLines = {
   'ios/learnX.xcodeproj/project.pbxproj':
     /^\s*(?:CURRENT_PROJECT_VERSION = \d+|MARKETING_VERSION = [\d.]+);\n/gm,
