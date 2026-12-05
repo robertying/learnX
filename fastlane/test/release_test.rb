@@ -319,6 +319,41 @@ class GitHubTest < Minitest::Test
     assert_equal "Couldn't look up the v19.1.0 release on GitHub: HTTP 401: Bad credentials", error.message
   end
 
+  def test_one_sourcemaps_zip_per_platform
+    assert_equal %w[learnX-sourcemaps-ios-v19.2.0.zip learnX-sourcemaps-macos-v19.2.0.zip learnX-sourcemaps-android-v19.2.0.zip],
+                 Release::SOURCEMAP_PLATFORMS.map { |platform| Release.sourcemap_asset(platform, "19.2.0") }
+  end
+
+  def built(stale = {})
+    Release::SOURCEMAP_PLATFORMS.to_h { |platform| [platform, stale[platform]] }
+  end
+
+  def test_github_release_with_every_platform_built
+    assert_nil Release.github_release_problem("v19.2.0", :none, built)
+    assert_nil Release.github_release_problem("v19.2.0", :draft, built)
+    assert_equal "v19.2.0 is already published on GitHub; a release can't change it",
+                 Release.github_release_problem("v19.2.0", :published, built)
+  end
+
+  # An Android-only rebuild (19.2.0's 4583 after 4582) or an Apple-only one
+  # updates the draft with what it built, and the draft keeps the rest.
+  def test_a_partial_rebuild_updates_the_draft
+    apple_stale = built("ios" => "the ios build is v19.2.0 (4582), not v19.2.0 (4583)", "macos" => "no macos build of v19.2.0 yet")
+    assert_nil Release.github_release_problem("v19.2.0", :draft, apple_stale)
+    assert_nil Release.github_release_problem("v19.2.0", :draft, built("android" => "no android build of v19.2.0 yet"))
+  end
+
+  def test_a_new_release_needs_android
+    assert_equal "A new v19.2.0 release needs the Android build (the APKs and latest.json): no android build of v19.2.0 yet",
+                 Release.github_release_problem("v19.2.0", :none, built("android" => "no android build of v19.2.0 yet"))
+  end
+
+  def test_nothing_built
+    stale = Release::SOURCEMAP_PLATFORMS.to_h { |platform| [platform, "no #{platform} build"] }
+    assert_equal "No build of this commit to put on the v19.2.0 release: no ios build; no macos build; no android build",
+                 Release.github_release_problem("v19.2.0", :draft, stale)
+  end
+
   def run_of(name, status: "completed", conclusion: "success")
     { "name" => name, "status" => status, "conclusion" => conclusion }
   end

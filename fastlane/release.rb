@@ -347,6 +347,28 @@ module Release
     fail!("Couldn't look up the #{tag} release on GitHub: #{err.strip}")
   end
 
+  # The platforms that keep a JS source map, each in a zip of its own on the
+  # GitHub release (scripts/release/symbolicate.mjs downloads it). One zip per
+  # platform, of the same name in every build of the version, so a rebuild of
+  # some platforms replaces their maps on the draft and keeps the others'.
+  SOURCEMAP_PLATFORMS = %w[ios macos android].freeze
+
+  def self.sourcemap_asset(platform, version)
+    "learnX-sourcemaps-#{platform}-v#{version}.zip"
+  end
+
+  # Why `github_release` can't run, or nil. `problems` maps each platform in
+  # SOURCEMAP_PLATFORMS to why its build isn't this commit's (nil when it is):
+  # the release gets the files of those builds, and a draft keeps its files
+  # of the others. A new release needs Android's, since it carries the APKs.
+  def self.github_release_problem(tag, state, problems)
+    return "#{tag} is already published on GitHub; a release can't change it" if state == :published
+    return "A new #{tag} release needs the Android build (the APKs and latest.json): #{problems['android']}" if state == :none && problems["android"]
+    return "No build of this commit to put on the #{tag} release: #{problems.values.join('; ')}" if problems.values.all?
+
+    nil
+  end
+
   FAILED_CONCLUSIONS = %w[failure cancelled timed_out action_required].freeze
 
   # Why a commit's CI isn't green, or nil, from the check runs GitHub lists
