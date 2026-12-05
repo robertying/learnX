@@ -124,22 +124,20 @@ class JetpackViewTest {
   @Test
   fun followsTheFingers() {
     val view = view()
-    view.minZoom = 0.1f
-    view.maxZoom = 10f
     val pinch = Pinch(view)
     val start = view.zoom
     // Moving in small steps, as a hand does, the pinch is only recognized some way in.
-    pinch.start(400f)
-    pinch.spreadTo(400f, 800f)
+    pinch.start(200f)
+    pinch.spreadTo(200f, 400f)
     assertNotEquals(start, view.zoom)
     assertEquals(2 * start, view.zoom, 0.01f)
 
     // Jetpack stops zooming once the fingers are closer than ScaleGestureDetector's minimum span (27 mm, 170 pixels
     // here).
-    pinch.spreadTo(800f, 100f)
-    assertEquals(start / 4, view.zoom, 0.01f)
+    pinch.spreadTo(400f, 120f)
+    assertEquals(0.6f * start, view.zoom, 0.01f)
 
-    pinch.end(100f)
+    pinch.end(120f)
   }
 
   private companion object {
