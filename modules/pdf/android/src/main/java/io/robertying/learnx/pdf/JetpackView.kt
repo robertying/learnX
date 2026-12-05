@@ -3,35 +3,39 @@ package io.robertying.learnx.pdf
 import android.annotation.SuppressLint
 import android.content.Context
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import androidx.pdf.view.PdfView as JetpackPdfView
 
 /**
- * Jetpack's `PdfView`, with a two-finger pinch that holds the page under the fingers: the spot between them when they
- * touched down stays between them, and spreading them to twice as far apart zooms in twice as much.
+ * Jetpack's `PdfView`, with a two-finger pinch that holds the page under the fingers: the spot between them stays
+ * between them, and spreading them to twice as far apart zooms in twice as much.
  *
  * Jetpack's viewer zooms by how many pixels the fingers moved instead (moving them apart by the screen's longer side
- * doubles the zoom), only while they are more than about 3 cm apart, and moves the page by whole pixels each step, so
- * the page lags the fingers and drifts from them: on a phone, spreading them from 2 to 4 cm apart zooms in about 1.3
- * times. Here its own gesture handling still decides what a gesture is and runs as before; once it zooms for a pinch,
- * the zoom and position are set after every move from where the fingers touched down, until they lift. As with iOS's
- * pinch, the page catches up at once with what the fingers moved before the pinch was recognized. Double-tap-and-drag
- * zoom is left as Jetpack has it, since there the fingers don't hold the page.
+ * doubles the zoom), only once they are more than about 3 cm apart, and moves the page by whole pixels each step, so
+ * the page lags the fingers, ignores a pinch that starts with them close together, and drifts from them. Here a pinch
+ * starts once the fingers' spread changes by more than the touch slop, wherever they are, and from then until they
+ * lift, the zoom and position are set after every move, over whatever Jetpack's own handling did with it, from where
+ * the pinch started. Jetpack still handles everything else, double-tap-and-drag zoom included, since there the
+ * fingers don't hold the page.
  */
 @SuppressLint("ViewConstructor")
 class JetpackView(context: Context) : JetpackPdfView(context) {
-  /** The fingers on the view when the pinch, or its last change of fingers, started, and the zoom then. */
+  /** How far the fingers' spread has to change for a pinch. */
+  private val slop = ViewConfiguration.get(context).scaledTouchSlop
+
+  /** Where the pinch, or its last change of fingers, started; or the fingers' first place, before the pinch starts. */
   private var start: PinchStart? = null
 
-  /** Whether Jetpack has taken the fingers' gesture for a pinch: it may be scrolling with two fingers instead. */
+  /** Whether the fingers are pinching, not only scrolling with two fingers. */
   private var pinching = false
 
   @SuppressLint("ClickableViewAccessibility")
   override fun onTouchEvent(event: MotionEvent?): Boolean {
     event?.let(::touching)
-    val before = zoom
+    val before = Pinched(zoom, scrollX, scrollY)
     val handled = super.onTouchEvent(event)
     event?.let { touched(it, before) }
     return handled
@@ -52,15 +56,19 @@ class JetpackView(context: Context) : JetpackPdfView(context) {
     }
   }
 
-  /** After Jetpack handled [event], having been at the zoom [before]. */
-  private fun touched(event: MotionEvent, before: Float) {
-    val start = start
+  /** After Jetpack handled [event], having been at [before]. */
+  private fun touched(event: MotionEvent, before: Pinched) {
     val fingers = fingers(event)
-    if (event.actionMasked != MotionEvent.ACTION_MOVE || start == null || fingers == null) {
+    if (event.actionMasked != MotionEvent.ACTION_MOVE || fingers == null) {
       return
     }
-    pinching = pinching || zoom != before
-    if (pinching) {
+    if (!pinching && startsPinch(start, fingers, slop)) {
+      // From here, so the page doesn't jump by the slop.
+      pinching = true
+      start = PinchStart(fingers, before.zoom, before.scrollX, before.scrollY)
+    }
+    val start = start
+    if (pinching && start != null) {
       val pinched = pinch(start, fingers, minZoom, maxZoom)
       zoom = pinched.zoom
       scrollTo(pinched.scrollX, pinched.scrollY)
@@ -100,6 +108,10 @@ internal fun fingers(xs: List<Float>, ys: List<Float>): Fingers? {
   val spread = hypot(spreadX, spreadY).toFloat()
   return if (spread > 0) Fingers(spread, focusX, focusY) else null
 }
+
+/** Whether [fingers] spread or closed by more than [slop] pixels since [start]: none means they are only scrolling. */
+internal fun startsPinch(start: PinchStart?, fingers: Fingers, slop: Int): Boolean =
+  start != null && abs(fingers.spread - start.fingers.spread) > slop
 
 /**
  * The zoom and scroll position for [fingers] in a pinch that started at [start]: zoomed by how much the fingers spread
