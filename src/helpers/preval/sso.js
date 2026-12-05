@@ -131,9 +131,35 @@
     }
   }, 100);
 
+  // The page also offers logging in by scanning a National Network Identity
+  // QR code (实名认证登录, data-id "smrz") or with a passkey (无密码登录,
+  // "webAuthn"); the tabs keep these ids in English too. learnX logs in again
+  // by itself with the username and password it saved, and reads the device
+  // fingerprint from the password form (data-id "theform") when it's sent, so
+  // those two tabs are hidden.
+  const HIDDEN_TAB_IDS = ['smrz', 'webAuthn'];
+  const tabSelector = (ids, suffix = '') =>
+    ids.map(id => '.dttab > [data-id="' + id + '"]' + suffix).join(', ');
+  const hideOtherLoginMethods = () => {
+    const style = document.createElement('style');
+    style.textContent =
+      tabSelector(HIDDEN_TAB_IDS) + ' { display: none !important; }';
+    (document.head || document.documentElement).appendChild(style);
+  };
+
+  /** Switches to the password form when the page opened on a hidden tab. */
+  const showPasswordForm = () => {
+    if (document.querySelector(tabSelector(HIDDEN_TAB_IDS, '.active'))) {
+      document.querySelector(tabSelector(['theform']))?.click();
+    }
+  };
+
   const runAllTasks = () => {
+    showPasswordForm();
     setupLoginPage();
   };
+
+  hideOtherLoginMethods();
 
   // Run the custom script on page change.
   const observer = new MutationObserver(() => {
