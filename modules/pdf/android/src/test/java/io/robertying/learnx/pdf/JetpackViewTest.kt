@@ -8,6 +8,7 @@ import android.view.MotionEvent.PointerProperties
 import android.widget.FrameLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -15,6 +16,25 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class JetpackViewTest {
+  @Test
+  fun measuresTwoFingersByTheDistanceBetweenThem() {
+    assertEquals(Fingers(500f, 350f, 400f), fingers(listOf(200f, 500f), listOf(200f, 600f)))
+  }
+
+  @Test
+  fun measuresMoreFingersAsAndroidDoes() {
+    // Three fingers on a line: average distance from the middle 200 / 3, doubled.
+    val three = requireNotNull(fingers(listOf(100f, 200f, 400f), listOf(0f, 0f, 0f)))
+    assertEquals(400f / 3, three.spread, 0.001f)
+    assertEquals(700f / 3, three.focusX, 0.001f)
+  }
+
+  @Test
+  fun needsTwoFingersApart() {
+    assertNull(fingers(listOf(100f), listOf(100f)))
+    assertNull(fingers(listOf(100f, 100f), listOf(50f, 50f)))
+  }
+
   @Test
   fun zoomsByHowMuchTheFingersSpread() {
     assertEquals(3f, pinchedZoom(1.5f, 2f, 0.5f, 10f), 0f)
@@ -48,7 +68,13 @@ class JetpackViewTest {
     private val centerY = 600f
 
     private fun send(action: Int, pointers: Int, spread: Float) {
-      val properties = Array(pointers) { id -> PointerProperties().apply { this.id = id; toolType = MotionEvent.TOOL_TYPE_FINGER } }
+      val properties =
+        Array(pointers) { id ->
+          PointerProperties().apply {
+            this.id = id
+            toolType = MotionEvent.TOOL_TYPE_FINGER
+          }
+        }
       val coords =
         Array(pointers) { id ->
           PointerCoords().apply {
@@ -96,23 +122,21 @@ class JetpackViewTest {
   fun followsTheFingers() {
     val view = view()
     val pinch = Pinch(view)
-    // Fingers closer than ScaleGestureDetector's minimum span (27 mm) don't scale.
-    pinch.start(250f)
-    // Far enough for the pinch to start.
-    pinch.moveTo(300f)
     val start = view.zoom
-
-    pinch.spreadTo(300f, 600f)
+    // Fingers closer than ScaleGestureDetector's minimum span (27 mm) don't scale. Moving in small steps, as a hand
+    // does, the pinch is only recognized some way in.
+    pinch.start(250f)
+    pinch.spreadTo(250f, 500f)
     assertNotEquals(start, view.zoom)
     assertEquals(2 * start, view.zoom, 0.01f)
 
-    pinch.spreadTo(600f, 300f)
+    pinch.spreadTo(500f, 250f)
     assertEquals(start, view.zoom, 0.01f)
 
-    pinch.end(300f)
+    pinch.end(250f)
   }
 
   private companion object {
-    const val STEPS = 20
+    const val STEPS = 50
   }
 }
