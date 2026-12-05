@@ -12,6 +12,10 @@ import UIKit
 /// React Native's native code is prebuilt, so its presenters are swapped at runtime: `RCTPresentedViewController()`
 /// asks `RCTUtilsUIOverride` first, and `RCTAlertController` makes its alert window in `RCTKeyWindow()`'s scene
 /// unless it has one. Expo asks `SceneGeometry` (`patches/README.md`). Call once, before React Native starts.
+///
+/// On the Mac an alert shows from the target window's sheet while it shows one (a page sheet such as the SSO page),
+/// not from a window of its own: Mac Catalyst shows an alert-level window's alert as a sheet of the window, which
+/// AppKit queues behind the sheet already there, so it would show only once that sheet closes.
 enum TargetWindowPresenting {
   static let overrideClassName = "RCTUtilsUIOverride"
   static let alertClassName = "RCTAlertController"
@@ -59,7 +63,8 @@ enum TargetWindowPresenting {
     method_setImplementation(presentedMethod, imp_implementationWithBlock(presented))
   }
 
-  /// Gives an alert its window in the target window's scene before it shows, as React Native would make it there.
+  /// Gives an alert its window in the target window's scene before it shows, as React Native would make it there. On
+  /// the Mac, an alert shows from the target window's sheet instead while it shows one.
   private static func showAlertsInTargetWindow() {
     guard let alertClass = NSClassFromString(alertClassName),
       let showMethod = class_getInstanceMethod(alertClass, showSelector)
@@ -71,10 +76,35 @@ enum TargetWindowPresenting {
 
     let showInTarget: @convention(block) (UIViewController, Bool, (@convention(block) () -> Void)?) -> Void = {
       alert, animated, completion in
+      #if targetEnvironment(macCatalyst)
+      // React Native shows alerts on the main thread.
+      nonisolated(unsafe) let completion = completion
+      if onMain({ showFromSheet(alert, animated: animated, completion: completion) }) == true {
+        return
+      }
+      #endif
       onMain { prepareAlertWindow(for: alert) }
       show(alert, showSelector, animated, completion)
     }
     method_setImplementation(showMethod, imp_implementationWithBlock(showInTarget))
+  }
+
+  /// Presents `alert` from the target window's sheet, if it shows one; false when it shows none.
+  @MainActor private static func showFromSheet(
+    _ alert: UIViewController,
+    animated: Bool,
+    completion: (() -> Void)?
+  ) -> Bool {
+    guard let sheet = sheetPresenter(over: WindowTracker.presenter()) else {
+      return false
+    }
+    sheet.present(alert, animated: animated, completion: completion)
+    return true
+  }
+
+  /// `top`, what a window shows on top, when it's a presented controller (a sheet); nil when it's the window's root.
+  @MainActor static func sheetPresenter(over top: UIViewController?) -> UIViewController? {
+    top?.presentingViewController == nil ? nil : top
   }
 
   @MainActor static func prepareAlertWindow(for alert: UIViewController) {
