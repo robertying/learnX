@@ -27,7 +27,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.NonCancellable
-import androidx.pdf.view.PdfView as JetpackPdfView
 import io.legere.pdfiumandroid.api.PdfPasswordException as PdfiumPasswordException
 
 /** A downloaded PDF, for File detail. */
@@ -154,7 +153,7 @@ class PdfView @JvmOverloads constructor(
           return@launch
         }
         document = opened
-        show(JetpackPdfView(context).apply { pdfDocument = opened })
+        show(JetpackView(context).apply { pdfDocument = opened })
       } catch (e: Exception) {
         // Only for the file still wanted.
         if (isActive) fail(PdfFailure.of(e))
