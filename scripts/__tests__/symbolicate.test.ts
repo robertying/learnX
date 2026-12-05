@@ -77,6 +77,15 @@ it('refuses an unknown platform', () => {
   });
 });
 
+it("downloads the platform's maps zip, or the one zip of older releases", () => {
+  expect(call('storeMapAssets', 'macos', 'v19.3.0')).toEqual({
+    value: [
+      'learnX-sourcemaps-macos-v19.3.0.zip',
+      'learnX-sourcemaps-v19.3.0.zip',
+    ],
+  });
+});
+
 describe('symbolicate', () => {
   let dir: string;
   beforeAll(() => {

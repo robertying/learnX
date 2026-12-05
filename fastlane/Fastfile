@@ -79,8 +79,8 @@ def sourcemap_path(platform)
   File.join(out_dir, "sourcemaps", "learnX-#{platform}-v#{app_version}-#{build}.map")
 end
 
-# Removes the platform's maps from earlier builds of this version, so the
-# GitHub release's zip has only the maps of the binaries it ships.
+# Removes the platform's maps from earlier builds of this version, so its
+# folder keeps the map of the binary it last built.
 def clear_sourcemaps(platform)
   Dir[File.join(out_dir, "sourcemaps", "learnX-#{platform}-v#{app_version}-*.map")].each { |map| FileUtils.rm_f(map) }
 end
@@ -863,6 +863,13 @@ def upload_electron(platforms)
   sh("gh", "release", "upload", tag, *assets, "--repo", GITHUB_REPO, "--clobber")
 end
 
+# After a single platform's upload: the draft GitHub release, if there is
+# one, still has the files of that platform's earlier build.
+def remind_github_release(platform)
+  files = platform == "android" ? "APKs, latest.json and source map" : "source map"
+  UI.important("If v#{app_version} has a draft GitHub release, put this build's #{files} on it: bundle exec fastlane github_release notes:none")
+end
+
 # ---------------------------------------------------------------------------
 # GitHub Releases
 
@@ -878,22 +885,34 @@ def github_release_state(tag)
   Release.github_release_state(tag, status.success?, out, err)
 end
 
+# The zip of the platform's source map that goes on the GitHub release.
+def sourcemap_zip(platform)
+  zip = File.join(out_dir, Release.sourcemap_asset(platform, app_version))
+  FileUtils.rm_f(zip)
+  sh("zip", "-j", "-q", zip, sourcemap_path(platform))
+  zip
+end
+
+# Puts this commit's builds on the draft v<version> release, making it if
+# there's none: the APKs and latest.json when Android is built, and each built
+# platform's source map. A draft keeps its files of platforms not built here,
+# so after a rebuild of some platforms it still has every platform's.
 def publish_github(notes, electron_platforms: nil)
   version = app_version
   tag = "v#{version}"
-  verify_built!("android")
   state = github_release_state(tag)
-  UI.user_error!("#{tag} is already published on GitHub; a release can't change it") if state == :published
+  problems = Release::SOURCEMAP_PLATFORMS.to_h { |platform| [platform, build_record_problem(platform)] }
+  problem = Release.github_release_problem(tag, state, problems)
+  UI.user_error!(problem) if problem
 
-  assets = [latest_json_path, *apk_paths]
+  assets = problems["android"] ? [] : [latest_json_path, *apk_paths]
   assets += electron_assets(electron_platforms) if electron_platforms
-  # This build's maps only, whatever else an earlier build left there.
-  maps = %w[ios macos android].map { |platform| sourcemap_path(platform) }.select { |map| File.exist?(map) }
-  unless maps.empty?
-    zip = File.join(out_dir, "learnX-sourcemaps-v#{version}.zip")
-    FileUtils.rm_f(zip)
-    sh("zip", "-j", "-q", zip, *maps)
-    assets << zip
+  problems.each do |platform, stale|
+    if stale
+      UI.important("#{state == :none ? 'Leaving out' : "Keeping the #{tag} release's"} #{platform} files: #{stale}")
+    else
+      assets << sourcemap_zip(platform)
+    end
   end
 
   # A draft: check it and publish it on GitHub. The TUNA mirror and the
@@ -1266,7 +1285,8 @@ lane :symbolicate do |options|
   UI.user_error!("Symbolicating failed") unless ok
 end
 
-desc "Create a draft GitHub release with this commit's APKs, latest.json and source maps from `android build` (no rebuild)."
+desc "Create a draft GitHub release with this commit's APKs, latest.json and source maps from `<ios|mac|android> build` (no rebuild)."
+desc "Run again, it updates the draft with what's built at this commit (after a rebuild of some platforms, just theirs) and keeps the rest."
 desc "Usage: bundle exec fastlane github_release [notes:<file>|none]"
 lane :github_release do |options|
   ensure_git_status_clean
@@ -1291,6 +1311,7 @@ platform :ios do
     notes = notes_for_release(options)
     verify_built!("ios")
     upload_apple("ios", apple_package_path("ios"), store_text(notes, :ios, options))
+    remind_github_release("ios")
   end
 
   desc "Build (unless this commit's build is there; rebuild:true always) and upload to App Store Connect (not submitted for review)."
@@ -1300,6 +1321,7 @@ platform :ios do
     notes = notes_for_release(options)
     built_or_build("ios", options)
     upload_apple("ios", apple_package_path("ios"), store_text(notes, :ios, options))
+    remind_github_release("ios")
   end
 
   desc "Set a processed build's TestFlight What to Test to the App Store notes (no upload, nothing sent to testers)."
@@ -1334,6 +1356,7 @@ platform :mac do
     notes = notes_for_release(options)
     verify_built!("macos")
     upload_apple("macos", apple_package_path("macos"), store_text(notes, :mac, options))
+    remind_github_release("macos")
   end
 
   desc "Build (unless this commit's build is there; rebuild:true always) and upload the Mac Catalyst app to App Store Connect (not submitted for review)."
@@ -1343,6 +1366,7 @@ platform :mac do
     notes = notes_for_release(options)
     built_or_build("macos", options)
     upload_apple("macos", apple_package_path("macos"), store_text(notes, :mac, options))
+    remind_github_release("macos")
   end
 
   desc "Set a processed build's TestFlight What to Test to the Mac App Store notes (no upload, nothing sent to testers)."
@@ -1377,6 +1401,7 @@ platform :android do
     notes = notes_for_release(options)
     verify_built!("android")
     upload_android(store_text(notes, :play, options), options[:track] || "production")
+    remind_github_release("android")
   end
 
   desc "Build (unless this commit's build is there; rebuild:true always) and upload the AAB to Google Play as a draft release."
@@ -1386,6 +1411,7 @@ platform :android do
     notes = notes_for_release(options)
     built_or_build("android", options)
     upload_android(store_text(notes, :play, options), options[:track] || "production")
+    remind_github_release("android")
   end
 end
 

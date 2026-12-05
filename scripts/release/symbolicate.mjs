@@ -15,8 +15,8 @@
 // - The built-in bundle uses the map the release build kept,
 //   build/release/v<version>/sourcemaps/learnX-<platform>-v<version>-<build>.map
 //   (fastlane/Fastfile), for the report's version and build (Android's build is
-//   its version code, a per-ABI APK's too). Without it, the maps zip is taken
-//   from that version's GitHub release (`gh`).
+//   its version code, a per-ABI APK's too). Without it, the map is taken from
+//   that version's GitHub release (`gh`), whose zip for the platform has it.
 // - `--map` names the map directly.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -68,35 +68,60 @@ export const mapPath = ({ platform, bundle, version, build }, base = root) => {
 };
 
 /**
- * Takes a store build's map from its GitHub release (the maps zip
+ * The zips of a version's GitHub release that can hold a platform's map, in
+ * the order to try them: the platform's own (fastlane `sourcemap_asset`), then
+ * the one zip of every platform's maps that releases up to v19.2.0 have.
+ * @param {string} platform
+ * @param {string} version
+ */
+export const storeMapAssets = (platform, version) => {
+  const v = version.replace(/^v/, '');
+  return [
+    `learnX-sourcemaps-${platform}-v${v}.zip`,
+    `learnX-sourcemaps-v${v}.zip`,
+  ];
+};
+
+/**
+ * Takes a store build's map from its GitHub release (the zips
  * `fastlane github_release` attaches) when it isn't on this Mac.
  */
-const downloadStoreMap = (map, version) => {
+const downloadStoreMap = (map, platform, version) => {
   const v = version.replace(/^v/, '');
   const dir = mkdtempSync(join(tmpdir(), 'learnx-maps-'));
+  /** @type {string[]} */
+  const errors = [];
   try {
-    execFileSync(
-      'gh',
-      [
-        'release',
-        'download',
-        `v${v}`,
-        '--repo',
-        'robertying/learnX',
-        '--pattern',
-        `learnX-sourcemaps-v${v}.zip`,
-        '--dir',
-        dir,
-      ],
-      { stdio: 'inherit' },
-    );
-    execFileSync('unzip', [
-      '-o',
-      '-q',
-      join(dir, `learnX-sourcemaps-v${v}.zip`),
-      '-d',
-      join(map, '..'),
-    ]);
+    const zip = storeMapAssets(platform, v).find(asset => {
+      try {
+        execFileSync(
+          'gh',
+          [
+            'release',
+            'download',
+            `v${v}`,
+            '--repo',
+            'robertying/learnX',
+            '--pattern',
+            asset,
+            '--dir',
+            dir,
+          ],
+          { stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' },
+        );
+        return true;
+      } catch (error) {
+        const stderr = /** @type {{ stderr?: string }} */ (error).stderr;
+        errors.push(`${asset}: ${String(stderr ?? error).trim()}`);
+        return false;
+      }
+    });
+    if (!zip) {
+      throw new Error(
+        `No source maps for ${platform} on the v${v} release:\n${errors.join('\n')}`,
+      );
+    }
+    execFileSync('unzip', ['-o', '-q', join(dir, zip), '-d', join(map, '..')]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -123,7 +148,7 @@ const main = () => {
   const map = values.map ?? mapPath(values);
   const storeBuild = !values.bundle || values.bundle === 'embedded';
   if (!existsSync(map) && !values.map && storeBuild) {
-    downloadStoreMap(map, values.version ?? '');
+    downloadStoreMap(map, values.platform ?? '', values.version ?? '');
   }
   if (!existsSync(map)) {
     throw new Error(`No source map at ${map}`);
