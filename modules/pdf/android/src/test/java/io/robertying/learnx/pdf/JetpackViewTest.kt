@@ -5,10 +5,12 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.MotionEvent.PointerCoords
 import android.view.MotionEvent.PointerProperties
+import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -122,22 +124,48 @@ class JetpackViewTest {
     }
 
   @Test
-  fun followsTheFingers() {
+  fun startsAPinchOnceTheFingersSpreadPastTheSlop() {
+    assertFalse(startsPinch(start, Fingers(208f, 150f, 350f), 8))
+    assertFalse(startsPinch(start, Fingers(192f, 100f, 300f), 8))
+    assertTrue(startsPinch(start, Fingers(209f, 100f, 300f), 8))
+    assertTrue(startsPinch(start, Fingers(191f, 100f, 300f), 8))
+    assertFalse(startsPinch(null, Fingers(400f, 100f, 300f), 8))
+  }
+
+  @Test
+  fun followsTheFingersFromTheStart() {
+    val view = view()
+    val pinch = Pinch(view)
+    val slop = ViewConfiguration.get(activity).scaledTouchSlop
+    val start = view.zoom
+    // Fingers closer than ScaleGestureDetector's minimum span (27 mm, 170 pixels here), where Jetpack doesn't zoom.
+    pinch.start(60f)
+    pinch.moveTo(60f + slop)
+    assertEquals(start, view.zoom, 0f)
+
+    // The pinch starts, without jumping.
+    pinch.moveTo(70f + slop)
+    val pinched = 70f + slop
+    assertEquals(start, view.zoom, 0f)
+
+    pinch.spreadTo(pinched, 2 * pinched)
+    assertEquals(2 * start, view.zoom, 0.01f)
+
+    pinch.spreadTo(2 * pinched, 0.6f * pinched)
+    assertEquals(0.6f * start, view.zoom, 0.01f)
+
+    pinch.end(0.6f * pinched)
+  }
+
+  @Test
+  fun leavesATwoFingerScrollAlone() {
     val view = view()
     val pinch = Pinch(view)
     val start = view.zoom
-    // Moving in small steps, as a hand does, the pinch is only recognized some way in.
-    pinch.start(200f)
-    pinch.spreadTo(200f, 400f)
-    assertNotEquals(start, view.zoom)
-    assertEquals(2 * start, view.zoom, 0.01f)
-
-    // Jetpack stops zooming once the fingers are closer than ScaleGestureDetector's minimum span (27 mm, 170 pixels
-    // here).
-    pinch.spreadTo(400f, 120f)
-    assertEquals(0.6f * start, view.zoom, 0.01f)
-
-    pinch.end(120f)
+    pinch.start(300f)
+    pinch.spreadTo(300f, 305f)
+    assertEquals(start, view.zoom, 0f)
+    pinch.end(305f)
   }
 
   private companion object {
