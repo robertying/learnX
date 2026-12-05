@@ -23,9 +23,9 @@ class JetpackViewTest {
 
   @Test
   fun measuresMoreFingersAsAndroidDoes() {
-    // Three fingers on a line: average distance from the middle 200 / 3, doubled.
+    // Three fingers on a line, their middle at 700 / 3: 400 / 3, 100 / 3 and 500 / 3 from it, averaging 1000 / 9.
     val three = requireNotNull(fingers(listOf(100f, 200f, 400f), listOf(0f, 0f, 0f)))
-    assertEquals(400f / 3, three.spread, 0.001f)
+    assertEquals(2000f / 9, three.spread, 0.001f)
     assertEquals(700f / 3, three.focusX, 0.001f)
   }
 
@@ -35,27 +35,30 @@ class JetpackViewTest {
     assertNull(fingers(listOf(100f, 100f), listOf(50f, 50f)))
   }
 
+  /** Fingers 200 apart around (100, 300), on a view zoomed 1.5x and scrolled to (50, 150). */
+  private val start = PinchStart(Fingers(200f, 100f, 300f), 1.5f, 50, 150)
+
   @Test
   fun zoomsByHowMuchTheFingersSpread() {
-    assertEquals(3f, pinchedZoom(1.5f, 2f, 0.5f, 10f), 0f)
-    assertEquals(0.75f, pinchedZoom(1.5f, 0.5f, 0.5f, 10f), 0f)
+    assertEquals(3f, pinch(start, Fingers(400f, 100f, 300f), 0.5f, 10f).zoom, 0f)
+    assertEquals(0.75f, pinch(start, Fingers(100f, 100f, 300f), 0.5f, 10f).zoom, 0f)
   }
 
   @Test
   fun keepsTheZoomWithinItsLimits() {
-    assertEquals(10f, pinchedZoom(8f, 2f, 0.5f, 10f), 0f)
-    assertEquals(0.5f, pinchedZoom(0.8f, 0.5f, 0.5f, 10f), 0f)
+    assertEquals(2f, pinch(start, Fingers(400f, 100f, 300f), 0.5f, 2f).zoom, 0f)
+    assertEquals(1f, pinch(start, Fingers(100f, 100f, 300f), 1f, 10f).zoom, 0f)
   }
 
   @Test
-  fun keepsTheContentUnderThePivot() {
-    // Content x 150 is at view x 100 when zoomed 1x and scrolled 50; zoomed 2x it is at 300 - 50 = 250 until the view
-    // scrolls 150 more.
-    assertEquals(150, scrollForZoom(1f, 2f, 100f, 50))
-    // Zooming back out returns it.
-    assertEquals(-150, scrollForZoom(2f, 1f, 100f, 200))
-    // The content at the view's edge stays there.
-    assertEquals(0, scrollForZoom(1f, 3f, 0f, 0))
+  fun keepsTheContentBetweenTheFingers() {
+    // Content (100, 300) was between the fingers: at 3x it is at (300, 900) in the content, so the view scrolls to put
+    // that at the fingers' middle.
+    assertEquals(Pinched(3f, 200, 600), pinch(start, Fingers(400f, 100f, 300f), 0.5f, 10f))
+    // The fingers moved too.
+    assertEquals(Pinched(3f, 150, 500), pinch(start, Fingers(400f, 150f, 400f), 0.5f, 10f))
+    // Back where they started.
+    assertEquals(Pinched(1.5f, 50, 150), pinch(start, start.fingers, 0.5f, 10f))
   }
 
   private val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
@@ -121,19 +124,22 @@ class JetpackViewTest {
   @Test
   fun followsTheFingers() {
     val view = view()
+    view.minZoom = 0.1f
+    view.maxZoom = 10f
     val pinch = Pinch(view)
     val start = view.zoom
-    // Fingers closer than ScaleGestureDetector's minimum span (27 mm) don't scale. Moving in small steps, as a hand
-    // does, the pinch is only recognized some way in.
-    pinch.start(250f)
-    pinch.spreadTo(250f, 500f)
+    // Moving in small steps, as a hand does, the pinch is only recognized some way in.
+    pinch.start(400f)
+    pinch.spreadTo(400f, 800f)
     assertNotEquals(start, view.zoom)
     assertEquals(2 * start, view.zoom, 0.01f)
 
-    pinch.spreadTo(500f, 250f)
-    assertEquals(start, view.zoom, 0.01f)
+    // Jetpack stops zooming once the fingers are closer than ScaleGestureDetector's minimum span (27 mm, 170 pixels
+    // here).
+    pinch.spreadTo(800f, 100f)
+    assertEquals(start / 4, view.zoom, 0.01f)
 
-    pinch.end(250f)
+    pinch.end(100f)
   }
 
   private companion object {
