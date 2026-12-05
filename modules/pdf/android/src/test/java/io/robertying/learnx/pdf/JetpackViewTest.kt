@@ -44,8 +44,8 @@ class JetpackViewTest {
   private class Pinch(private val view: JetpackView) {
     private val down = SystemClock.uptimeMillis()
     private var time = down
-    private val centerX = 200f
-    private val centerY = 300f
+    private val centerX = 400f
+    private val centerY = 600f
 
     private fun send(action: Int, pointers: Int, spread: Float) {
       val properties = Array(pointers) { id -> PointerProperties().apply { this.id = id; toolType = MotionEvent.TOOL_TYPE_FINGER } }
@@ -88,7 +88,7 @@ class JetpackViewTest {
     JetpackView(activity).also {
       FrameLayout(activity).apply {
         activity.setContentView(this)
-        addView(it, FrameLayout.LayoutParams(400, 600))
+        addView(it, FrameLayout.LayoutParams(800, 1200))
       }
     }
 
@@ -96,19 +96,20 @@ class JetpackViewTest {
   fun followsTheFingers() {
     val view = view()
     val pinch = Pinch(view)
-    pinch.start(100f)
+    // Fingers closer than ScaleGestureDetector's minimum span (27 mm) don't scale.
+    pinch.start(250f)
     // Far enough for the pinch to start.
-    pinch.moveTo(150f)
+    pinch.moveTo(300f)
     val start = view.zoom
 
-    pinch.spreadTo(150f, 300f)
+    pinch.spreadTo(300f, 600f)
     assertNotEquals(start, view.zoom)
     assertEquals(2 * start, view.zoom, 0.01f)
 
-    pinch.spreadTo(300f, 75f)
-    assertEquals(start / 2, view.zoom, 0.01f)
+    pinch.spreadTo(600f, 300f)
+    assertEquals(start, view.zoom, 0.01f)
 
-    pinch.end(75f)
+    pinch.end(300f)
   }
 
   private companion object {
