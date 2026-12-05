@@ -30,9 +30,15 @@ class JetpackView(context: Context) : JetpackPdfView(context) {
 
   @SuppressLint("ClickableViewAccessibility")
   override fun onTouchEvent(event: MotionEvent?): Boolean {
-    if (event == null) {
-      return super.onTouchEvent(event)
-    }
+    event?.let(::touching)
+    val before = zoom
+    val handled = super.onTouchEvent(event)
+    event?.let { touched(it, before) }
+    return handled
+  }
+
+  /** Before Jetpack handles [event]. */
+  private fun touching(event: MotionEvent) {
     when (event.actionMasked) {
       // Another finger counts from where it lands; a lifted one no longer counts.
       MotionEvent.ACTION_POINTER_DOWN,
@@ -44,19 +50,21 @@ class JetpackView(context: Context) : JetpackPdfView(context) {
         pinching = false
       }
     }
-    val before = zoom
-    val handled = super.onTouchEvent(event)
+  }
+
+  /** After Jetpack handled [event], having been at the zoom [before]. */
+  private fun touched(event: MotionEvent, before: Float) {
     val start = start
     val fingers = fingers(event)
-    if (event.actionMasked == MotionEvent.ACTION_MOVE && start != null && fingers != null) {
-      pinching = pinching || zoom != before
-      if (pinching) {
-        val pinched = pinch(start, fingers, minZoom, maxZoom)
-        zoom = pinched.zoom
-        scrollTo(pinched.scrollX, pinched.scrollY)
-      }
+    if (event.actionMasked != MotionEvent.ACTION_MOVE || start == null || fingers == null) {
+      return
     }
-    return handled
+    pinching = pinching || zoom != before
+    if (pinching) {
+      val pinched = pinch(start, fingers, minZoom, maxZoom)
+      zoom = pinched.zoom
+      scrollTo(pinched.scrollX, pinched.scrollY)
+    }
   }
 }
 
