@@ -69,6 +69,14 @@ import UIKit
     #expect(WindowTracker.targetWindowId == scene.session.persistentIdentifier)
   }
 
+  @Test func takesOnlyConnectedScenesAsWindows() {
+    let connected = ["window-a", "window-b"]
+    #expect(WindowTracker.isAppWindow("window-b", among: connected))
+    // The scene Mac Catalyst shows a sheet in.
+    #expect(!WindowTracker.isAppWindow("UINSSceneHostingViewController-1234", among: connected))
+    #expect(!WindowTracker.isAppWindow("window-a", among: []))
+  }
+
   @MainActor @Test func presentsInTheTargetWindowWhileItIsOnScreen() throws {
     let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
     WindowTracker.setTarget(scene)

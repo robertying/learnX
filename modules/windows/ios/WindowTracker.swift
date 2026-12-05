@@ -59,6 +59,12 @@ public enum WindowTracker {
     state == .foregroundActive || state == .foregroundInactive
   }
 
+  /// Whether `windowId` is one of the app's windows, among those of the scenes it has connected. On the Mac a sheet
+  /// is a window of its own, in a scene the app never connects; the window it shows over stays the target.
+  static func isAppWindow(_ windowId: String, among connectedIds: some Sequence<String>) -> Bool {
+    connectedIds.contains(windowId)
+  }
+
   /// What the target window shows on top, to present from what JS opens without saying which window it's for: a
   /// share sheet, an alert, a picker. React Native and Expo take the first scene in the foreground, which on iPad is
   /// any of the windows side by side.
@@ -182,7 +188,7 @@ final class WindowState: @unchecked Sendable {
 }
 
 /// Makes the window that becomes key the target. On iPad, the window the person last touched is key; on the Mac,
-/// the frontmost one.
+/// the frontmost one, or a sheet over it, which leaves it the target.
 @MainActor final class KeyWindowObserver: NSObject {
   static let shared = KeyWindowObserver()
   private var started = false
@@ -202,7 +208,11 @@ final class WindowState: @unchecked Sendable {
   }
 
   @objc func windowBecameKey(_ notification: Notification) {
-    if let scene = (notification.object as? UIWindow)?.windowScene {
+    guard let scene = (notification.object as? UIWindow)?.windowScene else {
+      return
+    }
+    let connectedIds = UIApplication.shared.connectedScenes.map(\.session.persistentIdentifier)
+    if WindowTracker.isAppWindow(scene.session.persistentIdentifier, among: connectedIds) {
       WindowTracker.setTarget(scene)
     }
   }

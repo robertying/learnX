@@ -87,6 +87,23 @@ internal import LearnXWindows
     #expect(!TargetWindowPresenting.hasAlertWindow(alert))
   }
 
+  @Test func showsAlertsFromASheet() async throws {
+    #expect(TargetWindowPresenting.sheetPresenter(over: nil) == nil)
+
+    let window = UIWindow(windowScene: try scene())
+    let root = UIViewController()
+    window.rootViewController = root
+    window.makeKeyAndVisible()
+    defer { window.isHidden = true }
+    #expect(TargetWindowPresenting.sheetPresenter(over: root) == nil)
+
+    let sheet = UIViewController()
+    sheet.modalPresentationStyle = .pageSheet
+    await withCheckedContinuation { done in root.present(sheet, animated: false) { done.resume() } }
+    #expect(TargetWindowPresenting.sheetPresenter(over: sheet) === sheet)
+    await withCheckedContinuation { done in root.dismiss(animated: false) { done.resume() } }
+  }
+
   @Test func makesTheAlertWindowAsReactNativeDoes() throws {
     let scene = try scene()
     let window = TargetWindowPresenting.alertWindow(in: scene)
