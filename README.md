@@ -64,6 +64,10 @@ App for Tsinghua University Web Learning, developed with React Native. ⚛️
   - x64 下载 `learnX-linux-amd64-vX.X.X.deb`，ARM64 下载 `learnX-linux-arm64-vX.X.X.deb`
   - 用 `sudo apt install ./learnX-linux-amd64-vX.X.X.deb` 安装（ARM64 换成对应文件名）
 
+- **Arch Linux**
+  - 从 AUR 安装 [`learnx-bin`](https://aur.archlinux.org/packages/learnx-bin)（社区维护），例如 `paru -S learnx-bin`
+  - 由包管理器更新，learnX 内不会提示更新
+
 - **其他 Linux 发行版**
   - x64 下载 `learnX-linux-x86_64-vX.X.X.AppImage`，ARM64 下载 `learnX-linux-arm64-vX.X.X.AppImage`
   - 先用 `chmod +x` 加上执行权限，再直接运行
@@ -151,6 +155,10 @@ Requires iOS / iPadOS 17.6, macOS 14.6, Android 10, or Windows 10 and later, or 
 - **Ubuntu / Debian**
   - On x64, download `learnX-linux-amd64-vX.X.X.deb`; on ARM64, `learnX-linux-arm64-vX.X.X.deb`
   - Install it with `sudo apt install ./learnX-linux-amd64-vX.X.X.deb` (use the ARM64 file name on ARM64)
+
+- **Arch Linux**
+  - Install [`learnx-bin`](https://aur.archlinux.org/packages/learnx-bin) from the AUR (community maintained), for example with `paru -S learnx-bin`
+  - Your package manager updates it; the app doesn't update itself
 
 - **Other Linux distributions**
   - On x64, download `learnX-linux-x86_64-vX.X.X.AppImage`; on ARM64, `learnX-linux-arm64-vX.X.X.AppImage`
