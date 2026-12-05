@@ -12,11 +12,20 @@ const values = {
   fingerPrint: 'abc123',
 };
 
-/** Runs the filled script with only `window` defined, at the given page. */
-const runAt = (url: string) => {
+/**
+ * Runs the filled script with only `window` defined, at the given page.
+ * `find` answers the page's `querySelector`.
+ */
+const runAt = (
+  url: string,
+  find: (selector: string) => unknown = () => null,
+) => {
   const location = new URL(url);
+  const appendChild = jest.fn();
   const document = {
-    querySelector: jest.fn(() => null),
+    querySelector: jest.fn(find),
+    createElement: jest.fn(() => ({ textContent: '' })),
+    head: { appendChild },
     documentElement: {},
   };
   const xhr = function () {} as unknown as { prototype: object };
@@ -32,7 +41,7 @@ const runAt = (url: string) => {
     },
     setInterval: jest.fn(),
   });
-  return { result, document, xhr, observe };
+  return { result, document, xhr, observe, appendChild };
 };
 
 describe('fillSSOScript', () => {
@@ -77,5 +86,42 @@ describe('fillSSOScript', () => {
     expect(result).toBe(true);
     expect(document.querySelector).not.toHaveBeenCalled();
     expect(observe).not.toHaveBeenCalled();
+  });
+
+  describe('other login methods', () => {
+    const LOGIN = 'https://id.tsinghua.edu.cn/do/off/ui/auth/login/form/x/0';
+    const tab = (id: string) => `.dttab > [data-id="${id}"]`;
+
+    it('hides the real-name QR code and passkey tabs', () => {
+      const { appendChild } = runAt(LOGIN);
+      expect(appendChild).toHaveBeenCalledTimes(1);
+      const [[style]] = appendChild.mock.calls;
+      expect(style.textContent).toBe(
+        `${tab('smrz')}, ${tab('webAuthn')} { display: none !important; }`,
+      );
+    });
+
+    it.each(['smrz', 'webAuthn'])(
+      'switches to the password form when the page opens on %s',
+      id => {
+        const click = jest.fn();
+        runAt(LOGIN, selector =>
+          selector.split(', ').includes(`${tab(id)}.active`)
+            ? {}
+            : selector === tab('theform')
+              ? { click }
+              : null,
+        );
+        expect(click).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('stays on the password form when it is open', () => {
+      const click = jest.fn();
+      runAt(LOGIN, selector =>
+        selector === tab('theform') ? { click } : null,
+      );
+      expect(click).not.toHaveBeenCalled();
+    });
   });
 });
