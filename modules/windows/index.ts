@@ -1,4 +1,3 @@
-import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 import type { NativeModule } from 'expo';
 
@@ -21,9 +20,14 @@ declare class WindowsModule extends NativeModule<WindowsEvents> {
   targetWindowId(): string | null;
   /**
    * The learnx:// link of what a window shows, which reopens it when the
-   * window comes back after a relaunch.
+   * window comes back after a relaunch. Android's one window has the id ''.
    */
   setWindowLink(windowId: string, link: string | null): void;
+  /**
+   * Android only: the link the window showed, kept in the activity's saved
+   * state, when Android restores the task after ending the app; once.
+   */
+  takeRestoredLink?(): string | null;
   /**
    * Names a window after what it shows, in the Mac's Dock and Window menus
    * and in App Exposé on iPad.
@@ -34,10 +38,9 @@ declare class WindowsModule extends NativeModule<WindowsEvents> {
 }
 
 /**
- * Null where the native module isn't in the binary (Android, the Electron
- * app, Jest, or JS from Metro running in an app built before it was added).
+ * Null where the native module isn't in the binary (the Electron app, Jest,
+ * or JS from Metro running in an app built before it was added). On Android
+ * there's one window, which can't open others.
  */
 export const Windows =
-  Platform.OS === 'ios'
-    ? requireOptionalNativeModule<WindowsModule>('LearnXWindows')
-    : null;
+  requireOptionalNativeModule<WindowsModule>('LearnXWindows');

@@ -24,6 +24,9 @@ export const noteOpenedFromOutside = () => {
   openedFromOutside = true;
 };
 
+/** Whether something from outside the app opened in this run. */
+export const wasOpenedFromOutside = () => openedFromOutside;
+
 /** For tests. */
 export const resetLaunchNotes = () => {
   loginShown = false;

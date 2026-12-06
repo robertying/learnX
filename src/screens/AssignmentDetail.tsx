@@ -39,7 +39,7 @@ import {
   FormText,
   FormTitle,
 } from 'components/Form';
-import { useWindowTitle } from 'hooks/useWindow';
+import { useItemRestoration, useWindowTitle } from 'hooks/useWindow';
 
 type Props = MainStackScreenProps<
   AssignmentDetailParamList,
@@ -55,6 +55,7 @@ const AssignmentDetail: React.FC<Props> = ({ route, navigation }) => {
     assignment?.courseTeacherName,
   );
   useWindowTitle(assignment?.title);
+  useItemRestoration({ type: 'assignment', id: route.params.id });
 
   if (!assignment) {
     return <NotFound />;

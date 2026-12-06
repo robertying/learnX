@@ -20,7 +20,7 @@ import {
   FormParagraph,
   FormTitle,
 } from 'components/Form';
-import { useWindowTitle } from 'hooks/useWindow';
+import { useItemRestoration, useWindowTitle } from 'hooks/useWindow';
 
 type Props = NativeStackScreenProps<NoticeDetailParamList, 'NoticeDetail'>;
 
@@ -29,6 +29,7 @@ const NoticeDetail: React.FC<Props> = ({ route, navigation }) => {
 
   useHeaderTitle(navigation, notice?.courseName, notice?.courseTeacherName);
   useWindowTitle(notice?.title);
+  useItemRestoration({ type: 'notice', id: route.params.id });
 
   if (!notice) {
     return <NotFound />;
