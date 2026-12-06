@@ -56,4 +56,20 @@ class WindowLinksTest {
     links.callbacks.onActivityPreCreated(otherActivity, saved)
     assertNull(links.takeRestored())
   }
+
+  @Test
+  fun ignoresTheRestOfTheLifecycle() {
+    val links = WindowLinks()
+    links.shown = "learnx://notice/n1"
+    with(links.callbacks) {
+      onActivityCreated(reactActivity, null)
+      onActivityStarted(reactActivity)
+      onActivityResumed(reactActivity)
+      onActivityPaused(reactActivity)
+      onActivityStopped(reactActivity)
+      onActivityDestroyed(reactActivity)
+    }
+    assertEquals("learnx://notice/n1", links.shown)
+    assertNull(links.takeRestored())
+  }
 }
