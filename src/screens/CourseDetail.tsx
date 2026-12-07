@@ -49,7 +49,7 @@ import { SafeAreaView } from 'react-native-screens/experimental';
 import { hasGlassHeader } from 'navigation/options';
 import { isApple } from 'helpers/platform';
 import { scrollInsetBehavior } from 'constants/scrollInsetBehavior';
-import { useWindowTitle } from 'hooks/useWindow';
+import { useItemRestoration, useWindowTitle } from 'hooks/useWindow';
 
 type NavigationProp = MainStackNavigationProp<
   CourseDetailParamList,
@@ -162,6 +162,7 @@ const CourseDetail: React.FC<Props> = ({ navigation, route }) => {
 
   useHeaderTitle(navigation, course?.name, course?.teacherName);
   useWindowTitle(course?.name);
+  useItemRestoration({ type: 'course', id: route.params.id });
 
   if (!course) {
     return <NotFound />;

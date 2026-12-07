@@ -7,7 +7,11 @@ import {
   type PropsWithChildren,
 } from 'react';
 import { NavigationContext, useIsFocused } from '@react-navigation/native';
-import { getTargetUrl, type OpenTarget } from 'helpers/openTarget';
+import {
+  getTargetUrl,
+  type ListTarget,
+  type OpenTarget,
+} from 'helpers/openTarget';
 import { isElectron } from 'helpers/platform';
 import {
   registerWindow,
@@ -79,7 +83,8 @@ export const useIsPrimaryWindow = () => {
 /**
  * Remembers what this window shows while the calling screen is focused, so
  * that it reopens there after the JS reloads for an over-the-air update, and
- * on iPad and Mac after a relaunch (`services/windows`).
+ * after the system ended the app in the background and brings it back
+ * (`services/windows`).
  */
 export const useWindowRestoration = (target: OpenTarget) => {
   const { windowId } = useWindow();
@@ -90,6 +95,33 @@ export const useWindowRestoration = (target: OpenTarget) => {
       setWindowLink(windowId, link);
     }
   }, [windowId, focused, link]);
+};
+
+/**
+ * For an item's own page: remembers it, as `useWindowRestoration` does, where
+ * the page is a screen of its own pushed over its list (phones, and narrow
+ * windows). In a split view's detail pane, the list beside it remembers the
+ * item it opened instead, so the window comes back at that list.
+ */
+export const useItemRestoration = (target: ListTarget | undefined) => {
+  const { windowId } = useWindow();
+  const inDetailPane = useContext(DetailPaneContext);
+  // Optional, unlike `useIsFocused`, for screens rendered outside a
+  // navigator (as in tests).
+  const navigation = useContext(NavigationContext);
+  const link = target && getTargetUrl(target);
+  useEffect(() => {
+    if (!navigation || !link || inDetailPane) {
+      return;
+    }
+    const remember = () => {
+      if (navigation.isFocused()) {
+        setWindowLink(windowId, link);
+      }
+    };
+    remember();
+    return navigation.addListener('focus', remember);
+  }, [windowId, navigation, link, inDetailPane]);
 };
 
 /**

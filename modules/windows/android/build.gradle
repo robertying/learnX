@@ -1,0 +1,19 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'io.robertying.learnx'
+version = '1.0.0'
+
+android {
+  namespace = "io.robertying.learnx.windows"
+}
+
+dependencies {
+  // Which activity is React Native's.
+  compileOnly 'com.facebook.react:react-android'
+  testImplementation 'com.facebook.react:react-android'
+}
+
+apply from: "../../unit-tests.gradle"

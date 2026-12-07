@@ -110,9 +110,12 @@ describe('window links kept for a reload', () => {
     });
   });
 
-  it('saves the one window without an id (iPhone, Android)', () => {
+  it('saves the one window without an id (Android) as the empty id', () => {
     setWindowLink(undefined, 'learnx://assignment/a1');
-    expect(Windows!.setWindowLink).not.toHaveBeenCalled();
+    expect(Windows!.setWindowLink).toHaveBeenCalledWith(
+      '',
+      'learnx://assignment/a1',
+    );
     keepWindowLinksForReload();
     expect(JSON.parse(kvStorage.getItem(RELOAD_LINKS_KEY) as string)).toEqual(
       expect.objectContaining({ '': 'learnx://assignment/a1' }),

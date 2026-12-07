@@ -13,6 +13,7 @@ import {
 } from 'services/windows';
 import {
   DetailPane,
+  useItemRestoration,
   useIsPrimaryWindow,
   useWindow,
   useWindowRestoration,
@@ -115,9 +116,40 @@ describe('useWindow', () => {
     expect(Windows!.setWindowLink).not.toHaveBeenCalled();
   });
 
-  it('remembers one window only for a reload of the JS', async () => {
-    await renderHook(() => useWindowRestoration({ type: 'today' }));
+  it("remembers an item's own page while focused, but not in a detail pane", async () => {
+    mockFocused = false;
+    await renderHook(
+      () => useItemRestoration({ type: 'assignment', id: 'a1' }),
+      { wrapper: onScreen('a') },
+    );
     expect(Windows!.setWindowLink).not.toHaveBeenCalled();
+    await act(focus);
+    expect(Windows!.setWindowLink).toHaveBeenLastCalledWith(
+      'a',
+      'learnx://assignment/a1',
+    );
+
+    jest.mocked(Windows!.setWindowLink).mockClear();
+    const inPane = onScreen('a');
+    await renderHook(
+      () => useItemRestoration({ type: 'assignment', id: 'a2' }),
+      {
+        wrapper: ({ children }: React.PropsWithChildren) =>
+          inPane({ children: <DetailPane>{children}</DetailPane> }),
+      },
+    );
+    await renderHook(() => useItemRestoration(undefined), {
+      wrapper: onScreen('a'),
+    });
+    expect(Windows!.setWindowLink).not.toHaveBeenCalled();
+  });
+
+  it('remembers the one window as the empty id', async () => {
+    await renderHook(() => useWindowRestoration({ type: 'today' }));
+    expect(Windows!.setWindowLink).toHaveBeenLastCalledWith(
+      '',
+      'learnx://today',
+    );
     keepWindowLinksForReload();
     expect(JSON.parse(kvStorage.getItem(RELOAD_LINKS_KEY) as string)).toEqual(
       expect.objectContaining({ '': 'learnx://today' }),

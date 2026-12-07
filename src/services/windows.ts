@@ -71,15 +71,21 @@ const shownLinks = new Map<string, string>();
 
 /**
  * What the window `id` shows (a tab, and the item open in it): reopened after
- * a reload of the JS on every platform, and after a relaunch on iPad and Mac
- * by the window's own restoration.
+ * a reload of the JS on every platform, and after the system ended the app in
+ * the background by the window's own restoration: a scene's on iPhone, iPad
+ * and Mac, the activity's saved state on Android (`takeRestoredLink`).
  */
 export const setWindowLink = (id: string | undefined, link: string) => {
   shownLinks.set(id ?? '', link);
-  if (id) {
-    Windows?.setWindowLink(id, link);
-  }
+  Windows?.setWindowLink(id ?? '', link);
 };
+
+/**
+ * Android: the link the window showed when the system ended the app in the
+ * background, once, on the launch where Android brings its task back. None
+ * after the user swiped the app away, as there's no task to bring back.
+ */
+export const takeRestoredLink = () => Windows?.takeRestoredLink?.() ?? null;
 
 /** Where the windows' links wait for the JS a reload starts. */
 export const RELOAD_LINKS_KEY = 'reloadWindowLinks';

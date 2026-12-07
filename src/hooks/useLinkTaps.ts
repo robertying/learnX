@@ -2,8 +2,13 @@ import { useEffect, useEffectEvent } from 'react';
 import { Linking } from 'react-native';
 import { getUrlTarget } from 'helpers/openTarget';
 import useOpenTarget from 'hooks/useOpenTarget';
+import { wasOpenedFromOutside } from 'hooks/useLaunchSheet';
 import { applyMockNetworkLink } from 'services/launchOptions';
-import { isTargetWindow, takeReloadLink } from 'services/windows';
+import {
+  isTargetWindow,
+  takeReloadLink,
+  takeRestoredLink,
+} from 'services/windows';
 import { useWindow } from 'hooks/useWindow';
 
 /**
@@ -14,12 +19,16 @@ import { useWindow } from 'hooks/useWindow';
  */
 const initialUrlHandled = new Set<string>();
 
+/** For tests: as at launch. */
+export const resetLinkTaps = () => initialUrlHandled.clear();
+
 /**
  * Opens learnx:// links: those of tapped widget rows (the assignment's detail,
  * or the list) and of calendar events and reminders (an assignment, a course
  * or Today). Handles the link that launched the app as well as links while it
- * runs, and after an over-the-air update reloaded the JS, what the window
- * showed before (`takeReloadLink`), and in debug and E2E builds the mock
+ * runs, and after an over-the-air update reloaded the JS or Android brought
+ * back the app's task, what the window showed before (`takeReloadLink`,
+ * `takeRestoredLink`), and in debug and E2E builds the mock
  * network link (`applyMockNetworkLink`). Other learnx:// links (the share
  * extension's) are left alone.
  */
@@ -48,8 +57,17 @@ const useLinkTaps = () => {
         // delegate: React Native only knows the one that launched the app.
         handle(initialURL);
       } else {
+        // A link that launched the app comes before what Android restores,
+        // and so does a notification already opened meanwhile.
         Linking.getInitialURL()
-          .then(handle)
+          .then(url => {
+            const restored = takeRestoredLink();
+            if (url) {
+              handle(url);
+            } else if (restored && !wasOpenedFromOutside()) {
+              handle(restored);
+            }
+          })
           .catch(() => {});
       }
     }
