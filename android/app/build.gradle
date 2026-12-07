@@ -69,7 +69,7 @@ android {
         applicationId = "io.robertying.learnx"
         minSdk = rootProject.ext.minSdkVersion
         targetSdk = rootProject.ext.targetSdkVersion
-        versionCode = 9204583
+        versionCode = 9204590
         versionName = "19.3.0"
         // A release build's number, which is never committed: fastlane's build
         // lanes pass -PlearnxBuildNumber=<n> (the Xcode builds get the same n).
