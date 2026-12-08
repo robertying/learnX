@@ -86,7 +86,7 @@ describe('updateOnReturn', () => {
     expect(Updates.reloadAsync).not.toHaveBeenCalled();
   });
 
-  it('starts a downloaded update after an hour in the background, keeping what the window shows', async () => {
+  it('starts a downloaded update after a break, keeping what the window shows', async () => {
     setWindowLink(undefined, 'learnx://notice/n1');
     jest.mocked(Updates.reloadAsync).mockImplementationOnce(async () => {
       expect(JSON.parse(kvStorage.getItem(RELOAD_LINKS_KEY) as string)).toEqual(

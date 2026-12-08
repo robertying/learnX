@@ -6,9 +6,11 @@ import {
 
 /**
  * How long the app has to have been in the background before coming back
- * starts an update that is waiting.
+ * starts an update that is waiting. The same break makes `hooks/useReLogin`
+ * log in again and refresh the lists, so the restart comes when the app is
+ * catching up anyway, and once per update.
  */
-export const OTA_AWAY_MS = 60 * 60 * 1000;
+export const OTA_AWAY_MS = 10 * 60 * 1000;
 
 /** How often the running app asks the server for an update, at the most. */
 export const OTA_CHECK_INTERVAL_MS = 60 * 60 * 1000;
