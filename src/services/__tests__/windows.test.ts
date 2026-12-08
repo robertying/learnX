@@ -128,6 +128,24 @@ describe('window links kept for a reload', () => {
     expect(kvStorage.getItem(RELOAD_LINKS_KEY)).toBeNull();
   });
 
+  // A notification tap that brought the app back opens its item while the
+  // reload it started is on its way.
+  it('saves what a window shows until the reload starts', () => {
+    setWindowLink(undefined, 'learnx://assignment');
+    keepWindowLinksForReload();
+    setWindowLink(undefined, 'learnx://notice/n1');
+    expect(JSON.parse(kvStorage.getItem(RELOAD_LINKS_KEY) as string)).toEqual(
+      expect.objectContaining({ '': 'learnx://notice/n1' }),
+    );
+  });
+
+  it('saves nothing more once the reload did not start', () => {
+    keepWindowLinksForReload();
+    forgetWindowLinksForReload();
+    setWindowLink(undefined, 'learnx://notice/n1');
+    expect(kvStorage.getItem(RELOAD_LINKS_KEY)).toBeNull();
+  });
+
   // The first call reads the saved links for the rest of the runtime.
   it('gives each window its link once, and deletes the saved links', () => {
     kvStorage.setItem(
