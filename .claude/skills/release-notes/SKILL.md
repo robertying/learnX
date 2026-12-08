@@ -17,14 +17,10 @@ Four sections, each opened by its label line exactly as written here, in this or
 ```
 ==== GitHub Releases ====
 
-> learnX 诚邀维护者！…
-
 # 功能
 …
 
 ---
-
-> learnX is looking for maintainers! …
 
 # Features
 …
@@ -60,8 +56,8 @@ Four sections, each opened by its label line exactly as written here, in this or
 
 What each section is for:
 
-- **GitHub Releases**: the release page, which ships the Windows and Linux app and the Android APKs (for people without Google Play). Full list, all platforms; say "on Android" / “Android 上” etc. for platform-specific items, and "on Windows and Linux" / “Windows 和 Linux 上” for the Electron app's. Chinese block first, a `---` line, then English. Each starts with the maintainers banner as in the previous release, then `# 功能` / `# 修复` and `# Features` / `# Fixes`. In a big release, group features under `##` areas, newest platforms and the redesign first.
-- **Google Play** (Android only), **App Store (iOS)** (iPhone and iPad) and **Mac App Store** (macOS): only items affecting that platform, with no "on Android"-style qualifiers since the store already says which. Windows and Linux items never go in them, and the App Store and Mac App Store texts never mention Android or Google Play (App Review guideline 2.3.10). Play allows 500 characters per language. No banner. All platforms ship under the same tag, so when a store has no items of its own, still write a generic `# 修复` / `# Fixes` entry (“修复若干小问题。” / "Fix minor issues.") instead of leaving it empty. Each language block still has a `# 功能` / `# 修复` heading and/or `# Features` / `# Fixes`; omit a heading with no items.
+- **GitHub Releases**: the release page, which ships the Windows and Linux app and the Android APKs (for people without Google Play). Full list, all platforms; say "on Android" / “Android 上” etc. for platform-specific items, and "on Windows and Linux" / “Windows 和 Linux 上” for the Electron app's. Chinese block first, a `---` line, then English. Each starts with `# 功能` / `# 修复` and `# Features` / `# Fixes`, with no banner above them, even if an earlier release has one. In a big release, group features under `##` areas, newest platforms and the redesign first.
+- **Google Play** (Android only), **App Store (iOS)** (iPhone and iPad) and **Mac App Store** (macOS): only items affecting that platform, with no "on Android"-style qualifiers since the store already says which. Windows and Linux items never go in them, and the App Store and Mac App Store texts never mention Android or Google Play (App Review guideline 2.3.10). Play allows 500 characters per language. All platforms ship under the same tag, so when a store has no items of its own, still write a generic `# 修复` / `# Fixes` entry (“修复若干小问题。” / "Fix minor issues.") instead of leaving it empty. Each language block still has a `# 功能` / `# 修复` heading and/or `# Features` / `# Fixes`; omit a heading with no items.
 
 ## Writing
 
