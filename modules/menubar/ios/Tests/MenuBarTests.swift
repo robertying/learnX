@@ -42,6 +42,12 @@ private final class FakeHost: NSObject, MenuBarHosting {
   }
 }
 
+/// How many times something ran.
+@MainActor
+private final class Counter {
+  var count = 0
+}
+
 /// Windows that open when asked, counted.
 @MainActor
 private final class FakeWindows: AppWindows {
@@ -59,11 +65,21 @@ private final class FakeWindows: AppWindows {
   private let center = NotificationCenter()
   private let host = FakeHost()
   private let windows = FakeWindows()
+  private let hiddenLaunches = Counter()
 
-  private func start(loginItem: Bool = false, defaults: UserDefaults = .standard) {
-    MenuBar.reset()
+  /// Starts the menu bar and, unless `finish` is false, finishes launching.
+  private func start(loginItem: Bool = false, defaults: UserDefaults = .standard, finish: Bool = true) {
+    MenuBar.reset(center: center)
     host.launchedAsLoginItem = loginItem
-    MenuBar.start(host: host, windows: windows, center: center, defaults: defaults)
+    let hiddenLaunches = hiddenLaunches
+    MenuBar.start(host: host, windows: windows, center: center, defaults: defaults) { hiddenLaunches.count += 1 }
+    if finish {
+      finishLaunching()
+    }
+  }
+
+  private func finishLaunching() {
+    center.post(name: MenuBar.didFinishLaunching, object: nil)
   }
 
   private func comeToFront() {
@@ -102,6 +118,7 @@ private final class FakeWindows: AppWindows {
     start(loginItem: true)
     #expect(MenuBar.opensHidden)
     #expect(host.showsInDock == [false])
+    #expect(hiddenLaunches.count == 1)
     // The windows it would restore.
     #expect(!MenuBar.windowWillConnect())
     #expect(!MenuBar.windowWillConnect())
@@ -120,6 +137,7 @@ private final class FakeWindows: AppWindows {
     defer { defaults.removePersistentDomain(forName: suite) }
     start(defaults: defaults)
     #expect(!MenuBar.opensHidden)
+    #expect(hiddenLaunches.count == 0)
 
     defaults.set(true, forKey: MenuBar.launchHiddenKey)
     start(defaults: defaults)
@@ -153,6 +171,53 @@ private final class FakeWindows: AppWindows {
     // Before UIKit connects the windows it opens at launch.
     comeToFront()
     #expect(windows.opened == 0)
+    #expect(MenuBar.windowWillConnect())
+  }
+
+  @Test func readsHowLearnXWasLaunchedOnceItFinishesLaunching() {
+    start(loginItem: true, finish: false)
+    #expect(!MenuBar.opensHidden)
+    #expect(host.showsInDock.isEmpty)
+    #expect(hiddenLaunches.count == 0)
+
+    finishLaunching()
+    #expect(MenuBar.opensHidden)
+    #expect(host.showsInDock == [false])
+    #expect(hiddenLaunches.count == 1)
+    // Only once.
+    finishLaunching()
+    #expect(host.showsInDock == [false])
+    #expect(hiddenLaunches.count == 1)
+  }
+
+  @Test func opensNoWindowWhenOpeningAsALoginItemBringsLearnXToTheFront() {
+    // macOS opens a login item in front unless it's set to be hidden, before the app finishes launching.
+    start(loginItem: true, finish: false)
+    comeToFront()
+    finishLaunching()
+    #expect(windows.opened == 0)
+    #expect(host.activations == 0)
+    #expect(MenuBar.opensHidden)
+    #expect(!MenuBar.windowWillConnect())
+  }
+
+  @Test func staysOutOfTheWayOfAWindowThatConnectedBeforeLaunchFinished() {
+    start(loginItem: true, finish: false)
+    #expect(MenuBar.windowWillConnect())
+    finishLaunching()
+    #expect(!MenuBar.opensHidden)
+    #expect(hiddenLaunches.count == 0)
+    #expect(host.showsInDock == [true])
+  }
+
+  @Test func opensAWindowWhenOpenedAgainAfterALoginLaunch() {
+    start(loginItem: true)
+    #expect(!MenuBar.windowWillConnect())
+    // Opened from Finder or the Dock.
+    comeToFront()
+    #expect(windows.opened == 1)
+    #expect(!MenuBar.opensHidden)
+    #expect(host.showsInDock == [false, true])
     #expect(MenuBar.windowWillConnect())
   }
 
@@ -212,7 +277,7 @@ private final class FakeWindows: AppWindows {
   #if !targetEnvironment(macCatalyst)
     @Test func loadsNoPluginOffTheMac() {
       MenuBar.reset()
-      MenuBar.start()
+      MenuBar.start {}
       #expect(!MenuBar.opensHidden)
       #expect(MenuBar.windowWillConnect())
     }

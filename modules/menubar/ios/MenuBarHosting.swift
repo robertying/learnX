@@ -7,7 +7,8 @@ import Foundation
 @MainActor
 @objc(LXMenuBarHosting)
 protocol MenuBarHosting: NSObjectProtocol {
-  /// Whether macOS opened the app as a login item. Only known while the app finishes launching.
+  /// Whether macOS opened the app as a login item. Only known while AppKit posts that the app finished launching
+  /// (`MenuBar.didFinishLaunching`), which handles the launch event.
   var launchedAsLoginItem: Bool { get }
 
   /// Whether learnX is the frontmost app, which UIKit doesn't say on the Mac.

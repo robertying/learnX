@@ -25,7 +25,7 @@ import Testing
   #if !targetEnvironment(macCatalyst)
     @Test func saysNothingOfTheFrontmostAppOffTheMac() {
       MenuBar.reset()
-      MenuBar.start()
+      MenuBar.start {}
       #expect(MenuBarModule.isActive() == nil)
     }
 

@@ -29,9 +29,17 @@ public enum MenuBar {
   /// AppKit's notification that the app came to the front, which UIKit doesn't post on the Mac.
   nonisolated static let didBecomeActive = Notification.Name("NSApplicationDidBecomeActiveNotification")
 
+  /// AppKit's notification that the app finished launching. Under Mac Catalyst it comes after UIKit's
+  /// `application(_:didFinishLaunchingWithOptions:)` and just before the first window connects, and it is the only
+  /// point where the launch event, which says whether macOS opened learnX as a login item, can be read.
+  nonisolated static let didFinishLaunching = Notification.Name("NSApplicationDidFinishLaunchingNotification")
+
   private static var host: (any MenuBarHosting)?
   private static var windows: (any AppWindows)?
   private static var activationObserver: (any NSObjectProtocol)?
+  private static var launchObserver: (any NSObjectProtocol)?
+  private static var defaults = UserDefaults.standard
+  private static var onHiddenLaunch: @MainActor () -> Void = {}
 
   /// Whether windows that connect now are closed again: learnX was opened as a login item and nobody has asked for
   /// a window since.
@@ -48,34 +56,60 @@ public enum MenuBar {
   /// windows it opens or restores, which then needs no other.
   private static var windowConnected = false
 
-  /// Loads the plugin and reads how learnX was launched. Call while the app finishes launching, before any window
-  /// connects.
-  public static func start() {
-    start(host: MenuBarPlugin.makeHost(), windows: UIApplication.shared)
+  /// Whether the app has finished launching. Launching brings learnX to the front first, which isn't the user asking
+  /// for a window.
+  private static var launched = false
+
+  /// Loads the plugin and, once the app finishes launching, reads how learnX was launched. Call from
+  /// `application(_:didFinishLaunchingWithOptions:)`. `onHiddenLaunch` runs when learnX opens with no window, before
+  /// any window connects.
+  public static func start(onHiddenLaunch: @escaping @MainActor () -> Void) {
+    start(host: MenuBarPlugin.makeHost(), windows: UIApplication.shared, onHiddenLaunch: onHiddenLaunch)
   }
 
   static func start(
     host: (any MenuBarHosting)?,
     windows: any AppWindows,
     center: NotificationCenter = .default,
-    defaults: UserDefaults = .standard
+    defaults: UserDefaults = .standard,
+    onHiddenLaunch: @escaping @MainActor () -> Void = {}
   ) {
     guard let host else {
       return
     }
     self.host = host
     self.windows = windows
-    opensHidden = host.launchedAsLoginItem || defaults.bool(forKey: launchHiddenKey)
-    if opensHidden {
-      host.setShowsInDock(false)
+    self.defaults = defaults
+    self.onHiddenLaunch = onHiddenLaunch
+    launchObserver = center.addObserver(forName: didFinishLaunching, object: nil, queue: nil) { _ in
+      MainActor.assumeIsolated {
+        finishLaunching()
+      }
     }
     // Opening learnX from Finder, Spotlight or a notification brings it to the front, which asks for a window.
     activationObserver = center.addObserver(forName: didBecomeActive, object: nil, queue: nil) { _ in
       MainActor.assumeIsolated {
+        guard launched else {
+          return
+        }
         if !windowRequested, opensHidden || (windowConnected && MenuBar.windows?.hasOpenWindow == false) {
           open()
         }
       }
+    }
+  }
+
+  /// Reads how learnX was launched, once.
+  private static func finishLaunching() {
+    guard !launched, let host else {
+      return
+    }
+    launched = true
+    // A window that connected before this has already shown learnX as usual.
+    opensHidden = !windowConnected && (host.launchedAsLoginItem || defaults.bool(forKey: launchHiddenKey))
+    if opensHidden {
+      host.setShowsInDock(false)
+      onHiddenLaunch()
     }
   }
 
@@ -131,10 +165,14 @@ public enum MenuBar {
 
   /// Forgets the host and the state, for tests.
   static func reset(center: NotificationCenter = .default) {
-    if let activationObserver {
-      center.removeObserver(activationObserver)
+    for observer in [activationObserver, launchObserver].compactMap(\.self) {
+      center.removeObserver(observer)
     }
     activationObserver = nil
+    launchObserver = nil
+    launched = false
+    defaults = .standard
+    onHiddenLaunch = {}
     host = nil
     windows = nil
     opensHidden = false

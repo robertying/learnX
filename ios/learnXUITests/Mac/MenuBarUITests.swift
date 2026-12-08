@@ -45,10 +45,12 @@ final class MenuBarUITests: LearnXUITestCase {
   }
 
   /// Opened as a login item (`-launchHidden YES` does as Open at Login would), learnX starts React Native with no
-  /// window, shows its menu bar item, and opens a window on what's logged in when asked.
+  /// window, shows its menu bar item, and opens a window on what's logged in when asked. XCUITest launches it in
+  /// front, as macOS opens a login item that isn't set to be hidden.
   func testOpensAWindowAfterStartingHidden() throws {
     try launch(["launchHidden": "YES"])
     let item = try wait(statusItem, "the menu bar item", 30)
+    XCTAssertEqual(windows.count, 0, "a window opened at launch")
     item.click()
     try itemMenu("T_trayOpen").click()
     try waitFor(id: "tab-notices", timeout: 30)
