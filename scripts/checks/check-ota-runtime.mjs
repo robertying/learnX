@@ -5,7 +5,9 @@
 // fingerprint.config.js) at the current runtime version:
 // - native code changed and that runtime version has shipped (a v<version>
 //   tag exists): an update published for it would reach builds whose native
-//   code can't run it. Set it to the app version of the release this goes in,
+//   code can't run it. Changed means different from the record in this tree
+//   or, once the version has shipped, from the record at its tag, so a change
+//   that rewrites the record can't pass. Set it to the app version of the release this goes in,
 //   which is main's app version unless that has shipped too; then move main's
 //   app version first (`pnpm bump minor`). The two move together (AGENTS.md,
 //   "Over-the-air updates").
@@ -89,39 +91,59 @@ const below = (a, b) => {
   return i !== -1 && x[i] < y[i];
 };
 
+/** The platforms whose fingerprint differs, with the sources that do. */
+const describeChanges = (from, to) =>
+  ['ios', 'android']
+    .filter(p => from[p] !== to[p])
+    .map(
+      p =>
+        `${p}: ${changedSources(from.sources?.[p], to.sources?.[p]).join(', ') || 'see the fingerprint'}`,
+    )
+    .join('; ');
+
 /**
  * What to tell the developer, or null when the record matches. `released`
- * says whether a version has shipped; it asks origin, so it's only called
- * when native code changed (the check works offline otherwise). `appVersion`
- * is package.json's.
+ * says whether a version has shipped. `shippedRecord` gives the record at a
+ * version's release tag, or null when it hasn't shipped. `appVersion` is
+ * package.json's.
+ * @param {(version: string) => any} shippedRecord
  */
-export const verdict = (recorded, current, released, appVersion) => {
+export const verdict = (
+  recorded,
+  current,
+  released,
+  appVersion,
+  shippedRecord,
+) => {
   if (below(appVersion, current.runtimeVersion)) {
     return `The app version ${appVersion} is behind the over-the-air runtime version ${current.runtimeVersion}, which is always the app version of a release: move the app version to ${current.runtimeVersion} (\`pnpm bump ${current.runtimeVersion}\`).`;
   }
+  const record = `Record it in ota-fingerprint.json:\n${JSON.stringify(current, null, 2)}`;
+  const nextRuntime = () =>
+    appVersion !== current.runtimeVersion && !released(appVersion)
+      ? `set runtimeVersion in app.json to ${appVersion}, the app version of the coming release`
+      : `move the app version to the coming release's (\`pnpm bump minor\`, or patch or major), since ${appVersion} has shipped too, and set runtimeVersion in app.json to the same version`;
+  // The builds out there have the native code recorded at the release tag,
+  // whatever this tree's record says since.
+  const shipped = shippedRecord(current.runtimeVersion);
+  if (
+    shipped?.runtimeVersion === current.runtimeVersion &&
+    (shipped.ios !== current.ios || shipped.android !== current.android)
+  ) {
+    return `Native code changed (${describeChanges(shipped, current)}) since ${current.runtimeVersion} shipped (its v${current.runtimeVersion} tag records other fingerprints), but the over-the-air runtime version is still ${current.runtimeVersion}: ${nextRuntime()} ("Over-the-air updates" in AGENTS.md). ${record}`;
+  }
   const nativeChanged =
     recorded.ios !== current.ios || recorded.android !== current.android;
-  const changes = ['ios', 'android']
-    .filter(p => recorded[p] !== current[p])
-    .map(
-      p =>
-        `${p}: ${changedSources(recorded.sources?.[p], current.sources?.[p]).join(', ') || 'see the fingerprint'}`,
-    )
-    .join('; ');
   const runtimeChanged = recorded.runtimeVersion !== current.runtimeVersion;
   if (!nativeChanged && !runtimeChanged) {
     return null;
   }
-  const record = `Record it in ota-fingerprint.json:\n${JSON.stringify(current, null, 2)}`;
   if (nativeChanged && !runtimeChanged) {
+    const changes = describeChanges(recorded, current);
     if (!released(current.runtimeVersion)) {
       return `Native code changed (${changes}) before ${current.runtimeVersion} shipped, so the runtime version can stay. ${record}`;
     }
-    const next =
-      appVersion !== current.runtimeVersion && !released(appVersion)
-        ? `set runtimeVersion in app.json to ${appVersion}, the app version of the coming release`
-        : `move the app version to the coming release's (\`pnpm bump minor\`, or patch or major), since ${appVersion} has shipped too, and set runtimeVersion in app.json to the same version`;
-    return `Native code changed (${changes}) but the over-the-air runtime version is still ${current.runtimeVersion}, which has shipped: ${next} ("Over-the-air updates" in AGENTS.md). ${record}`;
+    return `Native code changed (${changes}) but the over-the-air runtime version is still ${current.runtimeVersion}, which has shipped: ${nextRuntime()} ("Over-the-air updates" in AGENTS.md). ${record}`;
   }
   if (runtimeChanged && !nativeChanged) {
     return `The over-the-air runtime version changed from ${recorded.runtimeVersion} to ${current.runtimeVersion} with no native change, so older builds would stop getting updates: put it back to ${recorded.runtimeVersion}.`;
@@ -135,16 +157,60 @@ export const verdict = (recorded, current, released, appVersion) => {
   return `Native code and the runtime version changed. ${record}`;
 };
 
+const git = (cwd, args) =>
+  execFileSync('git', args, {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+
 /** Whether `version` has a release tag on origin. */
 const isReleased = version =>
-  execFileSync(
-    'git',
-    ['ls-remote', '--tags', 'origin', `refs/tags/v${version}`],
-    {
-      cwd: root,
-      encoding: 'utf8',
-    },
-  ).trim() !== '';
+  git(root, [
+    'ls-remote',
+    '--tags',
+    'origin',
+    `refs/tags/v${version}`,
+  ]).trim() !== '';
+
+/**
+ * The ota-fingerprint.json at `version`'s release tag, or null when the
+ * version hasn't shipped. Read from the local tag when the checkout has it,
+ * otherwise fetched from origin (only that commit in a shallow checkout, as
+ * CI's is). An empty object when the tag has no record.
+ */
+export const recordAtTag = (cwd, version) => {
+  const tag = `refs/tags/v${version}`;
+  let commit;
+  try {
+    commit = git(cwd, [
+      'rev-parse',
+      '--verify',
+      '--quiet',
+      `${tag}^{commit}`,
+    ]).trim();
+  } catch {
+    if (git(cwd, ['ls-remote', '--tags', 'origin', tag]).trim() === '') {
+      return null;
+    }
+    const shallow =
+      git(cwd, ['rev-parse', '--is-shallow-repository']).trim() === 'true';
+    git(cwd, [
+      'fetch',
+      '--quiet',
+      '--no-tags',
+      ...(shallow ? ['--depth=1'] : []),
+      'origin',
+      tag,
+    ]);
+    commit = git(cwd, ['rev-parse', 'FETCH_HEAD']).trim();
+  }
+  try {
+    return JSON.parse(git(cwd, ['show', `${commit}:ota-fingerprint.json`]));
+  } catch {
+    return {};
+  }
+};
 
 const main = () => {
   const { runtimeVersion } = JSON.parse(
@@ -168,7 +234,9 @@ const main = () => {
     return;
   }
   const recorded = JSON.parse(readFileSync(recordPath, 'utf8'));
-  const message = verdict(recorded, current, isReleased, appVersion);
+  const message = verdict(recorded, current, isReleased, appVersion, version =>
+    recordAtTag(root, version),
+  );
   if (message) {
     console.error(message);
     const prints = { ios, android };
