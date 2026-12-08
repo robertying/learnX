@@ -27,6 +27,7 @@ import {
 } from 'helpers/contentNotifications';
 import { logEvent, recordError, setCustomKey } from 'services/crashReporting';
 import { checkForUpdate } from 'services/updateNotifications';
+import { fetchOtaUpdate } from 'services/ota';
 import {
   getNotificationPermission,
   postNotification,
@@ -415,14 +416,21 @@ export const MAC_SYNC_BUDGET_MS = 60_000;
 let currentSync: Promise<SyncResult['status']> | null = null;
 
 /**
- * Syncs, notifies about what's new and checks for a new version, unless a
- * run is already under way, whose result it then returns.
+ * Syncs, notifies about what's new and checks for a new version and an
+ * over-the-air update, unless a run is already under way, whose result it then
+ * returns.
  */
 const runSync = (options: { trigger: SyncTrigger; budget?: number }) => {
   currentSync ??= (async () => {
     // A new version of the APKs, at most every few hours; next to the sync,
     // so a slow mirror doesn't eat its time.
     const updateChecked = checkForUpdate();
+    // An update downloaded here starts at the next return to the app
+    // (`services/ota`), for users who keep learnX open for days. Not waited
+    // for: the check is one small request, usually done well within the
+    // sync, and a download that isn't carries on the next time the system
+    // lets the app run, rather than make the task run longer.
+    void fetchOtaUpdate();
     const result = await syncContent(options);
     if (result.status === 'synced') {
       try {

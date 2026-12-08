@@ -223,7 +223,7 @@ describe('useReLogin', () => {
     expect(refetch).toHaveBeenCalled();
   });
 
-  it('starts a downloaded update after an hour away, and leaves the session to it', async () => {
+  it('starts a downloaded update after a break, and leaves the session to it', async () => {
     jest.replaceProperty(Updates, 'isEnabled', true);
     jest.mocked(Updates.useUpdates).mockReturnValue({
       isUpdatePending: true,
@@ -233,12 +233,25 @@ describe('useReLogin', () => {
     await act(() => useAuthStore.setState({ loggedIn: true }));
     refetch.mockClear();
 
-    await leaveAndComeBack(60);
+    await leaveAndComeBack(10);
 
     expect(Updates.reloadAsync).toHaveBeenCalledTimes(1);
     expect(login).not.toHaveBeenCalled();
     expect(flushServerActionsWithin).not.toHaveBeenCalled();
     expect(refetch).not.toHaveBeenCalled();
+  });
+
+  it('keeps a downloaded update for a longer break', async () => {
+    jest.replaceProperty(Updates, 'isEnabled', true);
+    jest.mocked(Updates.useUpdates).mockReturnValue({
+      isUpdatePending: true,
+    } as ReturnType<typeof Updates.useUpdates>);
+    await launch();
+    await act(() => useAuthStore.setState({ loggedIn: true }));
+
+    await leaveAndComeBack(9);
+
+    expect(Updates.reloadAsync).not.toHaveBeenCalled();
   });
 
   it('checks the session as usual when no update is waiting', async () => {

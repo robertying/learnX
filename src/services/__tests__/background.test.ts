@@ -42,6 +42,8 @@ import { ContentDiff } from 'data/contentDiff';
 import { resetSyncLog, useSyncLogStore } from 'data/syncLog';
 import { logEvent, recordError } from 'services/crashReporting';
 import { checkForUpdate } from 'services/updateNotifications';
+import { resetOtaChecks } from 'services/ota';
+import * as Updates from 'expo-updates';
 import { MenuBar } from 'modules/menubar';
 
 jest.mock('expo-background-task', () => ({
@@ -787,6 +789,14 @@ describe('the background task', () => {
     setMockNetworkConfig({ failure: 'serverError' });
     await backgroundTask({} as never);
     expect(checkForUpdate).toHaveBeenCalled();
+  });
+
+  it('downloads an over-the-air update too, even when the sync fails', async () => {
+    jest.replaceProperty(Updates, 'isEnabled', true);
+    resetOtaChecks(0);
+    setMockNetworkConfig({ failure: 'serverError' });
+    await backgroundTask({} as never);
+    expect(Updates.checkForUpdateAsync).toHaveBeenCalled();
   });
 
   it('reports a failed sync to the system', async () => {
