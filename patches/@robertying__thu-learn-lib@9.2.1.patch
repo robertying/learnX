@@ -1,0 +1,13 @@
+diff --git a/lib/urls.js b/lib/urls.js
+index 5efe107eca957d5c203302d4930a18e6745f424e..13c0cf98d70cfb77823cfe4f13291ef6df62c770 100644
+--- a/lib/urls.js
++++ b/lib/urls.js
+@@ -31,7 +31,7 @@ const MAX_SIZE = 200;
+ const enc = encodeURIComponent;
+ export const ID_LOGIN = `${ID_PREFIX}/do/off/ui/auth/login/form/bb5df85216504820be7bba2b0ae1535b/0`;
+ export const ID_LOGIN_CHECK = `${ID_PREFIX}/do/off/ui/auth/login/check`;
+-export const LEARN_AUTH_ROAM = (ticket) => `${LEARN_PREFIX}/b/j_spring_security_thauth_roaming_entry?ticket=${encodeURIComponent(ticket)}`;
++export const LEARN_AUTH_ROAM = (ticket) => `${LEARN_PREFIX}/f/j_spring_security_thauth_roaming_entry?ticket=${encodeURIComponent(ticket)}`;
+ export const LEARN_LOGOUT = `${LEARN_PREFIX}/f/j_spring_security_logout`;
+ /** the homepage (course list) of a student or a teacher; login reads the CSRF token from the student one */
+ export const LEARN_HOMEPAGE = (courseType) => `${LEARN_PREFIX}/f/wlxt/index/course/${courseType}/`;
