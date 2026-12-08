@@ -412,12 +412,6 @@ const SYNC_INTERVAL_MINUTES = 15;
  */
 export const MAC_SYNC_BUDGET_MS = 60_000;
 
-/**
- * How long a sync waits, after its own work, for an over-the-air update it
- * started downloading; the download carries on if the app keeps running.
- */
-const OTA_WAIT_MS = 5_000;
-
 /** The sync under way, which a run that comes meanwhile waits for. */
 let currentSync: Promise<SyncResult['status']> | null = null;
 
@@ -432,8 +426,11 @@ const runSync = (options: { trigger: SyncTrigger; budget?: number }) => {
     // so a slow mirror doesn't eat its time.
     const updateChecked = checkForUpdate();
     // An update downloaded here starts at the next return to the app
-    // (`services/ota`), for users who keep learnX open for days.
-    const otaFetched = fetchOtaUpdate();
+    // (`services/ota`), for users who keep learnX open for days. Not waited
+    // for: the check is one small request, usually done well within the
+    // sync, and a download that isn't carries on the next time the system
+    // lets the app run, rather than make the task run longer.
+    void fetchOtaUpdate();
     const result = await syncContent(options);
     if (result.status === 'synced') {
       try {
@@ -442,7 +439,7 @@ const runSync = (options: { trigger: SyncTrigger; budget?: number }) => {
         recordError(error, 'Posting new content notifications');
       }
     }
-    await Promise.all([updateChecked, waitAtMost(otaFetched, OTA_WAIT_MS)]);
+    await updateChecked;
     return result.status;
   })().finally(() => {
     currentSync = null;
