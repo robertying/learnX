@@ -1,6 +1,6 @@
 {
   "name": "learnX",
-  "version": "19.0.0",
+  "version": "19.0.1",
   "private": true,
   "engines": {
     "node": ">=26"
