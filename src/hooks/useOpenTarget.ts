@@ -4,10 +4,11 @@ import {
 } from '@react-navigation/native';
 import { settingsTab } from 'navigation/layout';
 import type { MainTabParams } from 'navigation/types';
-import { OpenTarget, targetRoutes } from 'helpers/openTarget';
+import { OpenTarget, getTargetUrl, targetRoutes } from 'helpers/openTarget';
 import { noteOpenedFromOutside } from 'hooks/useLaunchSheet';
 import { setPendingTarget } from 'hooks/usePendingTarget';
 import { useWindow } from 'hooks/useWindow';
+import { setWindowLink } from 'services/windows';
 
 /**
  * Opens what a tapped notification, widget row or Spotlight result points
@@ -31,6 +32,7 @@ const useOpenTarget = () => {
       });
     }
     if (target.type === 'today' || target.type === 'schedule') {
+      setWindowLink(windowId, getTargetUrl({ type: 'today' }));
       setPendingTarget(
         target.type === 'schedule' ? { type: 'schedule', id: 'week' } : null,
         windowId,
@@ -43,6 +45,9 @@ const useOpenTarget = () => {
     // The list opens the item, as a tap on it would, so it lands in the
     // detail pane of a split view and on top of the list on a phone.
     setPendingTarget(target.id ? target : null, windowId);
+    // Remembered now rather than once the item's page shows, for a reload
+    // that starts before then (`services/windows`).
+    setWindowLink(windowId, getTargetUrl(target));
     const { tab, list } = targetRoutes[target.type];
     // Each tab with its own list; TypeScript can't pair the two unions.
     return navigation.navigate('MainTab', {

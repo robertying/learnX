@@ -70,6 +70,14 @@ export const openWindow = (link: string) => {
 const shownLinks = new Map<string, string>();
 
 /**
+ * Whether the links are saved for a reload that is starting. The JS runs on
+ * until the reload does, and what a window shows meanwhile is saved too:
+ * coming back to the app starts the reload, and a notification or widget tap
+ * that brought it back opens its item in that time.
+ */
+let reloadStarting = false;
+
+/**
  * What the window `id` shows (a tab, and the item open in it): reopened after
  * a reload of the JS on every platform, and after the system ended the app in
  * the background by the window's own restoration: a scene's on iPhone, iPad
@@ -78,6 +86,9 @@ const shownLinks = new Map<string, string>();
 export const setWindowLink = (id: string | undefined, link: string) => {
   shownLinks.set(id ?? '', link);
   Windows?.setWindowLink(id ?? '', link);
+  if (reloadStarting) {
+    saveLinksForReload();
+  }
 };
 
 /**
@@ -97,6 +108,11 @@ export const RELOAD_LINKS_KEY = 'reloadWindowLinks';
  * only runs when the system connects it again, which a reload doesn't.
  */
 export const keepWindowLinksForReload = () => {
+  reloadStarting = true;
+  saveLinksForReload();
+};
+
+const saveLinksForReload = () => {
   kvStorage.setItem(
     RELOAD_LINKS_KEY,
     JSON.stringify(Object.fromEntries(shownLinks)),
@@ -105,6 +121,7 @@ export const keepWindowLinksForReload = () => {
 
 /** Drops the saved links, e.g. when the reload didn't start. */
 export const forgetWindowLinksForReload = () => {
+  reloadStarting = false;
   kvStorage.removeItem(RELOAD_LINKS_KEY);
 };
 

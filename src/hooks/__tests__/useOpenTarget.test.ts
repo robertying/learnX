@@ -2,6 +2,7 @@ import { renderHook } from '@testing-library/react-native';
 import { noteOpenedFromOutside } from 'hooks/useLaunchSheet';
 import useOpenTarget from 'hooks/useOpenTarget';
 import { setPendingTarget } from 'hooks/usePendingTarget';
+import { setWindowLink } from 'services/windows';
 
 const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
@@ -9,6 +10,7 @@ jest.mock('@react-navigation/native', () => ({
 }));
 jest.mock('hooks/useLaunchSheet', () => ({ noteOpenedFromOutside: jest.fn() }));
 jest.mock('hooks/usePendingTarget', () => ({ setPendingTarget: jest.fn() }));
+jest.mock('services/windows', () => ({ setWindowLink: jest.fn() }));
 const mockSettingsTab = { current: false };
 jest.mock('navigation/layout', () => ({
   get settingsTab() {
@@ -34,6 +36,25 @@ it("opens an item's list, which then opens the item", async () => {
     screen: 'AssignmentStack',
     params: { screen: 'Assignments', pop: true },
   });
+});
+
+// A reload that starts before the item's page shows (an over-the-air update
+// on coming back) reopens what was tapped, not what showed before.
+it('remembers what it opens as what the window shows', async () => {
+  const openTarget = await open();
+  openTarget({ type: 'assignment', id: 'a1' });
+  openTarget({ type: 'notice' });
+  openTarget({ type: 'schedule' });
+  expect(jest.mocked(setWindowLink).mock.calls).toEqual([
+    [undefined, 'learnx://assignment/a1'],
+    [undefined, 'learnx://notice'],
+    [undefined, 'learnx://today'],
+  ]);
+});
+
+it('remembers nothing for Settings, which has no link', async () => {
+  (await open())({ type: 'update' });
+  expect(setWindowLink).not.toHaveBeenCalled();
 });
 
 it('opens each kind of list, without an item to open', async () => {
