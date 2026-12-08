@@ -27,6 +27,7 @@ import {
 } from 'helpers/contentNotifications';
 import { logEvent, recordError, setCustomKey } from 'services/crashReporting';
 import { checkForUpdate } from 'services/updateNotifications';
+import { fetchOtaUpdate } from 'services/ota';
 import {
   getNotificationPermission,
   postNotification,
@@ -411,18 +412,28 @@ const SYNC_INTERVAL_MINUTES = 15;
  */
 export const MAC_SYNC_BUDGET_MS = 60_000;
 
+/**
+ * How long a sync waits, after its own work, for an over-the-air update it
+ * started downloading; the download carries on if the app keeps running.
+ */
+const OTA_WAIT_MS = 5_000;
+
 /** The sync under way, which a run that comes meanwhile waits for. */
 let currentSync: Promise<SyncResult['status']> | null = null;
 
 /**
- * Syncs, notifies about what's new and checks for a new version, unless a
- * run is already under way, whose result it then returns.
+ * Syncs, notifies about what's new and checks for a new version and an
+ * over-the-air update, unless a run is already under way, whose result it then
+ * returns.
  */
 const runSync = (options: { trigger: SyncTrigger; budget?: number }) => {
   currentSync ??= (async () => {
     // A new version of the APKs, at most every few hours; next to the sync,
     // so a slow mirror doesn't eat its time.
     const updateChecked = checkForUpdate();
+    // An update downloaded here starts at the next return to the app
+    // (`services/ota`), for users who keep learnX open for days.
+    const otaFetched = fetchOtaUpdate();
     const result = await syncContent(options);
     if (result.status === 'synced') {
       try {
@@ -431,7 +442,7 @@ const runSync = (options: { trigger: SyncTrigger; budget?: number }) => {
         recordError(error, 'Posting new content notifications');
       }
     }
-    await updateChecked;
+    await Promise.all([updateChecked, waitAtMost(otaFetched, OTA_WAIT_MS)]);
     return result.status;
   })().finally(() => {
     currentSync = null;
