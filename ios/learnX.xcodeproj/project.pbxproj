@@ -1501,6 +1501,7 @@
 					"${PODS_ROOT}/React-FabricComponents/react/renderer/components/textinput/platform/ios",
 					"${PODS_ROOT}/React-FabricComponents/react/renderer/components/switch/iosswitch",
 					"${PODS_ROOT}/React-cxxstableapi",
+					"${PODS_ROOT}/React-debug",
 				);
 				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
 				LD = "";
@@ -1632,6 +1633,7 @@
 					"${PODS_ROOT}/React-FabricComponents/react/renderer/components/textinput/platform/ios",
 					"${PODS_ROOT}/React-FabricComponents/react/renderer/components/switch/iosswitch",
 					"${PODS_ROOT}/React-cxxstableapi",
+					"${PODS_ROOT}/React-debug",
 				);
 				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
 				LD = "";
@@ -1987,7 +1989,7 @@
 			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 13.2.0;
+				minimumVersion = 13.3.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
