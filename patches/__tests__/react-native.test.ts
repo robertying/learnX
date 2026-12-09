@@ -1,4 +1,4 @@
-// What patches/react-native@0.88.2.patch changes: FormData, which the
+// What patches/react-native@0.89.0.patch changes: FormData, which the
 // assignment submission sends its files with, and Alert on Android, which
 // tells the app's Material 3 dialog (MaterialDialogModule) which buttons are
 // destructive.

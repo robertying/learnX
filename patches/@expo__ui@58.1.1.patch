@@ -1,5 +1,5 @@
 diff --git a/android/build.gradle b/android/build.gradle
-index a2280f2de9425b48091c3cd895fb3c2a2749589a..b1a4ea0a43d4123aaed12ce585d2604f0cfe2d45 100644
+index 68455e173bcb1fda40b8ec1b9aec2fd920ac9ea2..e1c6fe4aa3270d69e620427db3ebef260b073376 100644
 --- a/android/build.gradle
 +++ b/android/build.gradle
 @@ -38,10 +38,10 @@ android {

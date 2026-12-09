@@ -1,4 +1,4 @@
-// What patches/@expo__ui@58.1.0.patch changes in the SwiftUI `Button`: its role
+// What patches/@expo__ui@58.1.1.patch changes in the SwiftUI `Button`: its role
 // reaches the native view as `buttonRole`. React Native reads a host view's
 // `role` prop as an accessibility role, and logs "Unsupported Role value" for
 // SwiftUI's roles (destructive, cancel).

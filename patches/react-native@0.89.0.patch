@@ -1,10 +1,10 @@
 diff --git a/Libraries/Alert/Alert.js b/Libraries/Alert/Alert.js
-index 4130ec5114389a888e00b0a8afaf29077684fe16..967700b84b81f8a384f415b8678352238641dbdc 100644
+index ee2b40a7a5d4f4bb633df2411e4f2382a617bab1..34b845c0054af20bab065ba9fa9d7cd1070da865 100644
 --- a/Libraries/Alert/Alert.js
 +++ b/Libraries/Alert/Alert.js
-@@ -143,6 +143,16 @@ class Alert {
-       if (buttonPositive) {
-         config.buttonPositive = buttonPositive.text || defaultPositiveText;
+@@ -147,6 +147,16 @@ class Alert {
+             ? buttonPositive.text
+             : defaultPositiveText;
        }
 +      // learnX: the app's Material 3 dialog (MaterialDialogModule) shows
 +      // these buttons in the error color.
@@ -17,10 +17,10 @@ index 4130ec5114389a888e00b0a8afaf29077684fe16..967700b84b81f8a384f415b867835223
 +        .filter(([, button]) => button?.style === 'destructive')
 +        .map(([key]) => key);
  
-       /* $FlowFixMe[missing-local-annot] The type annotation(s) required by
-        * Flow's LTI update could not be added via codemod */
+       const onAction = (action: string, buttonKey?: number) => {
+         if (action === constants.buttonClicked) {
 diff --git a/Libraries/Network/FormData.js b/Libraries/Network/FormData.js
-index 3e7b02e669dcd3ad5241022d385db7121e2b0fb6..dd8e9c69e412ecbc91f78442106aedd915c11335 100644
+index 551a1eca57f994a92376e71a715d7e3b68f78fe7..8dfb8bdb28fc459c964ea30834e766f9edb544b8 100644
 --- a/Libraries/Network/FormData.js
 +++ b/Libraries/Network/FormData.js
 @@ -91,8 +91,19 @@ class FormData {
