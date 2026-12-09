@@ -2,7 +2,7 @@ import ObjectiveC
 import Testing
 import UIKit
 
-/// What patches/react-native-screens@4.30.1.patch changes in header items: an empty badge value is the system's
+/// What patches/react-native-screens@4.31.0.patch changes in header items: an empty badge value is the system's
 /// indicator dot (in the system red), not an empty pill; a menu without a title gets an empty one; and the line under
 /// a Mac header is in the separator color.
 /// Its split view and header changes are checked by ios/learnXUITests.

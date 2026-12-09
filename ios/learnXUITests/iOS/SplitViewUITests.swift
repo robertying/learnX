@@ -2,7 +2,7 @@
 import XCTest
 
 /// The tabs' split views on an iPad. A tab bar controller hands the safe area of its bar, at the top, down to the
-/// columns of a split view in a tab; `patches/react-native-screens@4.30.1.patch` makes it do so when the split view
+/// columns of a split view in a tab; `patches/react-native-screens@4.31.0.patch` makes it do so when the split view
 /// joins a tab that is already showing, and `patches/react-native-bottom-tabs@1.5.1.patch` when the tab bar moves
 /// into the sidebar and back. Without them, the columns' bars were left under the tab bar. The screens patch also puts
 /// the bars where a plain split view's are, 10 points below the tab bar. The bottom-tabs patch also keeps the choice

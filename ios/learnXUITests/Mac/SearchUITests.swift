@@ -30,7 +30,7 @@ final class SearchUITests: LearnXUITestCase {
     try open(card: "notice-card", "MOCK_SEARCH_NOTICE", detail: "notice-detail")
   }
 
-  /// patches/react-native-screens@4.30.1.patch: the search field's clear button empties the field without
+  /// patches/react-native-screens@4.31.0.patch: the search field's clear button empties the field without
   /// telling the search bar's delegate, so the results stayed filtered.
   func testClearingTheSearchShowsEverythingAgain() throws {
     try open(tab: "tab-notices")

@@ -38,7 +38,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * What patches/expo-widgets@58.0.30.patch changes on Android: tapping a widget opens the app, an `openUrl` modifier
+ * What patches/expo-widgets@58.0.31.patch changes on Android: tapping a widget opens the app, an `openUrl` modifier
  * opens a link in the app, an `appWidgetBackground` modifier marks the background, a `contentDescription` modifier
  * sets what TalkBack reads, Expo UI's `weight` modifier makes a Row's or Column's child take the space left, a 500 or
  * 600 font weight draws medium, and layouts get the locale, the text size setting, the launcher's widget corner radius

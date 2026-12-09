@@ -6,7 +6,7 @@ extension UICollectionView {
   /// gives it a refresh control, which UIKit adds behind the views the list
   /// already has. On a tab's first screen the rows are already there: the tab
   /// safe-area nudge in `-[RNSSplitHostComponentView didMoveToWindow]`
-  /// (`patches/react-native-screens@4.30.1.patch`) lays the tab out while the
+  /// (`patches/react-native-screens@4.31.0.patch`) lays the tab out while the
   /// SwiftUI tab view renders it, before SwiftUI attaches the control, and it
   /// has to, or an iPad's column bars stay under the tab bar. The first
   /// section's background, which reaches far above the rows, then covers the

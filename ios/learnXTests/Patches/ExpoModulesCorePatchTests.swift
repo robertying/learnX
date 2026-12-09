@@ -3,7 +3,7 @@ import UIKit
 
 internal import ExpoModulesCore
 
-/// What patches/expo-modules-core@58.2.0.patch changes: the app can say which scene Expo presents in when no view
+/// What patches/expo-modules-core@58.2.1.patch changes: the app can say which scene Expo presents in when no view
 /// says, since on iPad every window side by side is in the foreground.
 @MainActor
 @Suite(.serialized) struct ExpoModulesCorePatchTests {

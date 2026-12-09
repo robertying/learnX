@@ -1,5 +1,5 @@
 diff --git a/ios/Utilities/SceneGeometry.swift b/ios/Utilities/SceneGeometry.swift
-index 3cb0cfe..cca4253 100644
+index 3cb0cfe0866491c2876309b1e9d93971e143ea5a..cca4253a1dd81e554a6d86ff1f708698b1f81388 100644
 --- a/ios/Utilities/SceneGeometry.swift
 +++ b/ios/Utilities/SceneGeometry.swift
 @@ -22,9 +22,17 @@ public enum SceneGeometry {

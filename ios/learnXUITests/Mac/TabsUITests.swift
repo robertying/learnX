@@ -34,7 +34,7 @@ final class TabsUITests: LearnXUITestCase {
     try waitFor(card: "notice-card", "MOCK_NOTICE")
   }
 
-  /// The sidebar opens as it was left (`sidebarAutosaveName` in patches/react-native-screens@4.30.1.patch): UIKit only
+  /// The sidebar opens as it was left (`sidebarAutosaveName` in patches/react-native-screens@4.31.0.patch): UIKit only
   /// keeps it with the window's saved state, which quitting discards unless "Close windows when quitting an
   /// application" is off.
   func testSidebarStaysAsItWasLeft() throws {
@@ -92,7 +92,7 @@ final class TabsUITests: LearnXUITestCase {
     }
   }
 
-  /// patches/react-native-screens@4.30.1.patch: in a split view each column keeps its bar, as on iPad, instead of
+  /// patches/react-native-screens@4.31.0.patch: in a split view each column keeps its bar, as on iPad, instead of
   /// every bar competing for the window's toolbar.
   func testEachColumnHasItsOwnBar() throws {
     try open(tab: "tab-notices")
