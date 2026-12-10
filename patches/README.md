@@ -137,6 +137,7 @@ Mac Catalyst: leaves the pan gesture alone when KVO already subclassed the scrol
   - The line under a header is the separator color, as the column divider is (UIKit's default is the iPhone's darker line).
   - The toolbar search field's clear button reports the empty text (it doesn't call `textDidChange`); the search bar shows no Cancel button, which only empties the field.
   - A header menu without a title gets an empty one: before macOS 26, AppKit refuses an NSMenu with no title, so the menu never opened.
+  - Form sheets' `sheetBackgroundEffect` is left out of the Mac Catalyst build, which doesn't compile otherwise: `UISheetPresentationController.backgroundEffect` isn't available on Mac Catalyst.
 - Vertical bar devices (iPhone Duo): fills the strip above an opaque header.
 - iOS 26: an empty header item badge is the system's red indicator dot; a header `subtitle` shows below the title (ignored on Android).
 - Android: the left header item (Search's Close) stays beside the open search field, also when the header is rebuilt (coming back from a pushed screen), and the field ends where the item's content does, fitted again on every header layout, so Search can be left in one tap with a query in the field.

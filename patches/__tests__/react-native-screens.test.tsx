@@ -1,4 +1,4 @@
-// What patches/react-native-screens@4.30.1.patch changes on the JS side of
+// What patches/react-native-screens@4.31.0.patch changes on the JS side of
 // the split view.
 // Its native changes are tested in ios/learnXTests and ios/learnXUITests.
 import { StyleSheet, Text } from 'react-native';

@@ -27,7 +27,7 @@ enum TsinghuaHttps {
     return components.url
   }
 
-  /// React Native's redirect handler, as of React Native 0.88.
+  /// React Native's redirect handler, as of React Native 0.89.
   static let handlerClass = "RCTHTTPRequestHandler"
   static let redirectSelector = NSSelectorFromString(
     "URLSession:task:willPerformHTTPRedirection:newRequest:completionHandler:"

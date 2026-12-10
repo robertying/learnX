@@ -1,8 +1,8 @@
 diff --git a/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfig.kt b/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfig.kt
-index 68b8d852b8433a05e02372356d00a10530ccb8c9..5ab966fc256456ef5ae46095a81d1495cc0a6d2f 100644
+index a64725bd2c81ed2f5fd8cc8e00666dd6a8fcd99c..955ee165d77b28b581609a9da4afcf695fec7042 100644
 --- a/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfig.kt
 +++ b/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfig.kt
-@@ -344,9 +344,17 @@ class ScreenStackHeaderConfig(
+@@ -359,9 +359,17 @@ class ScreenStackHeaderConfig(
          }
  
          // subviews
@@ -23,7 +23,7 @@ index 68b8d852b8433a05e02372356d00a10530ccb8c9..5ab966fc256456ef5ae46095a81d1495
              }
          }
  
-@@ -360,7 +368,11 @@ class ScreenStackHeaderConfig(
+@@ -375,7 +383,11 @@ class ScreenStackHeaderConfig(
          while (i < size) {
              val view = configSubviews[i]
              val type = view.type
@@ -36,7 +36,7 @@ index 68b8d852b8433a05e02372356d00a10530ccb8c9..5ab966fc256456ef5ae46095a81d1495
                  view.setHiddenBySearchBar(isSearchBarExpanded)
              }
              if (type === ScreenStackHeaderSubview.Type.BACK) {
-@@ -397,7 +409,9 @@ class ScreenStackHeaderConfig(
+@@ -412,7 +424,9 @@ class ScreenStackHeaderConfig(
                  else -> {}
              }
              view.layoutParams = params
@@ -48,10 +48,10 @@ index 68b8d852b8433a05e02372356d00a10530ccb8c9..5ab966fc256456ef5ae46095a81d1495
          }
  
 diff --git a/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfigViewManager.kt b/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfigViewManager.kt
-index fa1b77317f609983ae2434764174072e51130550..accd2ad385dc7935d1cdd1c73d027faed5605084 100644
+index a59a309bfe65d462575946642b9ee135bd056d95..ad86c568fef2db0cc04bdf3c881fbb380c400393 100644
 --- a/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfigViewManager.kt
 +++ b/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfigViewManager.kt
-@@ -124,6 +124,11 @@ class ScreenStackHeaderConfigViewManager :
+@@ -127,6 +127,11 @@ class ScreenStackHeaderConfigViewManager :
          config.setTitle(title)
      }
  
@@ -150,10 +150,10 @@ index 48d9567e05f4f124e742c442bbf9673145fb4f57..ac09c682b457b04dcc8384cb4249bd18
  
      private val surfaceId = UIManagerHelper.getSurfaceId(this)
 diff --git a/ios/RNSBarButtonItem.mm b/ios/RNSBarButtonItem.mm
-index c435fdd1dab11f39dc78367860e8f568c953ea8c..6fdc0bb009c2eac6dbd69cc23dc092cdf932d298 100644
+index 47d7927b25b010d896492e08c936c75347bc03c5..ab336bc660c32fedff7ab5606abe4dd802a4f783 100644
 --- a/ios/RNSBarButtonItem.mm
 +++ b/ios/RNSBarButtonItem.mm
-@@ -203,7 +203,9 @@ static UIMenuOptions RNSMakeUIMenuOptionsFromConfig(NSDictionary *config);
+@@ -216,7 +216,9 @@ static UIMenuOptions RNSMakeUIMenuOptionsFromConfig(NSDictionary *config);
                   image = img;
                 }];
  
@@ -164,7 +164,7 @@ index c435fdd1dab11f39dc78367860e8f568c953ea8c..6fdc0bb009c2eac6dbd69cc23dc092cd
                                   image:image
                              identifier:nil
                                 options:RNSMakeUIMenuOptionsFromConfig(dict)
-@@ -345,8 +347,15 @@ static UIMenuOptions RNSMakeUIMenuOptionsFromConfig(NSDictionary *config);
+@@ -362,8 +364,15 @@ static UIMenuOptions RNSMakeUIMenuOptionsFromConfig(NSDictionary *config);
  - (void)setBadgeFromConfig:(NSDictionary *)badgeObj
  {
    if (@available(iOS 26.0, *)) {
@@ -181,8 +181,57 @@ index c435fdd1dab11f39dc78367860e8f568c953ea8c..6fdc0bb009c2eac6dbd69cc23dc092cd
      if (style) {
        id colorObj = style[@"color"];
        if (colorObj) {
+diff --git a/ios/RNSScreen.mm b/ios/RNSScreen.mm
+index 088fb6882a217ea903f75dfa8347c0e929cbe53d..24d688dbe4e8a6142b11143f9d3cc2edc0ab4783 100644
+--- a/ios/RNSScreen.mm
++++ b/ios/RNSScreen.mm
+@@ -66,10 +66,10 @@ struct ContentWrapperBox {
+   RCTSurfaceTouchHandler *_touchHandler;
+   react::RNSScreenShadowNode::ConcreteState::Shared _state;
+   NSMutableArray<UIView *> *_reactSubviews;
+-#if !TARGET_OS_TV && !TARGET_OS_VISION && RNS_IPHONE_OS_VERSION_AVAILABLE(26_1)
++#if !TARGET_OS_TV && !TARGET_OS_VISION && !TARGET_OS_MACCATALYST && RNS_IPHONE_OS_VERSION_AVAILABLE(26_1)
+   UIVisualEffect *_appliedSheetBackgroundEffect;
+   UIColor *_appliedSheetBackgroundEffectColor;
+-#endif // !TARGET_OS_TV && !TARGET_OS_VISION && RNS_IPHONE_OS_VERSION_AVAILABLE(26_1)
++#endif // !TARGET_OS_TV && !TARGET_OS_VISION && !TARGET_OS_MACCATALYST && RNS_IPHONE_OS_VERSION_AVAILABLE(26_1)
+ }
+ 
+ - (instancetype)initWithFrame:(CGRect)frame
+@@ -1013,7 +1013,7 @@ RNS_IGNORE_SUPER_CALL_END
+   [self notifySheetDetentChangeToIndex:[self detentIndexFromDetentIdentifier:ident] isStable:YES];
+ }
+ 
+-#if !TARGET_OS_TV && !TARGET_OS_VISION && RNS_IPHONE_OS_VERSION_AVAILABLE(26_1)
++#if !TARGET_OS_TV && !TARGET_OS_VISION && !TARGET_OS_MACCATALYST && RNS_IPHONE_OS_VERSION_AVAILABLE(26_1)
+ - (void)setBackgroundEffectForSheet:(UISheetPresentationController *)sheet
+                             animate:(BOOL)animate API_AVAILABLE(ios(26.1))
+ {
+@@ -1035,7 +1035,7 @@ RNS_IGNORE_SUPER_CALL_END
+                   }
+                     animate:animate];
+ }
+-#endif // !TARGET_OS_TV && !TARGET_OS_VISION && RNS_IPHONE_OS_VERSION_AVAILABLE(26_1)
++#endif // !TARGET_OS_TV && !TARGET_OS_VISION && !TARGET_OS_MACCATALYST && RNS_IPHONE_OS_VERSION_AVAILABLE(26_1)
+ 
+ /**
+  * Updates settings for sheet presentation controller.
+@@ -1138,11 +1138,11 @@ RNS_IGNORE_SUPER_CALL_END
+   sheet.prefersScrollingExpandsWhenScrolledToEdge = _sheetExpandsWhenScrolledToEdge;
+   [self setGrabberVisibleForSheet:sheet to:_sheetGrabberVisible animate:YES];
+   [self setCornerRadiusForSheet:sheet to:_sheetCornerRadius animate:YES];
+-#if !TARGET_OS_TV && !TARGET_OS_VISION && RNS_IPHONE_OS_VERSION_AVAILABLE(26_1)
++#if !TARGET_OS_TV && !TARGET_OS_VISION && !TARGET_OS_MACCATALYST && RNS_IPHONE_OS_VERSION_AVAILABLE(26_1)
+   if (@available(iOS 26.1, *)) {
+     [self setBackgroundEffectForSheet:sheet animate:YES];
+   }
+-#endif // !TARGET_OS_TV && !TARGET_OS_VISION && RNS_IPHONE_OS_VERSION_AVAILABLE(26_1)
++#endif // !TARGET_OS_TV && !TARGET_OS_VISION && !TARGET_OS_MACCATALYST && RNS_IPHONE_OS_VERSION_AVAILABLE(26_1)
+ 
+   // lud - largest undimmed detent
+   // First we try to take value from the prop or default.
 diff --git a/ios/RNSScreenStack.mm b/ios/RNSScreenStack.mm
-index 5da11964f5932cb44e1131c44a2480803c0a62b5..49fcd596e423fb61ea79012f6fabd5abe71684cb 100644
+index 1f5bdf53d6fec384cac47f6dca7c683e4b083ee9..84812e096b7d9c7ae5b7b4f923173c7f24ce74b6 100644
 --- a/ios/RNSScreenStack.mm
 +++ b/ios/RNSScreenStack.mm
 @@ -1,4 +1,5 @@
@@ -265,8 +314,8 @@ index 5da11964f5932cb44e1131c44a2480803c0a62b5..49fcd596e423fb61ea79012f6fabd5ab
  
  #if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0)
    if (@available(iOS 26.0, *)) {
-@@ -261,7 +315,42 @@ namespace react = facebook::react;
-   RNSPercentDrivenInteractiveTransition *_interactionController;
+@@ -265,7 +319,42 @@ namespace react = facebook::react;
+   __weak UIViewController *_destinationOfCancelledPop;
    __weak RNSScreenStackManager *_manager;
    BOOL _updateScheduled;
 +#if TARGET_OS_MACCATALYST
@@ -308,7 +357,7 @@ index 5da11964f5932cb44e1131c44a2480803c0a62b5..49fcd596e423fb61ea79012f6fabd5ab
  
  - (instancetype)initWithFrame:(CGRect)frame
  {
-@@ -374,6 +463,9 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -388,6 +477,9 @@ RNS_IGNORE_SUPER_CALL_END
  - (void)maybeAddToParentAndUpdateContainer
  {
    BOOL wasScreenMounted = _controller.parentViewController != nil;
@@ -318,7 +367,7 @@ index 5da11964f5932cb44e1131c44a2480803c0a62b5..49fcd596e423fb61ea79012f6fabd5ab
    if (!self.window && !wasScreenMounted) {
      // We wait with adding to parent controller until the stack is mounted.
      // If we add it when window is not attached, some of the view transitions will be blocked (i.e.
-@@ -399,10 +491,81 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -413,10 +505,81 @@ RNS_IGNORE_SUPER_CALL_END
  
  - (void)reactAddControllerToClosestParent:(UIViewController *)controller
  {
@@ -400,7 +449,7 @@ index 5da11964f5932cb44e1131c44a2480803c0a62b5..49fcd596e423fb61ea79012f6fabd5ab
          [parentView.reactViewController addChildViewController:controller];
          [self addSubview:controller.view];
  #if !TARGET_OS_TV
-@@ -815,6 +978,12 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -829,6 +992,12 @@ RNS_IGNORE_SUPER_CALL_END
  {
    [super layoutSubviews];
    _controller.view.frame = self.bounds;
@@ -413,7 +462,7 @@ index 5da11964f5932cb44e1131c44a2480803c0a62b5..49fcd596e423fb61ea79012f6fabd5ab
  
    // We need to update the bounds of the modal views here, since
    // for contained modals they are not updated by modals themselves.
-@@ -1461,6 +1630,11 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -1489,6 +1658,11 @@ RNS_IGNORE_SUPER_CALL_END
  - (void)prepareForRecycle
  {
    [super prepareForRecycle];
@@ -426,7 +475,7 @@ index 5da11964f5932cb44e1131c44a2480803c0a62b5..49fcd596e423fb61ea79012f6fabd5ab
  
    for (UIViewController *controller in _presentedModals) {
 diff --git a/ios/RNSScreenStackHeaderConfig.h b/ios/RNSScreenStackHeaderConfig.h
-index 8f99f5b5b9d3f184f36613d51174cb9393d2cdd6..2cbe5a2ba3ad25b71fb6d76f1a00a3eef67841af 100644
+index 071f20f6e50a4f111bedeac526a583e451aceaa3..71f2b89d0449b31a2f7b809d8b68647dce4ee1fc 100644
 --- a/ios/RNSScreenStackHeaderConfig.h
 +++ b/ios/RNSScreenStackHeaderConfig.h
 @@ -24,6 +24,7 @@
@@ -438,10 +487,10 @@ index 8f99f5b5b9d3f184f36613d51174cb9393d2cdd6..2cbe5a2ba3ad25b71fb6d76f1a00a3ee
  @property (nonatomic, retain) NSNumber *titleFontSize;
  @property (nonatomic, retain) NSString *titleFontWeight;
 diff --git a/ios/RNSScreenStackHeaderConfig.mm b/ios/RNSScreenStackHeaderConfig.mm
-index 12f2272070030a771ca521140d99a3cfc854bf5f..9e834f57afcaee1445b07b632ab4c4f0d7f2f88f 100644
+index fdbd403e95cfde4d6c33fe7e18fd546ed6fa9163..e5d65172e685fcd008380eb1e7617840cbee6108 100644
 --- a/ios/RNSScreenStackHeaderConfig.mm
 +++ b/ios/RNSScreenStackHeaderConfig.mm
-@@ -400,6 +400,18 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -410,6 +410,18 @@ RNS_IGNORE_SUPER_CALL_END
    }
  }
  
@@ -460,7 +509,7 @@ index 12f2272070030a771ca521140d99a3cfc854bf5f..9e834f57afcaee1445b07b632ab4c4f0
  + (UINavigationBarAppearance *)buildAppearance:(UIViewController *)vc withConfig:(RNSScreenStackHeaderConfig *)config
  {
    UINavigationBarAppearance *appearance = [UINavigationBarAppearance new];
-@@ -442,6 +454,8 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -452,6 +464,8 @@ RNS_IGNORE_SUPER_CALL_END
      appearance.shadowColor = nil;
    }
  
@@ -469,7 +518,7 @@ index 12f2272070030a771ca521140d99a3cfc854bf5f..9e834f57afcaee1445b07b632ab4c4f0
    if (config.titleFontFamily || config.titleFontSize || config.titleFontWeight || config.titleColor) {
      NSMutableDictionary *attrs = [NSMutableDictionary new];
  
-@@ -765,6 +779,11 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -826,6 +840,11 @@ RNS_IGNORE_SUPER_CALL_END
    // This assignment should be done after `navitem.titleView = ...` assignment (iOS 16.0 bug).
    // See: https://github.com/software-mansion/react-native-screens/issues/1570 (comments)
    navitem.title = config.title;
@@ -481,7 +530,7 @@ index 12f2272070030a771ca521140d99a3cfc854bf5f..9e834f57afcaee1445b07b632ab4c4f0
    navitem.leftBarButtonItems = [config barButtonItemsFromConfigs:config.headerLeftBarButtonItems
                                                  withCurrentItems:navitem.leftBarButtonItems];
    navitem.rightBarButtonItems = [config barButtonItemsFromConfigs:config.headerRightBarButtonItems
-@@ -1147,6 +1166,7 @@ static RCTResizeMode resizeModeFromCppEquiv(react::ImageResizeMode resizeMode)
+@@ -1219,6 +1238,7 @@ static RCTResizeMode resizeModeFromCppEquiv(react::ImageResizeMode resizeMode)
    }
  
    _title = RCTNSStringFromStringNilIfEmpty(newScreenProps.title);
@@ -610,7 +659,7 @@ index dca7ea15e381a33b6d66cd777985b2374b511f54..a36743ba0dfa0c41d7613fdd84fc58c9
  @property (nonatomic, readonly) BOOL hasCustomTopColumnForCollapsing;
  @property (nonatomic, readonly) UISplitViewControllerColumn topColumnForCollapsingColumn;
 diff --git a/ios/gamma/split/RNSSplitHostComponentView.mm b/ios/gamma/split/RNSSplitHostComponentView.mm
-index e2d5259add5d8ad00b1acdde27cd013e70ce6013..76f9b287d5e5c31339a5ba0ca46c3731e12629d7 100644
+index ee560dbb08c6d2ba5515519fcd097b9b9782b41a..67eeae33d33d5344bb68b1ebc3e3688fb7bc741f 100644
 --- a/ios/gamma/split/RNSSplitHostComponentView.mm
 +++ b/ios/gamma/split/RNSSplitHostComponentView.mm
 @@ -33,6 +33,7 @@ static const CGFloat epsilon = 1e-6;
@@ -732,7 +781,7 @@ index e2d5259add5d8ad00b1acdde27cd013e70ce6013..76f9b287d5e5c31339a5ba0ca46c3731
      _needsSplitAppearanceUpdate = true;
      _colorScheme = rnscreens::conversion::UIUserInterfaceStyleFromHostProp(newComponentProps.colorScheme);
 diff --git a/ios/gamma/split/RNSSplitHostController.h b/ios/gamma/split/RNSSplitHostController.h
-index 6162b537895d33b0bc2edcdc5bbef8c60db76fb0..1994e0639a34d36e13d597349b1d909c8d793f68 100644
+index f830307f97cceb26766f32b81fc0464ad84d42bf..3eb37f36ea8d1905079b50b16963b8f451de000b 100644
 --- a/ios/gamma/split/RNSSplitHostController.h
 +++ b/ios/gamma/split/RNSSplitHostController.h
 @@ -39,6 +39,12 @@ NS_ASSUME_NONNULL_BEGIN
@@ -749,7 +798,7 @@ index 6162b537895d33b0bc2edcdc5bbef8c60db76fb0..1994e0639a34d36e13d597349b1d909c
  
  #pragma mark - Updating
 diff --git a/ios/gamma/split/RNSSplitHostController.mm b/ios/gamma/split/RNSSplitHostController.mm
-index c7d2db75965d2cd661d9a56922d4d201a89564c1..32b9ff356d6a9ff929a6caf9a6b53def739fbb8a 100644
+index 412c83f2d2beab60d8f03eca03b61758cc25ac16..bc5f56d2decc175864b7739e89befd41b2dec075 100644
 --- a/ios/gamma/split/RNSSplitHostController.mm
 +++ b/ios/gamma/split/RNSSplitHostController.mm
 @@ -41,6 +41,17 @@ static const NSInteger maxNumberOfInspectors = 1;
@@ -865,7 +914,7 @@ index c7d2db75965d2cd661d9a56922d4d201a89564c1..32b9ff356d6a9ff929a6caf9a6b53def
  
  #if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0)
    if (@available(iOS 26.0, *)) {
-@@ -469,14 +541,45 @@ static const NSInteger maxNumberOfInspectors = 1;
+@@ -482,14 +554,45 @@ static const NSInteger maxNumberOfInspectors = 1;
  
  - (void)splitViewControllerDidCollapse:(UISplitViewController *)svc
  {
@@ -911,7 +960,7 @@ index c7d2db75965d2cd661d9a56922d4d201a89564c1..32b9ff356d6a9ff929a6caf9a6b53def
  #if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0)
  
  /**
-@@ -520,9 +623,11 @@ static const NSInteger maxNumberOfInspectors = 1;
+@@ -533,9 +636,11 @@ static const NSInteger maxNumberOfInspectors = 1;
  - (void)splitViewController:(UISplitViewController *)svc
      willChangeToDisplayMode:(UISplitViewControllerDisplayMode)displayMode
  {
@@ -1080,10 +1129,10 @@ index 14cbd29a68c86b5c13bd166bbd6bb5b5e4eb06bf..95df228f15ce2bc1237e719ad1633fa2
  {
    [super viewDidLayoutSubviews];
 diff --git a/lib/typescript/components/gamma/split/SplitHost.types.d.ts b/lib/typescript/components/gamma/split/SplitHost.types.d.ts
-index 944efd6e51ad0179efbee431d34c09a42cb39937..b9c8c89f3b622b09b9a52d8c801bf56271d1f26f 100644
+index dd34b8e24de3c60d98d82b7b92ac18e1835890c4..53b92759b1de6bbf24eaa4f221d689ebf1d82ca3 100644
 --- a/lib/typescript/components/gamma/split/SplitHost.types.d.ts
 +++ b/lib/typescript/components/gamma/split/SplitHost.types.d.ts
-@@ -230,6 +230,13 @@ export interface SplitHostProps extends ViewProps {
+@@ -238,6 +238,13 @@ export interface SplitHostProps extends ViewProps {
       * @default automatic
       */
      preferredDisplayMode?: SplitDisplayMode | undefined;
@@ -1098,7 +1147,7 @@ index 944efd6e51ad0179efbee431d34c09a42cb39937..b9c8c89f3b622b09b9a52d8c801bf562
       * @summary Specifies the split behavior which will be preferred to use, if the layout requirements are met.
       *
 diff --git a/lib/typescript/fabric/gamma/split/SplitHostNativeComponent.d.ts b/lib/typescript/fabric/gamma/split/SplitHostNativeComponent.d.ts
-index f57648812e251ff7b28e0376782b09674d7da5e6..4035489295015d43ae2c49658f2e5b15188955df 100644
+index 2d1496b459ca0ee78fa05bff3a7a5fb2eeaab269..2d3de4cacdc5618a9cfc373e6c59ee83ea543a9b 100644
 --- a/lib/typescript/fabric/gamma/split/SplitHostNativeComponent.d.ts
 +++ b/lib/typescript/fabric/gamma/split/SplitHostNativeComponent.d.ts
 @@ -27,6 +27,7 @@ interface ColumnMetrics {
@@ -1110,7 +1159,7 @@ index f57648812e251ff7b28e0376782b09674d7da5e6..4035489295015d43ae2c49658f2e5b15
      primaryEdge?: CT.WithDefault<SplitViewPrimaryEdge, 'leading'>;
      showSecondaryToggleButton?: CT.WithDefault<boolean, false>;
 diff --git a/src/components/gamma/split/SplitHost.tsx b/src/components/gamma/split/SplitHost.tsx
-index 7a5de71374ec4d6c88e50b4c01121b0a55e4be13..d6e18e8a0ccc9e00019a1ec6109b8a931475e8c2 100644
+index 4bfe469f9acbcf5f97651916a4545f3f71287b4f..e568deae105167c136bdab62f3e73fade8af00cf 100644
 --- a/src/components/gamma/split/SplitHost.tsx
 +++ b/src/components/gamma/split/SplitHost.tsx
 @@ -30,7 +30,9 @@ const isValidDisplayModeForSplitBehavior = (
@@ -1125,10 +1174,10 @@ index 7a5de71374ec4d6c88e50b4c01121b0a55e4be13..d6e18e8a0ccc9e00019a1ec6109b8a93
      return true;
    }
 diff --git a/src/components/gamma/split/SplitHost.types.ts b/src/components/gamma/split/SplitHost.types.ts
-index 9039e5a1b1c23308e4417dd6f294a5701e267b1b..d7f2a41af829fec86717dee2137c972430701cfe 100644
+index 69e0fc5dae9076de323e0294fad0ecac451954e7..86b44a9a1c83e3d27fa5fa88c09aab66605bf674 100644
 --- a/src/components/gamma/split/SplitHost.types.ts
 +++ b/src/components/gamma/split/SplitHost.types.ts
-@@ -257,6 +257,17 @@ export interface SplitHostProps extends ViewProps {
+@@ -265,6 +265,17 @@ export interface SplitHostProps extends ViewProps {
     * @default automatic
     */
    preferredDisplayMode?: SplitDisplayMode | undefined;
@@ -1160,10 +1209,10 @@ index 52b7d211a23e907b76a80069d6a8c45911d599e9..1ac28ef09828ec133ab78c98d8b2a43a
      </SplitScreenNativeComponent>
    );
 diff --git a/src/fabric/ScreenStackHeaderConfigNativeComponent.ts b/src/fabric/ScreenStackHeaderConfigNativeComponent.ts
-index da28c51c6ffd29b996c876742a11cfdf322db969..ef0cb5f6573fbe6d8c994d417ebc0eeece5361bd 100644
+index 1991357e12a744334ee11990e5c2daed182746c8..7a4996d00565cebeefae4eebe4afa88bb9aa03f1 100644
 --- a/src/fabric/ScreenStackHeaderConfigNativeComponent.ts
 +++ b/src/fabric/ScreenStackHeaderConfigNativeComponent.ts
-@@ -66,6 +66,7 @@ export interface NativeProps extends ViewProps {
+@@ -86,6 +86,7 @@ export interface NativeProps extends ViewProps {
    largeTitleColor?: ColorValue | undefined;
    translucent?: boolean | undefined;
    title?: string | undefined;
@@ -1172,7 +1221,7 @@ index da28c51c6ffd29b996c876742a11cfdf322db969..ef0cb5f6573fbe6d8c994d417ebc0eee
    titleFontSize?: CT.Int32 | undefined;
    titleFontWeight?: string | undefined;
 diff --git a/src/fabric/gamma/split/SplitHostNativeComponent.ts b/src/fabric/gamma/split/SplitHostNativeComponent.ts
-index b3dfa2d5231aea5ec33cb8d889d2510ca459f960..73a3f37fd6126c714c811be076509a14a3798e37 100644
+index 635d1c55d45e514bf6a21945faefa272fae05b40..c8afa26d65d239b38e43258500ddf603896ba753 100644
 --- a/src/fabric/gamma/split/SplitHostNativeComponent.ts
 +++ b/src/fabric/gamma/split/SplitHostNativeComponent.ts
 @@ -71,6 +71,7 @@ interface NativeProps extends ViewProps {
@@ -1184,10 +1233,10 @@ index b3dfa2d5231aea5ec33cb8d889d2510ca459f960..73a3f37fd6126c714c811be076509a14
    primaryEdge?: CT.WithDefault<SplitViewPrimaryEdge, 'leading'>;
    showSecondaryToggleButton?: CT.WithDefault<boolean, false>;
 diff --git a/src/types.tsx b/src/types.tsx
-index 3ec38fa0c19fc3aa444394e22737d23d4220e978..2e4417be3b100b401a809adaf65f9e7c90f741ce 100644
+index 7b2baf28390dab4d8018f627c82bafe88e32e347..6bbb0a3282323a113131fa892bbb8934e3727410 100644
 --- a/src/types.tsx
 +++ b/src/types.tsx
-@@ -831,6 +831,13 @@ export interface ScreenStackHeaderConfigProps extends ViewProps {
+@@ -945,6 +945,13 @@ export interface ScreenStackHeaderConfigProps extends ViewProps {
     * String that can be displayed in the header as a fallback for `headerTitle`.
     */
    title?: string | undefined;

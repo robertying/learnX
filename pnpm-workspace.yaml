@@ -22,23 +22,23 @@ minimumReleaseAgeExclude:
 # a changed patch reinstalls its package. Make or edit one with `pnpm patch <pkg>`
 # then `pnpm patch-commit <dir>` (see patches/README.md).
 patchedDependencies:
-  'react-native@0.88.1': patches/react-native@0.88.1.patch
   'react-native-bottom-tabs@1.5.1': patches/react-native-bottom-tabs@1.5.1.patch
-  'react-native-screens@4.30.1': patches/react-native-screens@4.30.1.patch
   'react-native-tab-view@4.3.5': patches/react-native-tab-view@4.3.5.patch
   'react-native-webview@14.0.1': patches/react-native-webview@14.0.1.patch
   'whatwg-fetch@3.6.20': patches/whatwg-fetch@3.6.20.patch
-  '@expo/ui@58.0.30': patches/@expo__ui@58.0.30.patch
   'expo-calendar@58.0.8': patches/expo-calendar@58.0.8.patch
   'expo-document-picker@58.0.5': patches/expo-document-picker@58.0.5.patch
-  'expo-widgets@58.0.30': patches/expo-widgets@58.0.30.patch
   'react-native-pager-view@10.0.3': patches/react-native-pager-view@10.0.3.patch
-  'expo-background-task@58.0.13': patches/expo-background-task@58.0.13.patch
-  'expo-modules-core@58.2.0': patches/expo-modules-core@58.2.0.patch
-  '@react-navigation/native-stack@7.21.1': patches/@react-navigation__native-stack@7.21.1.patch
   'babel-plugin-react-compiler@1.0.0': patches/babel-plugin-react-compiler@1.0.0.patch
   '@shopify/flash-list@2.3.3': patches/@shopify__flash-list@2.3.3.patch
   'app-builder-lib@26.18.0': patches/app-builder-lib@26.18.0.patch
+  '@react-navigation/native-stack@7.21.2': patches/@react-navigation__native-stack@7.21.2.patch
+  expo-background-task@58.0.14: patches/expo-background-task@58.0.14.patch
+  expo-modules-core@58.2.1: patches/expo-modules-core@58.2.1.patch
+  react-native-screens@4.31.0: patches/react-native-screens@4.31.0.patch
+  '@expo/ui@58.1.1': patches/@expo__ui@58.1.1.patch
+  expo-widgets@58.0.32: patches/expo-widgets@58.0.32.patch
+  react-native@0.89.0: patches/react-native@0.89.0.patch
 
 # Agent skills that packages ship. Agents here work from the repo's own
 # AGENTS.md files and .claude/skills, so none are taken from dependencies.

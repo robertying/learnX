@@ -4,7 +4,7 @@ import Testing
 
 @testable internal import ExpoBackgroundTask
 
-/// What patches/expo-background-task@58.0.13.patch changes: the sync is submitted as a background app refresh task,
+/// What patches/expo-background-task@58.0.14.patch changes: the sync is submitted as a background app refresh task,
 /// which iOS runs through the day, not a processing task, which it runs only when the device is idle, and
 /// registering it asks for the background mode that task runs under.
 @Suite(.serialized) struct ExpoBackgroundTaskPatchTests {

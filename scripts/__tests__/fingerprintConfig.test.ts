@@ -197,10 +197,10 @@ describe('patches', () => {
       ]),
     );
     expect(ignored).not.toContain(
-      'patches/react-native-screens\\@4.30.1.patch',
+      'patches/react-native-screens\\@4.31.0.patch',
     );
     expect(jsOnlyPatches()).not.toEqual(
-      expect.arrayContaining(['react-native@0.88.1.patch']),
+      expect.arrayContaining(['react-native@0.89.0.patch']),
     );
   });
 });

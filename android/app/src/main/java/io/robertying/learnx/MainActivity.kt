@@ -7,7 +7,6 @@ import androidx.core.view.ViewGroupCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
-import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
 import com.swmansion.rnscreens.fragment.restoration.RNScreensFragmentFactory
 import expo.modules.ReactActivityDelegateWrapper
@@ -53,7 +52,7 @@ class MainActivity : ReactActivity() {
         ReactActivityDelegateWrapper(
             this,
             BuildConfig.IS_NEW_ARCHITECTURE_ENABLED,
-            object : DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled) {
+            object : DefaultReactActivityDelegate(this, mainComponentName) {
                 // Test runs set the app up with launch arguments (Maestro's
                 // launchApp arguments arrive as intent extras): they become the
                 // root component's initial props (services/launchOptions.ts).
