@@ -296,15 +296,38 @@ export const buildAssignmentEventInputs = (
  * default calendar's, then iCloud, then the device. Accounts such as Google
  * and Exchange refuse new calendars, and EventKit can't tell which do before
  * a save fails, so each is tried until one takes it.
+ *
+ * Accounts that already hold calendars or lists of the kind come before the
+ * rest (iCloud, then the device, then any other), as they are known to take
+ * the kind: the event store also lists accounts that refuse it ("That account
+ * does not support reminders"), and the user's iCloud account need not be
+ * named iCloud. The iCloud and device accounts follow, for a device with no
+ * calendars or lists of the kind yet.
  */
 export const calendarSourceOrder = (
   sources: Calendar.Source[],
-  defaultSource?: Calendar.Source,
+  {
+    defaultSource,
+    inUse = [],
+  }: {
+    /** The default calendar's account, for events */
+    defaultSource?: Calendar.Source;
+    /** The accounts of the calendars or lists of the kind already there */
+    inUse?: Calendar.Source[];
+  } = {},
 ) => {
+  const usedIds = new Set(inUse.map(source => source.id));
+  const isICloud = (source: Calendar.Source) => source.name === 'iCloud';
+  const isLocal = (source: Calendar.Source) =>
+    source.type === Calendar.SourceType.LOCAL;
+  const used = sources.filter(source => usedIds.has(source.id));
   const candidates = [
     defaultSource,
-    sources.find(source => source.name === 'iCloud'),
-    sources.find(source => source.type === Calendar.SourceType.LOCAL),
+    ...used.filter(isICloud),
+    ...used.filter(isLocal),
+    ...used,
+    ...sources.filter(isICloud),
+    ...sources.filter(isLocal),
   ];
   return candidates.filter(
     (source, index): source is Calendar.Source =>
