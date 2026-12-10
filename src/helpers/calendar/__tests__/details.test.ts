@@ -358,21 +358,47 @@ describe('calendarSourceOrder', () => {
 
   it("tries the default calendar's account, then iCloud, then the device", () => {
     expect(
-      calendarSourceOrder([birthdays, local, google, iCloud], google),
+      calendarSourceOrder([birthdays, local, google, iCloud], {
+        defaultSource: google,
+      }),
     ).toEqual([google, iCloud, local]);
   });
 
   it('lists each account once', () => {
-    expect(calendarSourceOrder([local, iCloud], iCloud)).toEqual([
-      iCloud,
-      local,
-    ]);
+    expect(
+      calendarSourceOrder([local, iCloud], { defaultSource: iCloud }),
+    ).toEqual([iCloud, local]);
+  });
+
+  it('tries the accounts that hold lists of the kind first', () => {
+    const otherICloud = { id: 'icloud-2', name: 'iCloud', type: 'caldav' };
+    expect(
+      calendarSourceOrder([otherICloud, local, iCloud], {
+        inUse: [iCloud, iCloud],
+      }),
+    ).toEqual([iCloud, otherICloud, local]);
+  });
+
+  it('tries a used account not named iCloud before the device', () => {
+    const renamed = { id: 'renamed', name: 'iCloud 云', type: 'caldav' };
+    expect(
+      calendarSourceOrder([local, renamed], { inUse: [local, renamed] }),
+    ).toEqual([local, renamed]);
+    expect(calendarSourceOrder([local, renamed], { inUse: [renamed] })).toEqual(
+      [renamed, local],
+    );
+  });
+
+  it('ignores a used account the event store no longer lists', () => {
+    expect(calendarSourceOrder([local], { inUse: [iCloud] })).toEqual([local]);
   });
 
   it('leaves out what is missing', () => {
     expect(calendarSourceOrder([local])).toEqual([local]);
     expect(
-      calendarSourceOrder([birthdays], { name: 'iCloud', type: 'caldav' }),
+      calendarSourceOrder([birthdays], {
+        defaultSource: { name: 'iCloud', type: 'caldav' },
+      }),
     ).toEqual([]);
   });
 });

@@ -127,13 +127,14 @@ const defaultEventSource = () => {
  * Where a new calendar or list may go, in the order to try: see
  * `calendarSourceOrder`. Reminders have no default list to follow.
  */
-const appleCalendarSources = (entityType: Calendar.EntityTypes) =>
-  calendarSourceOrder(
-    Calendar.getSourcesSync(),
-    entityType === Calendar.EntityTypes.EVENT
-      ? defaultEventSource()
-      : undefined,
-  );
+const appleCalendarSources = async (entityType: Calendar.EntityTypes) =>
+  calendarSourceOrder(Calendar.getSourcesSync(), {
+    defaultSource:
+      entityType === Calendar.EntityTypes.EVENT
+        ? defaultEventSource()
+        : undefined,
+    inUse: (await Calendar.getCalendars(entityType)).map(c => c.source),
+  });
 
 const androidCalendarSource = {
   name: 'learnX',
@@ -193,7 +194,7 @@ const createCalendar = async ({
   onCreate?.();
 
   const sources = isApple()
-    ? appleCalendarSources(entityType)
+    ? await appleCalendarSources(entityType)
     : [androidCalendarSource];
   if (sources.length === 0) {
     throw new CalendarError('noSource');

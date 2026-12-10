@@ -208,6 +208,30 @@ describe('synced calendars', () => {
     expect(getCalendarSync().writtenClassWeeks).toEqual({});
   });
 
+  it("creates the reminder list in the account of the user's lists", async () => {
+    // Listed first, but holds no lists and refuses one.
+    const calendarsOnly = {
+      id: 'src-icloud-2',
+      name: 'iCloud',
+      type: 'caldav',
+    };
+    mocked.getSourcesSync.mockReturnValue([calendarsOnly, local, iCloud]);
+    mocked.getCalendars.mockResolvedValue([
+      { id: 'list', title: 'Reminders', source: iCloud },
+    ]);
+
+    await expect(getAssignmentCalendar('reminder')).resolves.toMatchObject({
+      id: 'created',
+    });
+    expect(mocked.createCalendar).toHaveBeenCalledTimes(1);
+    expect(mocked.createCalendar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entityType: 'reminder',
+        sourceId: 'src-icloud',
+      }),
+    );
+  });
+
   it('creates the reminder list from reminder sources', async () => {
     useCalendarSyncStore.setState({ syncedReminderAssignments: { a1: 'r1' } });
     // Reminders lists don't follow the default calendar's account.
