@@ -543,7 +543,7 @@ export const setUpSystem = ({
     /** Serves a download to the file preview (`app://files/…`). */
     servePreview: (request: Request): Promise<Response> =>
       fileShell.servePreview(request, url => net.fetch(url)),
-    /** Saves a web view's download where the user picks (`will-download`). */
+    /** Saves a download where the user picks (`will-download`). */
     saveDownload: (item: WebviewDownload) =>
       fileShell.saveDownload(appWindow(), item),
   };

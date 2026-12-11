@@ -884,13 +884,16 @@ void app.whenReady().then(() => {
     callback(false),
   );
   appSession.setPermissionCheckHandler(() => false);
-  // A file a web view downloads (a link in courseX) is saved as the app's
-  // own Save As saves one, not through Chromium's dialog.
-  ses.on('will-download', (_event, item) => {
-    void system?.saveDownload(item).catch(error => {
-      console.error(`[downloads] web view download failed: ${error}`);
+  // A file a web view downloads (a link in courseX), or the file preview's
+  // PDF viewer with its download button, is saved as the app's own Save As
+  // saves one, not through Chromium's dialog.
+  for (const downloading of [ses, appSession]) {
+    downloading.on('will-download', (_event, item) => {
+      void system?.saveDownload(item).catch(error => {
+        console.error(`[downloads] download failed: ${error}`);
+      });
     });
-  });
+  }
   // The web views' top-level loads wait for the page to decide on them.
   ses.webRequest.onBeforeRequest(
     { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame'] },
