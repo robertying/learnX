@@ -43,7 +43,7 @@ const deadlineProps = (deadlines: UpcomingDeadlines['deadlines']) =>
   deadlines.map(d => ({
     ...d,
     ...deadlineUrgencyTimes(d.deadline),
-    due: formatDate(d.deadline, 'widgetDateTimeFormat'),
+    due: formatDate(d.deadline, 'shortDateTimeFormat'),
     url: getTargetUrl({ type: 'assignment', id: d.id }),
   }));
 

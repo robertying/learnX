@@ -5,7 +5,7 @@ import {
   stripExtension,
   withExtension,
 } from 'helpers/filename';
-import { getSemesterTextFromId } from 'helpers/semester';
+import { semesterFolderName } from 'helpers/semester';
 import {
   courseNameOf,
   deleteDirectory,
@@ -103,7 +103,7 @@ export const exportDownloads = async (
     }
     const info = readCourseInfo(course);
     const folders = [
-      ...(info.semesterId ? [getSemesterTextFromId(info.semesterId)] : []),
+      ...(info.semesterId ? [semesterFolderName(info.semesterId)] : []),
       courseNameOf(course, info),
     ].map(name => sanitizeFileName(name));
 

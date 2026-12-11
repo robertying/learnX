@@ -466,7 +466,7 @@ const zh: typeof en = {
   deadlineReminderOffset: '提前提醒（分钟）',
   allowExactReminders: '允许准时提醒',
   exactRemindersCaption:
-    '手机空闲时，Android可能会推迟提醒。允许learnX设置闹钟和提醒，提醒才能准时送达。',
+    '设备空闲时，Android可能会推迟提醒。允许learnX设置闹钟和提醒，提醒才能准时送达。',
   notificationPermissionDenied: '系统设置中已关闭learnX的通知。',
   notificationArchiveAll: '全部归档',
   notificationRemindLater: '稍后提醒',
@@ -476,7 +476,6 @@ const zh: typeof en = {
   dateTimeFormat: 'YYYY年M月D日 dddd {time}',
   reminderDeadlineFormat: '[截止时间：]YYYY年M月D日 dddd {time}',
   shortDateTimeFormat: 'M月D日{time}',
-  widgetDateTimeFormat: 'M月D日{time}',
   noticeExpireTimeFormat: 'YYYY年M月D日 dddd {time}[过期]',
   noticeExpiredTimeFormat: 'YYYY年M月D日 dddd {time}[已过期]',
   submittedAtFormat: 'YYYY年M月D日 dddd {time}[提交]',

@@ -58,13 +58,13 @@ describe('times of day', () => {
 
   it('follow a 24-hour clock', () => {
     expect(formatTime(evening)).toBe('21:30');
-    expect(formatDate(evening, 'shortDateTimeFormat')).toBe('Nov 12 21:30');
+    expect(formatDate(evening, 'shortDateTimeFormat')).toBe('Nov 12, 21:30');
   });
 
   it('follow a 12-hour clock in English', () => {
     mockClock.uses24hourClock = false;
     expect(formatTime(evening)).toBe('9:30 PM');
-    expect(formatDate(evening, 'shortDateTimeFormat')).toBe('Nov 12 9:30 PM');
+    expect(formatDate(evening, 'shortDateTimeFormat')).toBe('Nov 12, 9:30 PM');
   });
 
   it('follow a 12-hour clock in Chinese', () => {
