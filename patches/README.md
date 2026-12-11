@@ -18,7 +18,7 @@ Each patch has tests of what it changes, listed under "Tested by": Jest (`patche
 - Android: a `Text` without a typography takes the style its container provides (a list item's headline, supporting text or overline, a button's label) and a text field's text the field's own (bodyLarge), as Material 3's do, instead of a bare 14 sp style with no line height: Form rows were smaller than list cards and three-line rows had room left at the bottom; and the date range picker's headline leaves out the year, as Material 3 shows a range, since two dates with theirs wrapped a few characters at a time in Chinese.
 - Android: Compose UI 1.13 and Material 3 1.5.0 instead of 1.12.1 and 1.5.0-beta01. 1.12 registered a Compose view that detached and re-attached before its deferred registration ran a second time and unregistered it only once, so the view and its whole screen were never freed (header buttons re-added during a header update, as upstream `react-native-screens` does).
 
-**Drop when:** Upstream renames the prop, adds a countdown without seconds to `Text`, adds `heading` to `semantics`, sends a dropped `Host` size again, lets an alignment guide follow the trailing edge, gives text its container's style, lets the range picker's headline be set and depends on Compose UI 1.13 or later.
+**Drop when:** Upstream sends `Button`'s role under a name React Native doesn't read as an accessibility role, makes the Mac's system font from UIKit's, adds a countdown without seconds to `Text`, adds `heading` to `semantics`, sends a dropped `Host` size again, lets an alignment guide follow the trailing edge, gives text its container's style, lets the range picker's headline be set and depends on Compose UI 1.13 or later.
 
 **Tested by:** `patches/__tests__/expo-ui.test.tsx`, `ios/learnXTests/Patches/ExpoUIPatchTests.swift`, `ios/learnXTests/Patches/ExpoUIFontPatchTests.swift`, `ios/learnXTests/Patches/ExpoUICountdownPatchTests.swift`, `android/patch-tests/src/test/java/io/robertying/learnx/patches/ExpoUIPatchTest.kt`; the `Host` size by `.maestro/07-screens.yaml` (What's New)
 
@@ -160,7 +160,7 @@ Mac Catalyst: leaves the pan gesture alone when KVO already subclassed the scrol
 
 - iOS: JavaScript alerts present from a view controller that is on screen, or are dismissed (crash); a page loaded at its top stays below a translucent header until scrolled (WebKit fits an image to the width and leaves it at offset 0).
 - iOS: a load that fails after it was committed (`didFailNavigation`) reaches `onError` like one that fails before (`didFailProvisionalNavigation`). WebKit's Quick Look conversion fails that way for a document it can't read (`QuickLookErrorDomain`), which otherwise showed WebKit's own error page and never ended the load, so File detail couldn't offer anything better.
-- Types: props no longer collapse to `never` ([#3977](https://github.com/react-native-webview/react-native-webview/issues/3977)).
+- Types: props don't collapse to `never` ([#3977](https://github.com/react-native-webview/react-native-webview/issues/3977)).
 
 **Drop when:** Fixed upstream.
 

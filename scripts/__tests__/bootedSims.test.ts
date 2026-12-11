@@ -1,7 +1,6 @@
 // scripts/e2e/lib/booted-sims.mjs reads `xcrun simctl list -j devices runtimes`
 // for scripts/e2e/e2e.sh, which gives the flows the simulator's iOS version
-// and whether it's an iPad. The text listing it replaced broke when Xcode 27
-// headed it with "== Devices ==".
+// and whether it's an iPad.
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 

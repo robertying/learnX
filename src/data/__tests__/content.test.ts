@@ -765,12 +765,16 @@ describe('marking items read', () => {
     const files = await queryClient.fetchQuery(filesQuery(semesterId));
     const file = files.find(f => f.isNew)!;
     setMockNetworkConfig({ latency: 'normal' });
+    // On a fake clock the emulated server's delays take no real time, so a
+    // slow machine can't run the test out of its timeout.
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
 
     const refetch = queryClient.fetchQuery({
       ...filesQuery(semesterId),
       staleTime: 0,
     });
     markFileSeen(file.id);
+    await jest.runAllTimersAsync();
     const fetched = await refetch;
 
     expect(fetched.find(f => f.id === file.id)?.isNew).toBe(false);
