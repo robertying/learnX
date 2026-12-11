@@ -90,7 +90,7 @@ class SceneDelegate: ExpoAppSceneDelegate {
     interfaceOrientation previousInterfaceOrientation: UIInterfaceOrientation,
     traitCollection previousTraitCollection: UITraitCollection
   ) {
-    WindowFrameAutosave.save(windowScene)
+    WindowFrameAutosave.frameChanged(windowScene)
   }
   #endif
 

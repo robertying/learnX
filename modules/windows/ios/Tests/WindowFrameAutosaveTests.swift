@@ -36,4 +36,21 @@ struct WindowFrameAutosaveTests {
     defaults.set("not a rect", forKey: WindowFrameAutosave.key)
     #expect(WindowFrameAutosave.savedFrame(in: defaults) == nil)
   }
+
+  @Test func leavesAWindowTheSystemPlacedClearOfTheOthers() {
+    let first = CGRect(x: 448, y: 77, width: 1024, height: 768)
+    #expect(WindowFrameAutosave.cascaded(first.offsetBy(dx: 29, dy: 29), over: [first]) == nil)
+    #expect(WindowFrameAutosave.cascaded(.zero, over: [.zero]) == nil)
+  }
+
+  @Test func movesAWindowOpenedOverAnotherDownTheCascade() {
+    let first = CGRect(x: 477, y: 106, width: 1024, height: 768)
+    let second = CGRect(x: 477, y: 106, width: 800, height: 600)
+    #expect(WindowFrameAutosave.cascaded(second, over: [first]) == CGRect(x: 506, y: 135, width: 800, height: 600))
+    // Past the windows already down the cascade too.
+    let third = first.offsetBy(dx: 29, dy: 29)
+    #expect(
+      WindowFrameAutosave.cascaded(second, over: [first, third]) == CGRect(x: 535, y: 164, width: 800, height: 600)
+    )
+  }
 }
