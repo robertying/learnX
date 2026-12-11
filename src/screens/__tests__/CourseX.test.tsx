@@ -1,5 +1,7 @@
 import { Linking } from 'react-native';
 import { act, render, screen, userEvent } from '@testing-library/react-native';
+import * as Updates from 'expo-updates';
+import { OTA_AWAY_MS, updateOnReturn } from 'services/ota';
 import CourseX from 'screens/CourseX';
 import { screenProps } from 'test-utils/screenProps';
 
@@ -109,4 +111,13 @@ it('replaces a web view whose page process ended, on iOS and Android', async () 
   // The toolbar works on the new web view.
   await user.press(screen.getByTestId('courseXReload'));
   expect(mockWebView.reload).toHaveBeenCalled();
+});
+
+// Also in a split view's detail pane, where no sheet holds it.
+it('lets no update start on return while the page is open', async () => {
+  jest.replaceProperty(Updates, 'isEnabled', true);
+  const { unmount } = await renderScreen();
+  await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(false);
+  await act(() => unmount());
+  await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(true);
 });
