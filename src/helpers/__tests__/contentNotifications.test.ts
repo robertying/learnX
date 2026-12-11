@@ -126,12 +126,16 @@ describe('pickContentItems', () => {
     expect(items.map(i => [i.title, i.detail, i.line])).toEqual([
       ['Notice n1', expect.any(String), 'Notice n1'],
       ['File f1', expect.stringMatching(/^PPTX · /), 'File f1'],
-      ['Assignment a1', 'Due Nov 10 10:00', 'Assignment a1 · Due Nov 10 10:00'],
+      [
+        'Assignment a1',
+        'Due Nov 10, 10:00',
+        'Assignment a1 · Due Nov 10, 10:00',
+      ],
       ['Assignment a2', 'Grade: A', 'Assignment a2 · Grade: A'],
       [
         'Assignment a3',
-        `Now due Nov 11 10:00 (was Nov 10 10:00)`,
-        'Assignment a3 → Nov 11 10:00',
+        `Now due Nov 11, 10:00 (was Nov 10, 10:00)`,
+        'Assignment a3 → Nov 11, 10:00',
       ],
     ]);
   });
@@ -204,14 +208,17 @@ describe('pickContentItems', () => {
       pickContentItems(diff, context()).map(i => [i.detail, i.line]),
     ).toEqual([
       [
-        'Late submission until Nov 9 10:00',
-        'Assignment opened · Late submission until Nov 9 10:00',
+        'Late submission until Nov 9, 10:00',
+        'Assignment opened · Late submission until Nov 9, 10:00',
       ],
       [
-        'Late submission now until Nov 10 10:00 (was Nov 9 10:00)',
-        'Assignment moved · Late submission until Nov 10 10:00',
+        'Late submission now until Nov 10, 10:00 (was Nov 9, 10:00)',
+        'Assignment moved · Late submission until Nov 10, 10:00',
       ],
-      ['Late submission closed', 'Assignment closed · Late submission closed'],
+      [
+        'Late submission no longer accepted',
+        'Assignment closed · Late submission no longer accepted',
+      ],
     ]);
   });
 

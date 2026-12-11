@@ -7,7 +7,7 @@ const TERMS: Record<string, TextKey> = {
 };
 
 /**
- * A semester's name from its id (`2025-2026-1` is Fall 2025-2026). An id in
+ * A semester's name from its id (`2025-2026-1` is Fall 2025–2026). An id in
  * another shape is shown as it is.
  */
 export const getSemesterTextFromId = (semesterId: string) => {
@@ -18,3 +18,11 @@ export const getSemesterTextFromId = (semesterId: string) => {
   }
   return t('semesterName', { startYear, endYear, term: t(termKey) });
 };
+
+/**
+ * The folder exported files of a semester go in: its name, with a hyphen
+ * between the years where the English name has a dash, so the folder keeps
+ * the name earlier exports gave it and exporting again updates it.
+ */
+export const semesterFolderName = (semesterId: string) =>
+  getSemesterTextFromId(semesterId).replace('–', '-');
