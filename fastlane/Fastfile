@@ -893,10 +893,21 @@ def sourcemap_zip(platform)
   zip
 end
 
+# The native fingerprints recorded at a commit (ota-fingerprint.json), or nil
+# when the commit or the file can't be read.
+def fingerprint_at(commit)
+  out, _err, status = Open3.capture3("git", "-C", ROOT, "show", "#{commit}:ota-fingerprint.json")
+  status.success? ? JSON.parse(out) : nil
+rescue JSON::ParserError
+  nil
+end
+
 # Puts this commit's builds on the draft v<version> release, making it if
 # there's none: the APKs and latest.json when Android is built, and each built
 # platform's source map. A draft keeps its files of platforms not built here,
-# so after a rebuild of some platforms it still has every platform's.
+# so after a rebuild of some platforms it still has every platform's. Refused
+# while a platform's build here is of a commit with other native code
+# (Release.kept_build_problem).
 def publish_github(notes, electron_platforms: nil)
   version = app_version
   tag = "v#{version}"
@@ -904,6 +915,10 @@ def publish_github(notes, electron_platforms: nil)
   problems = Release::SOURCEMAP_PLATFORMS.to_h { |platform| [platform, build_record_problem(platform)] }
   problem = Release.github_release_problem(tag, state, problems)
   UI.user_error!(problem) if problem
+  kept = Release::SOURCEMAP_PLATFORMS.filter_map do |platform|
+    Release.kept_build_problem(platform, build_record(platform), version: version, head: head_commit, fingerprint_at: method(:fingerprint_at))
+  end
+  UI.user_error!("Can't point the #{tag} release at #{head_commit[0, 8]}: #{kept.join('; ')}. Build those platforms again at this commit (and upload them), so the tag's native code is what every platform ships.") unless kept.empty?
 
   assets = problems["android"] ? [] : [latest_json_path, *apk_paths]
   assets += electron_assets(electron_platforms) if electron_platforms
