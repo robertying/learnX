@@ -6,6 +6,7 @@ import {
   render,
   screen,
   userEvent,
+  within,
 } from '@testing-library/react-native';
 import DeviceInfo from 'constants/DeviceInfo';
 import { useAppStateStore } from 'data/appState';
@@ -65,7 +66,10 @@ const credentials = (username: string) =>
 beforeEach(() => {
   clearQueryCache();
   credentials('2020000000');
-  useAppStateStore.setState({ courseSharingSeen: false });
+  useAppStateStore.setState({
+    courseSharingSeen: false,
+    changelogSeenVersion: DeviceInfo.appVersion(),
+  });
 });
 
 afterEach(() =>
@@ -183,12 +187,27 @@ it("previews the newest What's New in debug builds, which predate it", async () 
   expect(screen.queryByTestId('settings-whats-new')).toBeNull();
 });
 
-it('marks course sharing never opened, and not the changelog', async () => {
+it('marks course sharing never opened', async () => {
   await renderScreen();
   expect(screen.getAllByLabelText(t('a11yNewBadge'))).toHaveLength(1);
   await act(() => useAppStateStore.setState({ courseSharingSeen: true }));
   await renderScreen();
   expect(screen.queryAllByLabelText(t('a11yNewBadge'))).toHaveLength(0);
+});
+
+it("marks the changelog of a version whose changelog wasn't opened", async () => {
+  await act(() =>
+    useAppStateStore.setState({
+      courseSharingSeen: true,
+      changelogSeenVersion: '0.0.1',
+    }),
+  );
+  await renderScreen();
+  expect(
+    within(screen.getByTestId('settings-changelog')).getByLabelText(
+      t('a11yNewBadge'),
+    ),
+  ).toBeTruthy();
 });
 
 it('links a newer Android release', async () => {

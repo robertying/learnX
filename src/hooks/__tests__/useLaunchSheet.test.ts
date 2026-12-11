@@ -77,6 +77,7 @@ describe('resetAppState', () => {
       welcomeSeen: true,
       setupSeen: true,
       whatsNewSeenVersion: '19.0.0',
+      changelogSeenVersion: '19.0.1',
       courseSharingSeen: true,
     });
     resetAppState();
@@ -84,6 +85,7 @@ describe('resetAppState', () => {
       welcomeSeen: true,
       setupSeen: false,
       whatsNewSeenVersion: '19.0.0',
+      changelogSeenVersion: '19.0.1',
       courseSharingSeen: false,
     });
   });

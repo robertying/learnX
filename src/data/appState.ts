@@ -11,6 +11,11 @@ export const APP_STATE_KEY = 'appState';
  * the welcome, set-up and What's New pages (`helpers/whatsNew`).
  */
 export interface AppState {
+  /**
+   * The app version (`package.json`'s) whose changelog was last opened. Any
+   * other running version, over-the-air updates included, badges Changelog.
+   */
+  changelogSeenVersion: string | null;
   /** Course information sharing was opened once, so its badge is gone. */
   courseSharingSeen: boolean;
   /** The welcome page before the first login was closed. */
@@ -25,6 +30,7 @@ export interface AppState {
 }
 
 const initialAppState = (): AppState => ({
+  changelogSeenVersion: null,
   courseSharingSeen: false,
   welcomeSeen: false,
   setupSeen: false,
@@ -42,6 +48,10 @@ export const useAppStateStore = create<AppState>()(
 
 export const useAppState = <T>(selector: (state: AppState) => T) =>
   useAppStateStore(selector);
+
+export const setChangelogSeen = (version: string) => {
+  useAppStateStore.setState({ changelogSeenVersion: version });
+};
 
 export const setCourseSharingSeen = () => {
   useAppStateStore.setState({ courseSharingSeen: true });
@@ -65,13 +75,20 @@ export const setWhatsNewSeen = (version: string) => {
 
 /**
  * Forgets what the account has seen (on logout or another login). The
- * welcome page and What's New belong to the install, so they stay seen; the
- * set-up page shows again, since the account's settings start over.
+ * welcome page, What's New and the changelog belong to the install, so they
+ * stay seen; the set-up page shows again, since the account's settings start
+ * over.
  */
 export const resetAppState = () => {
-  const { welcomeSeen, whatsNewSeenVersion } = useAppStateStore.getState();
+  const { welcomeSeen, whatsNewSeenVersion, changelogSeenVersion } =
+    useAppStateStore.getState();
   useAppStateStore.setState(
-    { ...initialAppState(), welcomeSeen, whatsNewSeenVersion },
+    {
+      ...initialAppState(),
+      welcomeSeen,
+      whatsNewSeenVersion,
+      changelogSeenVersion,
+    },
     true,
   );
 };

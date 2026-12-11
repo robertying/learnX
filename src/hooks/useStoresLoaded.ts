@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { importLegacyUserData } from 'data/legacy';
 import { loadCredentials } from 'data/credentials';
-import { forgetLoginAfterReinstall } from 'data/install';
+import { startNewInstall } from 'data/install';
 import { restoreQueryCache } from 'data/queryClient';
 import { recordError } from 'services/crashReporting';
 import { markPerf } from 'services/perf';
@@ -14,7 +14,7 @@ import { markPerf } from 'services/perf';
  * the keychain kept from before the app was deleted.
  */
 const loadStores = async () => {
-  await forgetLoginAfterReinstall().catch((error: unknown) =>
+  await startNewInstall().catch((error: unknown) =>
     recordError(error, 'Checking for a new install'),
   );
   const results = await Promise.allSettled([

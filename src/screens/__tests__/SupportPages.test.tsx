@@ -1,5 +1,7 @@
 import { Linking } from 'react-native';
 import { act, render, screen, userEvent } from '@testing-library/react-native';
+import DeviceInfo from 'constants/DeviceInfo';
+import { useAppStateStore } from 'data/appState';
 import { t } from 'helpers/i18n';
 import Changelog from 'screens/Changelog';
 import Help from 'screens/Help';
@@ -56,8 +58,12 @@ describe('Maintainer', () => {
 });
 
 describe('Changelog', () => {
-  it('shows the releases, with progress while loading', async () => {
+  it('shows the releases, with progress while loading, and marks them seen', async () => {
+    useAppStateStore.setState({ changelogSeenVersion: '0.0.1' });
     await render(<Changelog />);
+    expect(useAppStateStore.getState().changelogSeenVersion).toBe(
+      DeviceInfo.appVersion(),
+    );
     expect(mockProps.source.uri).toBe(
       'https://github.com/robertying/learnX/releases',
     );
