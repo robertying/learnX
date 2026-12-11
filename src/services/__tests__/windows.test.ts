@@ -1,4 +1,4 @@
-import { DeviceEventEmitter } from 'react-native';
+import { DeviceEventEmitter, Linking } from 'react-native';
 import { Windows } from 'modules/windows';
 import { MenuBar } from 'modules/menubar';
 import { kvStorage } from 'data/storage';
@@ -13,7 +13,8 @@ import {
   registerWindow,
   setWindowLink,
   setWindowTitle,
-  takeReloadLink,
+  resetLaunchLinks,
+  takeLaunchLink,
   targetWindow,
 } from 'services/windows';
 
@@ -156,18 +157,116 @@ describe('window links kept for a reload', () => {
     setWindowLink(undefined, 'learnx://notice/n1');
     expect(kvStorage.getItem(RELOAD_LINKS_KEY)).toBeNull();
   });
+});
+
+describe('takeLaunchLink', () => {
+  const none = () => false;
+
+  beforeEach(() => {
+    resetLaunchLinks();
+    jest.spyOn(Linking, 'getInitialURL').mockResolvedValue(null);
+  });
 
   // The first call reads the saved links for the rest of the runtime.
-  it('gives each window its link once, and deletes the saved links', () => {
+  it('gives each window what it showed before a reload once, ahead of its own link, and deletes the saved links', async () => {
     kvStorage.setItem(
       RELOAD_LINKS_KEY,
       JSON.stringify({ a: 'learnx://today', '': 'learnx://courses' }),
     );
-    expect(takeReloadLink('a')).toBe('learnx://today');
+    const root = {};
+    await expect(
+      takeLaunchLink(
+        { windowId: 'a', initialURL: 'learnx://notice/n1' },
+        root,
+        none,
+      ),
+    ).resolves.toEqual({ url: 'learnx://today', restored: true });
     expect(kvStorage.getItem(RELOAD_LINKS_KEY)).toBeNull();
-    expect(takeReloadLink('a')).toBeUndefined();
-    expect(takeReloadLink(undefined)).toBe('learnx://courses');
-    expect(takeReloadLink('b')).toBeUndefined();
+    await expect(
+      takeLaunchLink({ windowId: 'a' }, root, none),
+    ).resolves.toBeNull();
+    await expect(takeLaunchLink({}, {}, none)).resolves.toEqual({
+      url: 'learnx://courses',
+      restored: true,
+    });
+    await expect(
+      takeLaunchLink({ windowId: 'b' }, {}, none),
+    ).resolves.toBeNull();
+  });
+
+  it("gives a window's root its link once, and a new root of the same window again", async () => {
+    const window = {
+      windowId: 'a',
+      initialURL: 'learnx://today',
+      initialURLRestored: true,
+    };
+    const root = {};
+    await expect(takeLaunchLink(window, root, none)).resolves.toEqual({
+      url: 'learnx://today',
+      restored: true,
+    });
+    await expect(takeLaunchLink(window, root, none)).resolves.toBeNull();
+    await expect(takeLaunchLink(window, {}, none)).resolves.toEqual({
+      url: 'learnx://today',
+      restored: true,
+    });
+    expect(Linking.getInitialURL).not.toHaveBeenCalled();
+  });
+
+  it('puts a link that reached the window early ahead of the one it opened with', async () => {
+    jest
+      .mocked(Windows!.takeEarlyLink!)
+      .mockReturnValueOnce('learnx://notice/n1');
+    await expect(
+      takeLaunchLink({ windowId: 'a', initialURL: 'learnx://today' }, {}, none),
+    ).resolves.toEqual({ url: 'learnx://notice/n1', restored: false });
+  });
+
+  it('gives the one window the link that launched the app once, whichever root asks', async () => {
+    jest.mocked(Linking.getInitialURL).mockResolvedValue('learnx://today');
+    await expect(takeLaunchLink({}, {}, none)).resolves.toEqual({
+      url: 'learnx://today',
+      restored: false,
+    });
+    await expect(takeLaunchLink({}, {}, none)).resolves.toBeNull();
+    expect(Linking.getInitialURL).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives what Android restores, unless a link launched the app or something opened meanwhile', async () => {
+    const restores = () =>
+      jest
+        .mocked(Windows!.takeRestoredLink!)
+        .mockReturnValueOnce('learnx://notice/n1');
+
+    restores();
+    await expect(takeLaunchLink({}, {}, none)).resolves.toEqual({
+      url: 'learnx://notice/n1',
+      restored: true,
+    });
+
+    resetLaunchLinks();
+    restores();
+    await expect(takeLaunchLink({}, {}, () => true)).resolves.toBeNull();
+    // On a later mount the window showed it a moment ago, whatever opened
+    // earlier.
+    restores();
+    await expect(takeLaunchLink({}, {}, () => true)).resolves.toEqual({
+      url: 'learnx://notice/n1',
+      restored: true,
+    });
+
+    resetLaunchLinks();
+    restores();
+    jest.mocked(Linking.getInitialURL).mockResolvedValue('learnx://today');
+    await expect(takeLaunchLink({}, {}, none)).resolves.toEqual({
+      url: 'learnx://today',
+      restored: false,
+    });
+  });
+
+  it('carries on without the launch link when React Native cannot say', async () => {
+    jest.mocked(Linking.getInitialURL).mockRejectedValue(new Error('no'));
+    await expect(takeLaunchLink({}, {}, none)).resolves.toBeNull();
   });
 });
 

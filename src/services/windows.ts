@@ -1,4 +1,4 @@
-import { DeviceEventEmitter } from 'react-native';
+import { DeviceEventEmitter, Linking } from 'react-native';
 import { create } from 'zustand';
 import { Windows } from 'modules/windows';
 import { MenuBar } from 'modules/menubar';
@@ -102,7 +102,7 @@ export const setWindowLink = (id: string | undefined, link: string | null) => {
  * background, once, on the launch where Android brings its task back. None
  * after the user swiped the app away, as there's no task to bring back.
  */
-export const takeRestoredLink = () => Windows?.takeRestoredLink?.() ?? null;
+const takeRestoredLink = () => Windows?.takeRestoredLink?.() ?? null;
 
 /**
  * The link delivered to a window before its root listened for links, once.
@@ -110,8 +110,7 @@ export const takeRestoredLink = () => Windows?.takeRestoredLink?.() ?? null;
  * and the link reaches that window a moment after it connects, as an event
  * its root isn't there to hear yet.
  */
-export const takeEarlyLink = (id: string) =>
-  Windows?.takeEarlyLink?.(id) ?? null;
+const takeEarlyLink = (id: string) => Windows?.takeEarlyLink?.(id) ?? null;
 
 /** Where the windows' links wait for the JS a reload starts. */
 export const RELOAD_LINKS_KEY = 'reloadWindowLinks';
@@ -147,7 +146,7 @@ let reloadLinks: Record<string, unknown> | null = null;
  * after any other start. The saved links are read and deleted at the first
  * call, so a later launch never reopens them.
  */
-export const takeReloadLink = (id: string | undefined) => {
+const takeReloadLink = (id: string | undefined) => {
   if (!reloadLinks) {
     reloadLinks = {};
     try {
@@ -165,6 +164,97 @@ export const takeReloadLink = (id: string | undefined) => {
   const link = reloadLinks[key];
   delete reloadLinks[key];
   return typeof link === 'string' ? link : undefined;
+};
+
+/** The link a window opens with (`takeLaunchLink`). */
+export interface LaunchLink {
+  url: string;
+  /**
+   * Whether the link only brings back what the window showed before, rather
+   * than a page it was asked to open.
+   */
+  restored: boolean;
+}
+
+/**
+ * The window roots that took their launch link. A window's link stays its
+ * initial URL for as long as its root is mounted; it's opened once, not again
+ * on a later mount of the main UI (e.g. after logging in again). By the
+ * window's root (`useWindowRoot` in `hooks/useWindow`): a window that UIKit
+ * disconnected in the background and connects again opens what it comes back
+ * with. With one window and no id, the link that launched the app stays
+ * React Native's initial URL for as long as the app runs, whichever root
+ * asks.
+ */
+let launchLinkTaken = new WeakSet<object>();
+
+/** For tests: as at launch. */
+export const resetLaunchLinks = () => {
+  launchLinkTaken = new WeakSet();
+};
+
+/** Stands for the one window with no id (`launchLinkTaken`). */
+const ONLY_WINDOW = {};
+
+/**
+ * The link a window opens with as its main UI mounts, or null for none. The
+ * first time for a window's `root`, in this order: what the window showed
+ * before the JS reloaded (`takeReloadLink`), a link that reached it before
+ * its root listened (`takeEarlyLink`), then the link it was opened with. A
+ * later mount for the same root has none, except on Android, which also
+ * makes the window anew while the app runs.
+ *
+ * `openedFromOutside` says whether a notification, widget row or the like
+ * already opened something in this run, asked when the answer is needed.
+ */
+export const takeLaunchLink = async (
+  window: {
+    windowId?: string;
+    initialURL?: string;
+    initialURLRestored?: boolean;
+  },
+  root: object,
+  openedFromOutside: () => boolean,
+): Promise<LaunchLink | null> => {
+  const { windowId } = window;
+  const key = windowId ? root : ONLY_WINDOW;
+  const first = !launchLinkTaken.has(key);
+  launchLinkTaken.add(key);
+
+  const reloaded = first ? takeReloadLink(windowId) : undefined;
+  if (reloaded) {
+    return { url: reloaded, restored: true };
+  }
+  if (windowId) {
+    // A window of its own (iPhone, iPad, Mac) is told its link by the scene
+    // delegate, and whether it only comes back to it: React Native only
+    // knows the link that launched the app. A link that reached the window
+    // after it connected, before its root listened, comes first.
+    if (!first) {
+      return null;
+    }
+    const early = takeEarlyLink(windowId);
+    if (early) {
+      return { url: early, restored: false };
+    }
+    return window.initialURL
+      ? { url: window.initialURL, restored: window.initialURLRestored ?? false }
+      : null;
+  }
+  // A link that launched the app comes before what Android restores, and so
+  // does a notification already opened meanwhile. Android also makes the
+  // window anew while the app runs (a new text or display size), which mounts
+  // the main UI again on the same JS: the launch link is spent by then, and
+  // the window showed what Android restores a moment ago, whatever was
+  // opened earlier.
+  const url = first ? await Linking.getInitialURL().catch(() => null) : null;
+  const restored = takeRestoredLink();
+  if (url) {
+    return { url, restored: false };
+  }
+  return restored && !(first && openedFromOutside())
+    ? { url: restored, restored: true }
+    : null;
 };
 
 /**

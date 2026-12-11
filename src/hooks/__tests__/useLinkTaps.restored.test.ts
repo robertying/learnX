@@ -1,7 +1,8 @@
 import { Linking } from 'react-native';
 import { act, renderHook } from '@testing-library/react-native';
 import { noteOpenedFromOutside, resetLaunchNotes } from 'hooks/useLaunchSheet';
-import useLinkTaps, { resetLinkTaps } from 'hooks/useLinkTaps';
+import useLinkTaps from 'hooks/useLinkTaps';
+import { resetLaunchLinks } from 'services/windows';
 import { Windows } from 'test-utils/mocks/windows';
 
 const mockOpen = jest.fn();
@@ -15,7 +16,7 @@ const launch = async (url: string | null, restored: string | null) => {
 };
 
 beforeEach(() => {
-  resetLinkTaps();
+  resetLaunchLinks();
   resetLaunchNotes();
 });
 
