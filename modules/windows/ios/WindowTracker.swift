@@ -153,6 +153,23 @@ public enum WindowTracker {
     return restoration.flatMap(url(of:)).map { ($0, true) }
   }
 
+  /// What the window `windowId` opens with as it connects (`initialLink`), which it also shows from now on as far as
+  /// its restoration goes. UIKit can save the window's restoration activity before JS has said what the window shows:
+  /// a window connected in the background, or one UIKit takes back and connects again while the app runs. Saving
+  /// none then would lose what the window comes back to the next time.
+  public static func connect(
+    _ windowId: String,
+    urls: [URL],
+    activities: [NSUserActivity],
+    restoration: NSUserActivity?
+  ) -> (url: URL, restored: Bool)? {
+    let link = initialLink(urls: urls, activities: activities, restoration: restoration)
+    if let link {
+      setLink(link.url.absoluteString, for: windowId)
+    }
+    return link
+  }
+
   /// Opens a new window on `url`, a learnx:// link.
   @MainActor public static func open(_ url: URL, application: UIApplication = .shared) {
     let options = UIScene.ActivationRequestOptions()

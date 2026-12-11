@@ -40,7 +40,8 @@ class SceneDelegate: ExpoAppSceneDelegate {
     // Before React Native starts: what the connection delivers is for this window.
     WindowTracker.setTarget(scene)
     var properties: [AnyHashable: Any] = ["windowId": session.persistentIdentifier]
-    let initialLink = WindowTracker.initialLink(
+    let initialLink = WindowTracker.connect(
+      session.persistentIdentifier,
       urls: connectionOptions.urlContexts.map(\.url),
       activities: Array(connectionOptions.userActivities),
       restoration: session.stateRestorationActivity
