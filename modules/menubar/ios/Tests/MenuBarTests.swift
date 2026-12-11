@@ -201,6 +201,19 @@ private final class FakeWindows: AppWindows {
     #expect(!MenuBar.windowWillConnect())
   }
 
+  @Test func opensNoWindowWhenLearnXComesToTheFrontJustAfterAHiddenLaunch() {
+    // XCUITest brings the app to the front after it finishes launching, before the launch window connects.
+    start(loginItem: true)
+    comeToFront()
+    #expect(windows.opened == 0)
+    #expect(MenuBar.opensHidden)
+    #expect(!MenuBar.windowWillConnect())
+    // Coming to the front after that is the user opening learnX.
+    comeToFront()
+    #expect(windows.opened == 1)
+    #expect(!MenuBar.opensHidden)
+  }
+
   @Test func staysOutOfTheWayOfAWindowThatConnectedBeforeLaunchFinished() {
     start(loginItem: true, finish: false)
     #expect(MenuBar.windowWillConnect())
@@ -240,6 +253,7 @@ private final class FakeWindows: AppWindows {
 
   @Test func opensAWindowWhenBroughtToTheFrontAfterALoginLaunch() {
     start(loginItem: true)
+    #expect(!MenuBar.windowWillConnect())
     // A window from a notification tap opened first.
     windows.hasOpenWindow = true
     comeToFront()
