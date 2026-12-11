@@ -27,17 +27,43 @@ export const resetOtaChecks = (at = Date.now()) => {
 };
 
 /**
+ * What a reload of the JS would cut off or lose right now
+ * (`holdUpdateStart`).
+ */
+const holds = new Set<symbol>();
+
+/**
+ * Keeps a waiting update from starting on return to the app, for as long as
+ * a reload would cut something off or lose it: an upload, a login on the SSO
+ * page, a shared file not attached yet. The update then starts at a later
+ * return, or the next launch. Returns the call that lets it start again.
+ */
+export const holdUpdateStart = () => {
+  const hold = Symbol();
+  holds.add(hold);
+  return () => {
+    holds.delete(hold);
+  };
+};
+
+/** For tests: nothing holds an update. */
+export const resetUpdateHolds = () => holds.clear();
+
+/**
  * Asks for an update and downloads it, at most every `OTA_CHECK_INTERVAL_MS`;
  * it then starts at the next launch or long enough return
  * (`updateOnReturn`). Called on every return to the app and by the background
  * sync, so an app the system keeps alive for days still gets each update.
- * Errors (offline, server down) are ignored: the next check tries again.
+ * Errors (offline, server down) are ignored, and the next call asks again
+ * without waiting out the interval: coming back to the app often comes
+ * before the network does.
  */
 export const fetchOtaUpdate = async () => {
   const now = Date.now();
   if (!Updates.isEnabled || now - lastCheck < OTA_CHECK_INTERVAL_MS) {
     return;
   }
+  const previousCheck = lastCheck;
   lastCheck = now;
   try {
     const { isAvailable } = await Updates.checkForUpdateAsync();
@@ -45,7 +71,9 @@ export const fetchOtaUpdate = async () => {
       await Updates.fetchUpdateAsync();
     }
   } catch {
-    // The next check tries again.
+    if (lastCheck === now) {
+      lastCheck = previousCheck;
+    }
   }
 };
 
@@ -54,8 +82,9 @@ export const fetchOtaUpdate = async () => {
  * checks on every cold launch and downloads in the background; the update then
  * starts with the next launch. Coming back after `OTA_AWAY_MS` or more in the
  * background starts an update that is waiting (as if the system had ended the
- * app meanwhile); any other return checks for one in the background
- * (`fetchOtaUpdate`). Resolves true when an update is starting:
+ * app meanwhile), unless something holds it (`holdUpdateStart`); any other
+ * return checks for one in the background (`fetchOtaUpdate`). Resolves true
+ * when an update is starting:
  * `hooks/useReLogin`, which handles coming back, then leaves the session and
  * the lists to the app the update starts, rather than begin a login and
  * fetches that the reload would cut off. Each window opens again at the tab
@@ -68,7 +97,7 @@ export const updateOnReturn = async (
   if (!Updates.isEnabled) {
     return false;
   }
-  if (!updatePending || awayMs < OTA_AWAY_MS) {
+  if (!updatePending || awayMs < OTA_AWAY_MS || holds.size > 0) {
     void fetchOtaUpdate();
     return false;
   }

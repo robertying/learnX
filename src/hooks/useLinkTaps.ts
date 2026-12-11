@@ -27,8 +27,8 @@ export const resetLinkTaps = () => initialUrlHandled.clear();
  * or the list) and of calendar events and reminders (an assignment, a course
  * or Today). Handles the link that launched the app as well as links while it
  * runs, and after an over-the-air update reloaded the JS or Android brought
- * back the app's task, what the window showed before (`takeReloadLink`,
- * `takeRestoredLink`), and in debug and E2E builds the mock
+ * back the app's task or made its window anew, what the window showed before
+ * (`takeReloadLink`, `takeRestoredLink`), and in debug and E2E builds the mock
  * network link (`applyMockNetworkLink`). Other learnx:// links (the share
  * extension's) are left alone.
  */
@@ -47,29 +47,34 @@ const useLinkTaps = () => {
       }
     };
 
-    if (!initialUrlHandled.has(windowId ?? '')) {
-      initialUrlHandled.add(windowId ?? '');
-      const reloaded = takeReloadLink(windowId);
-      if (reloaded) {
-        handle(reloaded);
-      } else if (windowId) {
-        // A window of its own (iPad, Mac) is told its link by the scene
-        // delegate: React Native only knows the one that launched the app.
+    const first = !initialUrlHandled.has(windowId ?? '');
+    initialUrlHandled.add(windowId ?? '');
+    const reloaded = first ? takeReloadLink(windowId) : undefined;
+    if (reloaded) {
+      handle(reloaded);
+    } else if (windowId) {
+      // A window of its own (iPad, Mac) is told its link by the scene
+      // delegate: React Native only knows the one that launched the app.
+      if (first) {
         handle(initialURL);
-      } else {
-        // A link that launched the app comes before what Android restores,
-        // and so does a notification already opened meanwhile.
-        Linking.getInitialURL()
-          .then(url => {
-            const restored = takeRestoredLink();
-            if (url) {
-              handle(url);
-            } else if (restored && !wasOpenedFromOutside()) {
-              handle(restored);
-            }
-          })
-          .catch(() => {});
       }
+    } else {
+      // A link that launched the app comes before what Android restores,
+      // and so does a notification already opened meanwhile. Android also
+      // makes the window anew while the app runs (a new text or display
+      // size), which mounts this again on the same JS: the launch link is
+      // spent by then, and the window showed what Android restores a moment
+      // ago, whatever was opened earlier.
+      (first ? Linking.getInitialURL() : Promise.resolve(null))
+        .then(url => {
+          const restored = takeRestoredLink();
+          if (url) {
+            handle(url);
+          } else if (restored && !(first && wasOpenedFromOutside())) {
+            handle(restored);
+          }
+        })
+        .catch(() => {});
     }
     // Every window hears every link; the one it was delivered to opens it.
     const subscription = Linking.addEventListener('url', ({ url }) => {

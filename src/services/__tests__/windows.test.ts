@@ -122,6 +122,17 @@ describe('window links kept for a reload', () => {
     );
   });
 
+  it('reopens nothing for a window that shows the login', () => {
+    setWindowLink(undefined, 'learnx://assignment/a1');
+    setWindowLink('a', 'learnx://today');
+    setWindowLink(undefined, null);
+    expect(Windows!.setWindowLink).toHaveBeenLastCalledWith('', null);
+    keepWindowLinksForReload();
+    expect(
+      JSON.parse(kvStorage.getItem(RELOAD_LINKS_KEY) as string),
+    ).not.toHaveProperty(['']);
+  });
+
   it('forgets the links when the reload does not start', () => {
     keepWindowLinksForReload();
     forgetWindowLinksForReload();

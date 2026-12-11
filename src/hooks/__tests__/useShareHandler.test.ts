@@ -1,10 +1,12 @@
 import { Platform } from 'react-native';
 import { act, renderHook } from '@testing-library/react-native';
 import Share, { type SharedItem } from 'modules/share';
+import * as Updates from 'expo-updates';
 import { toast } from 'components/Toast';
 import { copyFileToCache } from 'services/files/share';
 import { usePendingAssignmentStore } from 'data/pendingAssignment';
 import useShareHandler from 'hooks/useShareHandler';
+import { OTA_AWAY_MS, resetUpdateHolds, updateOnReturn } from 'services/ota';
 
 jest.mock('components/Toast', () => ({ toast: jest.fn() }));
 jest.mock('services/files/share', () => ({ copyFileToCache: jest.fn() }));
@@ -15,6 +17,8 @@ beforeEach(() => {
   jest.replaceProperty(Platform, 'OS', 'ios');
   listener = undefined;
   usePendingAssignmentStore.setState({ data: null });
+  resetUpdateHolds();
+  jest.replaceProperty(Updates, 'isEnabled', true);
   jest.mocked(share.takeSharedItem).mockReturnValue(null);
   jest.mocked(share.addListener).mockImplementation((_event, l) => {
     listener = l as (item: SharedItem) => void;
@@ -66,5 +70,28 @@ describe('useShareHandler', () => {
     expect(toast).toHaveBeenCalledWith(expect.any(String), 'error', {
       duration: 3000,
     });
+  });
+
+  it('lets no update start on return until a submission has taken the file', async () => {
+    await renderHook(() => useShareHandler());
+    await act(async () => listener!(file));
+    await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(false);
+
+    // Another share replaces the file; it still waits.
+    await act(async () => listener!({ ...file, uri: 'file:///group/b.pdf' }));
+    await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(false);
+
+    await act(() => usePendingAssignmentStore.setState({ data: null }));
+    await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(true);
+  });
+
+  it('holds no update for a share it could not keep', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    jest.mocked(copyFileToCache).mockRejectedValue(new Error('gone'));
+    await renderHook(() => useShareHandler());
+    await act(async () => listener!({ ...file, uri: 'content://x/1' }));
+    await act(async () => listener!({ kind: 'unsupported' }));
+
+    await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(true);
   });
 });

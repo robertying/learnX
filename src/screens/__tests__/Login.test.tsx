@@ -20,6 +20,8 @@ import Login from 'screens/Login';
 import { BrandLightTheme } from 'theme';
 import env from 'test-utils/mocks/env';
 import { screenProps } from 'test-utils/screenProps';
+import { Windows } from 'modules/windows';
+import { setWindowLink } from 'services/windows';
 
 jest.mock('components/Toast', () => ({ toast: jest.fn() }));
 const mockLiveLogin = jest.fn<
@@ -77,6 +79,12 @@ afterEach(() => {
 });
 
 describe('Login', () => {
+  it('leaves the window nothing to reopen', async () => {
+    setWindowLink(undefined, 'learnx://assignment/a1');
+    await setup();
+    expect(Windows!.setWindowLink).toHaveBeenLastCalledWith('', null);
+  });
+
   it('asks for a missing username, then a missing password', async () => {
     await setup();
     await pressLogin();

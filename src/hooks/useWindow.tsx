@@ -98,6 +98,18 @@ export const useWindowRestoration = (target: OpenTarget) => {
 };
 
 /**
+ * For the login: this window has nothing to reopen while the calling screen
+ * shows, so a later launch or login starts at the first tab rather than at
+ * what the account that logged out had open.
+ */
+export const useNoWindowRestoration = () => {
+  const { windowId } = useWindow();
+  useEffect(() => {
+    setWindowLink(windowId, null);
+  }, [windowId]);
+};
+
+/**
  * For an item's own page: remembers it, as `useWindowRestoration` does, where
  * the page is a screen of its own pushed over its list (phones, and narrow
  * windows). In a split view's detail pane, the list beside it remembers the

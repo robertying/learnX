@@ -152,6 +152,16 @@ describe('loadCredentials', () => {
     await expect(loading).resolves.toEqual(fresh);
   });
 
+  it('does not bring back a login that was cleared during the read', async () => {
+    // A new install drops the login the keychain kept while the launch's
+    // first read of it is still in flight.
+    keychain.set(m.CREDENTIALS_KEY, JSON.stringify(credentials));
+    const loading = m.loadCredentials();
+    await m.clearCredentials();
+    await expect(loading).resolves.toBeNull();
+    await expect(m.loadCredentials()).resolves.toBeNull();
+  });
+
   it('resolves to the login as it is now on later calls', async () => {
     await expect(m.loadCredentials()).resolves.toBeNull();
     // Logged in after the first read, as on a fresh install.

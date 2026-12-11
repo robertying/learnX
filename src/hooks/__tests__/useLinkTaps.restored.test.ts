@@ -36,3 +36,23 @@ it('leaves a notification opened meanwhile in front', async () => {
   await launch(null, 'learnx://assignment/a1');
   expect(mockOpen).not.toHaveBeenCalled();
 });
+
+// A new text or display size: Android makes the activity anew, which mounts
+// the app's root again on the JS that is already running.
+it('reopens what the window showed when Android makes it anew while the app runs', async () => {
+  await launch('learnx://notice/n1', null);
+  mockOpen.mockClear();
+  jest.mocked(Linking.getInitialURL).mockClear();
+
+  await launch('learnx://notice/n1', 'learnx://assignment/a1');
+  // Not the launch link again, and whatever was opened from outside before.
+  expect(Linking.getInitialURL).not.toHaveBeenCalled();
+  expect(mockOpen).toHaveBeenCalledTimes(1);
+  expect(mockOpen).toHaveBeenCalledWith({ type: 'assignment', id: 'a1' });
+});
+
+it('opens nothing on a later mount when Android restored nothing', async () => {
+  await launch(null, null);
+  await launch(null, null);
+  expect(mockOpen).not.toHaveBeenCalled();
+});

@@ -26,6 +26,7 @@ import { SettingsStackParams } from 'navigation/types';
 import DeviceInfo from 'constants/DeviceInfo';
 import { isAndroid, isElectron } from 'helpers/platform';
 import { recordError } from 'services/crashReporting';
+import useUpdateHold from 'hooks/useUpdateHold';
 
 type Props = NativeStackScreenProps<SettingsStackParams, 'Downloads'>;
 
@@ -57,6 +58,9 @@ const Downloads: React.FC<Props> = () => {
   );
 
   const [exporting, setExporting] = useState(false);
+  // Picking the folder can take people out of the app; an update starting on
+  // their return would leave the export half done.
+  useUpdateHold(exporting);
 
   const reload = useCallback(() => {
     setCourses(listDownloads());

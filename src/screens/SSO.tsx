@@ -12,6 +12,7 @@ import { generateFingerprint } from 'helpers/fingerprint';
 import { fillSSOScript } from 'helpers/ssoScript';
 import { t } from 'helpers/i18n';
 import { toast } from 'components/Toast';
+import useUpdateHold from 'hooks/useUpdateHold';
 import { LoginStackParams } from 'navigation/types';
 
 const ssoCustomScript = require('../helpers/preval/sso.preval.js');
@@ -73,6 +74,9 @@ const SSO: React.FC<Props> = ({ route, navigation }) => {
   // However the page is left (handed over to Web Learning, back, or closed
   // during the second factor), the app may log in by itself again.
   useEffect(() => () => setSSOInProgress(false), []);
+  // The second factor often takes people to another app for its code; an
+  // update starting on their return would put them back at the login form.
+  useUpdateHold(true);
 
   const injectedJs = fillSSOScript(ssoCustomScript, {
     username,

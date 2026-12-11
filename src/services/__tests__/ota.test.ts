@@ -4,7 +4,9 @@ import {
   OTA_AWAY_MS,
   OTA_CHECK_INTERVAL_MS,
   fetchOtaUpdate,
+  holdUpdateStart,
   resetOtaChecks,
+  resetUpdateHolds,
   updateOnReturn,
 } from 'services/ota';
 import { RELOAD_LINKS_KEY, setWindowLink } from 'services/windows';
@@ -20,6 +22,7 @@ beforeEach(() => {
   jest.replaceProperty(Updates, 'isEnabled', true);
   // The launch check was long enough ago for the next to be due.
   resetOtaChecks(0);
+  resetUpdateHolds();
 });
 
 describe('fetchOtaUpdate', () => {
@@ -56,6 +59,28 @@ describe('fetchOtaUpdate', () => {
     await fetchOtaUpdate();
 
     expect(Updates.fetchUpdateAsync).not.toHaveBeenCalled();
+  });
+
+  it('asks again at the next call after a check or a download failed', async () => {
+    jest
+      .mocked(Updates.checkForUpdateAsync)
+      .mockRejectedValueOnce(new Error('offline'));
+    await fetchOtaUpdate();
+
+    available();
+    jest
+      .mocked(Updates.fetchUpdateAsync)
+      .mockRejectedValueOnce(new Error('connection lost'));
+    await fetchOtaUpdate();
+    expect(Updates.checkForUpdateAsync).toHaveBeenCalledTimes(2);
+
+    available();
+    await fetchOtaUpdate();
+    expect(Updates.fetchUpdateAsync).toHaveBeenCalledTimes(2);
+
+    // That one went through, so the next waits out the interval.
+    await fetchOtaUpdate();
+    expect(Updates.checkForUpdateAsync).toHaveBeenCalledTimes(3);
   });
 
   it('does nothing when updates are off (debug builds)', async () => {
@@ -98,6 +123,24 @@ describe('updateOnReturn', () => {
 
     expect(Updates.reloadAsync).toHaveBeenCalledTimes(1);
     expect(Updates.checkForUpdateAsync).not.toHaveBeenCalled();
+  });
+
+  it('keeps a downloaded update for a later return while anything holds it', async () => {
+    const letFirstGo = holdUpdateStart();
+    const letSecondGo = holdUpdateStart();
+
+    await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(false);
+    letFirstGo();
+    // Letting go twice doesn't let go of another's hold.
+    letFirstGo();
+    await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(false);
+    expect(Updates.reloadAsync).not.toHaveBeenCalled();
+    // A newer update is still asked for meanwhile.
+    expect(Updates.checkForUpdateAsync).toHaveBeenCalledTimes(1);
+
+    letSecondGo();
+    await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(true);
+    expect(Updates.reloadAsync).toHaveBeenCalledTimes(1);
   });
 
   it('carries on when the update cannot start, without keeping the links', async () => {
