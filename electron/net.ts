@@ -1,7 +1,7 @@
 // Requests the app sends to Tsinghua's servers, run in the main process: the
 // renderer's own fetch would be blocked by the browser's cross-origin rules,
-// and here every request shares the window session's cookies, as the web
-// views do on the phone.
+// and here every request shares the cookies of the web views' session, as
+// the web views do on the phone.
 
 /**
  * The only sites the app talks to: Tsinghua's (Web Learning, the SSO login,

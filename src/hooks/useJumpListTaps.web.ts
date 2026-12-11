@@ -31,7 +31,7 @@ const useJumpListTaps = () => {
     void bridge().system.setLabels(
       systemTexts({
         open: t('trayOpen'),
-        checkForNewItems: t('trayCheckForNewItems'),
+        checkForNewContent: t('trayCheckForNewContent'),
         quit: t('trayQuit'),
         today: t('today'),
         schedule: t('schedule'),

@@ -84,7 +84,7 @@ it('syncs on its own timer on the Mac, with more time than a system task', async
   expect(MenuBar!.showItem).toHaveBeenCalledTimes(1);
   expect(MenuBar!.showItem).toHaveBeenCalledWith({
     open: t('trayOpen'),
-    checkForNewContent: t('trayCheckForNewItems'),
+    checkForNewContent: t('trayCheckForNewContent'),
     quit: t('trayQuit'),
   });
 

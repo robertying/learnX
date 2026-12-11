@@ -347,7 +347,7 @@ describe('the tray and the Jump List', () => {
     const labels = () => trays[0].menu.map(item => item.label ?? item.type);
     expect(labels()).toEqual([
       DEFAULT_LABELS.open,
-      DEFAULT_LABELS.checkForNewItems,
+      DEFAULT_LABELS.checkForNewContent,
       'separator',
       DEFAULT_LABELS.quit,
     ]);
@@ -363,7 +363,7 @@ describe('the tray and the Jump List', () => {
 
     await invoke('system:setLabels', {
       open: '打开learnX',
-      checkForNewItems: '检查新内容',
+      checkForNewContent: '检查新内容',
       quit: '',
       today: '今天',
       bogus: 'x',

@@ -325,15 +325,16 @@ const handleIpc = (ses: Electron.Session) => {
   });
 
   // The app's own files, synchronous as expo-file-system's are.
+  const cacheDir = path.join(app.getPath('userData'), 'Files', 'Caches');
   const files = createFiles({
-    cache: path.join(app.getPath('userData'), 'Files', 'Caches'),
+    cache: cacheDir,
     document: path.join(app.getPath('userData'), 'Files', 'Documents'),
   });
   system = setUpSystem({
     electron,
     fromApp,
     files,
-    cacheDir: path.join(app.getPath('userData'), 'Files', 'Caches'),
+    cacheDir,
     iconFile,
     dev,
     background,

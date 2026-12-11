@@ -502,7 +502,7 @@ export const runInMenuBar = () => {
   });
   MenuBar?.showItem({
     open: t('trayOpen'),
-    checkForNewContent: t('trayCheckForNewItems'),
+    checkForNewContent: t('trayCheckForNewContent'),
     quit: t('trayQuit'),
   }).catch(error => recordError(error, 'Showing the menu bar item'));
 };

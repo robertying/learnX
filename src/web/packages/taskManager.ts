@@ -12,8 +12,6 @@ export const defineTask = (name: string, task: TaskBody) => {
   tasks.set(name, task);
 };
 
-export const isTaskDefined = (name: string) => tasks.has(name);
-
 /** Runs a defined task; resolves to what it returned. */
 export const runTask = async (name: string) => {
   const task = tasks.get(name);
@@ -22,7 +20,3 @@ export const runTask = async (name: string) => {
   }
   return task({ data: null, error: null });
 };
-
-export const isTaskRegisteredAsync = async (name: string) => tasks.has(name);
-export const unregisterTaskAsync = async () => {};
-export const unregisterAllTasksAsync = async () => {};

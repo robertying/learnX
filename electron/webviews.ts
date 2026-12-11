@@ -1,7 +1,7 @@
 // The web views the page shows (`<webview>`, src/web/packages/WebView.tsx):
 // the SSO login, notice and assignment bodies, courseX and the changelog.
-// Each runs sandboxed and context-isolated on the window's session, so it
-// shares the cookies the app's requests use, with only learnX's own preload
+// Each runs sandboxed and context-isolated on one session of their own, whose
+// cookies the app's requests use too, with only learnX's own preload
 // (webviewPreload.cts). The page decides which loads go ahead, as a React
 // Native web view's `onShouldStartLoadWithRequest` does, and this process
 // keeps every page on the sites below whatever it decides.
@@ -67,7 +67,7 @@ export const externalUrl = (url: string): boolean =>
 
 /**
  * Hardens a `<webview>` before it attaches (`will-attach-webview`): it must
- * start blank on the window's session, and gets learnX's preload, the
+ * start blank on the web views' session, and gets learnX's preload, the
  * sandbox and context isolation whatever its attributes asked for. A page
  * may only turn JavaScript off. Returns false to refuse the web view.
  * @param options as the window's

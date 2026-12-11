@@ -146,7 +146,7 @@ export interface BridgePickedFile {
 export interface TrayLabels {
   open: string;
   /** Runs the background sync now. */
-  checkForNewItems: string;
+  checkForNewContent: string;
   quit: string;
   today: string;
   schedule: string;

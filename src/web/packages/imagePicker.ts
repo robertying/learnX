@@ -45,8 +45,3 @@ export const launchImageLibraryAsync = async ({
     })),
   };
 };
-
-export const launchCameraAsync = async (): Promise<ImagePickerResult> => ({
-  canceled: true,
-  assets: null,
-});

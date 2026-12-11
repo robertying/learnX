@@ -198,7 +198,7 @@ const zh: typeof en = {
   later: '稍后',
   restartNow: '立即重新启动',
   trayOpen: '打开learnX',
-  trayCheckForNewItems: '检查新内容',
+  trayCheckForNewContent: '检查新内容',
   trayQuit: '退出learnX',
   macNotificationsCaption:
     'learnX运行时（包括没有打开窗口时）每15分钟检查一次新内容。要在登录时启动learnX，请开启“设置 › 登录时打开”。',
