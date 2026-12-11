@@ -5,6 +5,7 @@ import WebView, { type WebViewProps } from 'react-native-webview';
 import PageProgressBar from 'components/PageProgressBar';
 import { t } from 'helpers/i18n';
 import SafeArea from 'components/SafeArea';
+import StatusView from 'components/StatusView';
 import useWebViewProgress from 'hooks/useWebViewProgress';
 import useWebViewRecovery from 'hooks/useWebViewRecovery';
 import { isApple } from 'helpers/platform';
@@ -32,23 +33,33 @@ const ScreenWebView: React.FC<
           accessibilityLabel={t('a11yLoading')}
         />
       ) : null}
-      <WebView
-        key={recovery.key}
-        ref={ref}
-        {...recovery.handlers}
-        style={[styles.webView, style]}
-        decelerationRate={isApple() ? 'normal' : undefined}
-        contentInsetAdjustmentBehavior={scrollInsetBehavior}
-        // React Native's own inset adds the screen's safe area to
-        // `contentInset`, on top of the system's adjustment above, which
-        // would count the header and the home indicator twice.
-        automaticallyAdjustContentInsets={false}
-        onLoadProgress={event => {
-          progress.onLoadProgress(event);
-          onLoadProgress?.(event);
-        }}
-        {...props}
-      />
+      {recovery.failed ? (
+        <StatusView
+          testID="page-failed"
+          icon="error"
+          title={t('pageLoadFailedTitle')}
+          description={t('pageLoadFailedDescription')}
+          actions={[{ label: t('tryAgain'), onPress: recovery.retry }]}
+        />
+      ) : (
+        <WebView
+          key={recovery.key}
+          ref={ref}
+          {...recovery.handlers}
+          style={[styles.webView, style]}
+          decelerationRate={isApple() ? 'normal' : undefined}
+          contentInsetAdjustmentBehavior={scrollInsetBehavior}
+          // React Native's own inset adds the screen's safe area to
+          // `contentInset`, on top of the system's adjustment above, which
+          // would count the header and the home indicator twice.
+          automaticallyAdjustContentInsets={false}
+          onLoadProgress={event => {
+            progress.onLoadProgress(event);
+            onLoadProgress?.(event);
+          }}
+          {...props}
+        />
+      )}
       {children?.({ loading: progress.loading })}
     </SafeArea>
   );

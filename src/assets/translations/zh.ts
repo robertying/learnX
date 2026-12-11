@@ -399,6 +399,8 @@ const zh: typeof en = {
   fileDescription: '描述',
   somethingWentWrong: '出错了',
   tryAgain: '重试',
+  pageLoadFailedTitle: '页面加载失败',
+  pageLoadFailedDescription: '此页面反复出现问题。',
   reloadApp: '重新加载learnX',
   notifications: '通知',
   notificationsCaption:

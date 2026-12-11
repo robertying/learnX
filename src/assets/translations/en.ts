@@ -427,6 +427,8 @@ export default {
   fileDescription: 'Description',
   somethingWentWrong: 'Something Went Wrong',
   tryAgain: 'Try Again',
+  pageLoadFailedTitle: "Couldn't Load Page",
+  pageLoadFailedDescription: 'A problem repeatedly occurred with this page.',
   reloadApp: 'Reload learnX',
   notifications: 'Notifications',
   notificationsCaption:

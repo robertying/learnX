@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import WebView, { WebViewProps } from 'react-native-webview';
 import {
@@ -8,6 +8,8 @@ import {
   WebViewSourceHtml,
 } from 'react-native-webview/lib/WebViewTypes';
 import Urls from 'constants/Urls';
+import StatusView from 'components/StatusView';
+import { t } from 'helpers/i18n';
 import { getTappedLink } from 'helpers/webContent';
 import { syncWebViewCookies } from 'services/webViewCookies';
 import { isAndroid, isApple } from 'helpers/platform';
@@ -99,12 +101,12 @@ const AutoHeightWebView: React.FC<AutoHeightWebViewProps> = ({
   // Loading waits for the session cookies, so the page loads once with them
   // (`FormWebView` also waits for a login under way, see `useWebSession`).
   const [cookieString, setCookieString] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
+  const ready = useRef(false);
   const recovery = useWebViewRecovery();
 
   const markReady = () => {
-    if (!ready) {
-      setReady(true);
+    if (!ready.current) {
+      ready.current = true;
       onReady?.();
     }
   };
@@ -146,8 +148,29 @@ const AutoHeightWebView: React.FC<AutoHeightWebViewProps> = ({
     void syncWebViewCookies().then(setCookieString);
   }, []);
 
+  // The row's spinner ends for the failure too.
+  const failed = recovery.failed;
+  const reportReady = useEffectEvent(markReady);
+  useEffect(() => {
+    if (failed) {
+      reportReady();
+    }
+  }, [failed]);
+
   if (cookieString === null) {
     return null;
+  }
+
+  if (failed) {
+    return (
+      <StatusView
+        testID="page-failed"
+        icon="error"
+        title={t('pageLoadFailedTitle')}
+        description={t('pageLoadFailedDescription')}
+        actions={[{ label: t('tryAgain'), onPress: recovery.retry }]}
+      />
+    );
   }
 
   return (
