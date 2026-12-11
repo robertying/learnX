@@ -1,8 +1,14 @@
 diff --git a/ios/Utilities/SceneGeometry.swift b/ios/Utilities/SceneGeometry.swift
-index 3cb0cfe0866491c2876309b1e9d93971e143ea5a..cca4253a1dd81e554a6d86ff1f708698b1f81388 100644
+index 3cb0cfe0866491c2876309b1e9d93971e143ea5a..c41269d3bbef9c5af8ac4560ef3d4a803abecdfe 100644
 --- a/ios/Utilities/SceneGeometry.swift
 +++ b/ios/Utilities/SceneGeometry.swift
-@@ -22,9 +22,17 @@ public enum SceneGeometry {
+@@ -19,12 +19,27 @@ public enum SceneGeometry {
+ 
+   /// Deliberately strict, for callers deciding whether to attach a window to a scene at all.
+   public static func foregroundActiveScene() -> UIWindowScene? {
++    if let preferred = preferredSceneOnMain(), preferred.activationState == .foregroundActive {
++      return preferred
++    }
      return windowScenes().first { $0.activationState == .foregroundActive }
    }
  
@@ -10,10 +16,14 @@ index 3cb0cfe0866491c2876309b1e9d93971e143ea5a..cca4253a1dd81e554a6d86ff1f708698
 +  /// side on iPad is in the foreground, so the first one found may be another than the one the call came from.
 +  nonisolated(unsafe) public static var preferredScene: (@MainActor () -> UIWindowScene?)?
 +
++  private static func preferredSceneOnMain() -> UIWindowScene? {
++    return Thread.isMainThread ? MainActor.assumeIsolated({ preferredScene?() }) : nil
++  }
++
    /// Nil when no scene is on screen, so callers don't present UI into a background scene.
    public static func foregroundScene() -> UIWindowScene? {
      let scenes = windowScenes()
-+    if Thread.isMainThread, let preferred = MainActor.assumeIsolated({ preferredScene?() }),
++    if let preferred = preferredSceneOnMain(),
 +      preferred.activationState == .foregroundActive || preferred.activationState == .foregroundInactive {
 +      return preferred
 +    }

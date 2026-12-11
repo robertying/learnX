@@ -81,7 +81,7 @@ Android: picks with `ACTION_GET_CONTENT` so cloud and local providers both show.
 
 ## `expo-modules-core`
 
-iOS: `SceneGeometry.preferredScene` lets the app say which scene it's working in, and `foregroundScene()` (which `currentViewController()` and the key window go by) takes it while it's on screen. Without it, Expo takes the first scene in the foreground, and on iPad every window side by side is in the foreground, so a document or photo picker could open in another window than the one it was asked for in. The app sets it to the window the person last touched (`ios/learnX/TargetWindowPresenting.swift`).
+iOS: `SceneGeometry.preferredScene` lets the app say which scene it's working in, and `foregroundScene()` (which `currentViewController()` and the key window go by) and `foregroundActiveScene()` (where expo-updates puts the screen it shows while an update's reload runs) take it while it's on screen. Without it, Expo takes the first scene in the foreground, and on iPad every window side by side is in the foreground, so a document or photo picker could open in another window than the one it was asked for in, and the reload screen, which becomes the key window, would make another window the one that links, commands and notification taps go to after the reload. The app sets it to the window the person last touched (`ios/learnX/TargetWindowPresenting.swift`).
 
 **Drop when:** Upstream lets the app choose the scene, or presents in the scene of the view that asked.
 
