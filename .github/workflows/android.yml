@@ -119,10 +119,13 @@ jobs:
           key: ${{ steps.robolectric-key.outputs.key }}
           restore-keys: ${{ steps.robolectric-key.outputs.prefix }}
 
+      # --stacktrace: a failed task's cause, which Gradle otherwise leaves
+      # out (a coverage report task once failed here with only "Unable to
+      # generate coverage report", and passed when run again).
       - name: Unit tests
         id: unit-tests
         if: steps.changes.outputs.changed == 'true'
-        run: scripts/checks/test-android.sh --build-cache
+        run: scripts/checks/test-android.sh --build-cache --stacktrace
 
       - name: Save Robolectric jars
         if: env.SAVE_CACHE == 'true' && steps.unit-tests.outcome == 'success' && steps.robolectric-cache.outputs.cache-hit != 'true'
