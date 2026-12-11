@@ -41,7 +41,7 @@ import {
   useSubmitAssignment,
 } from 'hooks/useAssignmentSubmission';
 import useSaveSubmissionDraft from 'hooks/useSaveSubmissionDraft';
-import useUpdateHold from 'hooks/useUpdateHold';
+import useReloadHold from 'hooks/useReloadHold';
 import { AssignmentSubmissionParamList } from 'navigation/types';
 import { isAndroid, isElectron } from 'helpers/platform';
 
@@ -162,7 +162,7 @@ const AssignmentSubmissionContent: React.FC<{
   // app's back keys.
   usePreventRemove(uploading, () => {});
   // Nor cut off by an update starting when the app comes back.
-  useUpdateHold(uploading);
+  useReloadHold(uploading);
   // Left once submitted, a render later: the upload's hold is still on when
   // it reports back.
   useEffect(() => {

@@ -20,7 +20,8 @@ import { t } from 'helpers/i18n';
 import { toast } from 'components/Toast';
 import Downloads from 'screens/Downloads';
 import { screenProps } from 'test-utils/screenProps';
-import { OTA_AWAY_MS, resetUpdateHolds, updateOnReturn } from 'services/ota';
+import { OTA_AWAY_MS, updateOnReturn } from 'services/ota';
+import { resetReloadHolds } from 'services/reload';
 
 jest.mock('services/files/downloads', () => ({
   listDownloads: jest.fn(),
@@ -45,7 +46,7 @@ const renderScreen = () => render(<Downloads {...screenProps()} />);
 
 let alert: jest.SpyInstance;
 beforeEach(() => {
-  resetUpdateHolds();
+  resetReloadHolds();
   jest.mocked(listDownloads).mockReturnValue(courses as never);
   alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 });

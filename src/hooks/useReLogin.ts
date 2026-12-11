@@ -16,7 +16,8 @@ import { login } from 'data/login';
 import { queryClient } from 'data/queryClient';
 import { retryDelayScale } from 'data/source';
 import { flushServerActionsWithin } from 'data/serverActions';
-import { reloadOnLanguageChange, updateOnReturn } from 'services/ota';
+import { updateOnReturn } from 'services/ota';
+import { reloadOnLanguageChange } from 'services/reload';
 
 /** How long the waiting server actions may hold up the refetch on return. */
 const FLUSH_BEFORE_REFETCH_MS = 3_000;
@@ -74,10 +75,10 @@ const canLogIn = () => {
  * While the server can't be reached or answers with errors, it also retries
  * on its own, less and less often, as long as the app is open. This is the
  * one place that handles coming back to the app: a reload first, for a new
- * language on Android or an over-the-air update (`services/ota`), which when
- * one starts leaves the rest to the reloaded app, then the session, then,
- * with a session, the waiting server actions, then the open lists that are
- * out of date.
+ * language on Android (`services/reload`) or an over-the-air update
+ * (`services/ota`), which when one starts leaves the rest to the reloaded
+ * app, then the session, then, with a session, the waiting server actions,
+ * then the open lists that are out of date.
  */
 const useReLogin = () => {
   const appState = useRef(AppState.currentState);

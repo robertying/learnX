@@ -19,7 +19,7 @@ import {
 } from 'helpers/tsinghuaUrl';
 import { t } from 'helpers/i18n';
 import { toast } from 'components/Toast';
-import useUpdateHold from 'hooks/useUpdateHold';
+import useReloadHold from 'hooks/useReloadHold';
 import { LoginStackParams } from 'navigation/types';
 
 const ssoCustomScript = require('../helpers/preval/sso.preval.js');
@@ -49,7 +49,7 @@ const SSO: React.FC<Props> = ({ route, navigation }) => {
   useEffect(() => () => setSSOInProgress(false), []);
   // The second factor often takes people to another app for its code; an
   // update starting on their return would put them back at the login form.
-  useUpdateHold(true);
+  useReloadHold(true);
 
   const injectedJs = fillSSOScript(ssoCustomScript, {
     username,

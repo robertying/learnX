@@ -28,7 +28,7 @@ import {
 } from './stacks';
 import { isAndroid, isApple } from 'helpers/platform';
 import { DOCUMENT_TITLE } from 'hooks/useWindow';
-import useUpdateHold from 'hooks/useUpdateHold';
+import useReloadHold from 'hooks/useReloadHold';
 
 const RootNavigator = createNativeStackNavigator<RootStackParams>();
 
@@ -47,18 +47,18 @@ const AndroidRootNavigator =
   createNativeStackNavigator<AndroidRootStackParams>();
 
 /**
- * A page over the whole window keeps a waiting over-the-air update from
- * starting while it's open: the reload would close it, with the query typed
- * in Search or the choices made on the set-up page, and reopen only the page
- * under it.
+ * A page over the whole window keeps the JS from starting again while it's
+ * open (for a waiting over-the-air update, say): the reload would close it,
+ * with the query typed in Search or the choices made on the set-up page, and
+ * reopen only the page under it.
  */
-const HoldsUpdate = ({ children }: PropsWithChildren) => {
-  useUpdateHold(true);
+const HoldsReload = ({ children }: PropsWithChildren) => {
+  useReloadHold(true);
   return children;
 };
 
 const overWindowLayout = ({ children }: PropsWithChildren) => (
-  <HoldsUpdate>{children}</HoldsUpdate>
+  <HoldsReload>{children}</HoldsReload>
 );
 
 // Typed against the sheets' own params, which both roots include (as the
