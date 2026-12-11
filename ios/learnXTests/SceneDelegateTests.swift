@@ -54,7 +54,9 @@ import UIKit
 
     let activity = try #require(delegate.stateRestorationActivity(for: scene))
     #expect(activity.activityType == WindowTracker.openActivityType)
-    #expect(WindowTracker.initialURL(urls: [], activities: [activity])?.absoluteString == "learnx://notice/1")
+    let link = try #require(WindowTracker.initialLink(urls: [], activities: [], restoration: activity))
+    #expect(link.url.absoluteString == "learnx://notice/1")
+    #expect(link.restored)
   }
 
   @Test func restoresNothingForAWindowWithNoLink() {

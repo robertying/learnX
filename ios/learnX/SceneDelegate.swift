@@ -14,8 +14,9 @@ class SceneDelegate: ExpoAppSceneDelegate {
   private static let minimumWindowWidth: CGFloat = 760
   #endif
 
-  /// The root's props: which window it is, and the learnx:// link it opens with. React Native's
-  /// `Linking.getInitialURL()` only knows the link that launched the app, not one a later window opened with.
+  /// The root's props: which window it is, the learnx:// link it opens with, and whether that link is only what the
+  /// window showed before a relaunch. React Native's `Linking.getInitialURL()` only knows the link that launched the
+  /// app, not one a later window opened with.
   private var windowProperties: [AnyHashable: Any]?
 
   override var initialProperties: [AnyHashable: Any]? {
@@ -40,12 +41,14 @@ class SceneDelegate: ExpoAppSceneDelegate {
     // Before React Native starts: what the connection delivers is for this window.
     WindowTracker.setTarget(scene)
     var properties: [AnyHashable: Any] = ["windowId": session.persistentIdentifier]
-    let initialURL = WindowTracker.initialURL(
+    let initialLink = WindowTracker.initialLink(
       urls: connectionOptions.urlContexts.map(\.url),
-      activities: Array(connectionOptions.userActivities) + [session.stateRestorationActivity].compactMap { $0 }
+      activities: Array(connectionOptions.userActivities),
+      restoration: session.stateRestorationActivity
     )
-    if let initialURL {
-      properties["initialURL"] = initialURL.absoluteString
+    if let initialLink {
+      properties["initialURL"] = initialLink.url.absoluteString
+      properties["initialURLRestored"] = initialLink.restored
     }
     windowProperties = properties
 

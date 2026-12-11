@@ -261,6 +261,7 @@ export const withLaunchOptions = (App: ComponentType<WindowProps>) => {
     return createElement(Root, {
       windowId: stringProp(initialProps.windowId),
       initialURL: stringProp(initialProps.initialURL),
+      initialURLRestored: initialProps.initialURLRestored === true,
     });
   };
 };
@@ -269,6 +270,7 @@ export const withLaunchOptions = (App: ComponentType<WindowProps>) => {
 interface WindowRootProps {
   windowId?: unknown;
   initialURL?: unknown;
+  initialURLRestored?: unknown;
 }
 
 const stringProp = (value: unknown) =>
