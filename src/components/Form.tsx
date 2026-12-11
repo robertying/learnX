@@ -121,6 +121,11 @@ const chevronModifiers = [
   accessibilityHidden(true),
 ];
 const selectedModifiers = [accessibilityAddTraits(['isSelected'])];
+// A choice row's trait, there whether or not the row is chosen, so choosing
+// a row changes only its value: a different modifier list makes SwiftUI
+// replace the button with a new one (`FormTextField`), under VoiceOver's or
+// the keyboard's focus on the row just chosen.
+const unselectedModifiers = [accessibilityAddTraits([])];
 // A row whose page is open beside the Form, in the gray of a list's
 // selected row, without the separators above and below it, as UIKit leaves
 // them out beside a selected cell.
@@ -653,7 +658,7 @@ export const FormButton: React.FC<FormButtonProps> = ({
       testID={testID}
       modifiers={[
         disabled(!!(loading || isDisabled)),
-        ...(selected ? selectedModifiers : []),
+        ...(selected ? selectedModifiers : unselectedModifiers),
       ]}
     >
       <HStack modifiers={rowEnd}>
