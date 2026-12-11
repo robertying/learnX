@@ -10,6 +10,7 @@ import './src/helpers/i18n';
 import {
   installGlobalErrorHandler,
   installRejectionTracker,
+  logJsBundle,
 } from './src/services/crashReporting';
 import { setUpNotificationActions } from './src/services/notificationActions';
 // Defines the background fetch task. A task has to be defined while the bundle
@@ -32,6 +33,9 @@ LogBox.ignoreAllLogs(true);
 
 installGlobalErrorHandler();
 installRejectionTracker();
+// On every launch, background ones too, so Analytics counts the devices on
+// each over-the-air update.
+logJsBundle();
 // Before the app renders: an action button can launch the app in the
 // background, where it may never render.
 setUpNotificationActions();

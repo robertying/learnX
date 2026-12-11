@@ -5,6 +5,8 @@ import env from 'test-utils/mocks/env';
 import {
   installGlobalErrorHandler,
   installRejectionTracker,
+  jsBundle,
+  logJsBundle,
   parseStack,
   recordError,
   logEvent,
@@ -248,6 +250,43 @@ describe('logEvent', () => {
       throw new Error('native');
     });
     expect(() => logEvent('a', {})).not.toThrow();
+  });
+});
+
+describe('jsBundle', () => {
+  it('names an over-the-air update by its id', () => {
+    expect(jsBundle({ updateId: 'abc', isEmbeddedLaunch: false })).toEqual({
+      update_id: 'abc',
+      bundle: 'update',
+    });
+  });
+
+  it('marks the bundle built into the app', () => {
+    expect(jsBundle({ updateId: 'def', isEmbeddedLaunch: true })).toEqual({
+      update_id: 'def',
+      bundle: 'embedded',
+    });
+    // Updates turned off, as in a debug build.
+    expect(jsBundle({ updateId: null, isEmbeddedLaunch: true })).toEqual({
+      update_id: 'embedded',
+      bundle: 'embedded',
+    });
+  });
+});
+
+describe('logJsBundle', () => {
+  it('sends the running bundle once the saved login has loaded', async () => {
+    await logJsBundle();
+    expect(native.logEvent).toHaveBeenCalledWith('js_bundle', {
+      update_id: 'embedded',
+      bundle: 'embedded',
+    });
+  });
+
+  it('leaves out the mock account', async () => {
+    setUsername(env.DUMMY_USERNAME);
+    await logJsBundle();
+    expect(native.logEvent).not.toHaveBeenCalled();
   });
 });
 
