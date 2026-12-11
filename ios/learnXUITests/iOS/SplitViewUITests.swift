@@ -67,7 +67,7 @@ final class SplitViewUITests: SimulatorUITestCase {
   /// changes, every time and not only the first. In a narrow window the sidebar overlays the tab and closes on a tab
   /// tap, so this runs in landscape, where a full-screen window is wide enough for it to sit beside the tab.
   func testSidebarStateStaysAcrossTabs() throws {
-    XCUIDevice.shared.orientation = .landscapeLeft
+    try turnToLandscape()
     try showTabBar()
     try toggleSidebar()
     try expectSidebar(shown: true, across: ["tab-assignments", "tab-files"])
@@ -79,7 +79,7 @@ final class SplitViewUITests: SimulatorUITestCase {
   /// as the move begins and hands the safe area over at the tab bar controller's layouts of the move. In landscape,
   /// where the sidebar sits beside the columns rather than over them.
   func testQuickTogglesMoveTheColumnBarsAndKeepTheLastChoice() throws {
-    XCUIDevice.shared.orientation = .landscapeLeft
+    try turnToLandscape()
     // UIKit may show the sidebar on turning to landscape.
     try showTabBar()
     try open(tab: "tab-files")
@@ -226,6 +226,15 @@ final class SplitViewUITests: SimulatorUITestCase {
       let changed = expectation(for: NSPredicate { _, _ in self.isSidebarShown() != shown }, evaluatedWith: nil)
       changed.isInverted = true
       wait(for: [changed], timeout: 3)
+    }
+  }
+
+  /// On an iPad set to Windowed Apps, a window that filled the screen in portrait keeps that size when the iPad turns,
+  /// so it is filled again: the sidebar sits beside the columns only in a window as wide as the landscape screen.
+  private func turnToLandscape() throws {
+    XCUIDevice.shared.orientation = .landscapeLeft
+    if isWindowed() {
+      try fillScreen()
     }
   }
 
