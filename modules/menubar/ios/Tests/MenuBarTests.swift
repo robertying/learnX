@@ -51,11 +51,14 @@ private final class Counter {
 /// Windows that open when asked, counted.
 @MainActor
 private final class FakeWindows: AppWindows {
-  var hasOpenWindow = false
+  var connectedWindows: Set<String> = []
   var opened = 0
+  /// Called when the system refuses the last window asked for.
+  var failed: (@MainActor () -> Void)?
 
-  func openWindow() {
+  func openWindow(failed: @escaping @MainActor () -> Void) {
     opened += 1
+    self.failed = failed
   }
 }
 
@@ -86,11 +89,23 @@ private final class FakeWindows: AppWindows {
     center.post(name: MenuBar.didBecomeActive, object: nil)
   }
 
+  /// Connects a window as UIKit does, and says whether it stays open.
+  private func connect(_ window: String = "window", askedFor: Bool = false) -> Bool {
+    windows.connectedWindows.insert(window)
+    return MenuBar.windowWillConnect(window, askedFor: askedFor)
+  }
+
+  /// Disconnects a window as UIKit does: when it closes, or once the session of one closed again is destroyed.
+  private func disconnect(_ window: String = "window") {
+    MenuBar.windowDidDisconnect(window)
+    windows.connectedWindows.remove(window)
+  }
+
   @Test func doesNothingWithoutThePlugin() {
     MenuBar.reset()
     MenuBar.start(host: nil, windows: windows, center: center)
-    #expect(MenuBar.windowWillConnect())
-    MenuBar.windowDidDisconnect(remainingWindows: 0)
+    #expect(connect())
+    disconnect()
     comeToFront()
     #expect(windows.opened == 0)
   }
@@ -107,11 +122,12 @@ private final class FakeWindows: AppWindows {
   @Test func showsLearnXInTheDockWhileAWindowIsOpen() {
     start()
     #expect(host.showsInDock.isEmpty)
-    #expect(MenuBar.windowWillConnect())
-    MenuBar.windowDidDisconnect(remainingWindows: 1)
-    #expect(host.showsInDock == [true])
-    MenuBar.windowDidDisconnect(remainingWindows: 0)
-    #expect(host.showsInDock == [true, false])
+    #expect(connect("first"))
+    #expect(connect("second"))
+    disconnect("first")
+    #expect(host.showsInDock == [true, true])
+    disconnect("second")
+    #expect(host.showsInDock == [true, true, false])
   }
 
   @Test func opensNoWindowAsALoginItemUntilOneIsAskedFor() {
@@ -120,15 +136,15 @@ private final class FakeWindows: AppWindows {
     #expect(host.showsInDock == [false])
     #expect(hiddenLaunches.count == 1)
     // The windows it would restore.
-    #expect(!MenuBar.windowWillConnect())
-    #expect(!MenuBar.windowWillConnect())
+    #expect(!connect("restored"))
+    #expect(!connect("another"))
 
     MenuBar.open()
     #expect(!MenuBar.opensHidden)
     #expect(host.showsInDock == [false, true])
     #expect(host.activations == 1)
     #expect(windows.opened == 1)
-    #expect(MenuBar.windowWillConnect())
+    #expect(connect("opened"))
   }
 
   @Test func opensHiddenWithTheLaunchArgument() throws {
@@ -143,18 +159,21 @@ private final class FakeWindows: AppWindows {
     start(defaults: defaults)
     #expect(MenuBar.opensHidden)
     #expect(host.showsInDock == [false])
-    #expect(!MenuBar.windowWillConnect())
+    #expect(!connect())
   }
 
   @Test func opensAWindowAskedForAfterALoginLaunch() {
     start(loginItem: true)
     // A restored window, then one for a link or a Spotlight result.
-    #expect(!MenuBar.windowWillConnect())
-    #expect(MenuBar.windowWillConnect(askedFor: true))
+    #expect(!connect("restored"))
+    #expect(connect("asked", askedFor: true))
     #expect(!MenuBar.opensHidden)
     #expect(host.showsInDock == [false, true])
+    // Coming to the front with it asks for no other.
+    comeToFront()
+    #expect(windows.opened == 0)
     // Windows that connect from then on stay.
-    #expect(MenuBar.windowWillConnect())
+    #expect(connect("later"))
   }
 
   @Test func asksForOneWindowWhenComingToTheFrontFromTheMenu() {
@@ -171,7 +190,7 @@ private final class FakeWindows: AppWindows {
     // Before UIKit connects the windows it opens at launch.
     comeToFront()
     #expect(windows.opened == 0)
-    #expect(MenuBar.windowWillConnect())
+    #expect(connect())
   }
 
   @Test func readsHowLearnXWasLaunchedOnceItFinishesLaunching() {
@@ -198,7 +217,7 @@ private final class FakeWindows: AppWindows {
     #expect(windows.opened == 0)
     #expect(host.activations == 0)
     #expect(MenuBar.opensHidden)
-    #expect(!MenuBar.windowWillConnect())
+    #expect(!connect())
   }
 
   @Test func opensNoWindowWhenLearnXComesToTheFrontJustAfterAHiddenLaunch() {
@@ -207,7 +226,7 @@ private final class FakeWindows: AppWindows {
     comeToFront()
     #expect(windows.opened == 0)
     #expect(MenuBar.opensHidden)
-    #expect(!MenuBar.windowWillConnect())
+    #expect(!connect())
     // Coming to the front after that is the user opening learnX.
     comeToFront()
     #expect(windows.opened == 1)
@@ -216,7 +235,7 @@ private final class FakeWindows: AppWindows {
 
   @Test func staysOutOfTheWayOfAWindowThatConnectedBeforeLaunchFinished() {
     start(loginItem: true, finish: false)
-    #expect(MenuBar.windowWillConnect())
+    #expect(connect())
     finishLaunching()
     #expect(!MenuBar.opensHidden)
     #expect(hiddenLaunches.count == 0)
@@ -225,47 +244,71 @@ private final class FakeWindows: AppWindows {
 
   @Test func opensAWindowWhenOpenedAgainAfterALoginLaunch() {
     start(loginItem: true)
-    #expect(!MenuBar.windowWillConnect())
+    #expect(!connect())
     // Opened from Finder or the Dock.
     comeToFront()
     #expect(windows.opened == 1)
     #expect(!MenuBar.opensHidden)
     #expect(host.showsInDock == [false, true])
-    #expect(MenuBar.windowWillConnect())
+    #expect(connect("opened"))
   }
 
   @Test func opensAWindowWhenBroughtToTheFrontWithoutOne() {
     start()
-    #expect(MenuBar.windowWillConnect())
-    MenuBar.windowDidDisconnect(remainingWindows: 0)
+    #expect(connect())
+    disconnect()
     comeToFront()
     #expect(windows.opened == 1)
     // Coming to the front for that window asks for no other.
     comeToFront()
     #expect(windows.opened == 1)
-    #expect(MenuBar.windowWillConnect())
+    #expect(connect())
 
     // With a window open, it's up to UIKit.
-    windows.hasOpenWindow = true
     comeToFront()
     #expect(windows.opened == 1)
   }
 
-  @Test func opensAWindowWhenBroughtToTheFrontAfterALoginLaunch() {
+  @Test func opensAWindowWhileTheOneClosedAtLaunchIsStillConnected() {
     start(loginItem: true)
-    #expect(!MenuBar.windowWillConnect())
-    // A window from a notification tap opened first.
-    windows.hasOpenWindow = true
+    // UIKit keeps the window it restored connected until its session is destroyed.
+    #expect(!connect("restored"))
     comeToFront()
-    #expect(!MenuBar.opensHidden)
-    #expect(windows.opened == 0)
+    #expect(windows.opened == 1)
+    #expect(connect("opened"))
+    // Its session's end leaves the open window in the Dock.
+    disconnect("restored")
+    #expect(host.showsInDock == [false, true, true])
+  }
+
+  @Test func countsNoWindowClosedAtLaunchAsOpen() {
+    start(loginItem: true)
+    #expect(!connect("restored"))
+    comeToFront()
+    #expect(connect("opened"))
+    // Closing the only open window leaves the Dock, and coming to the front opens one again.
+    disconnect("opened")
+    #expect(host.showsInDock == [false, true, true, false])
+    comeToFront()
+    #expect(windows.opened == 2)
+  }
+
+  @Test func asksAgainAfterTheSystemRefusesAWindow() {
+    start()
+    #expect(connect())
+    disconnect()
+    comeToFront()
+    #expect(windows.opened == 1)
+    windows.failed?()
+    comeToFront()
+    #expect(windows.opened == 2)
   }
 
   @Test func bringsTheOpenWindowsToTheFrontFromTheMenu() {
     start()
     MenuBar.showItem(openTitle: "Open learnX", checkTitle: "Check for New Content", quitTitle: "Quit learnX")
     #expect(host.titles == ["Open learnX", "Check for New Content", "Quit learnX"])
-    windows.hasOpenWindow = true
+    #expect(connect())
     host.onOpen?()
     #expect(windows.opened == 0)
     #expect(host.activations == 1)
@@ -293,13 +336,13 @@ private final class FakeWindows: AppWindows {
       MenuBar.reset()
       MenuBar.start {}
       #expect(!MenuBar.opensHidden)
-      #expect(MenuBar.windowWillConnect())
+      #expect(connect())
     }
   #endif
 
   @Test func seesTheAppsWindows() {
     // The test host's window.
-    #expect(UIApplication.shared.hasOpenWindow)
+    #expect(UIApplication.shared.connectedWindows.count == 1)
   }
 
   @Test func stopsListeningOnceReset() {

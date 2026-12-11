@@ -3,18 +3,23 @@ import UIKit
 /// The app's windows as `MenuBar` sees them, behind a protocol so tests use a fake.
 @MainActor
 protocol AppWindows {
-  var hasOpenWindow: Bool { get }
-  /// Opens a new window, which connects later.
-  func openWindow()
+  /// The connected windows, by their scene session's identifier.
+  var connectedWindows: Set<String> { get }
+  /// Opens a new window, which connects later, or calls `failed` if the system refuses.
+  func openWindow(failed: @escaping @MainActor () -> Void)
 }
 
 extension UIApplication: AppWindows {
-  var hasOpenWindow: Bool {
-    connectedScenes.contains { $0 is UIWindowScene }
+  var connectedWindows: Set<String> {
+    Set(connectedScenes.filter { $0 is UIWindowScene }.map(\.session.persistentIdentifier))
   }
 
-  func openWindow() {
-    requestSceneSessionActivation(nil, userActivity: nil, options: nil)
+  func openWindow(failed: @escaping @MainActor () -> Void) {
+    requestSceneSessionActivation(nil, userActivity: nil, options: nil) { _ in
+      Task { @MainActor in
+        failed()
+      }
+    }
   }
 }
 
@@ -52,9 +57,9 @@ public enum MenuBar {
   /// Whether a new window was asked for and hasn't connected yet, so coming to the front for it doesn't ask again.
   private static var windowRequested = false
 
-  /// Whether a window has connected since launch. Launching brings the app to the front before UIKit connects the
-  /// windows it opens or restores, which then needs no other.
-  private static var windowConnected = false
+  /// The windows closed again as they connected (`windowWillConnect`). UIKit keeps one connected until it has
+  /// destroyed its session, with nothing open in it.
+  private static var refusedWindows: Set<String> = []
 
   /// Whether the app has finished launching, and read how.
   private static var launched = false
@@ -96,7 +101,7 @@ public enum MenuBar {
         guard launchWindowConnected else {
           return
         }
-        if !windowRequested, opensHidden || (windowConnected && MenuBar.windows?.hasOpenWindow == false) {
+        if !windowRequested, opensHidden || !hasOpenWindow {
           open()
         }
       }
@@ -110,34 +115,45 @@ public enum MenuBar {
     }
     launched = true
     // A window that connected before this has already shown learnX as usual.
-    opensHidden = !windowConnected && (host.launchedAsLoginItem || defaults.bool(forKey: launchHiddenKey))
+    opensHidden = !launchWindowConnected && (host.launchedAsLoginItem || defaults.bool(forKey: launchHiddenKey))
     if opensHidden {
       host.setShowsInDock(false)
       onHiddenLaunch()
     }
   }
 
-  /// Whether a window that's connecting stays open. While learnX is hidden, only one `askedFor` (a link, a Spotlight
-  /// result, Handoff) does, and learnX stops being hidden, as Open learnX would make it. Shows learnX in the Dock if so.
-  public static func windowWillConnect(askedFor: Bool = false) -> Bool {
+  /// Whether `window` (its scene session's identifier), which is connecting, stays open. While learnX is hidden, only
+  /// one `askedFor` (a link, a Spotlight result, Handoff) does, and learnX stops being hidden, as Open learnX would
+  /// make it. Shows learnX in the Dock if so.
+  public static func windowWillConnect(_ window: String, askedFor: Bool = false) -> Bool {
     launchWindowConnected = true
     if opensHidden {
       guard askedFor else {
+        refusedWindows.insert(window)
         return false
       }
       opensHidden = false
     }
     windowRequested = false
-    windowConnected = true
     host?.setShowsInDock(true)
     return true
   }
 
   /// Leaves learnX only in the menu bar once its last window has closed.
-  public static func windowDidDisconnect(remainingWindows: Int) {
-    if remainingWindows == 0 {
+  public static func windowDidDisconnect(_ window: String) {
+    refusedWindows.remove(window)
+    if openWindows.subtracting([window]).isEmpty {
       host?.setShowsInDock(false)
     }
+  }
+
+  /// The connected windows that stayed open.
+  private static var openWindows: Set<String> {
+    (windows?.connectedWindows ?? []).subtracting(refusedWindows)
+  }
+
+  private static var hasOpenWindow: Bool {
+    !openWindows.isEmpty
   }
 
   /// Whether learnX is the frontmost app; nil without the plugin.
@@ -161,9 +177,9 @@ public enum MenuBar {
     opensHidden = false
     host?.setShowsInDock(true)
     // Asked for before coming to the front, which would ask for another.
-    if windows?.hasOpenWindow == false {
-      windows?.openWindow()
+    if !hasOpenWindow {
       windowRequested = true
+      windows?.openWindow { windowRequested = false }
     }
     host?.activate()
   }
@@ -183,7 +199,7 @@ public enum MenuBar {
     windows = nil
     opensHidden = false
     windowRequested = false
-    windowConnected = false
+    refusedWindows = []
   }
 }
 
