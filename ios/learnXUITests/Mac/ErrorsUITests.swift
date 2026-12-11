@@ -62,14 +62,14 @@ final class ErrorsUITests: LearnXUITestCase {
     // with the saved account again, which would only be turned down too.
     try waitFor(id: "sync-status-relogin").click()
     try waitFor(id: "login-username")
-    XCTAssertFalse(element(predicate("T_retryLogin", "==", ["label"])).exists, "it offers the turned-down login")
+    XCTAssertFalse(element(predicate("T_logInWithSavedAccount", "==", ["label"])).exists, "it offers the turned-down login")
     // A password typed here that's turned down too: the page stays, saying why.
     try typePassword()
     let turnedDown = try waitFor(matching: "bad credential(.|\\n)*", timeout: 30)
     XCTAssertTrue(element(id: "login-username").exists, "the login page closed")
     waitForAbsence(turnedDown, "the failure's toast")
     // Continue Offline goes back to the saved data, still offering to log in.
-    try waitFor(label: "T_offlineMode").click()
+    try waitFor(label: "T_continueOffline").click()
     // The third login goes through: the login page and the status go away. The page starts without the turned-down
     // password again, so it's typed again.
     try waitFor(id: "sync-status-relogin").click()

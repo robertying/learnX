@@ -51,7 +51,7 @@ describe('cardActions', () => {
     const actions = cardActions({ canHide: false, archived: true, fav: true });
     expect(keys(actions)).toEqual(['archive']);
     expect(actions[0]).toMatchObject({
-      label: t('restore'),
+      label: t('unarchive'),
       icon: 'unarchive',
     });
   });

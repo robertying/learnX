@@ -203,15 +203,15 @@ const Downloads: React.FC<Props> = () => {
         <FormSection>
           <FormButton
             icon="delete"
-            title={t('clearFileCacheEllipsis')}
+            title={t('deleteAllDownloadsEllipsis')}
             // The export copies from the cache.
             disabled={exporting}
             onPress={() =>
               confirm(
-                t('clearFileCache'),
-                t('clearFileCacheConfirmation'),
+                t('deleteAllDownloads'),
+                t('deleteAllDownloadsConfirmation'),
                 removeFileDir,
-                t('clearFileCacheSucceeded'),
+                t('deleteAllDownloadsSucceeded'),
               )
             }
           />

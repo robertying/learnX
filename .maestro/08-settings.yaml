@@ -228,7 +228,7 @@ name: Change every setting
       LIST: calendar-settings
       ID: calendar-classAlarm
       ON: 'true'
-- assertVisible: '.*(${T_classAlarmBefore}).*'
+- assertVisible: '.*(${T_calendarAlertBefore}).*'
 - runFlow:
     file: subflows/toggle.yaml
     env:

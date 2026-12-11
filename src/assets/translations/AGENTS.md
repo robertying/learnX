@@ -10,7 +10,7 @@ Every user-visible string is a key in `en.ts` and `zh.ts`, with the same keys in
 - Only a button, row or menu item that asks to confirm a destructive action ends with an ellipsis, "…" in both languages ("Log Out…", "Delete…", "Discard Draft…"). Nothing else does: not other confirmations (Submit), pickers, share sheets or menus. Alert titles and buttons never do, so a label used both ways has an `…Ellipsis` key for the one that asks (`logout` / `logoutEllipsis`). The Mac menu bar's Settings… is the exception: a macOS command that opens a window ends with one.
 - Errors start with "Couldn't …". Success toasts are short ("Deleted").
 - Use the platform's own words: Log In / Log Out, OK, Full Screen, Show in Finder (Mac), Photo Library (Photos on Android), Choose File, and "System Settings" for the OS settings app. Android never mentions Reminders.
-- Archive's opposite is Unarchive (key `restore`). A grader's comment is "Grader Comments".
+- Archive's opposite is Unarchive (key `unarchive`). A grader's comment is "Grader Comments".
 - A course (课程) is a subject for the whole semester; a class (课, 上课) is one meeting of it at a time and place (Next Class, Class Reminders, "No classes today"); the timetable of classes (课表) is the schedule ("Couldn't sync the schedule."). Text read away from the app, such as permission prompts and the privacy policy, says "class schedule". Never "course schedule".
 - Confirmation alerts name the action on their button (Log Out, Delete, Submit, Join, Continue), never "OK"; destructive actions use the destructive style.
 - Permission prompts start with what the access is for ("Choose files to attach to an assignment submission.").

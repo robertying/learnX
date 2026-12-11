@@ -104,7 +104,7 @@ it('offers archiving the checked items, or restoring archived ones', async () =>
   expect(header().title).toBe(t('archive'));
 
   await hook.rerender({ ...o, filterSelected: 'archived' });
-  expect(header().right[0].label).toBe(t('restore'));
+  expect(header().right[0].label).toBe(t('unarchive'));
   header().right[0].onPress!();
   expect(o.onArchiveSelected).toHaveBeenCalled();
 });

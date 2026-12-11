@@ -125,7 +125,7 @@ test('logs in again after rejected logins', async ({ login, relaunch }) => {
   await expect(byId(window, 'login-username')).toBeVisible();
   await expect(password).toHaveValue('');
   await expect(
-    window.getByRole('button', { name: exact('T_retryLogin') }),
+    window.getByRole('button', { name: exact('T_logInWithSavedAccount') }),
   ).toBeHidden();
   await password.fill(mockLogin().password);
   await password.press('Enter');
@@ -140,7 +140,7 @@ test('logs in again after rejected logins', async ({ login, relaunch }) => {
   // over from the mock data, so the set-up page shows again, as after the
   // first login.
   await shown(
-    window.getByRole('button', { name: exact('T_offlineMode') }),
+    window.getByRole('button', { name: exact('T_continueOffline') }),
   ).click();
   await expect(relogin).toBeVisible();
   await relogin.click();

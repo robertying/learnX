@@ -121,7 +121,7 @@ it('opens each page in the detail view', async () => {
   const user = userEvent.setup();
   await renderScreen();
   const pages = {
-    semesterSelection: 'SemesterSelection',
+    semester: 'SemesterSelection',
     calendarsAndReminders: 'CalendarSettings',
     downloads: 'Downloads',
     swipeActions: 'SwipeActions',
@@ -218,7 +218,7 @@ it('links a newer Android release', async () => {
   const open = jest.spyOn(Linking, 'openURL').mockResolvedValue();
   await renderScreen();
   await userEvent.press(
-    screen.getByText(t('foundNewVersion', { version: '20.0.0' })),
+    screen.getByText(t('updateAvailable', { version: '20.0.0' })),
   );
   expect(open).toHaveBeenCalledWith('https://mirror/learnX.apk');
   jest.mocked(useAvailableUpdate).mockReturnValue(null);

@@ -101,8 +101,8 @@ it('turns course schedule sync on through the sync hook', async () => {
     ),
   ).toBeTruthy();
   // Its options show only while it's on.
-  expect(screen.queryByText(t('classAlarm'))).toBeNull();
-  expect(screen.queryByText(t('syncCourseSchedule'))).toBeNull();
+  expect(screen.queryByText(t('calendarAlert'))).toBeNull();
+  expect(screen.queryByText(t('syncMoreDates'))).toBeNull();
   await toggle(t('setupScheduleCalendar'), true);
   expect(setCourseSyncEnabled).toHaveBeenCalledWith(true);
 });
@@ -119,7 +119,7 @@ it('saves the course schedule settings and opens the range picker', async () => 
   await toggle(t('courseEventOmitLocation'), true);
   expect(getSettings().courseEventOmitLocation).toBe(true);
 
-  await userEvent.press(screen.getByText(t('syncCourseSchedule')));
+  await userEvent.press(screen.getByText(t('syncMoreDates')));
   expect(picker.openPicker).toHaveBeenCalled();
 });
 
@@ -139,15 +139,15 @@ it('says the sync dates are Beijing dates on a phone elsewhere', async () => {
     screen.getByText(t('syncDatesBeijingCaption'), { exact: false }),
   ).toBeTruthy();
   expect(navigationTitle).toHaveBeenCalledWith(
-    `${t('datePickerLabel')} · ${t('beijingTime')}`,
+    `${t('syncDatesTitle')} · ${t('beijingTime')}`,
   );
 });
 
 it('asks how long before a class to alarm once class alarms are on', async () => {
   setSetting('courseCalendarSync', true);
   await renderScreen();
-  expect(screen.queryByText(t('classAlarmBefore'))).toBeNull();
-  await toggle(t('classAlarm'), true);
+  expect(screen.queryByText(t('calendarAlertBefore'))).toBeNull();
+  await toggle(t('calendarAlert'), true);
   expect(getSettings().alarms.courseAlarm).toBe(true);
   await fireEvent.changeText(screen.getByDisplayValue('15'), '30');
   expect(getSettings().alarms.courseAlarmOffset).toBe(30);
@@ -266,7 +266,7 @@ it('saves the range picked in the picker', async () => {
     .mocked(useCourseScheduleSync)
     .mockReturnValue({ ...courseSync, picker: { ...picker, open: true } });
   await renderScreen();
-  await userEvent.press(screen.getByText(t('datePickerSaveLabel')));
+  await userEvent.press(screen.getByText(t('syncDatesConfirm')));
   expect(picker.onRangeConfirm).toHaveBeenCalledWith({
     startDate: picker.startDate,
     endDate: picker.endDate,

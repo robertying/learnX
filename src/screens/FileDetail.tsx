@@ -328,7 +328,7 @@ const FileInfo: React.FC<{
       />
       <FormText
         title={t('fileSize')}
-        detail={file.size ? displayFileSize(file.size) : t('noFileSize')}
+        detail={file.size ? displayFileSize(file.size) : t('unknownFileSize')}
       />
       {file.courseTeacherName ? (
         <FormText title={t('fileTeacher')} detail={file.courseTeacherName} />

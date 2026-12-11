@@ -134,13 +134,16 @@ it("deletes a course's files once confirmed, then lists again", async () => {
 
 it('clears the file cache, and says why when it fails', async () => {
   await renderScreen();
-  await userEvent.press(screen.getByText(t('clearFileCacheEllipsis')));
+  await userEvent.press(screen.getByText(t('deleteAllDownloadsEllipsis')));
   await confirmDelete();
   expect(removeFileDir).toHaveBeenCalled();
-  expect(toast).toHaveBeenCalledWith(t('clearFileCacheSucceeded'), 'success');
+  expect(toast).toHaveBeenCalledWith(
+    t('deleteAllDownloadsSucceeded'),
+    'success',
+  );
 
   jest.mocked(removeFileDir).mockRejectedValueOnce(new Error('busy'));
-  await userEvent.press(screen.getByText(t('clearFileCacheEllipsis')));
+  await userEvent.press(screen.getByText(t('deleteAllDownloadsEllipsis')));
   await confirmDelete();
   expect(toast).toHaveBeenLastCalledWith(t('deleteFailed'), 'error');
 });
@@ -178,11 +181,11 @@ it("can't clear the file cache while an export copies from it", async () => {
     .mockReturnValueOnce(new Promise(resolve => (finish = resolve)));
   await renderScreen();
   await userEvent.press(screen.getByText(t('downloadsExport')));
-  await userEvent.press(screen.getByText(t('clearFileCacheEllipsis')));
+  await userEvent.press(screen.getByText(t('deleteAllDownloadsEllipsis')));
   expect(alert).not.toHaveBeenCalled();
 
   await act(async () => finish({ exported: 1, failed: 0 }));
-  await userEvent.press(screen.getByText(t('clearFileCacheEllipsis')));
+  await userEvent.press(screen.getByText(t('deleteAllDownloadsEllipsis')));
   expect(alert).toHaveBeenCalledTimes(1);
 });
 

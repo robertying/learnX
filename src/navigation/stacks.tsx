@@ -138,7 +138,7 @@ const settingDetailScreens: {
     () => t('courseInformationSharing'),
   ],
   CalendarSettings: [CalendarSettings, calendarSettingsTitle],
-  SemesterSelection: [SemesterSelection, () => t('semesterSelection')],
+  SemesterSelection: [SemesterSelection, () => t('semester')],
   Downloads: [Downloads, () => t('downloads')],
   NotificationSettings: [NotificationSettings, () => t('notifications')],
   LanguageSettings: [LanguageSettings, () => t('language')],
@@ -372,7 +372,7 @@ export const SemesterSelectionStack = () => (
     <SemesterSelectionNavigator.Screen
       name="SemesterSelection"
       component={SemesterSelection}
-      options={getModalScreenOptions(t('semesterSelection'))}
+      options={getModalScreenOptions(t('semester'))}
       initialParams={{ closeOnSelect: true }}
     />
   </SemesterSelectionNavigator.Navigator>

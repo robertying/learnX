@@ -27,11 +27,11 @@ const Help: React.FC<Props> = () => (
       <FormSection title={t('githubRecommended')}>
         <FormButton
           icon="feedback"
-          title={t('createNewGitHubIssue')}
+          title={t('openGitHubIssue')}
           onPress={() => openLink(`${Urls.repo}/issues/new/choose`)}
         />
       </FormSection>
-      <FormSection title={t('emailNotRecommended')}>
+      <FormSection title={t('email')}>
         <FormButton
           icon="email"
           title={supportEmail}

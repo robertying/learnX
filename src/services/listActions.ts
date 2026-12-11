@@ -13,7 +13,7 @@ export const toggleFavorite = (
   isFav: boolean,
 ) => {
   setFavorite(type, id, !isFav);
-  toast(isFav ? t('removeFromFav') : t('addToFav'), 'success', {
+  toast(isFav ? t('removedFromFavorites') : t('addedToFavorites'), 'success', {
     haptic: false,
   });
 };
@@ -25,7 +25,7 @@ export const toggleArchived = (
   isArchived: boolean,
 ) => {
   setArchived(type, ids, !isArchived);
-  toast(isArchived ? t('undoArchive') : t('archiveSucceeded'), 'success', {
+  toast(isArchived ? t('unarchived') : t('archiveSucceeded'), 'success', {
     haptic: false,
   });
 };
@@ -33,7 +33,7 @@ export const toggleArchived = (
 /** Hides a course, or shows it again when it is hidden. */
 export const toggleCourseHidden = (id: string, isHidden: boolean) => {
   setCourseHidden(id, !isHidden);
-  toast(isHidden ? t('undoHide') : t('hideSucceeded'), 'success', {
+  toast(isHidden ? t('unhidden') : t('hideSucceeded'), 'success', {
     haptic: false,
   });
 };
