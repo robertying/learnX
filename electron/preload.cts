@@ -120,6 +120,10 @@ const learnx: Bridge = {
     onOpen: listener => {
       ipcRenderer.on('system:open', (_event, target) => listener(target));
     },
+    focused: () => ipcRenderer.invoke('system:focused'),
+    onFocus: listener => {
+      ipcRenderer.on('system:focus', (_event, focused) => listener(focused));
+    },
   },
   // Development only: the dev runner's launch options (empty otherwise), and
   // a window capture, which main.ts saves when the dev runner asks for them

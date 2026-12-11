@@ -229,6 +229,17 @@ export const setUpSystem = ({
     }
   };
 
+  // The page's app state follows the window's focus (web/appState): behind
+  // or beside another app's window learnX isn't in use, so it checks its
+  // session again on return and a background sync notifies as with the window
+  // closed. A dialog of learnX's own takes the focus too, and counts the same.
+  // An E2E run's window never has the focus, so it counts as focused unless
+  // a test says otherwise (`learnxDev.setFocused`).
+  ipcMain.handle('system:focused', event => {
+    fromApp(event);
+    return background || (appWindow()?.isFocused() ?? false);
+  });
+
   let quitting = false;
   const markQuitting = () => {
     quitting = true;
@@ -263,6 +274,10 @@ export const setUpSystem = ({
   app.on('browser-window-created', (_event, win) => {
     win.on('session-end', markQuitting);
     keepOnClose(win);
+    if (!background) {
+      win.on('focus', () => send('system:focus', true));
+      win.on('blur', () => send('system:focus', false));
+    }
     win.once('ready-to-show', () => {
       windowReady = true;
     });
@@ -361,6 +376,7 @@ export const setUpSystem = ({
           windowShown = false;
           appWindow()?.hide();
         },
+        setFocused: (focused: boolean) => send('system:focus', focused),
       },
     });
   }

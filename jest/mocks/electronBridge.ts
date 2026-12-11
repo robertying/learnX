@@ -86,6 +86,8 @@ export const installBridge = (overrides: Partial<Bridge> = {}): Bridge => {
       setLabels: jest.fn(async () => {}),
       takeOpen: jest.fn(async () => null),
       onOpen: jest.fn(),
+      focused: jest.fn(async () => true),
+      onFocus: jest.fn(),
     },
     launchOptions: jest.fn(() => ({})),
     capture: jest.fn(async () => null),
