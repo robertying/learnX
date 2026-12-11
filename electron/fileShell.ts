@@ -242,7 +242,8 @@ export const createFileShell = ({
      * file downloads into the cache while the dialog is up, and moves where
      * the user picked once both are done; cancelling the dialog cancels the
      * download. Call it from `will-download`, which must set the path before
-     * it returns. Resolves to the path saved to, or null.
+     * it returns. Resolves to the path saved to, or null when cancelled;
+     * rejects when the download or the move fails.
      */
     saveDownload: async (
       win: Electron.BrowserWindow | null,
@@ -265,8 +266,9 @@ export const createFileShell = ({
           await finished;
           return null;
         }
-        if ((await finished) !== 'completed') {
-          return null;
+        const state = await finished;
+        if (state !== 'completed') {
+          throw new Error(`download ${state}`);
         }
         await moveFile(partial, target);
         markDownloaded(target, item.getURL(), platform);

@@ -82,7 +82,7 @@ const ExcellentHomeworkRow: React.FC<{
   return (
     <FormFile
       title={homeworkAttachment?.name ?? homework.title}
-      subtitle={t('excellentHomeworkBy', { name: authorName })}
+      subtitle={t('excellentWorkBy', { name: authorName })}
       icon="excellent"
       disabled={!homeworkAttachment}
       onPress={() => onFileOpen(homeworkAttachment)}
@@ -207,7 +207,7 @@ const AssignmentDetailContent: React.FC<{
           />
           {lateSubmissionDeadline ? (
             <FormText
-              title={t('lateSubmission')}
+              title={t('lateDeadline')}
               subtitle={formatDate(lateSubmissionDeadline, 'dateTimeFormat')}
               icon="lateSubmission"
             />
@@ -243,7 +243,7 @@ const AssignmentDetailContent: React.FC<{
           )}
           {hasDraft ? (
             <FormLink
-              title={t('unsentDraft')}
+              title={t('unsubmittedDraft')}
               icon="edit"
               onPress={handleSubmit}
             />
@@ -288,7 +288,7 @@ const AssignmentDetailContent: React.FC<{
           </FormSection>
         ) : null}
         {graded && (gradeText || gradeAttachment) ? (
-          <FormSection title={t('feedback')}>
+          <FormSection title={t('graderComments')}>
             {gradeText ? <FormParagraph text={gradeText} /> : null}
             {gradeAttachment ? (
               <FormFile
@@ -314,7 +314,7 @@ const AssignmentDetailContent: React.FC<{
           </FormSection>
         ) : null}
         {excellentHomeworkList?.length ? (
-          <FormSection title={t('excellentHomework')}>
+          <FormSection title={t('excellentWork')}>
             {excellentHomeworkList.map(excellentHomework => (
               <ExcellentHomeworkRow
                 key={excellentHomework.id}

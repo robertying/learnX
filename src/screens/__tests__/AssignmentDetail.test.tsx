@@ -164,9 +164,9 @@ it('opens attachments as files, named without their extension', async () => {
 it('lists excellent homework, keeping anonymous authors anonymous', async () => {
   const withExcellent = find(a => !!a.excellentHomeworkList?.length);
   await renderScreen(withExcellent);
-  expect(screen.getByText(t('excellentHomework'))).toBeTruthy();
+  expect(screen.getByText(t('excellentWork'))).toBeTruthy();
   expect(
-    screen.getByText(t('excellentHomeworkBy', { name: t('anonymous') })),
+    screen.getByText(t('excellentWorkBy', { name: t('anonymous') })),
   ).toBeTruthy();
   const first = withExcellent.excellentHomeworkList![0];
   await userEvent.press(screen.getByText(first.submittedAttachment!.name));
@@ -227,7 +227,7 @@ it('links an unsent draft to the submission page', async () => {
   );
   saveSubmissionDraft(open.id, { content: 'half done' } as never);
   await renderScreen(open);
-  await userEvent.press(screen.getByText(t('unsentDraft')));
+  await userEvent.press(screen.getByText(t('unsubmittedDraft')));
   expect(navigation.navigate).toHaveBeenCalledWith(
     'AssignmentSubmissionStack',
     expect.anything(),
@@ -289,7 +289,7 @@ describe('what each state of the assignment shows', () => {
       'Read chapter 4',
       file.name,
       t('yourSubmission'),
-      t('feedback'),
+      t('graderComments'),
       t('answer'),
     ].map(text => page.indexOf(text));
     expect(order).not.toContain(-1);
@@ -309,7 +309,7 @@ describe('what each state of the assignment shows', () => {
     );
     expect(screen.getByText(/^Graded /)).toBeTruthy();
     expect(screen.getByText(new RegExp(` ${t('graded')}$`))).toBeTruthy();
-    expect(screen.getByText(t('feedback'))).toBeTruthy();
+    expect(screen.getByText(t('graderComments'))).toBeTruthy();
     expect(screen.getByText('Well done')).toBeTruthy();
     expect(screen.getByText(t('yourSubmission'))).toBeTruthy();
     expect(screen.getByText(t('submittedLate'))).toBeTruthy();

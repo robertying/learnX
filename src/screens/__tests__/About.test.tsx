@@ -12,7 +12,7 @@ it('shows the version with its build, and every dependency', async () => {
   expect(
     screen.getByText(`${packageJson.version} (${DeviceInfo.buildNo()})`),
   ).toBeTruthy();
-  expect(screen.getByText(t('versionInformation'))).toBeTruthy();
+  expect(screen.getByText(t('version'))).toBeTruthy();
   for (const name of Object.keys(packageJson.dependencies)) {
     expect(screen.getByText(name)).toBeTruthy();
   }

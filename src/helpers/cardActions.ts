@@ -55,7 +55,7 @@ export const cardActions = ({
   actions.push({
     key: 'archive',
     testID: 'card-archive',
-    label: archived ? t('restore') : t('archive'),
+    label: archived ? t('unarchive') : t('archive'),
     icon: archived ? 'unarchive' : 'archive',
     tone: 'blue',
   });

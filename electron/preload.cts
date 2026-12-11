@@ -83,6 +83,9 @@ const learnx: Bridge = {
       ipcRenderer.invoke('shell:saveText', name, content),
     pickDirectory: () => ipcRenderer.invoke('shell:pickDirectory'),
     pickFiles: options => ipcRenderer.invoke('shell:pickFiles', options),
+    onDownload: listener => {
+      ipcRenderer.on('shell:download', (_event, name) => listener(name));
+    },
   },
   notifications: {
     supported: () => ipcRenderer.invoke('notifications:supported'),
@@ -116,6 +119,10 @@ const learnx: Bridge = {
     takeOpen: () => ipcRenderer.invoke('system:takeOpen'),
     onOpen: listener => {
       ipcRenderer.on('system:open', (_event, target) => listener(target));
+    },
+    focused: () => ipcRenderer.invoke('system:focused'),
+    onFocus: listener => {
+      ipcRenderer.on('system:focus', (_event, focused) => listener(focused));
     },
   },
   // Development only: the dev runner's launch options (empty otherwise), and

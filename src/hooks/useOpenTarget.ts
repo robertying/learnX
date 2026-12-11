@@ -14,16 +14,24 @@ import { setWindowLink } from 'services/windows';
  * Opens what a tapped notification, widget row or Spotlight result points
  * to: the item's detail, its list, or Today; or the Schedule (the Electron
  * app's Jump List), which Today opens once it's shown; or Settings, for a new
- * version.
+ * version. `restored` is for what a window showed before and comes back to
+ * (after a reload of the JS, or when the system brings the app back): nobody
+ * asked for it from outside, so the launch's sheet still shows
+ * (`hooks/useLaunchSheet`).
  */
 const useOpenTarget = () => {
   const navigation = useNavigation();
   const { windowId } = useWindow();
 
-  return (target: OpenTarget) => {
-    noteOpenedFromOutside();
+  return (target: OpenTarget, { restored = false } = {}) => {
+    if (!restored) {
+      noteOpenedFromOutside();
+    }
     if (target.type === 'update') {
       setPendingTarget(null, windowId);
+      // Remembered, as an item is below: the tap that brings the app back can
+      // start a waiting over-the-air update, and Settings opens after it.
+      setWindowLink(windowId, getTargetUrl(target));
       // Without a Settings tab (the phones), Settings opens on Today's stack,
       // as Today's header button opens it.
       return navigation.navigate('MainTab', {

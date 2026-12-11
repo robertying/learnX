@@ -16,15 +16,32 @@ import UIKit
     let activity = NSUserActivity(activityType: "com.apple.corespotlightitem")
     activity.userInfo = ["url": "learnx://notice/abc"]
     #expect(WindowTracker.url(of: activity) == nil)
-    #expect(WindowTracker.initialURL(urls: [], activities: [activity]) == nil)
+    #expect(WindowTracker.initialLink(urls: [], activities: [activity], restoration: activity) == nil)
   }
 
   @Test func takesALinkBeforeAnActivity() {
     let other = URL(string: "learnx://assignment")!
     let activity = WindowTracker.activity(opening: link)
-    #expect(WindowTracker.initialURL(urls: [other], activities: [activity]) == other)
-    #expect(WindowTracker.initialURL(urls: [], activities: [activity]) == link)
-    #expect(WindowTracker.initialURL(urls: [], activities: []) == nil)
+    #expect(WindowTracker.initialLink(urls: [other], activities: [activity], restoration: nil)?.url == other)
+    #expect(WindowTracker.initialLink(urls: [], activities: [activity], restoration: nil)?.url == link)
+    #expect(WindowTracker.initialLink(urls: [], activities: [], restoration: nil) == nil)
+  }
+
+  @Test func saysWhenAWindowOnlyComesBackToWhatItShowed() throws {
+    let other = URL(string: "learnx://assignment")!
+    let restoration = WindowTracker.activity(opening: link)
+    let restored = try #require(WindowTracker.initialLink(urls: [], activities: [], restoration: restoration))
+    #expect(restored.url == link)
+    #expect(restored.restored)
+
+    // A link or a window opened on a page was asked for, whatever the window showed before.
+    let opened = try #require(WindowTracker.initialLink(urls: [other], activities: [], restoration: restoration))
+    #expect(opened.url == other)
+    #expect(!opened.restored)
+    let activity = WindowTracker.activity(opening: other)
+    let window = try #require(WindowTracker.initialLink(urls: [], activities: [activity], restoration: restoration))
+    #expect(window.url == other)
+    #expect(!window.restored)
   }
 
   @Test func restoresTheLinkAWindowLastShowed() throws {

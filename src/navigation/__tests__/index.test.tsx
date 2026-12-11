@@ -1,7 +1,9 @@
-import { Platform } from 'react-native';
-import { render, screen } from '@testing-library/react-native';
+import { Platform, Text } from 'react-native';
+import { act, render, screen } from '@testing-library/react-native';
+import * as Updates from 'expo-updates';
 import { SafeAreaFrameContext } from 'react-native-safe-area-context';
 import Navigation from 'navigation';
+import { OTA_AWAY_MS, resetUpdateHolds, updateOnReturn } from 'services/ota';
 import {
   lastNavigatorScreens,
   navigatorConfig,
@@ -43,6 +45,30 @@ const names = () => config().screens.map(s => s.name);
 
 afterEach(() => {
   mockNativeSplit = true;
+  resetUpdateHolds();
+});
+
+// The reload would close the page, with what was typed or chosen on it, and
+// reopen only the page under it.
+it('lets no update start on return while a page over the window is open', async () => {
+  jest.replaceProperty(Updates, 'isEnabled', true);
+  await render(<Navigation showMain />);
+  const screens = lastNavigatorScreens();
+  expect(screens.filter(s => s.layout).map(s => s.name)).toEqual([
+    'CourseXStack',
+    'SearchStack',
+    'SemesterSelectionStack',
+    'AssignmentSubmissionStack',
+    'Setup',
+    'WhatsNewStack',
+  ]);
+  for (const { layout } of screens.filter(s => s.layout)) {
+    const page = await render(layout!({ children: <Text>page</Text> }));
+    expect(screen.getByText('page')).toBeOnTheScreen();
+    await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(false);
+    await act(() => page.unmount());
+  }
+  await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(true);
 });
 
 describe('with the native split (iOS, iPadOS and Mac)', () => {

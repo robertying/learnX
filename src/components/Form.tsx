@@ -378,7 +378,7 @@ const RowLabel: React.FC<{
         [...struckText, accessibilityValue(t('a11yStruck'))]
       : plain
         ? done
-          ? [primaryText, accessibilityValue(t('a11yDone'))]
+          ? [primaryText, accessibilityValue(t('a11yEnded'))]
           : [primaryText]
         : undefined;
   const text = (

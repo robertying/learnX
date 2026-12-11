@@ -334,7 +334,7 @@ describe('withLaunchOptions', () => {
     expect(getMockNetworkConfig().latency).toBe('slow');
   });
 
-  it("hands the app its window's id and link, ignoring empty or odd values", async () => {
+  it("hands the app its window's id, link and whether it's restored, ignoring empty or odd values", async () => {
     const received: unknown[] = [];
     const Root = withLaunchOptions(props => {
       received.push(props);
@@ -345,17 +345,26 @@ describe('withLaunchOptions', () => {
       createElement(Root, {
         windowId: 'window-a',
         initialURL: 'learnx://notice/n1',
+        initialURLRestored: true,
       }),
     );
-    await screen.rerender(createElement(Root, { windowId: '', initialURL: 7 }));
+    await screen.rerender(
+      createElement(Root, {
+        windowId: '',
+        initialURL: 7,
+        initialURLRestored: 'true',
+      }),
+    );
 
     expect(received[0]).toEqual({
       windowId: 'window-a',
       initialURL: 'learnx://notice/n1',
+      initialURLRestored: true,
     });
     expect(received.at(-1)).toEqual({
       windowId: undefined,
       initialURL: undefined,
+      initialURLRestored: false,
     });
   });
 });

@@ -101,7 +101,7 @@ it('makes the late submission reminders', () => {
   const assignment = { id: 'a1', title: 'Essay', courseName: 'Writing' };
   expect(sampleReminder(assignment as never, now, 'lateOpen')).toMatchObject({
     title: 'Deadline Passed',
-    body: 'Essay\nLate submission until Nov 13 12:00',
+    body: 'Essay\nLate submission until Nov 13, 12:00',
   });
   expect(sampleReminder(assignment as never, now, 'lateDue')).toMatchObject({
     title: 'Late Submission Reminder',

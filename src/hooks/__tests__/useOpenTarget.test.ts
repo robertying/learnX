@@ -38,6 +38,17 @@ it("opens an item's list, which then opens the item", async () => {
   });
 });
 
+// What's New and the set-up page still show over a page the window only
+// came back to.
+it("doesn't count what a window is restored to as opened from outside", async () => {
+  (await open())({ type: 'assignment', id: 'a1' }, { restored: true });
+  expect(noteOpenedFromOutside).not.toHaveBeenCalled();
+  expect(mockNavigate).toHaveBeenCalledWith('MainTab', {
+    screen: 'AssignmentStack',
+    params: { screen: 'Assignments', pop: true },
+  });
+});
+
 // A reload that starts before the item's page shows (an over-the-air update
 // on coming back) reopens what was tapped, not what showed before.
 it('remembers what it opens as what the window shows', async () => {
@@ -52,9 +63,11 @@ it('remembers what it opens as what the window shows', async () => {
   ]);
 });
 
-it('remembers nothing for Settings, which has no link', async () => {
+// A new version's notification can bring the app back to a waiting
+// over-the-air update: Settings opens after its reload.
+it('remembers Settings, opened for a new version', async () => {
   (await open())({ type: 'update' });
-  expect(setWindowLink).not.toHaveBeenCalled();
+  expect(setWindowLink).toHaveBeenCalledWith(undefined, 'learnx://update');
 });
 
 it('opens each kind of list, without an item to open', async () => {

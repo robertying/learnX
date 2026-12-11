@@ -53,8 +53,8 @@ const ElectronCalendarSettings: React.FC = () => {
       <DateRangePicker
         visible={picker.open}
         title={t('exportRangeTitle')}
-        startLabel={t('datePickerStartLabel')}
-        endLabel={t('datePickerEndLabel')}
+        startLabel={t('syncDatesStart')}
+        endLabel={t('syncDatesEnd')}
         saveLabel={t('exportRangeSave')}
         cancelLabel={t('cancel')}
         startDate={picker.startDate}
@@ -209,14 +209,14 @@ const SyncCalendarSettings: React.FC<Props> = () => {
             <FormToggle
               icon="reminder"
               testID="calendar-classAlarm"
-              title={t('classAlarm')}
+              title={t('calendarAlert')}
               value={alarms.courseAlarm}
               onValueChange={value => setAlarm('courseAlarm', value)}
             />
           )}
           {courseCalendarSync && alarms.courseAlarm && (
             <FormNumberField
-              title={t('classAlarmBefore')}
+              title={t('calendarAlertBefore')}
               value={
                 alarms.courseAlarmOffset ?? calendarDefaults.courseAlarmOffset
               }
@@ -238,7 +238,7 @@ const SyncCalendarSettings: React.FC<Props> = () => {
           {courseCalendarSync && (
             <FormButton
               icon="sync"
-              title={t('syncCourseSchedule')}
+              title={t('syncMoreDates')}
               onPress={picker.openPicker}
               loading={courseSyncing}
             />
@@ -430,12 +430,12 @@ const SyncCalendarSettings: React.FC<Props> = () => {
         title={
           // As Today's classes: a phone elsewhere says the days are Beijing's.
           awayFromBeijing
-            ? `${t('datePickerLabel')} · ${t('beijingTime')}`
-            : t('datePickerLabel')
+            ? `${t('syncDatesTitle')} · ${t('beijingTime')}`
+            : t('syncDatesTitle')
         }
-        startLabel={t('datePickerStartLabel')}
-        endLabel={t('datePickerEndLabel')}
-        saveLabel={t('datePickerSaveLabel')}
+        startLabel={t('syncDatesStart')}
+        endLabel={t('syncDatesEnd')}
+        saveLabel={t('syncDatesConfirm')}
         cancelLabel={t('cancel')}
         startDate={picker.startDate}
         endDate={picker.endDate}

@@ -159,6 +159,33 @@ test('asks to record a new runtime version that comes with native changes', () =
   );
 });
 
+describe('publishBlock', () => {
+  const publishBlock = (runtimeVersion: string, released: string[]) =>
+    JSON.parse(
+      execFileSync(
+        'node',
+        [
+          '--input-type=module',
+          '-e',
+          `const { publishBlock } = await import(${JSON.stringify(script)});
+const released = ${JSON.stringify(released)};
+process.stdout.write(JSON.stringify(publishBlock(${JSON.stringify(runtimeVersion)}, v => released.includes(v))));`,
+        ],
+        { encoding: 'utf8' },
+      ),
+    ) as string | null;
+
+  it('lets an update be published for a runtime version that has shipped', () => {
+    expect(publishBlock('19.3.0', ['19.2.0', '19.3.0'])).toBeNull();
+  });
+
+  it("refuses one for a runtime version that hasn't shipped", () => {
+    expect(publishBlock('19.4.0', ['19.2.0', '19.3.0'])).toMatch(
+      /19\.4\.0 hasn't shipped \(no v19\.4\.0 tag on origin\)/,
+    );
+  });
+});
+
 describe('recordAtTag', () => {
   // Real git repositories in a temporary folder: an origin with a release tag
   // and checkouts of it, full and shallow.

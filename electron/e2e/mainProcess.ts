@@ -49,6 +49,7 @@ interface State {
     trayMenu: () => Electron.Menu | null;
     windowShown: () => boolean;
     hideWindow: () => void;
+    setFocused: (focused: boolean) => void;
   };
 }
 
@@ -310,6 +311,16 @@ export const mainProcess = (app: ElectronApplication) => ({
     app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0]?.close();
     }),
+
+  /**
+   * Tells the page its window lost or gained the focus, as another app coming
+   * to the front does: a test's own window never has it, and counts as
+   * focused until this says otherwise (system.ts).
+   */
+  setWindowFocused: (focused: boolean) =>
+    app.evaluate((_electron, value) => {
+      (globalThis as unknown as Required<State>).learnxDev.setFocused(value);
+    }, focused),
 
   /** Hides the window, as closing it does where learnX keeps running. */
   hideWindow: () =>

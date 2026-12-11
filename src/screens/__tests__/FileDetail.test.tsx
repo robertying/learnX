@@ -358,6 +358,25 @@ it('shows the document again after iOS ends the process drawing it', async () =>
   expect(mockWebViewMounts).toBe(mounts + 1);
 });
 
+it('stops loading a document whose process keeps ending, and offers to try again', async () => {
+  downloaded({ path: 'file:///a.docx' });
+  await renderScreen({
+    attachment: { ...zip, fileType: 'docx', downloadUrl: 'https://x' },
+  });
+  for (let i = 0; i < 4; i++) {
+    await act(async () => {
+      screen.getByTestId('webview').props.onContentProcessDidTerminate();
+    });
+  }
+  expect(screen.queryByTestId('webview')).toBeNull();
+  expect(screen.getByTestId('file-preview-stopped')).toBeOnTheScreen();
+
+  const mounts = mockWebViewMounts;
+  await userEvent.setup().press(screen.getByText('Try Again'));
+  expect(mockWebViewMounts).toBe(mounts + 1);
+  expect(screen.getByTestId('webview')).toBeOnTheScreen();
+});
+
 it('previews Office documents with Quick Look on the Mac', async () => {
   jest.spyOn(DeviceInfo, 'isMac').mockReturnValue(true);
   jest.replaceProperty(

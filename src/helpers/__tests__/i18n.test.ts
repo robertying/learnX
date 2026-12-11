@@ -9,6 +9,7 @@ import {
   getLocale,
   isLocaleChinese,
   relativeTime,
+  languageChanged,
   resetLocale,
   spaceCjk,
   t,
@@ -58,13 +59,13 @@ describe('times of day', () => {
 
   it('follow a 24-hour clock', () => {
     expect(formatTime(evening)).toBe('21:30');
-    expect(formatDate(evening, 'shortDateTimeFormat')).toBe('Nov 12 21:30');
+    expect(formatDate(evening, 'shortDateTimeFormat')).toBe('Nov 12, 21:30');
   });
 
   it('follow a 12-hour clock in English', () => {
     mockClock.uses24hourClock = false;
     expect(formatTime(evening)).toBe('9:30 PM');
-    expect(formatDate(evening, 'shortDateTimeFormat')).toBe('Nov 12 9:30 PM');
+    expect(formatDate(evening, 'shortDateTimeFormat')).toBe('Nov 12, 9:30 PM');
   });
 
   it('follow a 12-hour clock in Chinese', () => {
@@ -230,17 +231,17 @@ describe('English capitalization', () => {
   });
 
   it('keeps Title Case on Apple platforms', () => {
-    expect(t('clearFileCache')).toBe('Delete All Downloads');
+    expect(t('deleteAllDownloads')).toBe('Delete All Downloads');
     expect(t('notifyNoticeCount', { count: 3 })).toBe('3 New Notices');
     expect(t('logoutQuestion')).toBe('Log Out?');
   });
 
   it.each(['android', 'web'] as const)('uses sentence case on %s', os => {
     jest.replaceProperty(Platform, 'OS', os);
-    expect(t('clearFileCache')).toBe('Delete all downloads');
-    expect(t('clearFileCacheEllipsis')).toBe('Delete all downloads…');
+    expect(t('deleteAllDownloads')).toBe('Delete all downloads');
+    expect(t('deleteAllDownloadsEllipsis')).toBe('Delete all downloads…');
     expect(t('notifyNoticeCount', { count: 3 })).toBe('3 new notices');
-    expect(t('createNewGitHubIssue')).toBe('Open a GitHub issue');
+    expect(t('openGitHubIssue')).toBe('Open a GitHub issue');
     expect(t('classStartsAtBeijing', { time: '9:50' })).toBe(
       '9:50 Beijing time',
     );
@@ -251,7 +252,7 @@ describe('English capitalization', () => {
     // A title that asks, a small preposition, and a name that keeps its
     // capitals inside a title.
     expect(t('logoutQuestion')).toBe('Log out?');
-    expect(t('removeFromFav')).toBe('Removed from favorites');
+    expect(t('removedFromFavorites')).toBe('Removed from favorites');
     expect(t('updateFailed')).toBe("Couldn't update learnX");
     expect(t('whatsNewTitle', { version: '19' })).toBe(
       "What's new in learnX 19",
@@ -269,7 +270,7 @@ describe('English capitalization', () => {
   it('leaves Chinese as it is', () => {
     jest.replaceProperty(Platform, 'OS', 'android');
     mockLocale.current = 'zh-CN';
-    expect(t('clearFileCache')).toBe('删除全部已下载文件');
+    expect(t('deleteAllDownloads')).toBe('删除全部已下载文件');
   });
 });
 
@@ -314,5 +315,29 @@ describe('getLocale', () => {
   it("doesn't take a language that only starts with en or zh", () => {
     prefer('enx', 'zha', 'zh-CN');
     expect(getLocale()).toBe('zh-CN');
+  });
+
+  // Android changes the language under a running app.
+  it('says when the system picks the other language than the JS started in', () => {
+    prefer('en-US');
+    expect(isLocaleChinese()).toBe(false);
+    expect(languageChanged()).toBe(false);
+
+    const system = jest.requireMock<typeof Localization>('expo-localization');
+    const now = (...tags: string[]) =>
+      jest
+        .mocked(system.getLocales)
+        .mockReturnValue(
+          tags.map(languageTag => ({ languageTag })) as ReturnType<
+            typeof Localization.getLocales
+          >,
+        );
+    // Another region of the same language changes no string.
+    now('en-GB');
+    expect(languageChanged()).toBe(false);
+    now('zh-Hans-CN', 'en-US');
+    expect(languageChanged()).toBe(true);
+    // The strings stay as they started until the JS does again.
+    expect(isLocaleChinese()).toBe(false);
   });
 });

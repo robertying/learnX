@@ -170,7 +170,7 @@ name: Show no results and failures
     visible:
       id: login-username
     timeout: 10000
-- assertNotVisible: '${T_retryLogin}'
+- assertNotVisible: '${T_logInWithSavedAccount}'
 # A password typed here that's turned down too: the page stays, saying why.
 - tapOn:
     id: login-password
@@ -187,12 +187,12 @@ name: Show no results and failures
     notVisible: 'bad credential(.|\n)*'
     timeout: 10000
 # Continue Offline goes back to the saved data, still offering to log in.
-- tapOn: '${T_offlineMode}'
+- tapOn: '${T_continueOffline}'
 - runFlow:
     file: subflows/save-password.yaml
     env:
       SHOWN: '${T_syncStatusLogIn}'
-      STAYED: '${T_offlineMode}'
+      STAYED: '${T_continueOffline}'
 - assertVisible:
     id: sync-status-relogin
 # The third login goes through: the login page and the status go away. The

@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import { Linking } from 'react-native';
-import { act, renderHook } from '@testing-library/react-native';
+import { act, render, renderHook } from '@testing-library/react-native';
 import { getTargetUrl } from 'helpers/openTarget';
 import {
   defaultMockNetworkConfig,
@@ -28,7 +28,10 @@ it('opens the link that launched the app, only on the first mount', async () => 
   );
   const first = await renderHook(() => useLinkTaps());
   await act(async () => {});
-  expect(mockOpen).toHaveBeenCalledWith({ type: 'assignment', id: 'a1' });
+  expect(mockOpen).toHaveBeenCalledWith(
+    { type: 'assignment', id: 'a1' },
+    { restored: false },
+  );
 
   await first.unmount();
   expect(remove).toHaveBeenCalled();
@@ -46,7 +49,7 @@ it('opens widget links while running, ignoring other links', async () => {
   await act(() => listener({ url: 'learnx://share?files=1' }));
   expect(mockOpen).not.toHaveBeenCalled();
   await act(() => listener({ url: getTargetUrl({ type: 'today' }) }));
-  expect(mockOpen).toHaveBeenCalledWith({ type: 'today' });
+  expect(mockOpen).toHaveBeenCalledWith({ type: 'today' }, { restored: false });
 });
 
 it('sets the mock network from its link without opening anything', async () => {
@@ -62,23 +65,70 @@ it('sets the mock network from its link without opening anything', async () => {
 
 describe('with several windows (iPad, Mac)', () => {
   const inWindow =
-    (windowId: string, initialURL?: string) =>
+    (windowId: string, initialURL?: string, initialURLRestored?: boolean) =>
     ({ children }: React.PropsWithChildren) =>
-      createElement(WindowProvider, { windowId, initialURL }, children);
+      createElement(
+        WindowProvider,
+        { windowId, initialURL, initialURLRestored },
+        children,
+      );
 
   afterEach(() => {
     Windows.targetWindowId.mockReturnValue(null);
   });
 
-  it('opens the link each window opened with, once', async () => {
-    const wrapper = inWindow('w1', getTargetUrl({ type: 'notice', id: 'n1' }));
-    const first = await renderHook(() => useLinkTaps(), { wrapper });
-    expect(mockOpen).toHaveBeenCalledWith({ type: 'notice', id: 'n1' });
+  it('opens the link each window opened with, once per root', async () => {
+    const url = getTargetUrl({ type: 'notice', id: 'n1' });
+    const Main = () => {
+      useLinkTaps();
+      return null;
+    };
+    // The main UI mounts again in the same root after logging in again.
+    const root = (showMain: boolean) =>
+      createElement(
+        WindowProvider,
+        { windowId: 'w1', initialURL: url },
+        showMain ? createElement(Main) : null,
+      );
+    const screen = await render(root(true));
+    expect(mockOpen).toHaveBeenCalledWith(
+      { type: 'notice', id: 'n1' },
+      { restored: false },
+    );
     expect(getInitialURL).not.toHaveBeenCalled();
 
-    await first.unmount();
-    await renderHook(() => useLinkTaps(), { wrapper });
+    await screen.rerender(root(false));
+    await screen.rerender(root(true));
     expect(mockOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens its link again in a window connected again', async () => {
+    // UIKit disconnected the window in the background and connects it again
+    // with what it showed: a new root, with the same id, on the same JS.
+    const url = getTargetUrl({ type: 'file', id: 'f2' });
+    const first = await renderHook(() => useLinkTaps(), {
+      wrapper: inWindow('w4', url),
+    });
+    await first.unmount();
+    await renderHook(() => useLinkTaps(), {
+      wrapper: inWindow('w4', url, true),
+    });
+    expect(mockOpen).toHaveBeenCalledTimes(2);
+    expect(mockOpen).toHaveBeenLastCalledWith(
+      { type: 'file', id: 'f2' },
+      { restored: true },
+    );
+  });
+
+  it('counts what a window only comes back to as restored', async () => {
+    // After a relaunch, the scene says the link is its own restoration.
+    await renderHook(() => useLinkTaps(), {
+      wrapper: inWindow('w5', getTargetUrl({ type: 'notice', id: 'n1' }), true),
+    });
+    expect(mockOpen).toHaveBeenCalledWith(
+      { type: 'notice', id: 'n1' },
+      { restored: true },
+    );
   });
 
   it('opens a link only in the window it was delivered to', async () => {

@@ -157,7 +157,7 @@ describe('deadlineDayTime', () => {
       'Due tomorrow at 08:00',
     );
     expect(deadlineDayTime('2026-03-18T08:00:00+08:00', now)).toBe(
-      'Due Mar 18 08:00',
+      'Due Mar 18, 08:00',
     );
   });
 });

@@ -1,13 +1,14 @@
 // A file a web view downloads (a link in courseX, a notice's attachment
 // link) is saved as the app's own Save As saves one: the window's save dialog
 // (the main process's stand-in here), starting in Downloads, instead of
-// Chromium's own. The download is started from the main process, as a link
-// that answers with a file starts one.
+// Chromium's own, and a toast says it was saved. The download is started from
+// the main process, as a link that answers with a file starts one.
 import fs from 'node:fs';
 import path from 'node:path';
 import { MOCK_FILES } from '../files.ts';
 import { expect, mockFilesDir, test } from './fixtures.ts';
-import { openCard, openTab } from './steps.ts';
+import { text } from './maestroEnv.ts';
+import { openCard, openTab, shown } from './steps.ts';
 
 test.beforeEach(async ({ main }) => {
   await main.serveSites({ mockFilesDir });
@@ -36,6 +37,10 @@ test("saves a web view's download where the user picks", async ({
   }, `${MOCK_FILES}homework-solution.pdf`);
 
   await expect.poll(() => fs.existsSync(target)).toBe(true);
+  // The page says so, under the name it was saved as.
+  await expect(
+    shown(window.getByTestId('toast').getByText(text('T_saveFileSucceeded'))),
+  ).toContainText('Solution.pdf');
   expect(fs.readFileSync(target)).toEqual(
     fs.readFileSync(path.join(mockFilesDir, 'homework-solution.pdf')),
   );

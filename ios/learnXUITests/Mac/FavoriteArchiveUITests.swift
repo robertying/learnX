@@ -21,7 +21,7 @@ final class FavoriteArchiveUITests: LearnXUITestCase {
     try filter("T_archived")
     try waitFor(card: "notice-card", "MOCK_NOTICE")
 
-    try cardAction("notice-card", "MOCK_NOTICE", "T_restore")
+    try cardAction("notice-card", "MOCK_NOTICE", "T_unarchive")
     try filter("T_all")
     try waitFor(card: "notice-card", "MOCK_NOTICE")
   }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type PropsWithChildren } from 'react';
 import DeviceInfo from 'constants/DeviceInfo';
 import { NavigationContainer } from '@react-navigation/native';
 import {
@@ -28,6 +28,7 @@ import {
 } from './stacks';
 import { isAndroid, isApple } from 'helpers/platform';
 import { DOCUMENT_TITLE } from 'hooks/useWindow';
+import useUpdateHold from 'hooks/useUpdateHold';
 
 const RootNavigator = createNativeStackNavigator<RootStackParams>();
 
@@ -45,6 +46,21 @@ const rootScreenOptions = {
 const AndroidRootNavigator =
   createNativeStackNavigator<AndroidRootStackParams>();
 
+/**
+ * A page over the whole window keeps a waiting over-the-air update from
+ * starting while it's open: the reload would close it, with the query typed
+ * in Search or the choices made on the set-up page, and reopen only the page
+ * under it.
+ */
+const HoldsUpdate = ({ children }: PropsWithChildren) => {
+  useUpdateHold(true);
+  return children;
+};
+
+const overWindowLayout = ({ children }: PropsWithChildren) => (
+  <HoldsUpdate>{children}</HoldsUpdate>
+);
+
 // Typed against the sheets' own params, which both roots include (as the
 // shared screens in stacks.tsx are).
 const Sheets =
@@ -55,6 +71,7 @@ const Sheets =
 /** Sheets the main UI opens with (hooks/useLaunchSheet). */
 const renderSheets = () => (
   <Sheets.Group
+    screenLayout={overWindowLayout}
     screenOptions={
       // The Mac has no sheet detents: a form sheet there opens and closes
       // without its slide, takes a moment to come and go, and leaves the
@@ -98,7 +115,7 @@ const Modals =
  * here only where there is none.
  */
 const renderModals = () => (
-  <Modals.Group screenOptions={sheetOptions}>
+  <Modals.Group screenLayout={overWindowLayout} screenOptions={sheetOptions}>
     <Modals.Screen name="CourseXStack" component={CourseXStack} />
     <Modals.Screen name="SearchStack" component={SearchStack} />
     <Modals.Screen

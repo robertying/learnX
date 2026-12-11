@@ -206,6 +206,18 @@ const FileDetailContent: React.FC<{
             { label: t('downloadAgain'), onPress: handleRedownload },
           ]}
         />
+      ) : !showInfo && canRender && kind === 'web' && webViewRecovery.failed ? (
+        <StatusView
+          key="preview-stopped"
+          testID="file-preview-stopped"
+          icon="error"
+          title={t('previewFailedTitle')}
+          description={t('previewFailedDescription')}
+          actions={[
+            { label: t('tryAgain'), onPress: webViewRecovery.retry },
+            otherAppAction,
+          ]}
+        />
       ) : !showInfo && canRender ? (
         kind === 'pdf' ? (
           <PdfView
@@ -316,7 +328,7 @@ const FileInfo: React.FC<{
       />
       <FormText
         title={t('fileSize')}
-        detail={file.size ? displayFileSize(file.size) : t('noFileSize')}
+        detail={file.size ? displayFileSize(file.size) : t('unknownFileSize')}
       />
       {file.courseTeacherName ? (
         <FormText title={t('fileTeacher')} detail={file.courseTeacherName} />

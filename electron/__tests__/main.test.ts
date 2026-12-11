@@ -725,6 +725,8 @@ it('exposes the page’s API with nothing it doesn’t handle', async () => {
     'keys:shortcut',
     'notifications:devShown',
     'notifications:response',
+    'shell:download',
+    'system:focus',
     'system:open',
     'updates:ready',
     'webview:ask',

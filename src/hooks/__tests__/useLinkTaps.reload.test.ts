@@ -27,7 +27,10 @@ it('reopens what each window showed before the reload, instead of its launch lin
   await renderHook(() => useLinkTaps());
   await act(async () => {});
   expect(getInitialURL).not.toHaveBeenCalled();
-  expect(mockOpen).toHaveBeenLastCalledWith({ type: 'assignment', id: 'a1' });
+  expect(mockOpen).toHaveBeenLastCalledWith(
+    { type: 'assignment', id: 'a1' },
+    { restored: true },
+  );
 
   await renderHook(() => useLinkTaps(), {
     wrapper: ({ children }: React.PropsWithChildren) =>
@@ -40,7 +43,10 @@ it('reopens what each window showed before the reload, instead of its launch lin
         children,
       ),
   });
-  expect(mockOpen).toHaveBeenLastCalledWith({ type: 'notice', id: 'n1' });
+  expect(mockOpen).toHaveBeenLastCalledWith(
+    { type: 'notice', id: 'n1' },
+    { restored: true },
+  );
   expect(mockOpen).toHaveBeenCalledTimes(2);
   expect(kvStorage.getItem(RELOAD_LINKS_KEY)).toBeNull();
 });

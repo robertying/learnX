@@ -27,7 +27,7 @@ test('favorites and archives a notice from its context menu', async ({
   await filter(window, 'T_archived');
   await expect(card(window, 'MOCK_NOTICE')).toBeVisible();
 
-  await cardAction(window, main, 'MOCK_NOTICE', 'T_restore');
+  await cardAction(window, main, 'MOCK_NOTICE', 'T_unarchive');
   await filter(window, 'T_all');
   await expect(card(window, 'MOCK_NOTICE')).toBeVisible();
 });
@@ -67,7 +67,7 @@ test('favorites and archives a notice from its hover buttons', async ({
   await hoverButton('T_archive');
   await expect(card(window, 'MOCK_NOTICE')).toBeHidden();
   await filter(window, 'T_archived');
-  await hoverButton('T_restore');
+  await hoverButton('T_unarchive');
   await expect(card(window, 'MOCK_NOTICE')).toBeHidden();
   await filter(window, 'T_all');
   await expect(card(window, 'MOCK_NOTICE')).toBeVisible();

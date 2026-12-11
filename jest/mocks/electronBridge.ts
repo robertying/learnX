@@ -64,6 +64,7 @@ export const installBridge = (overrides: Partial<Bridge> = {}): Bridge => {
       saveText: jest.fn(async () => null),
       pickDirectory: jest.fn(async () => null),
       pickFiles: jest.fn(async () => null),
+      onDownload: jest.fn(),
     },
     notifications: {
       supported: jest.fn(async () => true),
@@ -85,6 +86,8 @@ export const installBridge = (overrides: Partial<Bridge> = {}): Bridge => {
       setLabels: jest.fn(async () => {}),
       takeOpen: jest.fn(async () => null),
       onOpen: jest.fn(),
+      focused: jest.fn(async () => true),
+      onFocus: jest.fn(),
     },
     launchOptions: jest.fn(() => ({})),
     capture: jest.fn(async () => null),

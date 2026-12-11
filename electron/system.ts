@@ -7,6 +7,7 @@
 // Nothing is registered with the system unless the user asks: Start at login
 // is written only when its switch in Settings changes, and never from a dev
 // run unless LEARNX_ALLOW_LOGIN_ITEM=1.
+import path from 'node:path';
 import { clearCopies, createFileShell } from './fileShell.ts';
 import type { FileShellDeps, WebviewDownload } from './fileShell.ts';
 import { createNotifier } from './notifications.ts';
@@ -228,6 +229,17 @@ export const setUpSystem = ({
     }
   };
 
+  // The page's app state follows the window's focus (web/appState): behind
+  // or beside another app's window learnX isn't in use, so it checks its
+  // session again on return and a background sync notifies as with the window
+  // closed. A dialog of learnX's own takes the focus too, and counts the same.
+  // An E2E run's window never has the focus, so it counts as focused unless
+  // a test says otherwise (`learnxDev.setFocused`).
+  ipcMain.handle('system:focused', event => {
+    fromApp(event);
+    return background || (appWindow()?.isFocused() ?? false);
+  });
+
   let quitting = false;
   const markQuitting = () => {
     quitting = true;
@@ -262,6 +274,10 @@ export const setUpSystem = ({
   app.on('browser-window-created', (_event, win) => {
     win.on('session-end', markQuitting);
     keepOnClose(win);
+    if (!background) {
+      win.on('focus', () => send('system:focus', true));
+      win.on('blur', () => send('system:focus', false));
+    }
     win.once('ready-to-show', () => {
       windowReady = true;
     });
@@ -360,6 +376,7 @@ export const setUpSystem = ({
           windowShown = false;
           appWindow()?.hide();
         },
+        setFocused: (focused: boolean) => send('system:focus', focused),
       },
     });
   }
@@ -545,8 +562,18 @@ export const setUpSystem = ({
     servePreview: (request: Request): Promise<Response> =>
       fileShell.servePreview(request, url => net.fetch(url)),
     /** Saves a download where the user picks (`will-download`). */
-    saveDownload: (item: WebviewDownload) =>
-      fileShell.saveDownload(appWindow(), item),
+    saveDownload: async (item: WebviewDownload) => {
+      // The page says how it ended, in a toast (web/downloadToasts).
+      try {
+        const target = await fileShell.saveDownload(appWindow(), item);
+        if (target) {
+          send('shell:download', path.basename(target));
+        }
+      } catch (error) {
+        send('shell:download', null);
+        throw error;
+      }
+    },
   };
 };
 

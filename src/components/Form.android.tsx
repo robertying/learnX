@@ -310,7 +310,7 @@ const FormRow: React.FC<
   // Over: the text in the secondary color, read out as over.
   const contentColor = done ? colors.outline : titleColor;
   // What the row shows only by its look (dimmed, crossed out, a badge).
-  const state = done ? t('a11yDone') : struck ? t('a11yStruck') : spokenState;
+  const state = done ? t('a11yEnded') : struck ? t('a11yStruck') : spokenState;
   const ends = [
     endDetail ? (
       <Text

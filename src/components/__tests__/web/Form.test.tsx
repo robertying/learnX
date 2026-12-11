@@ -67,7 +67,7 @@ it('shows a text row done, with a progress bar and an action', () => {
   expect(onPress).toHaveBeenCalled();
   expect(screen.getByRole('progressbar')).toBeTruthy();
   expect(screen.getByText('Now')).toBeTruthy();
-  expect(screen.getByLabelText(t('a11yDone'))).toBeTruthy();
+  expect(screen.getByLabelText(t('a11yEnded'))).toBeTruthy();
 });
 
 it('keeps a status on one line, so the label wraps instead', () => {

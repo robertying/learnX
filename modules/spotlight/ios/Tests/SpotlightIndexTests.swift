@@ -134,11 +134,9 @@ func spotlightItem(
     #expect(fake.calls == [.begin, .end("b2")])
   }
 
-  @Test func removesEverythingAlsoFromTheLegacyIndex() async throws {
+  @Test func removesEverything() async throws {
     let fake = FakeIndex()
-    let legacy = FakeIndex()
-    try await SpotlightIndex(index: fake, legacyIndex: legacy).removeAllItems(state: "c3")
-    #expect(legacy.calls == [.deleteAll])
+    try await SpotlightIndex(index: fake).removeAllItems(state: "c3")
     #expect(fake.calls == [.deleteAll, .begin, .end("c3")])
   }
 
@@ -154,6 +152,5 @@ func spotlightItem(
     // The simulator can index.
     let system = try #require(SpotlightIndex.system)
     #expect(system.index is CSSearchableIndex)
-    #expect(system.legacyIndex is CSSearchableIndex)
   }
 }

@@ -21,13 +21,19 @@ beforeEach(() => {
 
 it('reopens what Android restored when nothing launched the app', async () => {
   await launch(null, 'learnx://assignment/a1');
-  expect(mockOpen).toHaveBeenCalledWith({ type: 'assignment', id: 'a1' });
+  expect(mockOpen).toHaveBeenCalledWith(
+    { type: 'assignment', id: 'a1' },
+    { restored: true },
+  );
 });
 
 it('opens the link that launched the app instead, and drops the restored one', async () => {
   await launch('learnx://notice/n1', 'learnx://assignment/a1');
   expect(mockOpen).toHaveBeenCalledTimes(1);
-  expect(mockOpen).toHaveBeenCalledWith({ type: 'notice', id: 'n1' });
+  expect(mockOpen).toHaveBeenCalledWith(
+    { type: 'notice', id: 'n1' },
+    { restored: false },
+  );
   expect(Windows.takeRestoredLink).toHaveBeenCalled();
 });
 
@@ -48,7 +54,10 @@ it('reopens what the window showed when Android makes it anew while the app runs
   // Not the launch link again, and whatever was opened from outside before.
   expect(Linking.getInitialURL).not.toHaveBeenCalled();
   expect(mockOpen).toHaveBeenCalledTimes(1);
-  expect(mockOpen).toHaveBeenCalledWith({ type: 'assignment', id: 'a1' });
+  expect(mockOpen).toHaveBeenCalledWith(
+    { type: 'assignment', id: 'a1' },
+    { restored: true },
+  );
 });
 
 it('opens nothing on a later mount when Android restored nothing', async () => {

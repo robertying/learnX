@@ -1,4 +1,7 @@
 import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   DEFAULT_LABELS,
   HIDDEN_ARG,
@@ -31,6 +34,8 @@ class FakeWindow extends EventEmitter {
     this.visible = false;
   });
   focus = jest.fn();
+  focused = false;
+  isFocused = () => this.focused;
   isVisible = () => this.visible;
   showInactive = jest.fn(() => {
     this.visible = true;
@@ -161,12 +166,14 @@ const setUp = ({
   env = {},
   argv = ['learnX'],
   background = false,
+  cacheDir = '/data/Caches',
 }: {
   platform?: string;
   dev?: boolean;
   background?: boolean;
   env?: Record<string, string>;
   argv?: string[];
+  cacheDir?: string;
 } = {}) => {
   const fake = fakeElectron();
   const fromApp = jest.fn();
@@ -174,7 +181,7 @@ const setUp = ({
     electron: fake.electron as never,
     fromApp,
     files,
-    cacheDir: '/data/Caches',
+    cacheDir,
     iconFile: '/repo/electron/icons/icon.png',
     dev,
     background,
@@ -699,6 +706,101 @@ describe('files', () => {
       new Request('app://files/cache/a.txt'),
     );
     expect(response.status).toBe(404);
+  });
+
+  describe('a download from a web view', () => {
+    let dir: string;
+    beforeEach(() => {
+      dir = fs.mkdtempSync(path.join(os.tmpdir(), 'learnx-system-'));
+    });
+    afterEach(() => {
+      fs.rmSync(dir, { recursive: true, force: true });
+    });
+
+    /** A download that ends in `state` as soon as it's listened to. */
+    const download = (state: string) => ({
+      getFilename: () => 'slides.pdf',
+      getURL: () => 'https://learn.tsinghua.edu.cn/f',
+      setSavePath: jest.fn((file: string) => fs.writeFileSync(file, 'pdf')),
+      cancel: jest.fn(),
+      once: jest.fn(
+        (_name: string, listener: (e: unknown, s: string) => void) =>
+          listener({}, state),
+      ),
+    });
+    const setUpIn = () => {
+      const fake = setUp({
+        platform: 'linux',
+        cacheDir: path.join(dir, 'Caches'),
+      });
+      return {
+        ...fake,
+        win: fake.createWindow(),
+        dialog: fake.electron.dialog,
+      };
+    };
+
+    it('tells the page the name it was saved under', async () => {
+      const { system, win, dialog } = setUpIn();
+      const target = path.join(dir, 'Lecture 1.pdf');
+      dialog.showSaveDialog.mockResolvedValueOnce({ filePath: target });
+      await system.saveDownload(download('completed') as never);
+      expect(fs.readFileSync(target, 'utf8')).toBe('pdf');
+      expect(win.webContents.send).toHaveBeenCalledWith(
+        'shell:download',
+        'Lecture 1.pdf',
+      );
+    });
+
+    it('tells the page when it failed', async () => {
+      const { system, win, dialog } = setUpIn();
+      dialog.showSaveDialog.mockResolvedValueOnce({
+        filePath: path.join(dir, 'slides.pdf'),
+      });
+      await expect(
+        system.saveDownload(download('interrupted') as never),
+      ).rejects.toThrow('download interrupted');
+      expect(win.webContents.send).toHaveBeenCalledWith('shell:download', null);
+    });
+
+    it('says nothing when the dialog is cancelled', async () => {
+      const { system, win, dialog } = setUpIn();
+      dialog.showSaveDialog.mockResolvedValueOnce({ canceled: true });
+      await system.saveDownload(download('cancelled') as never);
+      expect(win.webContents.send).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe('the window’s focus', () => {
+  it('is told to the page as it changes, and when it asks', async () => {
+    const { createWindow, invoke, fromApp } = setUp();
+    await expect(invoke('system:focused')).resolves.toBe(false);
+    expect(fromApp).toHaveBeenCalledTimes(1);
+    const win = createWindow();
+    await expect(invoke('system:focused')).resolves.toBe(false);
+    win.focused = true;
+    win.emit('focus');
+    await expect(invoke('system:focused')).resolves.toBe(true);
+    win.emit('blur');
+    expect(win.webContents.send.mock.calls).toEqual([
+      ['system:focus', true],
+      ['system:focus', false],
+    ]);
+  });
+
+  it('counts as there in an E2E run, whose window never has it, unless a test says', async () => {
+    const { createWindow, invoke } = setUp({ dev: true, background: true });
+    const win = createWindow();
+    win.emit('blur');
+    expect(win.webContents.send).not.toHaveBeenCalled();
+    await expect(invoke('system:focused')).resolves.toBe(true);
+    (
+      globalThis as unknown as {
+        learnxDev: { setFocused: (focused: boolean) => void };
+      }
+    ).learnxDev.setFocused(false);
+    expect(win.webContents.send).toHaveBeenCalledWith('system:focus', false);
   });
 });
 

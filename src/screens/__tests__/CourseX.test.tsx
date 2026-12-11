@@ -1,5 +1,7 @@
 import { Linking } from 'react-native';
 import { act, render, screen, userEvent } from '@testing-library/react-native';
+import * as Updates from 'expo-updates';
+import { OTA_AWAY_MS, updateOnReturn } from 'services/ota';
 import CourseX from 'screens/CourseX';
 import { screenProps } from 'test-utils/screenProps';
 
@@ -109,4 +111,31 @@ it('replaces a web view whose page process ended, on iOS and Android', async () 
   // The toolbar works on the new web view.
   await user.press(screen.getByTestId('courseXReload'));
   expect(mockWebView.reload).toHaveBeenCalled();
+});
+
+// Also in a split view's detail pane, where no sheet holds it.
+it('lets no update start on return while the page is open', async () => {
+  jest.replaceProperty(Updates, 'isEnabled', true);
+  const { unmount } = await renderScreen();
+  await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(false);
+  await act(() => unmount());
+  await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(true);
+});
+
+it('shows a failure with Try Again once the page keeps ending', async () => {
+  const user = userEvent.setup();
+  await renderScreen({ id: 'c1' });
+  for (let i = 0; i < 4; i++) {
+    await act(() => mockProps.onContentProcessDidTerminate());
+  }
+  // The dead web view is gone; the toolbar stays.
+  expect(screen.queryByTestId('webview')).toBeNull();
+  expect(screen.getByTestId('page-failed')).toBeOnTheScreen();
+  expect(screen.getByTestId('courseXReload')).toBeOnTheScreen();
+
+  const mounts = mockMounts;
+  await user.press(screen.getByText('Try Again'));
+  expect(mockMounts).toBe(mounts + 1);
+  expect(screen.queryByTestId('page-failed')).toBeNull();
+  expect(mockProps.source.uri).toBe('https://tsinghua.app/courses/c1');
 });
