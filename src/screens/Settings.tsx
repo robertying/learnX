@@ -116,7 +116,7 @@ const Settings: React.FC<Props> = ({ navigation }) => {
               icon="update"
               testID="settings-update"
               badge={!installer.step}
-              title={t('foundNewVersion', { version: update.version })}
+              title={t('updateAvailable', { version: update.version })}
               subtitle={
                 installer.step === 'downloading'
                   ? t('updateDownloading', {
@@ -159,7 +159,7 @@ const Settings: React.FC<Props> = ({ navigation }) => {
           <FormLink
             icon="semester"
             testID="settings-semester"
-            title={t('semesterSelection')}
+            title={t('semester')}
             {...linkTo('SemesterSelection')}
           />
           <FormLink

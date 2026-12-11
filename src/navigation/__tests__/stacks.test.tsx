@@ -179,7 +179,7 @@ it('opens the modal stacks with a close button', async () => {
   for (const [Stack, first, title] of [
     [CourseXStack, 'CourseX', t('courseX')],
     [SearchStack, 'Search', t('search')],
-    [SemesterSelectionStack, 'SemesterSelection', t('semesterSelection')],
+    [SemesterSelectionStack, 'SemesterSelection', t('semester')],
     [
       AssignmentSubmissionStack,
       'AssignmentSubmission',

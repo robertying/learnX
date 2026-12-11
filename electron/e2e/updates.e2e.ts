@@ -196,7 +196,7 @@ test('downloads an update and restarts into it', async ({
   // The first check comes a second after launch.
   const row = byId(window, 'settings-update');
   await expect(row).toBeVisible({ timeout: 60_000 });
-  await expect(row).toContainText(text('T_foundNewVersion'));
+  await expect(row).toContainText(text('T_updateAvailable'));
   await expect(row).toContainText(VERSION);
   expect(log.some(line => line.startsWith(`GET /${release().yml}`))).toBe(true);
   expect(log.some(line => line.startsWith(`GET /${installer}`))).toBe(true);

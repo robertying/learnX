@@ -360,7 +360,7 @@ export const FormText: React.FC<FormTextProps> = ({
       }
     />
     {/* A label on a plain view isn't read: Chromium drops it. */}
-    {done ? <View role="img" aria-label={t('a11yDone')} /> : null}
+    {done ? <View role="img" aria-label={t('a11yEnded')} /> : null}
   </Card>
 );
 

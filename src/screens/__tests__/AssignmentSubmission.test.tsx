@@ -114,7 +114,7 @@ it('names the assignment and its deadline at the top', async () => {
       exact: false,
     }),
   ).toBeTruthy();
-  expect(screen.queryByText(t('lateSubmission'), { exact: false })).toBeNull();
+  expect(screen.queryByText(t('lateDeadline'), { exact: false })).toBeNull();
 });
 
 it('gives a deadline over a year away as its date once', async () => {
@@ -212,8 +212,8 @@ it('picks from documents or photos, with the keyboard down', async () => {
   const { title, choices } = jest.mocked(showChoices).mock.calls[0][0];
   expect(title).toBe(t('pickAttachment'));
   expect(choices.map(choice => choice.label)).toEqual([
-    t('documents'),
-    t('photos'),
+    t('chooseFile'),
+    t('photoLibrary'),
   ]);
   choices[0].onPress();
   expect(picker.pickDocument).toHaveBeenCalled();
@@ -238,7 +238,7 @@ it('shows a picked file, which can be renamed, opened or removed', async () => {
   picker.isShared = true;
   const user = userEvent.setup();
   await renderScreen();
-  expect(screen.getByText(t('reUploadAttachment'))).toBeTruthy();
+  expect(screen.getByText(t('chooseAnotherAttachment'))).toBeTruthy();
   expect(
     screen.getByText(t('previouslyShared'), { exact: false }),
   ).toBeTruthy();
@@ -267,11 +267,11 @@ it('opens the uploaded file under its own id', async () => {
 it('removes the uploaded file, and undoes that', async () => {
   const user = userEvent.setup();
   await renderScreen(withUpload);
-  expect(screen.getByText(t('overwriteAttachment'))).toBeTruthy();
+  expect(screen.getByText(t('replaceUploadedAttachment'))).toBeTruthy();
   await user.press(screen.getByText(t('removeUploadedAttachment')));
   expect(screen.queryByTestId('pickAttachment')).toBeNull();
   expect(submitItem().disabled).toBe(false);
-  await user.press(screen.getByText(t('undoRemoveUploadedAttachment')));
+  await user.press(screen.getByText(t('keepUploadedAttachment')));
   expect(screen.getByTestId('pickAttachment')).toBeTruthy();
 });
 

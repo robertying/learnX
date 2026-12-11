@@ -41,11 +41,7 @@ const About: React.FC<Props> = () => (
   <FormScreen>
     <Form testID="about">
       <FormSection footer={copyright}>
-        <FormText
-          icon="info"
-          title={t('versionInformation')}
-          detail={version()}
-        />
+        <FormText icon="info" title={t('version')} detail={version()} />
         <FormButton
           icon="website"
           title={t('website')}
@@ -90,7 +86,7 @@ const About: React.FC<Props> = () => (
         />
         <FormText icon="design" title="Yayu Xiao" detail={t('appIcon')} />
       </FormSection>
-      <FormSection title={t('opensourceDependencies')}>
+      <FormSection title={t('openSourceLibraries')}>
         {Object.keys(packageJson.dependencies).map(name => (
           <FormText key={name} title={name} />
         ))}

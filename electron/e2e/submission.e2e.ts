@@ -53,7 +53,7 @@ test('submits a file chosen in the open dialog', async ({
   await expect(byId(window, 'submissionFilename')).toBeVisible();
   await expect(window.getByRole('dialog')).toHaveCount(0);
   const pickAgain = shown(
-    window.getByRole('button', { name: exact('T_reUploadAttachment') }),
+    window.getByRole('button', { name: exact('T_chooseAnotherAttachment') }),
   );
   await expect(pickAgain).toBeVisible();
 

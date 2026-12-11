@@ -115,13 +115,13 @@ const useFilterListHeader = ({
 
     if (selectionMode) {
       const restoring = filterSelected === 'archived';
-      const archiveLabel = restoring ? t('restore') : t('archive');
+      const archiveLabel = restoring ? t('unarchive') : t('archive');
       navigation.setOptions({
         ...headerButtons('left', [
           { ...select, pressed: true },
           {
             id: 'checkAll',
-            label: t('checkAll'),
+            label: t('selectAll'),
             icon: 'checkAll',
             onPress: onCheckAll,
           },

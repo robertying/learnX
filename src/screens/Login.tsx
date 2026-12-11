@@ -232,14 +232,14 @@ const Login: React.FC<Props> = ({ navigation }) => {
               <>
                 {!refused && (
                   <TextButton disabled={loggingIn} onPress={handleRetryLogin}>
-                    {t('retryLogin')}
+                    {t('logInWithSavedAccount')}
                   </TextButton>
                 )}
                 <TextButton
                   disabled={loggingIn}
                   onPress={handleLoginWithOfflineMode}
                 >
-                  {t('offlineMode')}
+                  {t('continueOffline')}
                 </TextButton>
               </>
             )}

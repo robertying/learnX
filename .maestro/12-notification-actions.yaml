@@ -66,13 +66,13 @@ name: Press notification action buttons
           file: subflows/card-actions.yaml
           env:
             CARD: '.*(${MOCK_NOTICE}).*'
-      - tapOn: '${T_restore}'
+      - tapOn: '${T_unarchive}'
       - assertNotVisible: '.*(${MOCK_NOTICE}).*'
       - runFlow:
           file: subflows/card-actions.yaml
           env:
             CARD: '.*(${MOCK_SEARCH_NOTICE}).*'
-      - tapOn: '${T_restore}'
+      - tapOn: '${T_unarchive}'
       - assertNotVisible: '.*(${MOCK_SEARCH_NOTICE}).*'
       - runFlow:
           file: subflows/filter.yaml
@@ -115,7 +115,7 @@ name: Press notification action buttons
           file: subflows/card-actions.yaml
           env:
             CARD: '.*(${MOCK_ASSIGNMENT}).*'
-      - tapOn: '${T_restore}'
+      - tapOn: '${T_unarchive}'
       - assertNotVisible: '.*(${MOCK_ASSIGNMENT}).*'
       - runFlow:
           file: subflows/filter.yaml

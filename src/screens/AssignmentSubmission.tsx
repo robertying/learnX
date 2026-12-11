@@ -209,14 +209,14 @@ const AssignmentSubmissionContent: React.FC<{
       title: t('pickAttachment'),
       choices: [
         {
-          label: t('documents'),
+          label: t('chooseFile'),
           onPress: () => {
             void handleDocumentPick();
           },
         },
         {
           // Android's photo picker is "Photos"; Photo Library is Apple's.
-          label: isAndroid() ? t('photosAndroid') : t('photos'),
+          label: isAndroid() ? t('photos') : t('photoLibrary'),
           onPress: () => {
             void handlePhotoPick();
           },
@@ -258,9 +258,9 @@ const AssignmentSubmissionContent: React.FC<{
   ]);
 
   const pickLabel = attachmentResult
-    ? t('reUploadAttachment')
+    ? t('chooseAnotherAttachment')
     : submittedAttachment
-      ? t('overwriteAttachment')
+      ? t('replaceUploadedAttachment')
       : t('pickAttachment');
 
   return (
@@ -355,7 +355,7 @@ const AssignmentSubmissionContent: React.FC<{
             {submittedAttachment ? (
               removeAttachment ? (
                 <FormButton
-                  title={t('undoRemoveUploadedAttachment')}
+                  title={t('keepUploadedAttachment')}
                   icon="undo"
                   disabled={uploading}
                   onPress={handleUploadedAttachmentRemove}

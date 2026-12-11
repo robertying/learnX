@@ -29,7 +29,7 @@ describe('Help', () => {
   it('opens a GitHub issue or an email', async () => {
     const user = userEvent.setup();
     await render(<Help {...screenProps()} />);
-    await user.press(screen.getByText(t('createNewGitHubIssue')));
+    await user.press(screen.getByText(t('openGitHubIssue')));
     expect(openURL).toHaveBeenLastCalledWith(
       'https://github.com/robertying/learnX/issues/new/choose',
     );

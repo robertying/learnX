@@ -48,7 +48,7 @@ name: Favorite and archive a notice, hide a course
     file: subflows/card-actions.yaml
     env:
       CARD: '.*(${MOCK_NOTICE}).*'
-- tapOn: '${T_restore}'
+- tapOn: '${T_unarchive}'
 - runFlow:
     file: subflows/filter.yaml
     env:

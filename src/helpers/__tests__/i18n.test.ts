@@ -230,17 +230,17 @@ describe('English capitalization', () => {
   });
 
   it('keeps Title Case on Apple platforms', () => {
-    expect(t('clearFileCache')).toBe('Delete All Downloads');
+    expect(t('deleteAllDownloads')).toBe('Delete All Downloads');
     expect(t('notifyNoticeCount', { count: 3 })).toBe('3 New Notices');
     expect(t('logoutQuestion')).toBe('Log Out?');
   });
 
   it.each(['android', 'web'] as const)('uses sentence case on %s', os => {
     jest.replaceProperty(Platform, 'OS', os);
-    expect(t('clearFileCache')).toBe('Delete all downloads');
-    expect(t('clearFileCacheEllipsis')).toBe('Delete all downloads…');
+    expect(t('deleteAllDownloads')).toBe('Delete all downloads');
+    expect(t('deleteAllDownloadsEllipsis')).toBe('Delete all downloads…');
     expect(t('notifyNoticeCount', { count: 3 })).toBe('3 new notices');
-    expect(t('createNewGitHubIssue')).toBe('Open a GitHub issue');
+    expect(t('openGitHubIssue')).toBe('Open a GitHub issue');
     expect(t('classStartsAtBeijing', { time: '9:50' })).toBe(
       '9:50 Beijing time',
     );
@@ -251,7 +251,7 @@ describe('English capitalization', () => {
     // A title that asks, a small preposition, and a name that keeps its
     // capitals inside a title.
     expect(t('logoutQuestion')).toBe('Log out?');
-    expect(t('removeFromFav')).toBe('Removed from favorites');
+    expect(t('removedFromFavorites')).toBe('Removed from favorites');
     expect(t('updateFailed')).toBe("Couldn't update learnX");
     expect(t('whatsNewTitle', { version: '19' })).toBe(
       "What's new in learnX 19",
@@ -269,7 +269,7 @@ describe('English capitalization', () => {
   it('leaves Chinese as it is', () => {
     jest.replaceProperty(Platform, 'OS', 'android');
     mockLocale.current = 'zh-CN';
-    expect(t('clearFileCache')).toBe('删除全部已下载文件');
+    expect(t('deleteAllDownloads')).toBe('删除全部已下载文件');
   });
 });
 
