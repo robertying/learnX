@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import { Linking } from 'react-native';
-import { act, renderHook } from '@testing-library/react-native';
+import { act, render, renderHook } from '@testing-library/react-native';
 import { getTargetUrl } from 'helpers/openTarget';
 import {
   defaultMockNetworkConfig,
@@ -73,18 +73,43 @@ describe('with several windows (iPad, Mac)', () => {
     Windows.targetWindowId.mockReturnValue(null);
   });
 
-  it('opens the link each window opened with, once', async () => {
-    const wrapper = inWindow('w1', getTargetUrl({ type: 'notice', id: 'n1' }));
-    const first = await renderHook(() => useLinkTaps(), { wrapper });
+  it('opens the link each window opened with, once per root', async () => {
+    const url = getTargetUrl({ type: 'notice', id: 'n1' });
+    const Main = () => {
+      useLinkTaps();
+      return null;
+    };
+    // The main UI mounts again in the same root after logging in again.
+    const root = (showMain: boolean) =>
+      createElement(
+        WindowProvider,
+        { windowId: 'w1', initialURL: url },
+        showMain ? createElement(Main) : null,
+      );
+    const screen = await render(root(true));
     expect(mockOpen).toHaveBeenCalledWith(
       { type: 'notice', id: 'n1' },
       { restored: false },
     );
     expect(getInitialURL).not.toHaveBeenCalled();
 
+    await screen.rerender(root(false));
+    await screen.rerender(root(true));
+    expect(mockOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens its link again in a window connected again', async () => {
+    // UIKit disconnected the window in the background and connects it again
+    // with what it showed: a new root, with the same id, on the same JS.
+    const wrapper = inWindow('w4', getTargetUrl({ type: 'file', id: 'f2' }));
+    const first = await renderHook(() => useLinkTaps(), { wrapper });
     await first.unmount();
     await renderHook(() => useLinkTaps(), { wrapper });
-    expect(mockOpen).toHaveBeenCalledTimes(1);
+    expect(mockOpen).toHaveBeenCalledTimes(2);
+    expect(mockOpen).toHaveBeenLastCalledWith(
+      { type: 'file', id: 'f2' },
+      { restored: false },
+    );
   });
 
   it('opens a link only in the window it was delivered to', async () => {
