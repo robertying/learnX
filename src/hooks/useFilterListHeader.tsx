@@ -35,7 +35,7 @@ export interface FilterListHeaderHandlers {
   onReorder: () => void;
   onSelect: () => void;
   onCheckAll: () => void;
-  /** Archives (or restores, in the archived filter) the checked items */
+  /** Archives (or restores, in the archived filter) the checked items. */
   onArchiveSelected: () => void;
   onCourseX: () => void;
 }
@@ -50,14 +50,15 @@ export interface FilterListHeaderOptions extends FilterListHeaderHandlers {
   selectionMode: boolean;
   selectedCount: number;
   refreshing: boolean;
-  /** The choices in the filter menu */
+  /** The choices in the filter menu. */
   filterOptions: FilterOption[];
 }
 
 /**
  * Sets a FilterList screen's header for its three modes: reorder (courses),
  * selection (archive or restore the checked items), and the default with
- * filter, select or reorder, Course X, refresh (Mac, Windows) and search.
+ * filter, select or reorder, Course X, refresh (Mac and the Electron app) and
+ * search.
  */
 const useFilterListHeader = ({
   navigation,

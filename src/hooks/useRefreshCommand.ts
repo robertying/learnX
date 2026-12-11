@@ -31,7 +31,8 @@ export const refreshHeaderButton = (
 /**
  * Refresh for a screen with pull to refresh (`usePullToRefresh`): Refresh
  * (⌘R) from the menu bar on iPad and Mac while the screen is focused and
- * `enabled`, and the header button of the Mac and the Electron app, returned for `useHeaderButtons`.
+ * `enabled`, and the header button of the Mac and the Electron app, returned
+ * for `useHeaderButtons`.
  */
 const useRefreshCommand = (
   { refreshing, onRefresh }: { refreshing: boolean; onRefresh: () => unknown },

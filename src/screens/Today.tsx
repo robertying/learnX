@@ -61,10 +61,10 @@ const Today: React.FC<Props> = ({ navigation }) => {
   // The Schedule a Jump List task asked for (Electron).
   usePendingTarget('schedule', () => show('Schedule'));
   // The window comes back to Today after an over-the-air update reloads the
-  // JS, and on iPad and Mac after a relaunch.
+  // JS, and after the system ended the app in the background.
   useWindowRestoration({ type: 'today' });
 
-  // the timetable follows Beijing days, also on a phone in another time zone
+  // The timetable follows Beijing days, also on a phone in another time zone.
   const schedule = useWeekSchedule(beijingDate(now));
   const classes = sessionsOn(schedule.sessions, now);
   const { current, next } = currentAndNext(classes, now);
@@ -188,7 +188,8 @@ const Today: React.FC<Props> = ({ navigation }) => {
     isFocused && !!detailNavigator,
   );
 
-  // the timetable's day (Beijing), so the date matches the week and the classes
+  // The timetable's day (Beijing), so the date matches the week and the
+  // classes.
   const dateText = formatDate(beijingDate(now), 'todayDateFormat');
   const subtitle =
     schedule.week && schedule.week > 0
