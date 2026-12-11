@@ -1,8 +1,10 @@
 import { Linking, Platform } from 'react-native';
-import { act, render, screen } from '@testing-library/react-native';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
 import type { WebViewProps } from 'react-native-webview';
 import CookieManager from '@preeternal/react-native-cookie-manager';
-import AutoHeightWebView from 'components/AutoHeightWebView';
+import AutoHeightWebView, {
+  type AutoHeightWebViewProps,
+} from 'components/AutoHeightWebView';
 import { recordError } from 'services/crashReporting';
 import { getScriptNonce } from 'helpers/webContent';
 
@@ -27,7 +29,7 @@ const learn = 'https://learn.tsinghua.edu.cn';
 const webView = () => screen.getByTestId('webview').props as WebViewProps;
 const height = () => (webView().style as { height: number }[]).flat()[0].height;
 
-const renderView = async (props: WebViewProps = {}) => {
+const renderView = async (props: AutoHeightWebViewProps = {}) => {
   await render(<AutoHeightWebView source={{ html: '<p>Hi</p>' }} {...props} />);
   // Lets the cookie copy finish.
   await act(async () => {});
@@ -186,5 +188,22 @@ it('loads the content again in a new web view after its page process ended', asy
   await act(async () => webView().onContentProcessDidTerminate?.({} as never));
   await act(async () => webView().onRenderProcessGone?.({} as never));
   expect(mockMounts).toBe(mounts + 2);
+  expect(webView().source).toMatchObject({ html: '<p>Hi</p>' });
+});
+
+it('shows a failure with Try Again once the content keeps ending its process', async () => {
+  const onReady = jest.fn();
+  await renderView({ onReady });
+  for (let i = 0; i < 4; i++) {
+    await act(async () => webView().onRenderProcessGone?.({} as never));
+  }
+  expect(screen.queryByTestId('webview')).toBeNull();
+  expect(screen.getByTestId('page-failed')).toBeOnTheScreen();
+  // The row around it stops waiting.
+  expect(onReady).toHaveBeenCalledTimes(1);
+
+  const mounts = mockMounts;
+  await userEvent.setup().press(screen.getByText('Try Again'));
+  expect(mockMounts).toBe(mounts + 1);
   expect(webView().source).toMatchObject({ html: '<p>Hi</p>' });
 });
