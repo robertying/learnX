@@ -168,3 +168,63 @@ test('brings the list back when going back from a full screen file', async ({
   await expect(byId(window, 'course-detail')).toBeVisible();
   await expect(list).toBeInViewport();
 });
+
+// The PDF viewer in the preview has a download button of its own, which
+// saves as Save As does, not through Chromium's dialog.
+test("saves a PDF from the viewer's download button where the user picks", async ({
+  app,
+  window,
+  main,
+  dataDir,
+  login,
+}) => {
+  await login();
+  await openTab(window, 'files');
+  await openCard(window, 'MOCK_FILE', 'file-detail');
+  await downloaded(window);
+
+  const saved = path.join(dataDir, 'Viewer.pdf');
+  await main.stub({ save: saved });
+  // The button is in the viewer's own frame, inside its shadow trees.
+  await expect
+    .poll(() =>
+      app.evaluate(async ({ BrowserWindow }) => {
+        const viewer =
+          BrowserWindow.getAllWindows()[0].webContents.mainFrame.framesInSubtree.find(
+            frame => frame.url.startsWith('chrome-extension://'),
+          );
+        return viewer
+          ? viewer.executeJavaScript(
+              `(() => {
+                const find = root => {
+                  for (const element of root.querySelectorAll('*')) {
+                    if (element.id === 'save' && element.localName === 'cr-icon-button') {
+                      return element;
+                    }
+                    const inside = element.shadowRoot && find(element.shadowRoot);
+                    if (inside) {
+                      return inside;
+                    }
+                  }
+                  return null;
+                };
+                const button = find(document);
+                button?.click();
+                return Boolean(button);
+              })()`,
+              true,
+            )
+          : false;
+      }),
+    )
+    .toBe(true);
+
+  await expect.poll(() => fs.existsSync(saved)).toBe(true);
+  expect(fs.readFileSync(saved).subarray(0, 4).toString()).toBe('%PDF');
+  expect((await main.record()).dialogs).toEqual([
+    {
+      type: 'save',
+      options: { defaultPath: expect.stringMatching(/\.pdf$/) },
+    },
+  ]);
+});

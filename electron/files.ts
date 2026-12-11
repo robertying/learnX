@@ -53,7 +53,8 @@ const sizeOf = (dir: string): number => {
  * Office treat it as they would a browser's download: a warning before a
  * program runs, Protected View for a document. Nothing elsewhere, or where
  * the disk keeps no such streams.
- * @param url where it came from; only its origin is kept
+ * @param url where it came from; only a web origin is kept (a file saved
+ *   from the app's own preview has none to name)
  */
 export const markDownloaded = (
   file: string,
@@ -63,10 +64,15 @@ export const markDownloaded = (
   if (platform !== 'win32') {
     return;
   }
+  const { protocol, origin } = new URL(url);
+  const host =
+    protocol === 'https:' || protocol === 'http:'
+      ? `HostUrl=${origin}/\r\n`
+      : '';
   try {
     fs.writeFileSync(
       `${file}:Zone.Identifier`,
-      `[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=${new URL(url).origin}/\r\n`,
+      `[ZoneTransfer]\r\nZoneId=3\r\n${host}`,
     );
   } catch {
     // FAT32 and network drives have no alternate streams.

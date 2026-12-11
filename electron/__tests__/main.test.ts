@@ -885,29 +885,40 @@ it('zooms from keys typed in a web view too', async () => {
   expect(win.webContents.setZoomLevel).toHaveBeenLastCalledWith(0.5);
 });
 
-it("saves a web view's download through the app's own save dialog", async () => {
-  await loadMain();
-  const [win] = fake.windows;
-  const item = {
-    getFilename: () => 'slides.pdf',
-    getURL: () => 'https://learn.tsinghua.edu.cn/f',
-    setSavePath: jest.fn(),
-    cancel: jest.fn(),
-    once: jest.fn((_name: string, listener: (e: unknown, s: string) => void) =>
-      item.cancel.mockImplementation(() => listener({}, 'cancelled')),
-    ),
-  };
-  fake.sessions.get('persist:learnx')!.emit('will-download', {}, item);
-  // The path is set at once, before Chromium would ask itself.
-  expect(item.setSavePath).toHaveBeenCalledWith(
-    expect.stringContaining(path.join('Caches', 'webview-downloads')),
-  );
-  await new Promise(resolve => setImmediate(resolve));
-  expect(fake.electron.dialog.showSaveDialog).toHaveBeenCalledWith(win, {
-    defaultPath: expect.stringMatching(/slides\.pdf$/),
-  });
-  expect(item.cancel).toHaveBeenCalled();
-});
+it.each([
+  ['a web view', 'persist:learnx', 'https://learn.tsinghua.edu.cn/f'],
+  [
+    "the file preview's PDF viewer",
+    'persist:learnx-app',
+    'app://files/cache/downloads/slides.pdf',
+  ],
+])(
+  "saves a download from %s through the app's own save dialog",
+  async (_from, partition, url) => {
+    await loadMain();
+    const [win] = fake.windows;
+    const item = {
+      getFilename: () => 'slides.pdf',
+      getURL: () => url,
+      setSavePath: jest.fn(),
+      cancel: jest.fn(),
+      once: jest.fn(
+        (_name: string, listener: (e: unknown, s: string) => void) =>
+          item.cancel.mockImplementation(() => listener({}, 'cancelled')),
+      ),
+    };
+    fake.sessions.get(partition)!.emit('will-download', {}, item);
+    // The path is set at once, before Chromium would ask itself.
+    expect(item.setSavePath).toHaveBeenCalledWith(
+      expect.stringContaining(path.join('Caches', 'webview-downloads')),
+    );
+    await new Promise(resolve => setImmediate(resolve));
+    expect(fake.electron.dialog.showSaveDialog).toHaveBeenCalledWith(win, {
+      defaultPath: expect.stringMatching(/slides\.pdf$/),
+    });
+    expect(item.cancel).toHaveBeenCalled();
+  },
+);
 
 it("hands the app's commands typed in a web view to the window's page", async () => {
   await loadMain();

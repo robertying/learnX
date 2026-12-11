@@ -24,7 +24,7 @@ export const PICKED_DIR = 'picked';
  */
 export const WEBVIEW_DOWNLOADS_DIR = 'webview-downloads';
 
-/** A download a web view started (Electron's `DownloadItem`). */
+/** A download a web view or the file preview started (Electron's `DownloadItem`). */
 export type WebviewDownload = Pick<
   Electron.DownloadItem,
   'getFilename' | 'getURL' | 'setSavePath' | 'cancel' | 'once'
@@ -235,8 +235,9 @@ export const createFileShell = ({
     },
 
     /**
-     * Saves a download a web view started (a file linked from courseX), as
-     * the app's own Save As does: the window's save dialog, starting in
+     * Saves a download a web view started (a file linked from courseX), or
+     * the file preview's PDF viewer with its download button, as the app's
+     * own Save As does: the window's save dialog, starting in
      * Downloads, and on Windows the mark of a file from the internet. The
      * file downloads into the cache while the dialog is up, and moves where
      * the user picked once both are done; cancelling the dialog cancels the

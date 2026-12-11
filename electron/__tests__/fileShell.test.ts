@@ -332,12 +332,15 @@ describe('servePreview', () => {
 
 describe("a web view's download", () => {
   /** A download as Electron's DownloadItem reports it, finished by `finish`. */
-  const item = (name = 'slides.pdf') => {
+  const item = (
+    name = 'slides.pdf',
+    url = 'https://learn.tsinghua.edu.cn/file?id=1',
+  ) => {
     let done: (state: string) => void = () => {};
     let savePath = '';
     const downloadItem = {
       getFilename: () => name,
-      getURL: () => 'https://learn.tsinghua.edu.cn/file?id=1',
+      getURL: () => url,
       setSavePath: jest.fn((file: string) => {
         savePath = file;
       }),
@@ -409,25 +412,36 @@ describe("a web view's download", () => {
     expect(fs.existsSync(target)).toBe(false);
   });
 
-  it('marks the file as from the internet on Windows', async () => {
-    const { downloadItem, finish } = item();
-    const target = path.join(elsewhere, 'slides.pdf');
-    dialog.showSaveDialog.mockResolvedValueOnce({ filePath: target });
-    const write = jest.spyOn(fs, 'writeFileSync');
-    const saved = createFileShell({
-      dialog: dialog as never,
-      shell: shell as never,
-      files,
-      cacheDir: path.join(root, 'Caches'),
-      defaultDir: () => elsewhere,
-      platform: 'win32',
-      uniqueId: () => 'id1',
-    }).saveDownload(null, downloadItem as never);
-    finish();
-    await saved;
-    expect(write).toHaveBeenCalledWith(
-      `${target}:Zone.Identifier`,
-      '[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=https://learn.tsinghua.edu.cn/\r\n',
-    );
-  });
+  it.each([
+    [
+      'a web address',
+      'https://learn.tsinghua.edu.cn/file?id=1',
+      'HostUrl=https://learn.tsinghua.edu.cn/\r\n',
+    ],
+    // The PDF viewer's download button saves the previewed file.
+    ['the file preview', 'app://files/cache/downloads/slides.pdf', ''],
+  ])(
+    'marks a file from %s as from the internet on Windows',
+    async (_from, url, host) => {
+      const { downloadItem, finish } = item('slides.pdf', url);
+      const target = path.join(elsewhere, 'slides.pdf');
+      dialog.showSaveDialog.mockResolvedValueOnce({ filePath: target });
+      const write = jest.spyOn(fs, 'writeFileSync');
+      const saved = createFileShell({
+        dialog: dialog as never,
+        shell: shell as never,
+        files,
+        cacheDir: path.join(root, 'Caches'),
+        defaultDir: () => elsewhere,
+        platform: 'win32',
+        uniqueId: () => 'id1',
+      }).saveDownload(null, downloadItem as never);
+      finish();
+      await saved;
+      expect(write).toHaveBeenCalledWith(
+        `${target}:Zone.Identifier`,
+        `[ZoneTransfer]\r\nZoneId=3\r\n${host}`,
+      );
+    },
+  );
 });
