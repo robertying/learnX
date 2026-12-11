@@ -24,7 +24,10 @@ export const PICKED_DIR = 'picked';
  */
 export const WEBVIEW_DOWNLOADS_DIR = 'webview-downloads';
 
-/** A download a web view or the file preview started (Electron's `DownloadItem`). */
+/**
+ * A download a web view or the file preview started (Electron's
+ * `DownloadItem`).
+ */
 export type WebviewDownload = Pick<
   Electron.DownloadItem,
   'getFilename' | 'getURL' | 'setSavePath' | 'cancel' | 'once'

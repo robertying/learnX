@@ -86,11 +86,10 @@ export const fetchOtaUpdate = async () => {
  * background starts an update that is waiting (as if the system had ended the
  * app meanwhile), unless something holds it (`holdUpdateStart`); any other
  * return checks for one in the background (`fetchOtaUpdate`). Resolves true
- * when an update is starting:
- * `hooks/useReLogin`, which handles coming back, then leaves the session and
- * the lists to the app the update starts, rather than begin a login and
- * fetches that the reload would cut off. Each window opens again at the tab
- * and item it showed (`keepWindowLinksForReload`).
+ * when an update is starting: `hooks/useReLogin`, which handles coming back,
+ * then leaves the session and the lists to the app the update starts, rather
+ * than begin a login and fetches that the reload would cut off. Each window
+ * opens again at the tab and item it showed (`keepWindowLinksForReload`).
  */
 export const updateOnReturn = async (
   awayMs: number,
