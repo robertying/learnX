@@ -5,7 +5,8 @@ import { clearQueryCache } from 'data/queryClient';
 import { t } from 'helpers/i18n';
 import { getLatestRelease } from 'services/updateFeed';
 import useUpdateInstaller from 'hooks/useUpdateInstaller';
-import { OTA_AWAY_MS, resetUpdateHolds, updateOnReturn } from 'services/ota';
+import { OTA_AWAY_MS, updateOnReturn } from 'services/ota';
+import { resetReloadHolds } from 'services/reload';
 import {
   installsUpdate,
   installUpdate,
@@ -33,7 +34,7 @@ let alert: jest.SpyInstance;
 let open: jest.SpyInstance;
 
 beforeEach(() => {
-  resetUpdateHolds();
+  resetReloadHolds();
   jest.replaceProperty(Updates, 'isEnabled', true);
   clearQueryCache();
   jest.mocked(getLatestRelease).mockRejectedValue(new Error('offline'));

@@ -6,7 +6,8 @@ import { login } from 'data/login';
 import { t } from 'helpers/i18n';
 import { toast } from 'components/Toast';
 import SSO, { TRUSTED_BROWSERS_URL } from 'screens/SSO';
-import { OTA_AWAY_MS, resetUpdateHolds, updateOnReturn } from 'services/ota';
+import { OTA_AWAY_MS, updateOnReturn } from 'services/ota';
+import { resetReloadHolds } from 'services/reload';
 import { screenProps } from 'test-utils/screenProps';
 
 let mockProps: Record<string, any> = {};
@@ -53,7 +54,7 @@ const submit = (requestBody: object, formId = 'theform', url?: string) =>
   message({ type: 'JQUERY_SUBMIT', data: { formId, requestBody } }, url);
 
 beforeEach(() => {
-  resetUpdateHolds();
+  resetReloadHolds();
   useAuthStore.setState({ ...initialAuth, ssoInProgress: true });
 });
 

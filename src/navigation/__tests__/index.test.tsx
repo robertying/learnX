@@ -3,7 +3,8 @@ import { act, render, screen } from '@testing-library/react-native';
 import * as Updates from 'expo-updates';
 import { SafeAreaFrameContext } from 'react-native-safe-area-context';
 import Navigation from 'navigation';
-import { OTA_AWAY_MS, resetUpdateHolds, updateOnReturn } from 'services/ota';
+import { OTA_AWAY_MS, updateOnReturn } from 'services/ota';
+import { resetReloadHolds } from 'services/reload';
 import {
   lastNavigatorScreens,
   navigatorConfig,
@@ -45,7 +46,7 @@ const names = () => config().screens.map(s => s.name);
 
 afterEach(() => {
   mockNativeSplit = true;
-  resetUpdateHolds();
+  resetReloadHolds();
 });
 
 // The reload would close the page, with what was typed or chosen on it, and

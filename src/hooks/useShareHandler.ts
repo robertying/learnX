@@ -7,14 +7,14 @@ import {
   setPendingAssignmentData,
   usePendingAssignmentStore,
 } from 'data/pendingAssignment';
-import { holdUpdateStart } from 'services/ota';
+import { holdReload } from 'services/reload';
 import { isAndroid } from 'helpers/platform';
 
 /**
  * Keeps a file shared to learnX, at launch or while running, so that it can be
  * attached to an assignment submission. The file only waits in this run of
  * the JS, and sharing it is what brings the app back, so from then until a
- * submission takes it no over-the-air update starts (`services/ota`).
+ * submission takes it the JS doesn't start again (`services/reload`).
  */
 const useShareHandler = () => {
   const handleShare = useEffectEvent(async (item: SharedItem) => {
@@ -23,7 +23,7 @@ const useShareHandler = () => {
       return;
     }
 
-    const letUpdateStart = holdUpdateStart();
+    const letReload = holdReload();
     let uri = item.uri;
     // Android hands over a content URI that may stop working once the sharing
     // app is done; iOS's share extension already copied the file to the app
@@ -32,7 +32,7 @@ const useShareHandler = () => {
       try {
         uri = await copyFileToCache(uri);
       } catch {
-        letUpdateStart();
+        letReload();
         toast(t('shareError'), 'error', { duration: 3 * 1000 });
         return;
       }
@@ -42,7 +42,7 @@ const useShareHandler = () => {
     const unsubscribe = usePendingAssignmentStore.subscribe(({ data }) => {
       if (!data) {
         unsubscribe();
-        letUpdateStart();
+        letReload();
       }
     });
     toast(t('shareReceived'), 'success', { duration: 5 * 1000 });

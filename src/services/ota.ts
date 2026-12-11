@@ -1,10 +1,5 @@
 import * as Updates from 'expo-updates';
-import { languageChanged } from 'helpers/i18n';
-import { isAndroid } from 'helpers/platform';
-import {
-  forgetWindowLinksForReload,
-  keepWindowLinksForReload,
-} from 'services/windows';
+import { reloadHeld, reloadJs } from 'services/reload';
 
 /**
  * How long the app has to have been in the background before coming back
@@ -27,29 +22,6 @@ let lastCheck = Date.now();
 export const resetOtaChecks = (at = Date.now()) => {
   lastCheck = at;
 };
-
-/**
- * What a reload of the JS would cut off or lose right now
- * (`holdUpdateStart`).
- */
-const holds = new Set<symbol>();
-
-/**
- * Keeps a waiting update from starting on return to the app, for as long as
- * a reload would cut something off or lose it: an upload, a login on the SSO
- * page, a shared file not attached yet. The update then starts at a later
- * return, or the next launch. Returns the call that lets it start again.
- */
-export const holdUpdateStart = () => {
-  const hold = Symbol();
-  holds.add(hold);
-  return () => {
-    holds.delete(hold);
-  };
-};
-
-/** For tests: nothing holds an update. */
-export const resetUpdateHolds = () => holds.clear();
 
 /**
  * Asks for an update and downloads it, at most every `OTA_CHECK_INTERVAL_MS`;
@@ -84,12 +56,13 @@ export const fetchOtaUpdate = async () => {
  * checks on every cold launch and downloads in the background; the update then
  * starts with the next launch. Coming back after `OTA_AWAY_MS` or more in the
  * background starts an update that is waiting (as if the system had ended the
- * app meanwhile), unless something holds it (`holdUpdateStart`); any other
- * return checks for one in the background (`fetchOtaUpdate`). Resolves true
- * when an update is starting: `hooks/useReLogin`, which handles coming back,
- * then leaves the session and the lists to the app the update starts, rather
- * than begin a login and fetches that the reload would cut off. Each window
- * opens again at the tab and item it showed (`keepWindowLinksForReload`).
+ * app meanwhile), unless something holds the reload (`holdReload` in
+ * `services/reload`); any other return checks for one in the background
+ * (`fetchOtaUpdate`). Resolves true when an update is starting:
+ * `hooks/useReLogin`, which handles coming back, then leaves the session and
+ * the lists to the app the update starts, rather than begin a login and
+ * fetches that the reload would cut off. Each window opens again at the tab
+ * and item it showed (`reloadJs`).
  */
 export const updateOnReturn = async (
   awayMs: number,
@@ -98,46 +71,9 @@ export const updateOnReturn = async (
   if (!Updates.isEnabled) {
     return false;
   }
-  if (!updatePending || awayMs < OTA_AWAY_MS || holds.size > 0) {
+  if (!updatePending || awayMs < OTA_AWAY_MS || reloadHeld()) {
     void fetchOtaUpdate();
     return false;
   }
-  return reload();
-};
-
-/**
- * Starts the JS again, each window at the tab and item it showed. Resolves
- * false when it couldn't: the running bundle carries on, and a waiting update
- * starts at the next launch.
- */
-const reload = async () => {
-  keepWindowLinksForReload();
-  try {
-    await Updates.reloadAsync();
-    return true;
-  } catch {
-    forgetWindowLinksForReload();
-    return false;
-  }
-};
-
-/**
- * Android: starts the JS again when the app's language changed under it
- * (`languageChanged`), so nothing stays in the old language. Called when the
- * app comes back and when its window is made anew, which is how Android
- * applies the change. Waits for a later return while something holds a
- * reload (`holdUpdateStart`). Resolves true when the reload is starting.
- * Debug builds, which have no reload of their own here, keep the old
- * language until restarted.
- */
-export const reloadOnLanguageChange = async () => {
-  if (
-    !isAndroid() ||
-    !Updates.isEnabled ||
-    holds.size > 0 ||
-    !languageChanged()
-  ) {
-    return false;
-  }
-  return reload();
+  return reloadJs();
 };

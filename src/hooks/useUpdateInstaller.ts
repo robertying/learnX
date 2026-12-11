@@ -13,7 +13,7 @@ import {
   type UpdateFailure,
   type UpdateStep,
 } from 'services/update';
-import useUpdateHold from 'hooks/useUpdateHold';
+import useReloadHold from 'hooks/useReloadHold';
 
 const failureMessages: Record<
   Exclude<UpdateFailure, 'ERR_UPDATE_CANCELLED'>,
@@ -55,7 +55,7 @@ const useUpdateInstaller = (
   const [progress, setProgress] = useState(0);
   // Allowing installs and Android's confirmation both leave the app; an
   // over-the-air update starting on the way back would end the install.
-  useUpdateHold(step !== null);
+  useReloadHold(step !== null);
 
   const run = (target: Release) => {
     setProgress(0);

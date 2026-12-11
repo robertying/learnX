@@ -15,7 +15,8 @@ import {
 import useHeaderTitle from 'hooks/useHeaderTitle';
 import useSaveSubmissionDraft from 'hooks/useSaveSubmissionDraft';
 import AssignmentSubmission from 'screens/AssignmentSubmission';
-import { OTA_AWAY_MS, resetUpdateHolds, updateOnReturn } from 'services/ota';
+import { OTA_AWAY_MS, updateOnReturn } from 'services/ota';
+import { resetReloadHolds } from 'services/reload';
 import { screenProps } from 'test-utils/screenProps';
 
 jest.mock('components/choiceSheet', () => ({ showChoices: jest.fn() }));
@@ -80,7 +81,7 @@ const submitItem = () =>
   };
 
 beforeEach(() => {
-  resetUpdateHolds();
+  resetReloadHolds();
   picker.picked = null;
   picker.isShared = false;
   jest

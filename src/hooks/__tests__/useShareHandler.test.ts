@@ -6,7 +6,8 @@ import { toast } from 'components/Toast';
 import { copyFileToCache } from 'services/files/share';
 import { usePendingAssignmentStore } from 'data/pendingAssignment';
 import useShareHandler from 'hooks/useShareHandler';
-import { OTA_AWAY_MS, resetUpdateHolds, updateOnReturn } from 'services/ota';
+import { OTA_AWAY_MS, updateOnReturn } from 'services/ota';
+import { resetReloadHolds } from 'services/reload';
 
 jest.mock('components/Toast', () => ({ toast: jest.fn() }));
 jest.mock('services/files/share', () => ({ copyFileToCache: jest.fn() }));
@@ -17,7 +18,7 @@ beforeEach(() => {
   jest.replaceProperty(Platform, 'OS', 'ios');
   listener = undefined;
   usePendingAssignmentStore.setState({ data: null });
-  resetUpdateHolds();
+  resetReloadHolds();
   jest.replaceProperty(Updates, 'isEnabled', true);
   jest.mocked(share.takeSharedItem).mockReturnValue(null);
   jest.mocked(share.addListener).mockImplementation((_event, l) => {

@@ -33,7 +33,7 @@ const isChinese = (tag: string) => tag.startsWith('zh');
  * modules load (dayjs's locale here, titles, constants): Android changes the
  * language under a running app (its own in the system settings, or the
  * system's) and only makes the activity anew, so every string from JS would
- * stay in the old language until the JS starts again (`services/ota`). iOS
+ * stay in the old language until the JS starts again (`services/reload`). iOS
  * and the Mac end the app to change its language.
  */
 export const languageChanged = () =>
