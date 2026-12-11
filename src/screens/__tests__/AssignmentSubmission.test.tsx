@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import { Alert, Keyboard, Platform } from 'react-native';
 import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { usePreventRemove } from '@react-navigation/native';
+import * as Updates from 'expo-updates';
 import { showChoices } from 'components/choiceSheet';
 import { mockAssignments } from 'data/mock';
 import { saveSubmissionDraft } from 'data/submissionDrafts';
@@ -14,6 +15,7 @@ import {
 import useHeaderTitle from 'hooks/useHeaderTitle';
 import useSaveSubmissionDraft from 'hooks/useSaveSubmissionDraft';
 import AssignmentSubmission from 'screens/AssignmentSubmission';
+import { OTA_AWAY_MS, resetUpdateHolds, updateOnReturn } from 'services/ota';
 import { screenProps } from 'test-utils/screenProps';
 
 jest.mock('components/choiceSheet', () => ({ showChoices: jest.fn() }));
@@ -78,6 +80,7 @@ const submitItem = () =>
   };
 
 beforeEach(() => {
+  resetUpdateHolds();
   picker.picked = null;
   picker.isShared = false;
   jest
@@ -144,6 +147,20 @@ it("can't be left while uploading", async () => {
   await renderScreen();
   expect(usePreventRemove).toHaveBeenLastCalledWith(true, expect.any(Function));
   expect(navigation.setOptions).toHaveBeenCalledWith({ gestureEnabled: false });
+});
+
+it('lets no update start on return while uploading', async () => {
+  jest.replaceProperty(Updates, 'isEnabled', true);
+  jest.mocked(useSubmitAssignment).mockReturnValue({
+    ...submit,
+    uploading: true,
+  } as never);
+  const uploading = await renderScreen();
+  await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(false);
+
+  // The upload done, the page goes back.
+  await act(() => uploading.unmount());
+  await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(true);
 });
 
 it('adds the late deadline once the deadline has passed', async () => {

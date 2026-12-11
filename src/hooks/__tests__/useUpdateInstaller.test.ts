@@ -1,9 +1,11 @@
 import { Alert, type AlertButton, Linking } from 'react-native';
 import { act, renderHook } from '@testing-library/react-native';
+import * as Updates from 'expo-updates';
 import { clearQueryCache } from 'data/queryClient';
 import { t } from 'helpers/i18n';
 import { getLatestRelease } from 'services/updateFeed';
 import useUpdateInstaller from 'hooks/useUpdateInstaller';
+import { OTA_AWAY_MS, resetUpdateHolds, updateOnReturn } from 'services/ota';
 import {
   installsUpdate,
   installUpdate,
@@ -31,6 +33,8 @@ let alert: jest.SpyInstance;
 let open: jest.SpyInstance;
 
 beforeEach(() => {
+  resetUpdateHolds();
+  jest.replaceProperty(Updates, 'isEnabled', true);
   clearQueryCache();
   jest.mocked(getLatestRelease).mockRejectedValue(new Error('offline'));
   alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
@@ -79,6 +83,9 @@ it('asks first, with the size, then downloads and installs', async () => {
   expect(result.current.progress).toBe(0.42);
   await install.step('installing');
   expect(result.current.step).toBe('installing');
+  // Android's confirmation takes people out of the app: no over-the-air
+  // update starts on the way back.
+  await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(false);
 
   // A tap while it runs does nothing.
   alert.mockClear();
@@ -89,6 +96,7 @@ it('asks first, with the size, then downloads and installs', async () => {
   expect(result.current.step).toBeNull();
   // Declining Android's confirmation isn't an error.
   expect(alert).not.toHaveBeenCalled();
+  await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(true);
 });
 
 it('says Android will ask to allow installing apps, without a size it lacks', async () => {

@@ -1,10 +1,12 @@
 import { Alert, Linking } from 'react-native';
 import { act, render } from '@testing-library/react-native';
+import * as Updates from 'expo-updates';
 import { initialAuth, useAuthStore } from 'data/auth';
 import { login } from 'data/login';
 import { t } from 'helpers/i18n';
 import { toast } from 'components/Toast';
 import SSO, { TRUSTED_BROWSERS_URL } from 'screens/SSO';
+import { OTA_AWAY_MS, resetUpdateHolds, updateOnReturn } from 'services/ota';
 import { screenProps } from 'test-utils/screenProps';
 
 let mockProps: Record<string, any> = {};
@@ -51,6 +53,7 @@ const submit = (requestBody: object, formId = 'theform', url?: string) =>
   message({ type: 'JQUERY_SUBMIT', data: { formId, requestBody } }, url);
 
 beforeEach(() => {
+  resetUpdateHolds();
   useAuthStore.setState({ ...initialAuth, ssoInProgress: true });
 });
 
@@ -175,6 +178,14 @@ it('lets the app log in by itself again once the page is left without a login', 
   await act(() => unmount());
   expect(useAuthStore.getState().ssoInProgress).toBe(false);
   expect(login).not.toHaveBeenCalled();
+});
+
+it('lets no update start on return while the page is open', async () => {
+  jest.replaceProperty(Updates, 'isEnabled', true);
+  const { unmount } = await renderScreen();
+  await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(false);
+  await act(() => unmount());
+  await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(true);
 });
 
 it("fails without the form's device fingerprint", async () => {

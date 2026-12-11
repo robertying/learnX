@@ -7,6 +7,7 @@ import {
   userEvent,
   within,
 } from '@testing-library/react-native';
+import * as Updates from 'expo-updates';
 import DeviceInfo from 'constants/DeviceInfo';
 import { getSettings, resetSettings } from 'data/settings';
 import {
@@ -19,6 +20,7 @@ import { t } from 'helpers/i18n';
 import { toast } from 'components/Toast';
 import Downloads from 'screens/Downloads';
 import { screenProps } from 'test-utils/screenProps';
+import { OTA_AWAY_MS, resetUpdateHolds, updateOnReturn } from 'services/ota';
 
 jest.mock('services/files/downloads', () => ({
   listDownloads: jest.fn(),
@@ -43,6 +45,7 @@ const renderScreen = () => render(<Downloads {...screenProps()} />);
 
 let alert: jest.SpyInstance;
 beforeEach(() => {
+  resetUpdateHolds();
   jest.mocked(listDownloads).mockReturnValue(courses as never);
   alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 });
@@ -181,6 +184,20 @@ it("can't clear the file cache while an export copies from it", async () => {
   await act(async () => finish({ exported: 1, failed: 0 }));
   await userEvent.press(screen.getByText(t('clearFileCacheEllipsis')));
   expect(alert).toHaveBeenCalledTimes(1);
+});
+
+it('lets no update start on return while an export runs', async () => {
+  jest.replaceProperty(Updates, 'isEnabled', true);
+  let finish!: (result: { exported: number; failed: number }) => void;
+  jest
+    .mocked(exportDownloads)
+    .mockReturnValueOnce(new Promise(resolve => (finish = resolve)));
+  await renderScreen();
+  await userEvent.press(screen.getByText(t('downloadsExport')));
+  await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(false);
+
+  await act(async () => finish({ exported: 1, failed: 0 }));
+  await expect(updateOnReturn(OTA_AWAY_MS, true)).resolves.toBe(true);
 });
 
 it('says nothing when the folder picker is cancelled, and why export failed', async () => {

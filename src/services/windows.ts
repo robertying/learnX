@@ -81,10 +81,16 @@ let reloadStarting = false;
  * What the window `id` shows (a tab, and the item open in it): reopened after
  * a reload of the JS on every platform, and after the system ended the app in
  * the background by the window's own restoration: a scene's on iPhone, iPad
- * and Mac, the activity's saved state on Android (`takeRestoredLink`).
+ * and Mac, the activity's saved state on Android (`takeRestoredLink`). Null
+ * for a window with nothing to reopen: the login, where the last account's
+ * item isn't the next login's to come back to.
  */
-export const setWindowLink = (id: string | undefined, link: string) => {
-  shownLinks.set(id ?? '', link);
+export const setWindowLink = (id: string | undefined, link: string | null) => {
+  if (link === null) {
+    shownLinks.delete(id ?? '');
+  } else {
+    shownLinks.set(id ?? '', link);
+  }
   Windows?.setWindowLink(id ?? '', link);
   if (reloadStarting) {
     saveLinksForReload();

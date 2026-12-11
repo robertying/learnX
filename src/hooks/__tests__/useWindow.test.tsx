@@ -15,6 +15,7 @@ import {
   DetailPane,
   useItemRestoration,
   useIsPrimaryWindow,
+  useNoWindowRestoration,
   useWindow,
   useWindowRestoration,
   useWindowTitle,
@@ -154,6 +155,21 @@ describe('useWindow', () => {
     expect(JSON.parse(kvStorage.getItem(RELOAD_LINKS_KEY) as string)).toEqual(
       expect.objectContaining({ '': 'learnx://today' }),
     );
+    forgetWindowLinksForReload();
+  });
+
+  it('forgets what a window showed once it shows the login', async () => {
+    await renderHook(() => useWindowRestoration({ type: 'notice', id: 'n1' }), {
+      wrapper: inWindow('a'),
+    });
+    await renderHook(() => useNoWindowRestoration(), {
+      wrapper: inWindow('a'),
+    });
+    expect(Windows!.setWindowLink).toHaveBeenLastCalledWith('a', null);
+    keepWindowLinksForReload();
+    expect(
+      JSON.parse(kvStorage.getItem(RELOAD_LINKS_KEY) as string),
+    ).not.toHaveProperty('a');
     forgetWindowLinksForReload();
   });
 

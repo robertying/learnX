@@ -149,6 +149,8 @@ const read = async (): Promise<Credentials | null> => {
 };
 
 let loading: Promise<void> | null = null;
+/** How often the login was forgotten (`forgetCredentials`). */
+let forgets = 0;
 
 /**
  * Reads the saved login into memory, then resolves to the current one. Safe to
@@ -161,17 +163,22 @@ let loading: Promise<void> | null = null;
  * not look logged out until the app is restarted.
  */
 export const loadCredentials = async () => {
-  loading ??= read().then(
-    credentials => {
-      // A login that finished while the read was in flight wins.
-      if (!getCredentials()) {
-        useCredentialsStore.setState({ credentials });
-      }
-    },
-    () => {
-      loading = null;
-    },
-  );
+  if (!loading) {
+    const forgetsBefore = forgets;
+    loading = read().then(
+      credentials => {
+        // A login that finished while the read was in flight wins, and so
+        // does a logout, or a new install dropping the login the keychain
+        // kept (`data/install`): the read may be of what was just removed.
+        if (!getCredentials() && forgets === forgetsBefore) {
+          useCredentialsStore.setState({ credentials });
+        }
+      },
+      () => {
+        loading = null;
+      },
+    );
+  }
   await loading;
   return getCredentials();
 };
@@ -191,6 +198,7 @@ export const saveCredentials = async (credentials: Credentials) => {
  * `clearCredentials` removes it from the keychain too.
  */
 export const forgetCredentials = () => {
+  forgets += 1;
   useCredentialsStore.setState({ credentials: null });
 };
 
