@@ -1,0 +1,32 @@
+/**
+ * What a login rejects with (as an ApiError's `extra`) when it gives an
+ * answer remembered from an earlier login instead of asking the server
+ * (`data/source`), so it isn't taken for a new answer.
+ */
+export const REMEMBERED = 'remembered answer';
+
+type Listener = (error: unknown, username: string | null | undefined) => void;
+
+let listener: Listener | undefined;
+
+/**
+ * Has `onFailure` told of every failed login the server was asked about,
+ * with the account it was for. Reporting lives in `services`, which the data
+ * layer doesn't load.
+ */
+export const watchLoginFailures = (onFailure: Listener) => {
+  listener = onFailure;
+};
+
+/**
+ * Tells the watcher of a failed login, unless it only repeats a remembered
+ * answer, which was told when the server gave it.
+ */
+export const noteLoginFailure = (
+  error: unknown,
+  username: string | null | undefined,
+) => {
+  if ((error as { extra?: unknown } | null)?.extra !== REMEMBERED) {
+    listener?.(error, username);
+  }
+};

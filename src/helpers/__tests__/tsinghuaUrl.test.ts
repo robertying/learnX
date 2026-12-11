@@ -1,4 +1,8 @@
-import { httpsTsinghuaUrl, isTsinghuaUrl } from 'helpers/tsinghuaUrl';
+import {
+  httpsTsinghuaUrl,
+  isRoamingUrl,
+  isTsinghuaUrl,
+} from 'helpers/tsinghuaUrl';
 
 describe('isTsinghuaUrl', () => {
   it("takes Tsinghua's sites over https", () => {
@@ -31,5 +35,26 @@ describe('httpsTsinghuaUrl', () => {
     expect(httpsTsinghuaUrl('http://example.com/')).toBeNull();
     expect(httpsTsinghuaUrl('http://tsinghua.edu.cn.evil.example/')).toBeNull();
     expect(httpsTsinghuaUrl('not a url')).toBeNull();
+  });
+});
+
+describe('isRoamingUrl', () => {
+  it.each([
+    'https://learn.tsinghua.edu.cn/f/j_spring_security_thauth_roaming_entry?ticket=1',
+    'https://learn.tsinghua.edu.cn/g/another_entry?ticket=abc',
+    'https://learn.tsinghua.edu.cn/g/another_entry?from=id&ticket=abc',
+  ])('takes %s for the hand-over to Web Learning', url => {
+    expect(isRoamingUrl(url)).toBe(true);
+  });
+
+  it.each([
+    'https://learn.tsinghua.edu.cn/f/login',
+    'https://learn.tsinghua.edu.cn/g/another_entry?ticket=',
+    'https://learn.tsinghua.edu.cn/g/another_entry?noticket=1',
+    'https://id.tsinghua.edu.cn/do/off/ui/auth/login/check?ticket=abc',
+    'https://learn.tsinghua.edu.cn.example.com/g/entry?ticket=abc',
+    'http://learn.tsinghua.edu.cn/g/another_entry?ticket=abc',
+  ])('does not take %s for it', url => {
+    expect(isRoamingUrl(url)).toBe(false);
   });
 });

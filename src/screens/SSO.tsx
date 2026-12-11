@@ -3,6 +3,7 @@ import { Alert, Linking } from 'react-native';
 import type WebView from 'react-native-webview';
 import type { WebViewMessageEvent } from 'react-native-webview';
 import type { OnShouldStartLoadWithRequest } from 'react-native-webview/lib/WebViewTypes';
+import { SSO_LOGIN_URL } from '@robertying/thu-learn-lib';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import DeviceInfo from 'constants/DeviceInfo';
 import Urls from 'constants/Urls';
@@ -11,7 +12,11 @@ import { setSSOInProgress } from 'data/auth';
 import { login } from 'data/login';
 import { generateFingerprint } from 'helpers/fingerprint';
 import { fillSSOScript } from 'helpers/ssoScript';
-import { httpsTsinghuaUrl, isTsinghuaUrl } from 'helpers/tsinghuaUrl';
+import {
+  httpsTsinghuaUrl,
+  isRoamingUrl,
+  isTsinghuaUrl,
+} from 'helpers/tsinghuaUrl';
 import { t } from 'helpers/i18n';
 import { toast } from 'components/Toast';
 import useUpdateHold from 'hooks/useUpdateHold';
@@ -20,10 +25,8 @@ import { LoginStackParams } from 'navigation/types';
 const ssoCustomScript = require('../helpers/preval/sso.preval.js');
 const ssoAlertsScript: string = require('../helpers/preval/ssoAlerts.preval.js');
 
-const SSO_LOGIN_URL = `${Urls.id}/do/off/ui/auth/login/form/bb5df85216504820be7bba2b0ae1535b/0`;
 /** Where the account's trusted browsers are listed and deleted. */
 export const TRUSTED_BROWSERS_URL = `${Urls.id}/`;
-const LEARN_ROAMING_URL = `${Urls.learn}/f/j_spring_security_thauth_roaming_entry`;
 
 type Props = NativeStackScreenProps<LoginStackParams, 'SSO'>;
 
@@ -62,7 +65,7 @@ const SSO: React.FC<Props> = ({ route, navigation }) => {
       const upgraded =
         event.isTopFrame === false ? null : httpsTsinghuaUrl(event.url);
       const url = upgraded ?? event.url;
-      if (!url.startsWith(LEARN_ROAMING_URL)) {
+      if (!isRoamingUrl(url)) {
         if (upgraded) {
           webView.current?.injectJavaScript(
             `location.replace(${JSON.stringify(upgraded)}); true;`,

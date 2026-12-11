@@ -7,6 +7,7 @@ export const loginFailedMessage = (failure: LoginFailure | null) => {
     case 'offline':
       return t('loginFailedOffline');
     case 'serverError':
+    case 'unrecognized':
       return t('loginFailedServerError');
     case 'badCredential':
       return t('loginFailedBadCredential');
@@ -23,6 +24,7 @@ export const loginFailedStatus = (failure: LoginFailure) => {
     case 'offline':
       return t('syncStatusOffline');
     case 'serverError':
+    case 'unrecognized':
       return t('syncStatusServerError');
     case 'badCredential':
       return t('syncStatusBadCredential');

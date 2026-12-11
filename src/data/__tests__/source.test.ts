@@ -5,11 +5,14 @@ import * as SecureStore from 'expo-secure-store';
 import { getAuth, initialAuth, useAuthStore } from 'data/auth';
 import {
   REFUSED_LOGIN_RETRY_MS,
+  getCredentials,
   noteSavedLoginRefused,
+  noteSavedLoginUnrecognized,
   savedLoginRefusal,
   useCredentialsStore,
 } from 'data/credentials';
 import { mockSource } from 'data/mockSource';
+import { watchLoginFailures } from 'data/loginFailures';
 import {
   clearSessionCookies,
   dataSource,
@@ -27,6 +30,7 @@ jest.mock('@preeternal/react-native-cookie-manager', () => ({
   flush: jest.fn(),
   clearAllStores: jest.fn(() => Promise.resolve(true)),
 }));
+const logLoginFailed = jest.fn();
 const mockEnsureSession = jest.fn(() => Promise.resolve());
 // The helper's session token, which a login changes.
 const mockToken = { current: 'token' };
@@ -585,6 +589,126 @@ describe('a refused saved login', () => {
     // of the typed one.
     expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
     expect(savedLoginRefusal()).toBeDefined();
+  });
+});
+
+beforeEach(() => watchLoginFailures(logLoginFailed));
+
+describe('an unrecognized answer to the saved login', () => {
+  const saved = {
+    username: '2020000000',
+    password: 'p',
+    fingerPrint: 'fp',
+    fingerGenPrint: '',
+    fingerGenPrint3: '',
+  };
+  const HALF_HOUR = 30 * 60 * 1000;
+  const unrecognized = () => ({ reason: FailReason.UNEXPECTED_ID_RESPONSE });
+  const provider = () => helperConfig().provider();
+  const settle = () => new Promise<void>(resolve => setImmediate(resolve));
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: 1_000, doNotFake: ['setImmediate'] });
+    (AppState as { currentState: string }).currentState = 'active';
+    useCredentialsStore.setState({ credentials: saved });
+  });
+  afterEach(() => {
+    mockToken.current = 'token';
+    useCredentialsStore.setState({ credentials: null });
+    useAuthStore.setState(initialAuth);
+    endSession();
+  });
+
+  it('is counted each time the server gives it, from a login or any call', async () => {
+    mockLogin.mockRejectedValueOnce(unrecognized());
+    await expect(loginWithFingerPrint()).rejects.toBeDefined();
+    await settle();
+    expect(getCredentials()?.unrecognized).toEqual({ at: 1_000, count: 1 });
+
+    jest.setSystemTime(5_000);
+    mockEnsureSession.mockRejectedValueOnce(unrecognized());
+    await expect(dataSource.ensureSession()).rejects.toBeDefined();
+    await settle();
+    expect(getCredentials()?.unrecognized).toEqual({ at: 5_000, count: 2 });
+  });
+
+  it("isn't counted for a typed login", async () => {
+    mockLogin.mockRejectedValueOnce(unrecognized());
+    await expect(loginWithFingerPrint(saved)).rejects.toBeDefined();
+    await settle();
+    expect(getCredentials()?.unrecognized).toBeUndefined();
+  });
+
+  it('keeps the password from a login thu-learn-lib starts by itself until the wait is over, in front or not', async () => {
+    await noteSavedLoginUnrecognized();
+    jest.setSystemTime(1_000 + HALF_HOUR - 1);
+    let error: unknown;
+    try {
+      provider();
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toMatchObject({ reason: FailReason.UNEXPECTED_ID_RESPONSE });
+
+    // Rejecting with it isn't another answer from the server.
+    mockEnsureSession.mockRejectedValueOnce(error as never);
+    await expect(dataSource.ensureSession()).rejects.toBe(error);
+    await settle();
+    expect(getCredentials()?.unrecognized).toEqual({ at: 1_000, count: 1 });
+    await expect(ensureSession()).resolves.toBeUndefined();
+    mockEnsureSession.mockRejectedValueOnce(error as never);
+    await expect(ensureSession()).rejects.toBe(error);
+    expect(logLoginFailed).not.toHaveBeenCalled();
+
+    jest.setSystemTime(1_000 + HALF_HOUR);
+    expect(provider()).toMatchObject({ username: saved.username });
+  });
+
+  it('is asked again at once by a login the app asks for', async () => {
+    await noteSavedLoginUnrecognized();
+    let given: unknown;
+    mockLogin.mockImplementationOnce(async () => {
+      given = provider();
+    });
+    await loginWithFingerPrint();
+    expect(given).toMatchObject({ username: saved.username });
+    // Only for that login.
+    expect(provider).toThrow(
+      expect.objectContaining({ reason: FailReason.UNEXPECTED_ID_RESPONSE }),
+    );
+  });
+
+  it('is forgotten once a login goes through', async () => {
+    await noteSavedLoginUnrecognized();
+    mockLogin.mockImplementationOnce(async () => {
+      mockToken.current = 'new token';
+    });
+    await loginWithFingerPrint();
+    await settle();
+    expect(getCredentials()?.unrecognized).toBeUndefined();
+  });
+});
+
+describe('ensureSession', () => {
+  afterEach(() => {
+    useCredentialsStore.setState({ credentials: null });
+    endSession();
+  });
+
+  it('counts a login the server did not let through, by its account', async () => {
+    useCredentialsStore.setState({
+      credentials: {
+        username: '2020000000',
+        password: 'p',
+        fingerPrint: 'fp',
+        fingerGenPrint: '',
+        fingerGenPrint3: '',
+      },
+    });
+    const error = { reason: FailReason.ERROR_ROAMING, extra: { status: 403 } };
+    mockEnsureSession.mockRejectedValueOnce(error);
+    await expect(ensureSession()).rejects.toBe(error);
+    expect(logLoginFailed).toHaveBeenCalledWith(error, '2020000000');
   });
 });
 

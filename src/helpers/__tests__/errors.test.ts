@@ -86,6 +86,7 @@ describe('loginFailureOf', () => {
       'offline',
     ],
     [{ reason: FailReason.ERROR_FETCH_FROM_ID }, 'serverError'],
+    [{ reason: FailReason.UNEXPECTED_ID_RESPONSE }, 'unrecognized'],
     [{ reason: FailReason.ERROR_ROAMING }, 'serverError'],
     [{ reason: FailReason.INVALID_RESPONSE }, 'serverError'],
     [{ reason: FailReason.UNEXPECTED_STATUS }, 'serverError'],

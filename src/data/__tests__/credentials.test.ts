@@ -195,11 +195,56 @@ describe('saveCredentials', () => {
   });
 });
 
+describe('an unrecognized answer to the saved login', () => {
+  const HOUR = 60 * 60 * 1000;
+
+  it('is counted with the login, in the keychain, until a login goes through', async () => {
+    jest.useFakeTimers({ now: 1_000 });
+    await m.saveCredentials(credentials);
+    await m.noteSavedLoginUnrecognized();
+    jest.setSystemTime(2_000);
+    await m.noteSavedLoginUnrecognized();
+    const unrecognized = { at: 2_000, count: 2 };
+    expect(JSON.parse(keychain.get(m.CREDENTIALS_KEY)!)).toEqual({
+      ...credentials,
+      unrecognized,
+    });
+
+    await m.noteSavedLoginAccepted();
+    expect(m.getCredentials()).toEqual(credentials);
+    expect(JSON.parse(keychain.get(m.CREDENTIALS_KEY)!)).toEqual(credentials);
+  });
+
+  it('makes a login nobody asked for wait 30 minutes, 1, 2, then 4 hours', async () => {
+    jest.useFakeTimers({ now: 0 });
+    await m.saveCredentials(credentials);
+    expect(m.unrecognizedLoginRetryDue()).toBe(true);
+    let now = 0;
+    for (const wait of [HOUR / 2, HOUR, 2 * HOUR, 4 * HOUR, 4 * HOUR]) {
+      await m.noteSavedLoginUnrecognized();
+      jest.setSystemTime(now + wait - 1);
+      expect(m.unrecognizedLoginRetryDue()).toBe(false);
+      now += wait;
+      jest.setSystemTime(now);
+      expect(m.unrecognizedLoginRetryDue()).toBe(true);
+    }
+  });
+
+  it('is gone with a new login saved, and needs a saved login', async () => {
+    await m.noteSavedLoginUnrecognized();
+    expect(m.getCredentials()).toBeNull();
+    await m.saveCredentials(credentials);
+    await m.noteSavedLoginUnrecognized();
+    await m.saveCredentials({ ...credentials, password: 'new' });
+    expect(m.unrecognizedLoginRetryDue()).toBe(true);
+  });
+});
+
 describe('a refused saved login', () => {
   it('is kept with the login, in the keychain, until a login goes through', async () => {
     jest.useFakeTimers({ now: 1_000 });
     await m.saveCredentials(credentials);
-    await m.clearSavedLoginRefusal();
+    await m.noteSavedLoginAccepted();
     expect(m.savedLoginRefusal()).toBeUndefined();
 
     await m.noteSavedLoginRefused('untrustedDevice');
@@ -210,7 +255,7 @@ describe('a refused saved login', () => {
       refused,
     });
 
-    await m.clearSavedLoginRefusal();
+    await m.noteSavedLoginAccepted();
     expect(m.getCredentials()).toEqual(credentials);
     expect(JSON.parse(keychain.get(m.CREDENTIALS_KEY)!)).toEqual(credentials);
   });

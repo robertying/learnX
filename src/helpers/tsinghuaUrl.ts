@@ -1,3 +1,11 @@
+import { ROAMING_ENTRY_URL } from '@robertying/thu-learn-lib';
+
+/** Web Learning over https, with the slash that ends the host. */
+const LEARN_ORIGIN = ROAMING_ENTRY_URL.slice(
+  0,
+  ROAMING_ENTRY_URL.indexOf('/', 'https://'.length) + 1,
+);
+
 const TSINGHUA_HOST = /(^|\.)tsinghua\.edu\.cn$/;
 
 /** Whether `url` is on one of Tsinghua's sites, over https. */
@@ -27,3 +35,13 @@ export const httpsTsinghuaUrl = (url: string) => {
     return null;
   }
 };
+
+/**
+ * Whether `url` is where the SSO login hands its ticket to Web Learning: the
+ * roaming entry thu-learn-lib knows, or any other address on Web Learning
+ * that comes with a ticket, so the SSO page still ends there when the entry
+ * moves.
+ */
+export const isRoamingUrl = (url: string) =>
+  url.startsWith(ROAMING_ENTRY_URL) ||
+  (url.startsWith(LEARN_ORIGIN) && /[?&]ticket=[^&#]/.test(url));

@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
+import { loginRetryDelay } from 'helpers/loginRetry';
 
 /**
  * The SSO server turned the saved login down: a wrong password (as after a
@@ -9,6 +10,17 @@ export interface LoginRefusal {
   failure: 'badCredential' | 'untrustedDevice';
   /** When, in ms since the epoch. */
   at: number;
+}
+
+/**
+ * The SSO server answered the saved login with a page the app doesn't
+ * recognize (`unrecognized` in helpers/errors).
+ */
+export interface UnrecognizedAnswer {
+  /** When it last did, in ms since the epoch. */
+  at: number;
+  /** How many logins in a row it has answered so. */
+  count: number;
 }
 
 /** What a login needs to sign in again without the user. */
@@ -24,6 +36,12 @@ export interface Credentials {
    * one is saved.
    */
   refused?: LoginRefusal;
+  /**
+   * Kept with the login, so every JS runtime (a background sync, the next
+   * launch) waits before sending the password by itself again; gone once a
+   * login goes through or a new one is saved.
+   */
+  unrecognized?: UnrecognizedAnswer;
 }
 
 export const CREDENTIALS_KEY = 'credentials';
@@ -242,12 +260,46 @@ export const noteSavedLoginRefused = async (
   }
 };
 
-/** Forgets a refusal of the saved login, once a login went through. */
-export const clearSavedLoginRefusal = async () => {
+/**
+ * Whether a login nobody asked for (a background sync, a request that finds
+ * the session expired) may send the saved login now: not until the wait for
+ * its place in the row of unrecognized answers is over (helpers/loginRetry).
+ * A login the app asks for, as when it opens or a list is refreshed, doesn't
+ * wait.
+ */
+export const unrecognizedLoginRetryDue = (now = Date.now()) => {
+  const unrecognized = getCredentials()?.unrecognized;
+  return (
+    !unrecognized ||
+    now - unrecognized.at >=
+      loginRetryDelay(unrecognized.count - 1, 'unrecognized')
+  );
+};
+
+/** Remembers one more unrecognized answer to the saved login, from now. */
+export const noteSavedLoginUnrecognized = async () => {
   const credentials = getCredentials();
-  if (credentials?.refused) {
+  if (credentials) {
+    await saveCredentials({
+      ...credentials,
+      unrecognized: {
+        at: Date.now(),
+        count: (credentials.unrecognized?.count ?? 0) + 1,
+      },
+    });
+  }
+};
+
+/**
+ * Forgets what the server last made of the saved login (a refusal, an
+ * unrecognized answer), once a login went through.
+ */
+export const noteSavedLoginAccepted = async () => {
+  const credentials = getCredentials();
+  if (credentials?.refused || credentials?.unrecognized) {
     const rest = { ...credentials };
     delete rest.refused;
+    delete rest.unrecognized;
     await saveCredentials(rest);
   }
 };
