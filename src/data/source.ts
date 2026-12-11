@@ -188,6 +188,14 @@ const rememberedRefusal = (): ApiError | undefined => {
 };
 
 /**
+ * The server's refusals already remembered. thu-learn-lib keeps the last one
+ * too, and rejects every login it would start by itself with that same error
+ * until the next login the app asks for: remembering it again each time would
+ * start the day's wait over with every background sync.
+ */
+const notedRefusals = new WeakSet<ApiError>();
+
+/**
  * After a call that may have logged in with the saved login on the real
  * server: forgets its refusal when a login went through (the session's token
  * changed), or remembers one the server just gave. Mock sessions emulate
@@ -199,8 +207,10 @@ const noteSavedLogin = (tokenBefore: string, error?: unknown) => {
     void clearSavedLoginRefusal().catch(() => {});
   } else if (
     isRefusedLogin(error) &&
-    (error as ApiError).extra !== REMEMBERED
+    (error as ApiError).extra !== REMEMBERED &&
+    !notedRefusals.has(error as ApiError)
   ) {
+    notedRefusals.add(error as ApiError);
     void noteSavedLoginRefused(
       loginFailureOf(error) as LoginRefusal['failure'],
     ).catch(() => {});

@@ -14,7 +14,7 @@ import {
   setMockNetworkConfig,
 } from 'data/mockSource';
 import { coursesQuery } from 'data/queries';
-import { clearQueryCache, queryClient } from 'data/queryClient';
+import { clearQueryCache, queryClient, queryPersister } from 'data/queryClient';
 import { ensureSession } from 'data/source';
 import {
   getUserData,
@@ -418,6 +418,23 @@ describe('giving way to the app', () => {
     expect(calendar).not.toHaveBeenCalled();
     expect(app.remove).toHaveBeenCalled();
     answers.forEach(answer => answer());
+  });
+
+  it('stops listening and ticking when a step throws', async () => {
+    await seed();
+    setAppState('background');
+    const app = appStateListeners();
+    const ticking = jest.spyOn(globalThis, 'setInterval');
+    const stopped = jest.spyOn(globalThis, 'clearInterval');
+    jest
+      .spyOn(queryPersister, 'persistQueryByKey')
+      .mockRejectedValueOnce(new Error('disk full'));
+
+    await expect(syncContent()).rejects.toThrow('disk full');
+
+    expect(app.remove).toHaveBeenCalled();
+    const stallWatch = ticking.mock.results[0].value as unknown;
+    expect(stopped).toHaveBeenCalledWith(stallWatch);
   });
 
   it('keeps going when the app only moves to the background', async () => {
