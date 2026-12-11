@@ -30,7 +30,7 @@ class SceneDelegate: ExpoAppSceneDelegate {
     #if targetEnvironment(macCatalyst)
     // A link, a Spotlight result or Handoff asks for this window; a window restored from the last run doesn't.
     let askedFor = !connectionOptions.urlContexts.isEmpty || !connectionOptions.userActivities.isEmpty
-    guard MenuBar.windowWillConnect(askedFor: askedFor) else {
+    guard MenuBar.windowWillConnect(session.persistentIdentifier, askedFor: askedFor) else {
       // Opened as a login item, with no window. Destroying the session drops what it would restore, so a window
       // opened later starts afresh.
       UIApplication.shared.requestSceneSessionDestruction(session, options: nil)
@@ -106,9 +106,7 @@ class SceneDelegate: ExpoAppSceneDelegate {
     }
     super.sceneDidDisconnect(scene)
     #if targetEnvironment(macCatalyst)
-    MenuBar.windowDidDisconnect(
-      remainingWindows: UIApplication.shared.connectedScenes.count { $0 !== scene && $0 is UIWindowScene }
-    )
+    MenuBar.windowDidDisconnect(scene.session.persistentIdentifier)
     // A window disconnects when it closes, and a closed one stays closed after a relaunch. Its session is no longer
     // among the app's open ones by now.
     if ClosedWindows.shared.destroysSession() {
