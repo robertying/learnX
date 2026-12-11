@@ -1,7 +1,7 @@
 import type { NavigationState, PartialState } from '@react-navigation/native';
 import * as Updates from 'expo-updates';
 import Crashlytics, { type StackFrame } from 'modules/crashlytics';
-import { getCredentials } from 'data/credentials';
+import { getCredentials, loadCredentials } from 'data/credentials';
 import { isMockUser } from 'helpers/mock';
 
 // `at fn (file:line:column)`, `at fn (address at file:line:column)` (Hermes)
@@ -123,6 +123,29 @@ export function logEvent(
   } catch {}
 }
 
+/**
+ * Which JS bundle is running: its update id, which names its source map, and
+ * whether it is an over-the-air update or the one built into the app.
+ */
+export const jsBundle = ({
+  updateId,
+  isEmbeddedLaunch,
+}: Pick<typeof Updates, 'updateId' | 'isEmbeddedLaunch'>) => ({
+  update_id: updateId ?? 'embedded',
+  bundle: isEmbeddedLaunch ? 'embedded' : 'update',
+});
+
+/**
+ * Sends a `js_bundle` Analytics event for this JS launch, so Analytics counts
+ * the users on each bundle once `update_id` and `bundle` are registered as
+ * custom dimensions. A launch into a new update, also a reload into it, sends
+ * another. Waits for the saved login, so the mock account is left out.
+ */
+export async function logJsBundle() {
+  await loadCredentials();
+  logEvent('js_bundle', jsBundle(Updates));
+}
+
 let installed = false;
 
 /**
@@ -138,9 +161,8 @@ export function installGlobalErrorHandler() {
 
   const defaultHandler = ErrorUtils.getGlobalHandler();
   setCustomKey('js_fatal', 'false');
-  // Which JS bundle is running: an over-the-air update's id, whose source map
-  // decodes the report's frames, or the one built into the app.
-  setCustomKey('js_bundle', Updates.updateId ?? 'embedded');
+  // Which JS bundle is running, whose source map decodes the report's frames.
+  setCustomKey('js_bundle', jsBundle(Updates).update_id);
   ErrorUtils.setGlobalHandler((error, isFatal) => {
     if (isFatal) {
       setCustomKey('js_fatal', 'true');
