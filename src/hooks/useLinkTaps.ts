@@ -37,13 +37,13 @@ const useLinkTaps = () => {
   const { windowId, initialURL } = useWindow();
 
   useEffect(() => {
-    const handle = (url: string | null | undefined) => {
+    const handle = (url: string | null | undefined, restored = false) => {
       if (url && applyMockNetworkLink(url)) {
         return;
       }
       const target = url ? getUrlTarget(url) : null;
       if (target) {
-        open(target);
+        open(target, { restored });
       }
     };
 
@@ -51,10 +51,12 @@ const useLinkTaps = () => {
     initialUrlHandled.add(windowId ?? '');
     const reloaded = first ? takeReloadLink(windowId) : undefined;
     if (reloaded) {
-      handle(reloaded);
+      handle(reloaded, true);
     } else if (windowId) {
       // A window of its own (iPad, Mac) is told its link by the scene
-      // delegate: React Native only knows the one that launched the app.
+      // delegate: React Native only knows the one that launched the app. The
+      // scene doesn't say whether the link was asked for or is its own
+      // restoration, so it counts as asked for.
       if (first) {
         handle(initialURL);
       }
@@ -71,7 +73,7 @@ const useLinkTaps = () => {
           if (url) {
             handle(url);
           } else if (restored && !(first && wasOpenedFromOutside())) {
-            handle(restored);
+            handle(restored, true);
           }
         })
         .catch(() => {});

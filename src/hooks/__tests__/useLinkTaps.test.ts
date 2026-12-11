@@ -28,7 +28,10 @@ it('opens the link that launched the app, only on the first mount', async () => 
   );
   const first = await renderHook(() => useLinkTaps());
   await act(async () => {});
-  expect(mockOpen).toHaveBeenCalledWith({ type: 'assignment', id: 'a1' });
+  expect(mockOpen).toHaveBeenCalledWith(
+    { type: 'assignment', id: 'a1' },
+    { restored: false },
+  );
 
   await first.unmount();
   expect(remove).toHaveBeenCalled();
@@ -46,7 +49,7 @@ it('opens widget links while running, ignoring other links', async () => {
   await act(() => listener({ url: 'learnx://share?files=1' }));
   expect(mockOpen).not.toHaveBeenCalled();
   await act(() => listener({ url: getTargetUrl({ type: 'today' }) }));
-  expect(mockOpen).toHaveBeenCalledWith({ type: 'today' });
+  expect(mockOpen).toHaveBeenCalledWith({ type: 'today' }, { restored: false });
 });
 
 it('sets the mock network from its link without opening anything', async () => {
@@ -73,7 +76,10 @@ describe('with several windows (iPad, Mac)', () => {
   it('opens the link each window opened with, once', async () => {
     const wrapper = inWindow('w1', getTargetUrl({ type: 'notice', id: 'n1' }));
     const first = await renderHook(() => useLinkTaps(), { wrapper });
-    expect(mockOpen).toHaveBeenCalledWith({ type: 'notice', id: 'n1' });
+    expect(mockOpen).toHaveBeenCalledWith(
+      { type: 'notice', id: 'n1' },
+      { restored: false },
+    );
     expect(getInitialURL).not.toHaveBeenCalled();
 
     await first.unmount();
