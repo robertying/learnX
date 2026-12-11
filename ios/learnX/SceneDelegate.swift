@@ -8,9 +8,8 @@ internal import LearnXWindows
 @objc(SceneDelegate)
 class SceneDelegate: ExpoAppSceneDelegate {
   #if targetEnvironment(macCatalyst)
-  // Wide enough for the list beside the narrowest detail pane
-  // (minDetailWidth in src/constants/SplitSizes.ts). Any narrower, and
-  // UIKit shows the detail pane alone, with nothing to bring the list back.
+  // Wide enough for the list beside the narrowest detail pane (minDetailWidth in src/constants/SplitSizes.ts). Any
+  // narrower, and UIKit shows the detail pane alone, with nothing to bring the list back.
   private static let minimumWindowWidth: CGFloat = 760
   #endif
 
