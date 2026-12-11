@@ -50,8 +50,8 @@ class MainActivity : ReactActivity() {
     // The navigation bar is see-through (edge to edge), so its buttons draw
     // on the app: dark on the light theme, light on the dark one. React Native
     // sets them only when the theme asks for a contrast scrim behind them,
-    // which Material 3's doesn't, so 3-button navigation kept white buttons
-    // on a light screen (Android 10). Set here, and again when the appearance
+    // which Material 3's doesn't, so 3-button navigation would show white
+    // buttons on a light screen (Android 10). Set here, and again when the appearance
     // changes while the app runs (the activity handles uiMode itself).
     private fun matchNavigationButtonsToAppearance() {
         val night =

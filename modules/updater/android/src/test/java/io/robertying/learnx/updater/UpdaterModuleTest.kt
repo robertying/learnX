@@ -310,7 +310,8 @@ class InstallTest {
 
   @Test
   fun definesItsFunctions() {
-    module.definition()
+    // The name JS asks for the module by (`modules/updater`).
+    assertEquals("LearnXUpdater", module.definition().name)
   }
 
   @Test

@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import io.mockk.mockk
 import io.mockk.verify
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -12,7 +13,8 @@ import org.robolectric.RobolectricTestRunner
 class WindowsModuleTest {
   @Test
   fun definesItsFunctions() {
-    WindowsModule().definition()
+    // The name JS asks for the module by (`modules/windows`).
+    assertEquals("LearnXWindows", WindowsModule().definition().name)
   }
 
   @Test

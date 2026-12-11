@@ -3,7 +3,7 @@
 // so each catalog and resource folder repeats the Simplified strings for them,
 // as the JS side (helpers/i18n) also shows Simplified there.
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TYPED_CJK_SPACE } from '../../src/helpers/cjk';
 
@@ -32,8 +32,15 @@ it.each(CATALOGS)('%s gives zh-Hant the zh-Hans strings', file => {
   }
 });
 
-it('repeats values-zh in values-b+zh+Hant on Android', () => {
-  const res = 'android/app/src/main/res';
+// The app's resources and each local module's.
+const ANDROID_RES = [
+  'android/app/src/main/res',
+  ...list('modules')
+    .map(module => `modules/${module}/android/src/main/res`)
+    .filter(res => existsSync(join(root, res, 'values-zh'))),
+];
+
+it.each(ANDROID_RES)('%s repeats values-zh in values-b+zh+Hant', res => {
   const simplified = list(`${res}/values-zh`);
   expect(list(`${res}/values-b+zh+Hant`)).toEqual(simplified);
   for (const file of simplified) {
@@ -41,6 +48,18 @@ it('repeats values-zh in values-b+zh+Hant on Android', () => {
       read(`${res}/values-zh/${file}`),
     );
   }
+});
+
+// Android draws no gap between Chinese and Latin letters or digits: a string
+// has the one `helpers/cjk` adds in the app, or none, never a typed space.
+it.each(ANDROID_RES)('%s types no space between Chinese and Latin', res => {
+  const values = list(`${res}/values-zh`).flatMap(file =>
+    [
+      ...read(`${res}/values-zh/${file}`).matchAll(/<string[^>]*>([^<]*)</g),
+    ].map(([, value]) => value),
+  );
+  expect(values.length).toBeGreaterThan(0);
+  expect(values.filter(value => TYPED_CJK_SPACE.test(value))).toEqual([]);
 });
 
 // iOS draws its own gap between Chinese and Latin letters or digits, so a

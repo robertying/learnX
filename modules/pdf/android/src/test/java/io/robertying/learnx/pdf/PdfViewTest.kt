@@ -57,7 +57,8 @@ class PdfViewTest {
 
   @Test
   fun definesItsView() {
-    PdfModule().definition()
+    // The name JS asks for the module by (`modules/pdf`).
+    assertEquals("LearnXPdf", PdfModule().definition().name)
   }
 
   @Test

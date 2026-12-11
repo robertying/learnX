@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.IntentSender
 import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
@@ -153,7 +154,7 @@ class UpdaterModule : Module() {
       }
     }
 
-    fun statusReceiver(sessionId: Int): android.content.IntentSender {
+    fun statusReceiver(sessionId: Int): IntentSender {
       val action = "${context.packageName}.updater.STATUS.$sessionId"
       ContextCompat.registerReceiver(context, receiver, IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED)
       val intent = Intent(action).setPackage(context.packageName)

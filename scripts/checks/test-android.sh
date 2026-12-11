@@ -1,8 +1,7 @@
 #!/bin/bash
 # Run the local modules' Android unit tests (modules/*/android/src/test, JUnit
-# with Robolectric and MockK) and the app's (android/app/src/test: its
-# Material 3 dialog module), and print their line coverage, failing below the
-# minimum set at the end. Also runs the tests of what the patches in patches/
+# with Robolectric and MockK) and the app's (android/app/src/test), and print
+# their line coverage, failing below the minimum set at the end. Also runs the tests of what the patches in patches/
 # change (android/patch-tests), which test libraries' code, so they have no
 # coverage of their own.
 #
