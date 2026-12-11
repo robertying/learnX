@@ -27,7 +27,7 @@ export const brandRamp = {
 } as const;
 
 /**
- * The Electron app's palette (Windows, later Linux): Fluent 2's neutral and
+ * The Electron app's palette (Windows and Linux): Fluent 2's neutral and
  * status tokens, with the brand ramp as the accent, the colors the Fluent UI
  * components draw too (`web/fluentTheme`). Plain `rgb(…)` strings, as on
  * Android, so the theme's color math works on them.

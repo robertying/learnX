@@ -49,7 +49,8 @@ export interface FormSectionProps {
 
 /**
  * A row's icon, by meaning from `helpers/systemIcons`: an SF Symbol on iOS
- * and Mac, a Material Symbol on Android.
+ * and Mac, a Material Symbol on Android, a Fluent System Icon in the Electron
+ * app.
  */
 export type FormIcon = SystemIconName;
 
@@ -129,8 +130,8 @@ export interface FormButtonProps extends FormRowProps {
   /** Dimmed, and taps do nothing. */
   disabled?: boolean;
   /**
-   * Makes the row one choice of a list: a checkmark (iOS) or radio button
-   * (Android) shows whether it is chosen.
+   * Makes the row one choice of a list: a checkmark (iOS, Mac and the
+   * Electron app) or radio button (Android) shows whether it is chosen.
    */
   selected?: boolean;
 }
@@ -163,7 +164,8 @@ export interface FormNumberFieldProps extends FormRowProps {
 
 /**
  * Text that wraps over several lines, filling the row: a file's name or
- * description. It can be selected and copied on iOS and the Mac.
+ * description. It can be selected and copied on iOS, the Mac and in the
+ * Electron app.
  */
 export interface FormParagraphProps {
   text: string;

@@ -21,7 +21,7 @@ export interface HeaderTitleProps {
 // Navigation bar titles keep their size on iOS, as UIKit's do. Android's
 // top app bar titles follow the font scale, up to 1.3x so they fit the bar
 // beside its buttons.
-const allowFontScaling = !isApple();
+const allowFontScaling = isAndroid();
 const maxFontSizeMultiplier = 1.3;
 
 /**

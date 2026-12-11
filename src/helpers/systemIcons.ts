@@ -486,7 +486,7 @@ export const systemIcons = {
 export type SystemIconName = keyof typeof systemIcons;
 
 /**
- * The Fluent System Icons an icon can be in the Electron app (Windows, later
+ * The Fluent System Icons an icon can be in the Electron app (Windows and
  * Linux): `@fluentui/react-icons` component names, which `web/fluentIcons`
  * imports by name (a test checks each is there).
  */

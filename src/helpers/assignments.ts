@@ -42,7 +42,7 @@ export const deadlineText = (deadline: string, now?: dayjs.ConfigType) => {
     return t('deadlinePassed', { time: relativeTime(n, dl) });
   }
   if (isFarOff(dl, n)) {
-    return t('deadlineOn', { date: formatDate(dl, 'deadlineDateFormat') });
+    return t('deadlineAt', { date: formatDate(dl, 'deadlineDateFormat') });
   }
   const left = dl.diff(n);
   if (left < HOUR) {

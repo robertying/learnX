@@ -496,7 +496,6 @@ const zh: typeof en = {
   deadlineToday: '今天{time}截止',
   deadlineTomorrow: '明天{time}截止',
   deadlineAt: '{date}截止',
-  deadlineOn: '{date}截止',
   deadlineDateFormat: 'YYYY年M月D日',
   listYesterday: '昨天',
   listWeekdayFormat: 'dddd',

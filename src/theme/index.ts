@@ -108,8 +108,9 @@ type ToneColors<C = ColorValue> = Record<StatusTone, C>;
 /**
  * Material 3 custom colors for the status hues Material has no role for,
  * from `@material/material-color-utilities` 0.3.0 (`customColor` with
- * blending, harmonized to the seed #660874, from Apple's hues): color, on color, container and on
- * container, for light and dark. Red is the error role.
+ * blending, harmonized to the seed #660874, from Apple's hues): color, on
+ * color, container and on container, for light and dark. Red is the error
+ * role.
  */
 const materialCustom = {
   light: {
@@ -254,7 +255,7 @@ const system = (name: string) => PlatformColor(name);
  * Form rows. The system colors are too light to read as text in light mode
  * (orange and green are about 2:1 on white), so light mode uses Apple's
  * Increase Contrast shade of each, darkened just enough for 4.5:1 on its own
- * 15% tint over the grouped background (tested in `__tests__/hooks.test.ts`).
+ * 15% tint over the grouped background (tested in `__tests__/index.test.ts`).
  * Dark mode keeps the system color's own value, and Increase Contrast its
  * accessible dark shade.
  */

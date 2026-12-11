@@ -16,7 +16,7 @@ export interface BrowserToolbarProps {
   onOverlapChange?: (overlap: number) => void;
 }
 
-/** A toolbar button, the same on both platforms. */
+/** A toolbar button, the same on every platform. */
 export interface BrowserToolbarItem {
   icon: 'back' | 'forward' | 'refresh' | 'openInBrowser';
   label: string;

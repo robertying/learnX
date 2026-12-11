@@ -116,7 +116,7 @@ const FilterList = <T extends Notice | Assignment | File | Course>({
   const openedId =
     detailRoot?.name === detailScreens[type] ? detailRoot.id : undefined;
   // The window comes back to this list and item after an over-the-air reload,
-  // and on iPad or Mac after a relaunch.
+  // and after the system ended the app in the background.
   useWindowRestoration({ type, id: openedId });
   const opened = openedId
     ? [all, hidden, archived ?? []].flat().find(item => item.id === openedId)
