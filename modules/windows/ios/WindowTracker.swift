@@ -110,6 +110,26 @@ public enum WindowTracker {
     link(for: windowId).flatMap(URL.init(string:)).map(activity(opening:))
   }
 
+  // MARK: Links before JS listens
+
+  /// Notes a link delivered to a window after it connected. React Native passes such a link to JS as an event, which
+  /// a window whose React root doesn't listen yet would miss: a link that brings the Mac app to the front with no
+  /// window open reaches the window that opens for it a moment after it connects. Kept until the root takes it
+  /// (`takeEarlyLink(for:)`); once it has, the root hears links as events.
+  public static func noteLink(_ url: URL, for windowId: String) {
+    state.noteLink(url.absoluteString, for: windowId)
+  }
+
+  /// The link a window got before its root listened, once. Call as the root starts listening for links.
+  public static func takeEarlyLink(for windowId: String) -> String? {
+    state.takeEarlyLink(for: windowId)
+  }
+
+  /// A window that disconnects connects again with a new root, which starts over.
+  public static func windowDidDisconnect(_ windowId: String) {
+    state.stopListening(windowId)
+  }
+
   // MARK: Naming windows
 
   /// Names a window after what it shows: the Mac lists it by this name in the Dock's and the Window menu, and iPadOS
@@ -153,6 +173,23 @@ public enum WindowTracker {
     return restoration.flatMap(url(of:)).map { ($0, true) }
   }
 
+  /// What the window `windowId` opens with as it connects (`initialLink`), which it also shows from now on as far as
+  /// its restoration goes. UIKit can save the window's restoration activity before JS has said what the window shows:
+  /// a window connected in the background, or one UIKit takes back and connects again while the app runs. Saving
+  /// none then would lose what the window comes back to the next time.
+  public static func connect(
+    _ windowId: String,
+    urls: [URL],
+    activities: [NSUserActivity],
+    restoration: NSUserActivity?
+  ) -> (url: URL, restored: Bool)? {
+    let link = initialLink(urls: urls, activities: activities, restoration: restoration)
+    if let link {
+      setLink(link.url.absoluteString, for: windowId)
+    }
+    return link
+  }
+
   /// Opens a new window on `url`, a learnx:// link.
   @MainActor public static func open(_ url: URL, application: UIApplication = .shared) {
     let options = UIScene.ActivationRequestOptions()
@@ -175,6 +212,8 @@ final class WindowState: @unchecked Sendable {
   private var _target: String?
   private var _supportsMultipleWindows = false
   private var links: [String: String] = [:]
+  private var earlyLinks: [String: String] = [:]
+  private var listening: Set<String> = []
 
   var target: String? {
     get { lock.withLock { _target } }
@@ -192,6 +231,28 @@ final class WindowState: @unchecked Sendable {
 
   func setLink(_ link: String?, for windowId: String) {
     lock.withLock { links[windowId] = link }
+  }
+
+  func noteLink(_ link: String, for windowId: String) {
+    lock.withLock {
+      if !listening.contains(windowId) {
+        earlyLinks[windowId] = link
+      }
+    }
+  }
+
+  func takeEarlyLink(for windowId: String) -> String? {
+    lock.withLock {
+      listening.insert(windowId)
+      return earlyLinks.removeValue(forKey: windowId)
+    }
+  }
+
+  func stopListening(_ windowId: String) {
+    lock.withLock {
+      listening.remove(windowId)
+      earlyLinks[windowId] = nil
+    }
   }
 }
 

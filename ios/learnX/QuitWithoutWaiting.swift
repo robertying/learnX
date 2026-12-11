@@ -3,8 +3,8 @@ import UIKit
 
 /// Lets the Mac app quit at once. Mac Catalyst waits for the app's background tasks before it lets the app quit (for
 /// up to 35 s), and Firebase Analytics begins one each time the app resigns active, which quitting does, then holds it
-/// for up to 15 s. Nothing suspends a Mac app in the background, so that task keeps nothing running there and only
-/// held up Quit: on the Mac it isn't started. Analytics keeps the events it hasn't sent and sends them later.
+/// for up to 15 s. Nothing suspends a Mac app in the background, so that task keeps nothing running there and would
+/// only hold up Quit: on the Mac it isn't started. Analytics keeps the events it hasn't sent and sends them later.
 enum QuitWithoutWaiting {
   /// The background tasks the Mac doesn't start.
   static let skippedTasks: Set<String> = ["APMAnalyticsMeasurementBackgroundTask"]

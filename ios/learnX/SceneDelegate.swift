@@ -8,9 +8,8 @@ internal import LearnXWindows
 @objc(SceneDelegate)
 class SceneDelegate: ExpoAppSceneDelegate {
   #if targetEnvironment(macCatalyst)
-  // Wide enough for the list beside the narrowest detail pane
-  // (minDetailWidth in src/constants/SplitSizes.ts). Any narrower, and
-  // UIKit shows the detail pane alone, with nothing to bring the list back.
+  // Wide enough for the list beside the narrowest detail pane (minDetailWidth in src/constants/SplitSizes.ts). Any
+  // narrower, and UIKit shows the detail pane alone, with nothing to bring the list back.
   private static let minimumWindowWidth: CGFloat = 760
   #endif
 
@@ -41,7 +40,8 @@ class SceneDelegate: ExpoAppSceneDelegate {
     // Before React Native starts: what the connection delivers is for this window.
     WindowTracker.setTarget(scene)
     var properties: [AnyHashable: Any] = ["windowId": session.persistentIdentifier]
-    let initialLink = WindowTracker.initialLink(
+    let initialLink = WindowTracker.connect(
+      session.persistentIdentifier,
       urls: connectionOptions.urlContexts.map(\.url),
       activities: Array(connectionOptions.userActivities),
       restoration: session.stateRestorationActivity
@@ -108,6 +108,7 @@ class SceneDelegate: ExpoAppSceneDelegate {
         .first
     }
     super.sceneDidDisconnect(scene)
+    WindowTracker.windowDidDisconnect(scene.session.persistentIdentifier)
     #if targetEnvironment(macCatalyst)
     MenuBar.windowDidDisconnect(scene.session.persistentIdentifier)
     // A window disconnects when it closes, and a closed one stays closed after a relaunch. Its session is no longer
@@ -122,6 +123,10 @@ class SceneDelegate: ExpoAppSceneDelegate {
 
   override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
     WindowTracker.setTarget(scene)
+    // React Native passes the link to JS as an event, which this window's root misses if it isn't listening yet.
+    if let url = URLContexts.first?.url {
+      WindowTracker.noteLink(url, for: scene.session.persistentIdentifier)
+    }
     super.scene(scene, openURLContexts: URLContexts)
   }
 

@@ -2,13 +2,11 @@ import ObjectiveC
 import UIKit
 
 extension UIScrollView {
-  /// From iOS 26 the header's glass blurs what scrolls under it: the soft scroll
-  /// edge effect, which is what the automatic style gives on iPhone and in an
-  /// iPad split view's primary column. In its other columns (the detail pane, and
-  /// the list beside the sidebar in landscape) UIKit picks the hard one instead,
-  /// an opaque band with a line under the header. Every scroll view that keeps the
-  /// automatic style gets the soft one, so all of them look alike. Mac keeps its
-  /// own.
+  /// From iOS 26 the header's glass blurs what scrolls under it: the soft scroll edge effect, which is what the
+  /// automatic style gives on iPhone and in an iPad split view's primary column. In its other columns (the detail pane,
+  /// and the list beside the sidebar in landscape) UIKit picks the hard one instead, an opaque band with a line under
+  /// the header. Every scroll view that keeps the automatic style gets the soft one, so all of them look alike. Mac
+  /// keeps its own.
   static func preferSoftTopEdgeEffect() {
     _ = swizzleDidMoveToWindow
   }
@@ -28,8 +26,7 @@ extension UIScrollView {
       )
     else { return }
 
-    // Where UIScrollView only inherits the method, it gets one of its own, so
-    // that UIView's stays as it is.
+    // Where UIScrollView only inherits the method, it gets one of its own, so that UIView's stays as it is.
     if class_addMethod(
       UIScrollView.self,
       original,
