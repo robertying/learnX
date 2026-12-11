@@ -9,18 +9,26 @@ import {
   takeReloadLink,
   takeRestoredLink,
 } from 'services/windows';
-import { useWindow } from 'hooks/useWindow';
+import { useWindow, useWindowRoot } from 'hooks/useWindow';
 
 /**
- * The link that launched the app (or a window) stays its initial URL for as
- * long as the app runs; it's opened once, not again on a later mount (e.g.
- * after logging in again). By window id; the empty string where there's only
- * one window.
+ * A window's link stays its initial URL for as long as its root is mounted;
+ * it's opened once, not again on a later mount of the main UI (e.g. after
+ * logging in again). By the window's root (`useWindowRoot`): a window that
+ * UIKit disconnected in the background and connects again opens what it
+ * comes back with. With one window and no id, the link that launched the app
+ * stays React Native's initial URL for as long as the app runs, whichever
+ * root asks.
  */
-const initialUrlHandled = new Set<string>();
+let initialUrlHandled = new WeakSet<object>();
 
 /** For tests: as at launch. */
-export const resetLinkTaps = () => initialUrlHandled.clear();
+export const resetLinkTaps = () => {
+  initialUrlHandled = new WeakSet();
+};
+
+/** Stands for the one window with no id (`initialUrlHandled`). */
+const ONLY_WINDOW = {};
 
 /**
  * Opens learnx:// links: those of tapped widget rows (the assignment's detail,
@@ -35,6 +43,7 @@ export const resetLinkTaps = () => initialUrlHandled.clear();
 const useLinkTaps = () => {
   const open = useEffectEvent(useOpenTarget());
   const { windowId, initialURL } = useWindow();
+  const root = useWindowRoot();
 
   useEffect(() => {
     const handle = (url: string | null | undefined, restored = false) => {
@@ -47,8 +56,9 @@ const useLinkTaps = () => {
       }
     };
 
-    const first = !initialUrlHandled.has(windowId ?? '');
-    initialUrlHandled.add(windowId ?? '');
+    const handledKey = windowId ? root : ONLY_WINDOW;
+    const first = !initialUrlHandled.has(handledKey);
+    initialUrlHandled.add(handledKey);
     const reloaded = first ? takeReloadLink(windowId) : undefined;
     if (reloaded) {
       handle(reloaded, true);
@@ -85,7 +95,7 @@ const useLinkTaps = () => {
       }
     });
     return () => subscription.remove();
-  }, [windowId, initialURL]);
+  }, [windowId, initialURL, root]);
 };
 
 export default useLinkTaps;

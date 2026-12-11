@@ -4,6 +4,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useState,
   type PropsWithChildren,
 } from 'react';
 import { NavigationContext, useIsFocused } from '@react-navigation/native';
@@ -29,6 +30,12 @@ export interface WindowProps {
 }
 
 const WindowContext = createContext<WindowProps>({});
+
+/** Stands for the app's JS runtime, where no window root says otherwise. */
+const RUNTIME_ROOT = {};
+
+/** Stands for one mount of a window's root (`useWindowRoot`). */
+const WindowRootContext = createContext<object>(RUNTIME_ROOT);
 
 // A split view's detail pane has a navigation container of its own, whose
 // screen stays focused while another tab is selected.
@@ -62,13 +69,25 @@ export const WindowProvider: React.FC<PropsWithChildren<WindowProps>> = ({
     () => ({ windowId, initialURL }),
     [windowId, initialURL],
   );
+  const [root] = useState(() => ({}));
   return (
-    <WindowContext.Provider value={value}>{children}</WindowContext.Provider>
+    <WindowContext.Provider value={value}>
+      <WindowRootContext.Provider value={root}>
+        {children}
+      </WindowRootContext.Provider>
+    </WindowContext.Provider>
   );
 };
 
 /** The window this root draws in, and the link it opened with. */
 export const useWindow = () => useContext(WindowContext);
+
+/**
+ * Stands for this mount of the window's root: a window that UIKit
+ * disconnects in the background, to take back its memory, and connects again
+ * later mounts a new root with the same id on the same JS runtime.
+ */
+export const useWindowRoot = () => useContext(WindowRootContext);
 
 /**
  * Whether this window does the app-wide work (`services/windows`): always
