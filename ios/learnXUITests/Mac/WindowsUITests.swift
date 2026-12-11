@@ -168,17 +168,26 @@ final class WindowsUITests: LearnXUITestCase {
     waitForAbsence(app.sheets.firstMatch, "Search")
   }
 
-  /// Brings `window` to the front with ⌘` (Cycle Through Windows), until its sidebar takes clicks, and clicks it
-  /// (the window clicked in becomes the target). Clicking it directly could land on the window in front.
+  /// Brings `window` to the front by clicking its title bar where no other window covers it, as a person would, then
+  /// clicks its sidebar (the window clicked in becomes the target). XCUITest counts an element under another of the
+  /// app's windows as hittable, so clicking the sidebar first could land on the window in front.
   private func bringToFront(_ window: XCUIElement) throws {
-    let sidebar = window.descendants(matching: .any)["tab-notices"]
-    let hittable = NSPredicate(format: "hittable == true")
-    for _ in 0..<3 where !sidebar.isHittable {
-      app.typeKey("`", modifierFlags: .command)
-      _ = XCTWaiter().wait(for: [expectation(for: hittable, evaluatedWith: sidebar)], timeout: 3)
+    let frame = window.frame
+    // The others' frames: this window's, once. A window right over this one covers it all.
+    var others = windows.allElementsBoundByIndex.map(\.frame)
+    others.remove(at: try XCTUnwrap(others.firstIndex(of: frame)))
+    // Along the title bar, right to left, clear of the window's own buttons on the left.
+    let titleBar = stride(from: frame.maxX - 20, to: frame.minX + 120, by: -40).map {
+      CGPoint(x: $0, y: frame.minY + 8)
     }
-    XCTAssertTrue(sidebar.isHittable, "\(window) didn't come to the front\n\(app.debugDescription)")
-    sidebar.click()
+    let point = try XCTUnwrap(
+      titleBar.first { point in !others.contains { $0.contains(point) } },
+      "the other windows cover \(window)'s title bar"
+    )
+    window.coordinate(withNormalizedOffset: .zero)
+      .withOffset(CGVector(dx: point.x - frame.minX, dy: point.y - frame.minY))
+      .click()
+    window.descendants(matching: .any)["tab-notices"].click()
   }
 
   /// File › New Window: UIKit's own item for an app with several windows, in the language the app runs in.
