@@ -1,4 +1,10 @@
-import { Children, Fragment, isValidElement, ReactNode } from 'react';
+import {
+  Children,
+  Fragment,
+  isValidElement,
+  ReactElement,
+  ReactNode,
+} from 'react';
 import { Text } from 'react-native';
 
 /**
@@ -15,7 +21,7 @@ interface ScreenConfig {
   options?: Record<string, unknown>;
   groupOptions?: Record<string, unknown>;
   /** The screen's `layout`, or its group's `screenLayout`. */
-  layout?: (props: { children: ReactNode }) => ReactNode;
+  layout?: (props: { children: ReactNode }) => ReactElement;
 }
 
 export const optionsArgs = {
@@ -89,9 +95,10 @@ const Navigator = ({
       {JSON.stringify(
         plain({
           ...props,
-          screens: screens.map(({ layout, ...s }) => ({
+          screens: screens.map(s => ({
             ...s,
             component: !!s.component,
+            layout: undefined,
           })),
         }),
       )}
