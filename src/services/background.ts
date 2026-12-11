@@ -165,8 +165,6 @@ export const syncContent = async ({
     result: SyncResult,
     details: Pick<SyncRun, 'courses'> & { cutShort?: boolean } = {},
   ) => {
-    clearTimeout(timer);
-    appOpening?.remove();
     const { cutShort, ...rest } = details;
     const run: SyncRun = {
       startedAt,
@@ -186,118 +184,126 @@ export const syncContent = async ({
     return result;
   };
 
-  if (trigger === 'system' && AppState.currentState === 'active') {
-    stop.abort('app');
-    return record({ status: 'skipped' }, { cutShort: true });
+  try {
+    if (trigger === 'system' && AppState.currentState === 'active') {
+      stop.abort('app');
+      return record({ status: 'skipped' }, { cutShort: true });
+    }
+
+    // The task can run before the app UI has loaded them.
+    const [credentials] = await Promise.all([
+      loadCredentials(),
+      restoreQueryCache(),
+    ]);
+    const shownSemester = getUserData().currentSemester;
+    const courses =
+      shownSemester &&
+      queryClient.getQueryData(coursesQuery(shownSemester).queryKey);
+
+    if (!shownSemester || !hasSavedLogin(credentials) || !courses?.length) {
+      return record({ status: 'skipped' });
+    }
+
+    // Keeps the session if it's still good (the app may be running) and logs
+    // in only when it has expired, rather than a full SSO login every run. A
+    // login is a few requests, each allowed a minute, so it counts against the
+    // budget like the fetches.
+    const loginStartedAt = Date.now();
+    const session = await untilAborted(
+      ensureSession().then(
+        () => 'open' as const,
+        () => 'failed' as const,
+      ),
+      stop.signal,
+    );
+    loginMs = Date.now() - loginStartedAt;
+    if (session !== 'open') {
+      return record({ status: 'skipped' }, { cutShort: !session });
+    }
+
+    // Favorites and notices read while offline (or from a notification) go up
+    // first, so the lists fetched below already have them.
+    await flushServerActionsWithin(Math.min(5_000, deadline - Date.now()), {
+      requireLogin: false,
+    });
+
+    const semesterId =
+      (await untilAborted(followLatestSemester(shownSemester), stop.signal)) ??
+      shownSemester;
+    // Nothing is shown or notified for hidden courses, so they aren't fetched.
+    const hidden = new Set(getUserData().hiddenCourses);
+    const courseIds = (
+      queryClient.getQueryData(coursesQuery(semesterId).queryKey) ?? []
+    )
+      .map(course => course.id)
+      .filter(id => !hidden.has(id));
+    if (courseIds.length === 0) {
+      return record({ status: 'skipped' });
+    }
+
+    const before: ContentLists = Object.fromEntries(
+      SYNC_LISTS.map(list => [
+        list,
+        queryClient.getQueryData(queryKeys.content(list, semesterId)),
+      ]),
+    );
+
+    // The three lists share the screens' limiter, which starts assignments
+    // first, so deadlines are in if time runs out.
+    const fetchStartedAt = Date.now();
+    const runs = await Promise.all(
+      SYNC_LISTS.map(list =>
+        contentLists[list].fetchCourses(semesterId, courseIds, {
+          signal: stop.signal,
+        }),
+      ),
+    );
+    const counts = Object.fromEntries(
+      SYNC_LISTS.map((list, i) => [
+        list,
+        { fetched: runs[i].fetched.size, total: courseIds.length },
+      ]),
+    ) as NonNullable<SyncRun['courses']>;
+    // Saves the courses of each list that came back into it.
+    const after: ContentLists = Object.fromEntries(
+      await Promise.all(
+        SYNC_LISTS.map(async (list, i) => {
+          const { fetched } = runs[i];
+          const items =
+            fetched.size > 0
+              ? await contentLists[list].putCourses(semesterId, fetched, {
+                  complete: fetched.size === courseIds.length,
+                  startedAt: fetchStartedAt,
+                })
+              : undefined;
+          return [list, items];
+        }),
+      ),
+    );
+    const details = {
+      courses: counts,
+      cutShort: runs.some(run => run.stopped),
+    };
+
+    if (!after.notices && !after.assignments && !after.files) {
+      return record({ status: 'failed' }, details);
+    }
+    // After the lists, which matter more if time runs short.
+    await refreshTimetable(deadline, stop.signal);
+    // The lists saved above update the widgets, reminders and Spotlight
+    // (services/surfaces); wait for that before the system ends the task.
+    await waitAtMost(refreshSurfaces(), SURFACES_WAIT_MS);
+    return record(
+      { status: 'synced', diff: diffContent(before, after) },
+      details,
+    );
+  } finally {
+    // Also when a step throws, which records no run: nothing of this run
+    // keeps ticking or listening after it.
+    clearTimeout(timer);
+    appOpening?.remove();
+    stalls();
   }
-
-  // The task can run before the app UI has loaded them.
-  const [credentials] = await Promise.all([
-    loadCredentials(),
-    restoreQueryCache(),
-  ]);
-  const shownSemester = getUserData().currentSemester;
-  const courses =
-    shownSemester &&
-    queryClient.getQueryData(coursesQuery(shownSemester).queryKey);
-
-  if (!shownSemester || !hasSavedLogin(credentials) || !courses?.length) {
-    return record({ status: 'skipped' });
-  }
-
-  // Keeps the session if it's still good (the app may be running) and logs
-  // in only when it has expired, rather than a full SSO login every run. A
-  // login is a few requests, each allowed a minute, so it counts against the
-  // budget like the fetches.
-  const loginStartedAt = Date.now();
-  const session = await untilAborted(
-    ensureSession().then(
-      () => 'open' as const,
-      () => 'failed' as const,
-    ),
-    stop.signal,
-  );
-  loginMs = Date.now() - loginStartedAt;
-  if (session !== 'open') {
-    return record({ status: 'skipped' }, { cutShort: !session });
-  }
-
-  // Favorites and notices read while offline (or from a notification) go up
-  // first, so the lists fetched below already have them.
-  await flushServerActionsWithin(Math.min(5_000, deadline - Date.now()), {
-    requireLogin: false,
-  });
-
-  const semesterId =
-    (await untilAborted(followLatestSemester(shownSemester), stop.signal)) ??
-    shownSemester;
-  // Nothing is shown or notified for hidden courses, so they aren't fetched.
-  const hidden = new Set(getUserData().hiddenCourses);
-  const courseIds = (
-    queryClient.getQueryData(coursesQuery(semesterId).queryKey) ?? []
-  )
-    .map(course => course.id)
-    .filter(id => !hidden.has(id));
-  if (courseIds.length === 0) {
-    return record({ status: 'skipped' });
-  }
-
-  const before: ContentLists = Object.fromEntries(
-    SYNC_LISTS.map(list => [
-      list,
-      queryClient.getQueryData(queryKeys.content(list, semesterId)),
-    ]),
-  );
-
-  // The three lists share the screens' limiter, which starts assignments
-  // first, so deadlines are in if time runs out.
-  const fetchStartedAt = Date.now();
-  const runs = await Promise.all(
-    SYNC_LISTS.map(list =>
-      contentLists[list].fetchCourses(semesterId, courseIds, {
-        signal: stop.signal,
-      }),
-    ),
-  );
-  const counts = Object.fromEntries(
-    SYNC_LISTS.map((list, i) => [
-      list,
-      { fetched: runs[i].fetched.size, total: courseIds.length },
-    ]),
-  ) as NonNullable<SyncRun['courses']>;
-  // Saves the courses of each list that came back into it.
-  const after: ContentLists = Object.fromEntries(
-    await Promise.all(
-      SYNC_LISTS.map(async (list, i) => {
-        const { fetched } = runs[i];
-        const items =
-          fetched.size > 0
-            ? await contentLists[list].putCourses(semesterId, fetched, {
-                complete: fetched.size === courseIds.length,
-                startedAt: fetchStartedAt,
-              })
-            : undefined;
-        return [list, items];
-      }),
-    ),
-  );
-  const details = {
-    courses: counts,
-    cutShort: runs.some(run => run.stopped),
-  };
-
-  if (!after.notices && !after.assignments && !after.files) {
-    return record({ status: 'failed' }, details);
-  }
-  // After the lists, which matter more if time runs short.
-  await refreshTimetable(deadline, stop.signal);
-  // The lists saved above update the widgets, reminders and Spotlight
-  // (services/surfaces); wait for that before the system ends the task.
-  await waitAtMost(refreshSurfaces(), SURFACES_WAIT_MS);
-  return record(
-    { status: 'synced', diff: diffContent(before, after) },
-    details,
-  );
 };
 
 /**

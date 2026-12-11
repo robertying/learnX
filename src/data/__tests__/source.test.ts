@@ -486,6 +486,26 @@ describe('a refused saved login', () => {
     expect(savedLoginRefusal()?.failure).toBe('untrustedDevice');
   });
 
+  it("keeps its time while thu-learn-lib rejects with the server's answer again", async () => {
+    // thu-learn-lib remembers the refusal, and rejects the logins it would
+    // start by itself with the same error.
+    const refusal = { reason: FailReason.BAD_CREDENTIAL, extra: 'wrong' };
+    mockEnsureSession.mockRejectedValue(refusal);
+    await expect(dataSource.ensureSession()).rejects.toBe(refusal);
+    await settle();
+    jest.setSystemTime(5_000);
+    await expect(dataSource.ensureSession()).rejects.toBe(refusal);
+    await settle();
+    expect(savedLoginRefusal()?.at).toBe(1_000);
+
+    // What the server answers to a later login counts from then.
+    mockEnsureSession.mockRejectedValue({ ...refusal });
+    await expect(dataSource.ensureSession()).rejects.toBeDefined();
+    await settle();
+    expect(savedLoginRefusal()?.at).toBe(5_000);
+    mockEnsureSession.mockImplementation(() => Promise.resolve());
+  });
+
   it("isn't remembered for a typed login, another error or a mock session", async () => {
     mockLogin.mockRejectedValueOnce(badCredential);
     await expect(loginWithFingerPrint(saved)).rejects.toBe(badCredential);
