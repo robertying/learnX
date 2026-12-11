@@ -81,7 +81,12 @@ const canLogIn = () => {
  * then the open lists that are out of date.
  */
 const useReLogin = () => {
-  const appState = useRef(AppState.currentState);
+  // Whether the app has been left since this hook last saw it in front.
+  // Not at a launch in the foreground, whose first turn to active is no
+  // return: an update downloaded at launch waits for a real one, rather than
+  // reload the app the person just opened. A launch in the background (a
+  // background task) has been away all along.
+  const left = useRef(AppState.currentState === 'background');
   const [active, setActive] = useState(AppState.currentState === 'active');
   const retries = useRef(0);
 
@@ -139,18 +144,15 @@ const useReLogin = () => {
     }
 
     const sub = AppState.addEventListener('change', nextAppState => {
-      if (appState.current === 'active' && nextAppState !== 'active') {
+      if (nextAppState === 'active') {
+        if (left.current) {
+          left.current = false;
+          void handleReturn();
+        }
+      } else if (!left.current) {
+        left.current = true;
         lastActive.time = dayjs();
       }
-
-      if (
-        appState.current?.match(/inactive|background/) &&
-        nextAppState === 'active'
-      ) {
-        void handleReturn();
-      }
-
-      appState.current = nextAppState;
       setActive(nextAppState === 'active');
     });
 

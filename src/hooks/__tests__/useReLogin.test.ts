@@ -260,6 +260,41 @@ describe('useReLogin', () => {
     expect(refetch).not.toHaveBeenCalled();
   });
 
+  describe('at launch', () => {
+    beforeEach(() => {
+      jest.replaceProperty(Updates, 'isEnabled', true);
+      jest.mocked(Updates.useUpdates).mockReturnValue({
+        isUpdatePending: true,
+      } as ReturnType<typeof Updates.useUpdates>);
+    });
+
+    const turnActive = async () => {
+      const onChange = jest
+        .mocked(AppState.addEventListener)
+        .mock.calls.at(-1)![1] as (state: string) => void;
+      await act(() => onChange('active'));
+    };
+
+    it('keeps an update downloaded before the app first turns active', async () => {
+      (AppState as { currentState: string }).currentState = 'inactive';
+      await launch();
+
+      await turnActive();
+
+      expect(Updates.reloadAsync).not.toHaveBeenCalled();
+      expect(login).not.toHaveBeenCalled();
+    });
+
+    it('starts it on coming back to an app launched in the background', async () => {
+      (AppState as { currentState: string }).currentState = 'background';
+      await launch();
+
+      await turnActive();
+
+      expect(Updates.reloadAsync).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('when Android changed the language under the app', () => {
     beforeEach(() => {
       jest.replaceProperty(Platform, 'OS', 'android');
