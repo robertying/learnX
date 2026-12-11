@@ -64,6 +64,7 @@ export const installBridge = (overrides: Partial<Bridge> = {}): Bridge => {
       saveText: jest.fn(async () => null),
       pickDirectory: jest.fn(async () => null),
       pickFiles: jest.fn(async () => null),
+      onDownload: jest.fn(),
     },
     notifications: {
       supported: jest.fn(async () => true),

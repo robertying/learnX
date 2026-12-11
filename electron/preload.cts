@@ -83,6 +83,9 @@ const learnx: Bridge = {
       ipcRenderer.invoke('shell:saveText', name, content),
     pickDirectory: () => ipcRenderer.invoke('shell:pickDirectory'),
     pickFiles: options => ipcRenderer.invoke('shell:pickFiles', options),
+    onDownload: listener => {
+      ipcRenderer.on('shell:download', (_event, name) => listener(name));
+    },
   },
   notifications: {
     supported: () => ipcRenderer.invoke('notifications:supported'),

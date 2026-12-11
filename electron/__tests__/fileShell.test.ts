@@ -402,14 +402,17 @@ describe("a web view's download", () => {
     ).toBe(false);
   });
 
-  it('saves nothing when the download fails', async () => {
+  it('saves nothing, and says so, when the download fails', async () => {
     const { downloadItem } = item();
     const target = path.join(elsewhere, 'slides.pdf');
     dialog.showSaveDialog.mockResolvedValueOnce({ filePath: target });
     const saved = shellFor().saveDownload(null, downloadItem as never);
     downloadItem.once.mock.calls[0][1]({}, 'interrupted');
-    await expect(saved).resolves.toBeNull();
+    await expect(saved).rejects.toThrow('download interrupted');
     expect(fs.existsSync(target)).toBe(false);
+    expect(
+      fs.existsSync(path.join(root, 'Caches', 'webview-downloads', 'id1')),
+    ).toBe(false);
   });
 
   it.each([

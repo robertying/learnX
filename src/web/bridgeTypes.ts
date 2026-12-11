@@ -279,6 +279,12 @@ export interface Bridge {
     saveText: (name: string, content: string) => Promise<string | null>;
     /** A folder the user picked, which the page may then write in. */
     pickDirectory: () => Promise<string | null>;
+    /**
+     * Hears how each download a web view or the file preview started ended:
+     * the name it was saved under, or null when it failed. A cancelled one
+     * isn't reported.
+     */
+    onDownload: (listener: (name: string | null) => void) => void;
     pickFiles: (options?: {
       images?: boolean;
       multiple?: boolean;
