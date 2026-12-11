@@ -65,9 +65,13 @@ it('sets the mock network from its link without opening anything', async () => {
 
 describe('with several windows (iPad, Mac)', () => {
   const inWindow =
-    (windowId: string, initialURL?: string) =>
+    (windowId: string, initialURL?: string, initialURLRestored?: boolean) =>
     ({ children }: React.PropsWithChildren) =>
-      createElement(WindowProvider, { windowId, initialURL }, children);
+      createElement(
+        WindowProvider,
+        { windowId, initialURL, initialURLRestored },
+        children,
+      );
 
   afterEach(() => {
     Windows.targetWindowId.mockReturnValue(null);
@@ -101,14 +105,29 @@ describe('with several windows (iPad, Mac)', () => {
   it('opens its link again in a window connected again', async () => {
     // UIKit disconnected the window in the background and connects it again
     // with what it showed: a new root, with the same id, on the same JS.
-    const wrapper = inWindow('w4', getTargetUrl({ type: 'file', id: 'f2' }));
-    const first = await renderHook(() => useLinkTaps(), { wrapper });
+    const url = getTargetUrl({ type: 'file', id: 'f2' });
+    const first = await renderHook(() => useLinkTaps(), {
+      wrapper: inWindow('w4', url),
+    });
     await first.unmount();
-    await renderHook(() => useLinkTaps(), { wrapper });
+    await renderHook(() => useLinkTaps(), {
+      wrapper: inWindow('w4', url, true),
+    });
     expect(mockOpen).toHaveBeenCalledTimes(2);
     expect(mockOpen).toHaveBeenLastCalledWith(
       { type: 'file', id: 'f2' },
-      { restored: false },
+      { restored: true },
+    );
+  });
+
+  it('counts what a window only comes back to as restored', async () => {
+    // After a relaunch, the scene says the link is its own restoration.
+    await renderHook(() => useLinkTaps(), {
+      wrapper: inWindow('w5', getTargetUrl({ type: 'notice', id: 'n1' }), true),
+    });
+    expect(mockOpen).toHaveBeenCalledWith(
+      { type: 'notice', id: 'n1' },
+      { restored: true },
     );
   });
 

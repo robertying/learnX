@@ -27,6 +27,12 @@ export interface WindowProps {
   windowId?: string;
   /** The learnx:// link the window opened with, if any. */
   initialURL?: string;
+  /**
+   * Whether that link is only what the window showed before it comes back
+   * (after a relaunch, or after iOS disconnected it in the background),
+   * rather than a page it was asked to open.
+   */
+  initialURLRestored?: boolean;
 }
 
 const WindowContext = createContext<WindowProps>({});
@@ -59,6 +65,7 @@ export const DetailPane: React.FC<PropsWithChildren> = ({ children }) => (
 export const WindowProvider: React.FC<PropsWithChildren<WindowProps>> = ({
   windowId,
   initialURL,
+  initialURLRestored,
   children,
 }) => {
   useLayoutEffect(
@@ -66,8 +73,8 @@ export const WindowProvider: React.FC<PropsWithChildren<WindowProps>> = ({
     [windowId],
   );
   const value = useMemo(
-    () => ({ windowId, initialURL }),
-    [windowId, initialURL],
+    () => ({ windowId, initialURL, initialURLRestored }),
+    [windowId, initialURL, initialURLRestored],
   );
   const [root] = useState(() => ({}));
   return (

@@ -140,9 +140,17 @@ public enum WindowTracker {
   }
 
   /// What a connecting window opens with: a link it was opened with, else a window opened by `open(_:)`, else what
-  /// it showed before a relaunch (its session's restoration activity, listed last).
-  public static func initialURL(urls: [URL], activities: [NSUserActivity]) -> URL? {
-    urls.first ?? activities.lazy.compactMap(url(of:)).first
+  /// it showed before a relaunch (`restoration`, its session's restoration activity). `restored` says it is the last:
+  /// nobody asked for the page, the window only comes back to it.
+  public static func initialLink(
+    urls: [URL],
+    activities: [NSUserActivity],
+    restoration: NSUserActivity?
+  ) -> (url: URL, restored: Bool)? {
+    if let url = urls.first ?? activities.lazy.compactMap(url(of:)).first {
+      return (url, false)
+    }
+    return restoration.flatMap(url(of:)).map { ($0, true) }
   }
 
   /// Opens a new window on `url`, a learnx:// link.

@@ -42,7 +42,7 @@ const ONLY_WINDOW = {};
  */
 const useLinkTaps = () => {
   const open = useEffectEvent(useOpenTarget());
-  const { windowId, initialURL } = useWindow();
+  const { windowId, initialURL, initialURLRestored } = useWindow();
   const root = useWindowRoot();
 
   useEffect(() => {
@@ -63,12 +63,11 @@ const useLinkTaps = () => {
     if (reloaded) {
       handle(reloaded, true);
     } else if (windowId) {
-      // A window of its own (iPad, Mac) is told its link by the scene
-      // delegate: React Native only knows the one that launched the app. The
-      // scene doesn't say whether the link was asked for or is its own
-      // restoration, so it counts as asked for.
+      // A window of its own (iPhone, iPad, Mac) is told its link by the
+      // scene delegate, and whether it only comes back to it: React Native
+      // only knows the link that launched the app.
       if (first) {
-        handle(initialURL);
+        handle(initialURL, initialURLRestored);
       }
     } else {
       // A link that launched the app comes before what Android restores,
@@ -95,7 +94,7 @@ const useLinkTaps = () => {
       }
     });
     return () => subscription.remove();
-  }, [windowId, initialURL, root]);
+  }, [windowId, initialURL, initialURLRestored, root]);
 };
 
 export default useLinkTaps;
