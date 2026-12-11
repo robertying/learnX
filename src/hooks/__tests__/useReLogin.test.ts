@@ -1,4 +1,5 @@
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
+import type * as Localization from 'expo-localization';
 import { act, renderHook } from '@testing-library/react-native';
 import * as Updates from 'expo-updates';
 import { initialAuth, useAuthStore } from 'data/auth';
@@ -239,6 +240,44 @@ describe('useReLogin', () => {
     expect(login).not.toHaveBeenCalled();
     expect(flushServerActionsWithin).not.toHaveBeenCalled();
     expect(refetch).not.toHaveBeenCalled();
+  });
+
+  describe('when Android changed the language under the app', () => {
+    beforeEach(() => {
+      jest.replaceProperty(Platform, 'OS', 'android');
+      jest.replaceProperty(Updates, 'isEnabled', true);
+      jest
+        .spyOn(
+          jest.requireMock<typeof Localization>('expo-localization'),
+          'getLocales',
+        )
+        .mockReturnValue([{ languageTag: 'zh-CN' }] as never as ReturnType<
+          typeof Localization.getLocales
+        >);
+    });
+
+    it('starts the JS again on return, and leaves the session to it', async () => {
+      await launch();
+      await act(() => useAuthStore.setState({ loggedIn: true }));
+
+      await leaveAndComeBack(1);
+
+      expect(Updates.reloadAsync).toHaveBeenCalledTimes(1);
+      expect(login).not.toHaveBeenCalled();
+      expect(flushServerActionsWithin).not.toHaveBeenCalled();
+    });
+
+    // The activity is made anew for the language, and its return came
+    // before the new root mounted.
+    it('starts the JS again when the window is made anew', async () => {
+      const first = await renderHook(useReLogin);
+      expect(Updates.reloadAsync).not.toHaveBeenCalled();
+      await act(() => first.unmount());
+
+      await renderHook(useReLogin);
+      await act(async () => {});
+      expect(Updates.reloadAsync).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('keeps a downloaded update for a longer break', async () => {
