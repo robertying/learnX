@@ -34,6 +34,8 @@ class FakeWindow extends EventEmitter {
     this.visible = false;
   });
   focus = jest.fn();
+  focused = false;
+  isFocused = () => this.focused;
   isVisible = () => this.visible;
   showInactive = jest.fn(() => {
     this.visible = true;
@@ -767,6 +769,38 @@ describe('files', () => {
       await system.saveDownload(download('cancelled') as never);
       expect(win.webContents.send).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('the window’s focus', () => {
+  it('is told to the page as it changes, and when it asks', async () => {
+    const { createWindow, invoke, fromApp } = setUp();
+    await expect(invoke('system:focused')).resolves.toBe(false);
+    expect(fromApp).toHaveBeenCalledTimes(1);
+    const win = createWindow();
+    await expect(invoke('system:focused')).resolves.toBe(false);
+    win.focused = true;
+    win.emit('focus');
+    await expect(invoke('system:focused')).resolves.toBe(true);
+    win.emit('blur');
+    expect(win.webContents.send.mock.calls).toEqual([
+      ['system:focus', true],
+      ['system:focus', false],
+    ]);
+  });
+
+  it('counts as there in an E2E run, whose window never has it, unless a test says', async () => {
+    const { createWindow, invoke } = setUp({ dev: true, background: true });
+    const win = createWindow();
+    win.emit('blur');
+    expect(win.webContents.send).not.toHaveBeenCalled();
+    await expect(invoke('system:focused')).resolves.toBe(true);
+    (
+      globalThis as unknown as {
+        learnxDev: { setFocused: (focused: boolean) => void };
+      }
+    ).learnxDev.setFocused(false);
+    expect(win.webContents.send).toHaveBeenCalledWith('system:focus', false);
   });
 });
 

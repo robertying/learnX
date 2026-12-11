@@ -323,6 +323,10 @@ export interface Bridge {
     /** The screen the launch asked for, once. */
     takeOpen: () => Promise<LaunchTarget | null>;
     onOpen: (listener: (target: LaunchTarget) => void) => void;
+    /** Whether the window has the focus, for the app's state (web/appState). */
+    focused: () => Promise<boolean>;
+    /** Hears the window gaining (true) and losing the focus. */
+    onFocus: (listener: (focused: boolean) => void) => void;
   };
   /** A test run's launch options in development; empty elsewhere. */
   launchOptions: () => Record<string, unknown>;
