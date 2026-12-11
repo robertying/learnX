@@ -1,5 +1,6 @@
 package io.robertying.learnx
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -12,6 +13,8 @@ import com.swmansion.rnscreens.fragment.restoration.RNScreensFragmentFactory
 import expo.modules.ReactActivityDelegateWrapper
 
 class MainActivity : ReactActivity() {
+
+    private val earlyIntents = EarlyIntents()
 
     override fun getMainComponentName(): String = "learnX"
 
@@ -27,6 +30,16 @@ class MainActivity : ReactActivity() {
         // passes down, whatever its siblings did. A no-op on Android 11+.
         ViewGroupCompat.installCompatInsetsDispatch(window.decorView)
         matchNavigationButtonsToAppearance()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        earlyIntents.onNewIntent(this, intent)
+        super.onNewIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        earlyIntents.onResume()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
