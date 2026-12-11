@@ -37,7 +37,7 @@ export interface SyncRun {
    * system froze or suspended the app for that part of `duration`.
    */
   stalledMs?: number;
-  /** Started by hand in a debug build rather than by the system. */
+  /** Started by hand in a debug build (`SyncTrigger`'s `manual`). */
   manual?: boolean;
 }
 

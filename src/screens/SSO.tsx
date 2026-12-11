@@ -5,11 +5,13 @@ import type { WebViewMessageEvent } from 'react-native-webview';
 import type { OnShouldStartLoadWithRequest } from 'react-native-webview/lib/WebViewTypes';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import DeviceInfo from 'constants/DeviceInfo';
+import Urls from 'constants/Urls';
 import ScreenWebView from 'components/ScreenWebView';
 import { setSSOInProgress } from 'data/auth';
 import { login } from 'data/login';
 import { generateFingerprint } from 'helpers/fingerprint';
 import { fillSSOScript } from 'helpers/ssoScript';
+import { httpsTsinghuaUrl, isTsinghuaUrl } from 'helpers/tsinghuaUrl';
 import { t } from 'helpers/i18n';
 import { toast } from 'components/Toast';
 import useUpdateHold from 'hooks/useUpdateHold';
@@ -18,44 +20,12 @@ import { LoginStackParams } from 'navigation/types';
 const ssoCustomScript = require('../helpers/preval/sso.preval.js');
 const ssoAlertsScript: string = require('../helpers/preval/ssoAlerts.preval.js');
 
-const SSO_LOGIN_URL =
-  'https://id.tsinghua.edu.cn/do/off/ui/auth/login/form/bb5df85216504820be7bba2b0ae1535b/0';
+const SSO_LOGIN_URL = `${Urls.id}/do/off/ui/auth/login/form/bb5df85216504820be7bba2b0ae1535b/0`;
 /** Where the account's trusted browsers are listed and deleted. */
-export const TRUSTED_BROWSERS_URL = 'https://id.tsinghua.edu.cn/';
-const LEARN_ROAMING_URL =
-  'https://learn.tsinghua.edu.cn/f/j_spring_security_thauth_roaming_entry';
+export const TRUSTED_BROWSERS_URL = `${Urls.id}/`;
+const LEARN_ROAMING_URL = `${Urls.learn}/f/j_spring_security_thauth_roaming_entry`;
 
 type Props = NativeStackScreenProps<LoginStackParams, 'SSO'>;
-
-const TSINGHUA_HOST = /(^|\.)tsinghua\.edu\.cn$/;
-
-/** Whether `url` is on one of Tsinghua's sites, over https. */
-const isTsinghuaUrl = (url: string) => {
-  try {
-    const { protocol, hostname } = new URL(url);
-    return protocol === 'https:' && TSINGHUA_HOST.test(hostname);
-  } catch {
-    return false;
-  }
-};
-
-/**
- * `url` over https when it's a plain http URL on one of Tsinghua's sites,
- * which all serve https; null for anything else. The app allows no cleartext
- * to them, so the login cookies never go out in the clear.
- */
-const httpsTsinghuaUrl = (url: string) => {
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== 'http:' || !TSINGHUA_HOST.test(parsed.hostname)) {
-      return null;
-    }
-    parsed.protocol = 'https:';
-    return parsed.toString();
-  } catch {
-    return null;
-  }
-};
 
 const SSO: React.FC<Props> = ({ route, navigation }) => {
   const username = route.params.username;
