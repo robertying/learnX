@@ -133,6 +133,24 @@ describe('useReLogin', () => {
     await retriesAfter(30);
   });
 
+  it('retries an unrecognized answer after 30 minutes, 1 and 2 hours, then every 4', async () => {
+    await launch();
+    const retriesAfter = async (minutes: number) => {
+      await fail('unrecognized');
+      await act(() => jest.advanceTimersByTime(minutes * 60 * 1000 - 1000));
+      expect(login).not.toHaveBeenCalled();
+      await act(() => jest.advanceTimersByTime(1000));
+      expect(login).toHaveBeenCalledTimes(1);
+      jest.mocked(login).mockClear();
+      await act(() => useAuthStore.setState({ loggingIn: true }));
+    };
+    await retriesAfter(30);
+    await retriesAfter(60);
+    await retriesAfter(120);
+    await retriesAfter(240);
+    await retriesAfter(240);
+  });
+
   it('starts over at the shortest wait when the failure changes', async () => {
     await launch();
     await fail('serverError');

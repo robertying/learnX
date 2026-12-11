@@ -1,0 +1,55 @@
+import { FailReason } from '@robertying/thu-learn-lib';
+import { loginFailedEvent } from 'helpers/loginFailedEvent';
+
+it.each([
+  [
+    { reason: FailReason.ERROR_FETCH_FROM_ID, extra: { code: 502, text: '' } },
+    { reason: 'ERROR_FETCH_FROM_ID', step: 'sso', http_status: '502' },
+  ],
+  [
+    { reason: FailReason.UNEXPECTED_ID_RESPONSE, extra: '账号已锁定' },
+    { reason: 'UNEXPECTED_ID_RESPONSE', step: 'sso', http_status: 'none' },
+  ],
+  [
+    { reason: FailReason.BAD_CREDENTIAL, extra: '您的用户名或密码不正确' },
+    { reason: 'BAD_CREDENTIAL', step: 'sso', http_status: 'none' },
+  ],
+  [
+    { reason: FailReason.DEVICE_NOT_TRUSTED },
+    { reason: 'DEVICE_NOT_TRUSTED', step: 'sso', http_status: 'none' },
+  ],
+  [
+    { reason: FailReason.ERROR_ROAMING, extra: { status: 403 } },
+    { reason: 'ERROR_ROAMING', step: 'roaming', http_status: '403' },
+  ],
+  [
+    {
+      reason: FailReason.INVALID_RESPONSE,
+      extra: { error: 'cannot fetch CSRF token from source', status: 200 },
+    },
+    { reason: 'INVALID_RESPONSE', step: 'homepage', http_status: '200' },
+  ],
+  [
+    { reason: FailReason.REQUEST_TIMEOUT, extra: { url: 'https://x' } },
+    { reason: 'REQUEST_TIMEOUT', step: 'unknown', http_status: 'none' },
+  ],
+  [
+    new Error('bug'),
+    { reason: 'UNKNOWN', step: 'unknown', http_status: 'none' },
+  ],
+])('describes %j without what the server answered', (error, event) => {
+  expect(loginFailedEvent(error)).toEqual(event);
+});
+
+it.each([
+  [{ reason: FailReason.NETWORK_ERROR, extra: new TypeError('offline') }],
+  [
+    {
+      reason: FailReason.ERROR_FETCH_FROM_ID,
+      extra: { reason: FailReason.NETWORK_ERROR },
+    },
+  ],
+  [{ reason: FailReason.NO_CREDENTIAL }],
+])('has nothing to say about the servers for %j', error => {
+  expect(loginFailedEvent(error)).toBeNull();
+});

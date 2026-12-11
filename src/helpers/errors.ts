@@ -27,8 +27,11 @@ export const isNetworkError = (err: unknown): boolean =>
 /**
  * Why a login didn't go through, as the app tells it apart:
  * - `offline`: no answer (no connection, or none in time);
- * - `serverError`: the school's servers answered with an error, or with a
- *   page the login doesn't expect, as when they're down or under maintenance;
+ * - `serverError`: the school's servers answered with an error, as when
+ *   they're down or under maintenance;
+ * - `unrecognized`: the SSO server took the login and answered with a page
+ *   that is neither a ticket, the login form, nor the second factor. It may
+ *   pass, or be a page added since that turns the login down;
  * - `badCredential`: the SSO server turned the password down, as after it was
  *   changed on the website;
  * - `untrustedDevice`: the SSO server took the password but no longer trusts
@@ -36,13 +39,15 @@ export const isNetworkError = (err: unknown): boolean =>
  *   account's trusted browsers), so it asks for a second factor;
  * - `failed`: anything else, such as a login SSO didn't capture.
  *
- * Only `offline` and `serverError` can go through by trying the same login
- * again; the refused ones (thu-learn-lib's `isRefusedLogin`) can't, and more
- * wrong passwords may lock the account.
+ * Only `offline`, `serverError`, and `unrecognized` can go through by trying
+ * the same login again (helpers/loginRetry has how often); the refused ones
+ * (thu-learn-lib's `isRefusedLogin`) can't, and more wrong passwords may lock
+ * the account.
  */
 export type LoginFailure =
   | 'offline'
   | 'serverError'
+  | 'unrecognized'
   | 'badCredential'
   | 'untrustedDevice'
   | 'failed';
@@ -57,6 +62,8 @@ export const loginFailureOf = (err: unknown): LoginFailure => {
       return 'badCredential';
     case FailReason.DEVICE_NOT_TRUSTED:
       return 'untrustedDevice';
+    case FailReason.UNEXPECTED_ID_RESPONSE:
+      return 'unrecognized';
     case FailReason.ERROR_FETCH_FROM_ID:
     case FailReason.ERROR_ROAMING:
     case FailReason.INVALID_RESPONSE:

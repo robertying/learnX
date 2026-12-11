@@ -8,6 +8,7 @@ import App from './src/App';
 // renders the app (a bare import, so Metro doesn't inline it).
 import './src/helpers/i18n';
 import {
+  countLoginFailures,
   installGlobalErrorHandler,
   installRejectionTracker,
   logJsBundle,
@@ -36,6 +37,8 @@ installRejectionTracker();
 // On every launch, background ones too, so Analytics counts the devices on
 // each over-the-air update.
 logJsBundle();
+// Background launches too: most logins are a background sync's.
+countLoginFailures();
 // Before the app renders: an action button can launch the app in the
 // background, where it may never render.
 setUpNotificationActions();

@@ -172,6 +172,25 @@ it('logs in when the SSO hands over to Web Learning over http', async () => {
   expect(injectJavaScript).not.toHaveBeenCalled();
 });
 
+it('logs in when the SSO hands its ticket to another Web Learning address', async () => {
+  await renderScreen();
+  await submit({
+    fingerPrint: 'fp',
+    fingerGenPrint: 'g',
+    fingerGenPrint3: 'g3',
+  });
+
+  expect(
+    mockProps.onShouldStartLoadWithRequest({
+      url: 'https://learn.tsinghua.edu.cn/g/moved_entry?ticket=1',
+    }),
+  ).toBe(false);
+  expect(login).toHaveBeenCalledWith(
+    expect.objectContaining({ fingerPrint: 'fp' }),
+  );
+  expect(navigation.goBack).toHaveBeenCalled();
+});
+
 it('lets the app log in by itself again once the page is left without a login', async () => {
   const { unmount } = await renderScreen();
   expect(useAuthStore.getState().ssoInProgress).toBe(true);

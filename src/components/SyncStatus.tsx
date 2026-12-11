@@ -16,8 +16,9 @@ import Spacing from 'constants/Spacing';
  * What a list says while there's no session: why the saved login failed,
  * with how old the app's data is (`useLastSyncAt`, the same on every
  * screen), or null with a session. Being offline or a
- * server error retries by itself (hooks/useReLogin); any other failure needs
- * the user, so it offers to log in again.
+ * server error retries by itself soon (hooks/useReLogin); any other failure
+ * needs the user, or is tried again only much later, so it offers to log in
+ * again.
  */
 export const useSyncStatus = () => {
   const loggedIn = useAuthStore(state => state.loggedIn);
@@ -40,7 +41,8 @@ export const useSyncStatus = () => {
     updated: updatedAt
       ? t('syncStatusUpdated', { time: timeAgo(now, updatedAt) })
       : null,
-    canLogIn: !retriesOnTimer(failure) && !loggingIn,
+    canLogIn:
+      (failure === 'unrecognized' || !retriesOnTimer(failure)) && !loggingIn,
   };
 };
 

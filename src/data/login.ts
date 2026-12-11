@@ -7,6 +7,7 @@ import {
   endSession,
   loginWithFingerPrint,
 } from 'data/source';
+import { noteLoginFailure } from 'data/loginFailures';
 import {
   clearCredentials,
   Credentials,
@@ -108,7 +109,8 @@ export async function login({
     // Only a server error is tried again right away. Without a connection,
     // another try won't help (and a timeout takes long): the timed retries in
     // useReLogin take over. A refused login would only be refused again, and
-    // more wrong passwords may lock the account.
+    // more wrong passwords may lock the account; an answer the login doesn't
+    // recognize may be one of those.
     await retry(
       () =>
         resume
@@ -136,6 +138,7 @@ export async function login({
     loggedIn();
     void queryClient.prefetchQuery(userQuery);
   } catch (err) {
+    noteLoginFailure(err, username ?? getCredentials()?.username);
     useAuthStore.setState({
       loggingIn: false,
       loggedIn: false,

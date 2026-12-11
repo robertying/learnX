@@ -109,6 +109,13 @@ it('says a server error, without the button: it retries by itself', async () => 
   expect(screen.queryByTestId('sync-status-relogin')).toBeNull();
 });
 
+it('offers to log in after an answer the login does not recognize: its retries are hours apart', async () => {
+  useAuthStore.setState({ failure: 'unrecognized' });
+  await render(<SyncStatus />);
+  expect(screen.getByText(t('syncStatusServerError'))).toBeTruthy();
+  expect(screen.getByTestId('sync-status-relogin')).toBeTruthy();
+});
+
 it('says it is reconnecting while a login runs, without the button', async () => {
   useAuthStore.setState({ failure: 'failed', loggingIn: true });
   await render(<SyncStatus />);

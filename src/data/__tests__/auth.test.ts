@@ -30,6 +30,15 @@ describe('noteRequestError', () => {
     });
   });
 
+  it('ends the session when the SSO server answers with a page nobody knows', () => {
+    noteRequestError({ reason: FailReason.UNEXPECTED_ID_RESPONSE });
+    expect(getAuth()).toMatchObject({
+      loggedIn: false,
+      error: FailReason.UNEXPECTED_ID_RESPONSE,
+      failure: 'unrecognized',
+    });
+  });
+
   it('leaves the session alone for other errors', () => {
     noteRequestError({ reason: FailReason.UNEXPECTED_STATUS });
     noteRequestError(new TypeError('Network request failed'));

@@ -10,15 +10,18 @@ import mime from 'mime';
 import CookieManager from '@preeternal/react-native-cookie-manager';
 import { noteRequestError, noteSession } from 'data/auth';
 import {
-  clearSavedLoginRefusal,
   getCredentials,
   loadCredentials,
   type LoginRefusal,
+  noteSavedLoginAccepted,
   noteSavedLoginRefused,
+  noteSavedLoginUnrecognized,
   refusedLoginRetryDue,
   savedLoginRefusal,
+  unrecognizedLoginRetryDue,
 } from 'data/credentials';
 import { mockSource, mockTimeScale } from 'data/mockSource';
+import { noteLoginFailure, REMEMBERED } from 'data/loginFailures';
 import Urls from 'constants/Urls';
 import { loginFailureOf } from 'helpers/errors';
 import { isLearnUrl } from 'helpers/learnUrl';
@@ -161,9 +164,6 @@ const realRequests: Omit<AppSource, keyof DataSource> = {
   },
 };
 
-/** What a remembered refusal rejects with, so it isn't noted as a new one. */
-const REMEMBERED = 'remembered refusal';
-
 const refusalReasons: Record<LoginRefusal['failure'], FailReason> = {
   badCredential: FailReason.BAD_CREDENTIAL,
   untrustedDevice: FailReason.DEVICE_NOT_TRUSTED,
@@ -188,6 +188,23 @@ const rememberedRefusal = (): ApiError | undefined => {
 };
 
 /**
+ * Whether the app asked for the login under way (`loginWithFingerPrint`), as
+ * opposed to one thu-learn-lib starts by itself for a request.
+ */
+let loginAskedFor = false;
+
+/**
+ * The unrecognized answer the saved login last got, which a login nobody
+ * asked for rejects with until its wait is over, instead of sending the
+ * password again: a background sync runs every 15 minutes, and the answer may
+ * be the server turning the login down in a way the app can't read.
+ */
+const rememberedUnrecognized = (): ApiError | undefined =>
+  loginAskedFor || unrecognizedLoginRetryDue()
+    ? undefined
+    : { reason: FailReason.UNEXPECTED_ID_RESPONSE, extra: REMEMBERED };
+
+/**
  * The server's refusals already remembered. thu-learn-lib keeps the last one
  * too, and rejects every login it would start by itself with that same error
  * until the next login the app asks for: remembering it again each time would
@@ -198,18 +215,18 @@ const notedRefusals = new WeakSet<ApiError>();
 /**
  * After a call that may have logged in with the saved login on the real
  * server: forgets its refusal when a login went through (the session's token
- * changed), or remembers one the server just gave. Mock sessions emulate
- * failures per launch, so they remember nothing.
+ * changed), or remembers a refusal or an unrecognized answer the server just
+ * gave. Mock sessions emulate failures per launch, so they remember nothing.
  */
 const noteSavedLogin = (tokenBefore: string, error?: unknown) => {
   const token = helper.getCSRFToken();
   if (token && token !== tokenBefore) {
-    void clearSavedLoginRefusal().catch(() => {});
-  } else if (
-    isRefusedLogin(error) &&
-    (error as ApiError).extra !== REMEMBERED &&
-    !notedRefusals.has(error as ApiError)
-  ) {
+    void noteSavedLoginAccepted().catch(() => {});
+  } else if ((error as ApiError | undefined)?.extra === REMEMBERED) {
+    // Nothing the server said just now.
+  } else if (loginFailureOf(error) === 'unrecognized') {
+    void noteSavedLoginUnrecognized().catch(() => {});
+  } else if (isRefusedLogin(error) && !notedRefusals.has(error as ApiError)) {
     notedRefusals.add(error as ApiError);
     void noteSavedLoginRefused(
       loginFailureOf(error) as LoginRefusal['failure'],
@@ -343,6 +360,7 @@ export const loginWithFingerPrint = async (credential?: Credential) => {
   sessionServer = isMock ? 'mock' : 'real';
   const source = isMock ? mockSource : helper;
   const tokenBefore = source.getCSRFToken();
+  loginAskedFor = true;
   try {
     // thu-learn-lib clears the SSO cookies first (clearLoginCookies).
     await source.login(credential);
@@ -353,6 +371,7 @@ export const loginWithFingerPrint = async (credential?: Credential) => {
     }
     throw error;
   } finally {
+    loginAskedFor = false;
     noteSession(source.getCSRFToken());
   }
   // A typed login says nothing about the saved one, which the caller saves it
@@ -372,8 +391,13 @@ export const loginWithFingerPrint = async (credential?: Credential) => {
  * expired, so a full login there only costs another SSO round trip.
  */
 export const ensureSession = async () => {
-  await loadCredentials();
-  await dataSource.ensureSession();
+  const credentials = await loadCredentials();
+  try {
+    await dataSource.ensureSession();
+  } catch (error) {
+    noteLoginFailure(error, credentials?.username);
+    throw error;
+  }
 };
 
 /**
@@ -391,9 +415,9 @@ const helper = new Learn2018Helper({
   // Web Learning cookies in a header; iOS sends them from the shared store.
   cookieHeader: () => (isAndroid() ? learnCookieHeader() : undefined),
   provider: () => {
-    const refusal = rememberedRefusal();
-    if (refusal) {
-      throw refusal;
+    const remembered = rememberedRefusal() ?? rememberedUnrecognized();
+    if (remembered) {
+      throw remembered;
     }
     const credentials = getCredentials();
     return {

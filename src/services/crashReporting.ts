@@ -2,6 +2,8 @@ import type { NavigationState, PartialState } from '@react-navigation/native';
 import * as Updates from 'expo-updates';
 import Crashlytics, { type StackFrame } from 'modules/crashlytics';
 import { getCredentials, loadCredentials } from 'data/credentials';
+import { watchLoginFailures } from 'data/loginFailures';
+import { loginFailedEvent } from 'helpers/loginFailedEvent';
 import { isMockUser } from 'helpers/mock';
 
 // `at fn (file:line:column)`, `at fn (address at file:line:column)` (Hermes)
@@ -145,6 +147,22 @@ export async function logJsBundle() {
   await loadCredentials();
   logEvent('js_bundle', jsBundle(Updates));
 }
+
+/**
+ * Sends a `login_failed` Analytics event for a login the server answered and
+ * didn't let through (`loginFailedEvent`), so a change on the school's servers
+ * is seen when it starts. Not for `username`'s login when that is the mock
+ * account, which fails on purpose.
+ */
+export function logLoginFailed(error: unknown, username?: string | null) {
+  const event = loginFailedEvent(error);
+  if (event && !isMockUser(username)) {
+    logEvent('login_failed', event);
+  }
+}
+
+/** Counts failed logins in Analytics from now on (`logLoginFailed`). */
+export const countLoginFailures = () => watchLoginFailures(logLoginFailed);
 
 let installed = false;
 

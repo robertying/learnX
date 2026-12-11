@@ -75,12 +75,16 @@ export const noteSession = (sessionToken: string) => {
  * Notes a failed request (`dataSource` calls it for every one). thu-learn-lib
  * logs in again by itself when a request finds the session expired; when that
  * login is refused (a password changed since it was saved, or a device the SSO
- * server no longer trusts), the session is gone, so the lists say why and offer
- * to log in again, as after a refused login at launch. Other errors are the
- * request's own.
+ * server no longer trusts) or gets an answer the app doesn't recognize, the
+ * session is gone and thu-learn-lib won't open another by itself for a while
+ * (`data/source`), so the lists say why and offer to log in again, as after
+ * such a login at launch. Other errors are the request's own.
  */
 export const noteRequestError = (error: unknown) => {
-  if (isRefusedLogin(error) && getAuth().loggedIn) {
+  if (
+    (isRefusedLogin(error) || loginFailureOf(error) === 'unrecognized') &&
+    getAuth().loggedIn
+  ) {
     useAuthStore.setState({
       loggedIn: false,
       loggingIn: false,

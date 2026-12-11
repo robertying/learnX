@@ -7,6 +7,7 @@ import { t } from 'helpers/i18n';
 it.each([
   ['offline', 'loginFailedOffline', 'syncStatusOffline'],
   ['serverError', 'loginFailedServerError', 'syncStatusServerError'],
+  ['unrecognized', 'loginFailedServerError', 'syncStatusServerError'],
   ['badCredential', 'loginFailedBadCredential', 'syncStatusBadCredential'],
   [
     'untrustedDevice',

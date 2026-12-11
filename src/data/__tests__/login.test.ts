@@ -19,8 +19,10 @@ import {
   loginWithFingerPrint,
 } from 'data/source';
 import { queryClient } from 'data/queryClient';
+import { REMEMBERED, watchLoginFailures } from 'data/loginFailures';
 import { userQuery } from 'data/queries';
 
+const logLoginFailed = jest.fn();
 jest.mock('data/source', () => ({
   dataSource: require('data/mockSource').mockSource,
   loginWithFingerPrint: jest.fn(async () => {}),
@@ -145,6 +147,44 @@ describe('login', () => {
       error: FailReason.DEVICE_NOT_TRUSTED,
       failure: 'untrustedDevice',
     });
+  });
+
+  it('records an answer the SSO server is not known to give, without retrying at once', async () => {
+    jest
+      .mocked(loginWithFingerPrint)
+      .mockRejectedValueOnce({ reason: FailReason.UNEXPECTED_ID_RESPONSE });
+    await login({});
+    expect(getAuth()).toMatchObject({
+      error: FailReason.UNEXPECTED_ID_RESPONSE,
+      failure: 'unrecognized',
+    });
+    expect(
+      mockShouldRetry?.({ reason: FailReason.UNEXPECTED_ID_RESPONSE }),
+    ).toBe(false);
+  });
+
+  it('counts a failed login for its account, but not an answer remembered from before', async () => {
+    watchLoginFailures(logLoginFailed);
+    const error = { reason: FailReason.ERROR_ROAMING, extra: { status: 403 } };
+    jest.mocked(loginWithFingerPrint).mockRejectedValueOnce(error);
+    await login(sso);
+    expect(logLoginFailed).toHaveBeenCalledWith(error, sso.username);
+
+    logLoginFailed.mockClear();
+    useCredentialsStore.setState({
+      credentials: { ...sso, username: 'saved' },
+    });
+    jest.mocked(loginWithFingerPrint).mockRejectedValueOnce(error);
+    await login({});
+    expect(logLoginFailed).toHaveBeenCalledWith(error, 'saved');
+
+    logLoginFailed.mockClear();
+    jest.mocked(loginWithFingerPrint).mockRejectedValueOnce({
+      reason: FailReason.BAD_CREDENTIAL,
+      extra: REMEMBERED,
+    });
+    await login({});
+    expect(logLoginFailed).not.toHaveBeenCalled();
   });
 
   it('records a login failing outside the server as failed', async () => {
