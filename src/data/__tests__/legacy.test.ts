@@ -167,6 +167,7 @@ describe('importing user data saved by 18.0.x', () => {
       writtenClassWeeks: {},
     });
     expect(m.appState.useAppStateStore.getState()).toEqual({
+      changelogSeenVersion: null,
       courseSharingSeen: true,
       welcomeSeen: false,
       setupSeen: false,

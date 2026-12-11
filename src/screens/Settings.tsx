@@ -17,6 +17,7 @@ import useUpdateInstaller from 'hooks/useUpdateInstaller';
 import useLoginItem from 'hooks/useLoginItem';
 import useAppLanguage from 'hooks/useAppLanguage';
 import useSandboxNote from 'hooks/useSandboxNote';
+import { useNewChangelog } from 'hooks/useSettingsBadge';
 import { logout } from 'data/login';
 import { userQuery } from 'data/queries';
 import { useLoggedIn } from 'data/auth';
@@ -70,6 +71,7 @@ const Settings: React.FC<Props> = ({ navigation }) => {
   const { data: userInfo } = useQuery({ ...userQuery, enabled: loggedIn });
   const username = useCredentialsStore(state => state.credentials?.username);
   const courseSharingSeen = useAppState(state => state.courseSharingSeen);
+  const newChangelog = useNewChangelog();
 
   const update = useAvailableUpdate();
   const installer = useUpdateInstaller(update, {
@@ -242,6 +244,7 @@ const Settings: React.FC<Props> = ({ navigation }) => {
           <FormLink
             icon="changelog"
             testID="settings-changelog"
+            badge={newChangelog}
             title={t('changelog')}
             {...linkTo('Changelog')}
           />

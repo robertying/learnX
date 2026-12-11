@@ -1,4 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import DeviceInfo from 'constants/DeviceInfo';
+import { setChangelogSeen } from 'data/appState';
 import { clearCredentials } from 'data/credentials';
 import {
   LEGACY_IMPORTED_KEY,
@@ -31,11 +33,14 @@ export const checkFirstLaunch = async () => {
 };
 
 /**
- * The iOS keychain keeps a login after the app is deleted. A new install
- * starts logged out, with the welcome page, instead of picking it up.
+ * Starts a new install fresh. The iOS keychain keeps a login after the app is
+ * deleted: the install starts logged out, with the welcome page, instead of
+ * picking it up. Its changelog isn't new to it, so Settings has no badge for
+ * it; an update's has.
  */
-export const forgetLoginAfterReinstall = async () => {
+export const startNewInstall = async () => {
   if (await checkFirstLaunch()) {
+    setChangelogSeen(DeviceInfo.appVersion());
     await clearCredentials();
   }
 };
