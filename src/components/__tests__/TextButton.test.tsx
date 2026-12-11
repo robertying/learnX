@@ -98,6 +98,34 @@ describe('TextButton (iOS)', () => {
     expect(onPress).toHaveBeenCalled();
   });
 
+  // A different modifier list makes SwiftUI replace the button, and focus on
+  // it is lost.
+  it('keeps the same modifiers when disabled, changing only their values', async () => {
+    const kinds = () =>
+      (
+        screen.getByTestId('retry').props.modifiers as {
+          modifier?: string;
+          disabled?: boolean;
+        }[]
+      ).map(modifier =>
+        modifier.disabled !== undefined ? 'disabled' : modifier.modifier,
+      );
+    const { rerender } = await render(
+      <TextButton testID="retry" onPress={jest.fn()}>
+        Retry
+      </TextButton>,
+    );
+    const enabled = kinds();
+    expect(screen.getByTestId('retry')).toBeEnabled();
+    await rerender(
+      <TextButton testID="retry" disabled onPress={jest.fn()}>
+        Retry
+      </TextButton>,
+    );
+    expect(screen.getByTestId('retry')).toBeDisabled();
+    expect(kinds()).toEqual(enabled);
+  });
+
   it('says its own label to screen readers where it has one', async () => {
     await render(
       <TextButton accessibilityLabel="See All, Notices">See All</TextButton>,

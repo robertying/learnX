@@ -73,7 +73,11 @@ const TextButton: React.FC<TextButtonProps> = ({
     }),
     ...oneLine,
     ...(struck ? struckModifiers : []),
-    ...(disabled ? [disabledModifier(true)] : []),
+    // Always there, with only its value changing, as on `Form`'s rows:
+    // @expo/ui wraps each modifier in an AnyView, and a different list makes
+    // SwiftUI replace the button with a new one, during the very press that
+    // disabled it and under VoiceOver's or the keyboard's focus.
+    disabledModifier(!!disabled),
     ...(accessibilityLabel
       ? [accessibilityLabelModifier(accessibilityLabel)]
       : []),

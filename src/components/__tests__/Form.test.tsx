@@ -270,6 +270,35 @@ describe('Form', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  // A different modifier list makes SwiftUI replace the button, and focus on
+  // the row just chosen is lost.
+  it('keeps the same modifiers on a row when it is chosen, changing only their values', async () => {
+    const kinds = () =>
+      (
+        screen.getByRole('button', { name: 'Fall' }).props.modifiers as {
+          modifier?: string;
+          disabled?: boolean;
+        }[]
+      ).map(modifier =>
+        modifier.disabled !== undefined ? 'disabled' : modifier.modifier,
+      );
+    const { rerender } = await render(
+      <FormSection>
+        <FormButton title="Fall" selected={false} onPress={jest.fn()} />
+      </FormSection>,
+    );
+    const unchosen = kinds();
+    await rerender(
+      <FormSection>
+        <FormButton title="Fall" selected onPress={jest.fn()} />
+      </FormSection>,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Fall', selected: true }),
+    ).toBeTruthy();
+    expect(kinds()).toEqual(unchosen);
+  });
+
   it('shows the link whose page is open beside the Form as selected', async () => {
     await render(
       <FormSection>
