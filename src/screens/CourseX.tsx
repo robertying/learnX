@@ -7,6 +7,7 @@ import ScreenWebView from 'components/ScreenWebView';
 import BrowserToolbar from 'components/BrowserToolbar';
 import { openLink } from 'helpers/openLink';
 import Urls from 'constants/Urls';
+import useUpdateHold from 'hooks/useUpdateHold';
 import { CourseXParamList } from 'navigation/types';
 
 type Props = NativeStackScreenProps<CourseXParamList, 'CourseX'>;
@@ -15,6 +16,10 @@ const CourseX: React.FC<Props> = ({ route }) => {
   const courseId = route.params?.id ?? '';
   const pageUrl =
     Urls.courseX + (courseId ? `/${encodeURIComponent(courseId)}` : '');
+
+  // The page is browsed and typed in (a review): a waiting over-the-air
+  // update would reload it away, also in a split view's detail pane.
+  useUpdateHold(true);
 
   const webViewRef = useRef<WebView | null>(null);
   // The page shown, once the web view reports it.

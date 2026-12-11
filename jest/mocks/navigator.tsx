@@ -14,6 +14,8 @@ interface ScreenConfig {
   component?: unknown;
   options?: Record<string, unknown>;
   groupOptions?: Record<string, unknown>;
+  /** The screen's `layout`, or its group's `screenLayout`. */
+  layout?: (props: { children: ReactNode }) => ReactNode;
 }
 
 export const optionsArgs = {
@@ -29,12 +31,16 @@ const resolve = (options: unknown) =>
 
 // Configuration only: the Navigator reads their props.
 const Screen: React.FC<ScreenConfig> = () => null;
-const Group: React.FC<{ children?: ReactNode; screenOptions?: unknown }> = () =>
-  null;
+const Group: React.FC<{
+  children?: ReactNode;
+  screenOptions?: unknown;
+  screenLayout?: ScreenConfig['layout'];
+}> = () => null;
 
 const collect = (
   children: ReactNode,
   groupOptions?: Record<string, unknown>,
+  groupLayout?: ScreenConfig['layout'],
 ): ScreenConfig[] =>
   Children.toArray(children).flatMap(child => {
     if (!isValidElement<Record<string, any>>(child)) {
@@ -44,6 +50,7 @@ const collect = (
       return collect(
         child.props.children,
         resolve(child.props.screenOptions) ?? groupOptions,
+        child.props.screenLayout ?? groupLayout,
       );
     }
     return [
@@ -52,6 +59,7 @@ const collect = (
         component: child.props.component,
         options: resolve(child.props.options),
         groupOptions,
+        layout: child.props.layout ?? groupLayout,
       },
     ];
   });
@@ -81,7 +89,10 @@ const Navigator = ({
       {JSON.stringify(
         plain({
           ...props,
-          screens: screens.map(s => ({ ...s, component: !!s.component })),
+          screens: screens.map(({ layout, ...s }) => ({
+            ...s,
+            component: !!s.component,
+          })),
         }),
       )}
     </Text>
@@ -97,7 +108,9 @@ export const lastNavigatorProps = () => rendered.mock.lastCall![0].props;
 export const createNavigator = () => ({ Navigator, Screen, Group });
 
 export interface NavigatorConfig {
-  screens: (Omit<ScreenConfig, 'component'> & { component: boolean })[];
+  screens: (Omit<ScreenConfig, 'component' | 'layout'> & {
+    component: boolean;
+  })[];
   [prop: string]: any;
 }
 
