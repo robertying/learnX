@@ -354,6 +354,48 @@ class GitHubTest < Minitest::Test
                  Release.github_release_problem("v19.2.0", :draft, stale)
   end
 
+  def fingerprints(records)
+    ->(commit) { records[commit] }
+  end
+
+  def kept_build_problem(platform, record, records)
+    Release.kept_build_problem(platform, record, version: "19.2.0", head: "b" * 40, fingerprint_at: fingerprints(records))
+  end
+
+  # 19.2.0's Android-only rebuild: iOS and Mac ship from the earlier commit,
+  # whose iOS native code is the release commit's.
+  def test_a_kept_build_with_the_same_native_code_passes
+    record = { "version" => "19.2.0", "commit" => "a" * 40 }
+    records = { "a" * 40 => { "ios" => "i1", "android" => "a1" }, "b" * 40 => { "ios" => "i1", "android" => "a2" } }
+    assert_nil kept_build_problem("ios", record, records)
+    assert_nil kept_build_problem("macos", record, records)
+  end
+
+  def test_a_kept_build_with_other_native_code_is_refused
+    record = { "version" => "19.2.0", "commit" => "a" * 40 }
+    records = { "a" * 40 => { "ios" => "i1", "android" => "a1" }, "b" * 40 => { "ios" => "i2", "android" => "a2" } }
+    assert_equal "the ios build is of aaaaaaaa, and native code changed since (the ios fingerprint in ota-fingerprint.json)",
+                 kept_build_problem("ios", record, records)
+    assert_equal "the macos build is of aaaaaaaa, and native code changed since (the ios fingerprint in ota-fingerprint.json)",
+                 kept_build_problem("macos", record, records)
+    assert_equal "the android build is of aaaaaaaa, and native code changed since (the android fingerprint in ota-fingerprint.json)",
+                 kept_build_problem("android", record, records)
+  end
+
+  def test_only_a_build_of_this_version_at_another_commit_is_compared
+    records = { "a" * 40 => { "ios" => "i1" }, "b" * 40 => { "ios" => "i2" } }
+    assert_nil kept_build_problem("ios", nil, records)
+    assert_nil kept_build_problem("ios", { "version" => "19.1.0", "commit" => "a" * 40 }, records)
+    assert_nil kept_build_problem("ios", { "version" => "19.2.0", "commit" => "b" * 40 }, records)
+  end
+
+  def test_a_kept_build_whose_native_code_cant_be_compared_is_refused
+    record = { "version" => "19.2.0", "commit" => "a" * 40 }
+    message = "couldn't compare the native code of the ios build's commit aaaaaaaa with HEAD bbbbbbbb (no ota-fingerprint.json to read at one of them)"
+    assert_equal message, kept_build_problem("ios", record, { "b" * 40 => { "ios" => "i1" } })
+    assert_equal message, kept_build_problem("ios", record, { "a" * 40 => { "ios" => "i1" }, "b" * 40 => {} })
+  end
+
   def run_of(name, status: "completed", conclusion: "success")
     { "name" => name, "status" => status, "conclusion" => conclusion }
   end

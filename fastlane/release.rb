@@ -369,6 +369,29 @@ module Release
     nil
   end
 
+  # Why the v<version> release can't point at `head` while a platform ships
+  # from the build `record` describes (its build.json), or nil. The release's
+  # tag stands for the native code of every platform's binary: over-the-air
+  # updates for its runtime version are checked against ota-fingerprint.json at
+  # the tag (scripts/checks/check-ota-runtime.mjs). A binary built from an
+  # earlier commit with other native code would then take updates it can't
+  # run, so that platform is built again at `head` first. JS-only commits since
+  # the build change no fingerprint and pass. `fingerprint_at` gives the parsed
+  # ota-fingerprint.json at a commit, nil when it can't be read. A platform
+  # with no build of this version in the checkout has nothing to compare.
+  def self.kept_build_problem(platform, record, version:, head:, fingerprint_at:)
+    return nil unless record && record["version"] == version && record["commit"] != head
+
+    key = platform == "android" ? "android" : "ios"
+    commit = record["commit"][0, 8]
+    built = fingerprint_at.call(record["commit"])&.fetch(key, nil)
+    now = fingerprint_at.call(head)&.fetch(key, nil)
+    return "couldn't compare the native code of the #{platform} build's commit #{commit} with HEAD #{head[0, 8]} (no ota-fingerprint.json to read at one of them)" unless built && now
+    return nil if built == now
+
+    "the #{platform} build is of #{commit}, and native code changed since (the #{key} fingerprint in ota-fingerprint.json)"
+  end
+
   FAILED_CONCLUSIONS = %w[failure cancelled timed_out action_required].freeze
 
   # Why a commit's CI isn't green, or nil, from the check runs GitHub lists
