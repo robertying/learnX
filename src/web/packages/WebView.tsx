@@ -18,6 +18,7 @@ import { bridge, type WebviewLoadRequest } from 'web/bridge';
 import WebviewTag from 'web/webviewTag';
 import FilePreview from 'web/FilePreview';
 import webviewPartition from 'constants/webviewPartition.json';
+import { toastDownloads } from 'web/downloadToasts';
 
 /**
  * Stands in for react-native-webview in the Electron app: an Electron
@@ -521,3 +522,6 @@ const styles = StyleSheet.create({
 });
 
 export default WebView;
+
+// A download starts in a web view or in the file preview, both shown here.
+toastDownloads();
