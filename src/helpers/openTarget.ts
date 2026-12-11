@@ -19,9 +19,10 @@ export type ListTarget = ItemTarget | CourseTarget;
 
 /**
  * What the app opens on a tap from outside it: an item, a course or a list,
- * or Today, each also a learnx:// link (`getTargetUrl`, `getUrlTarget`); the
- * week's Schedule, from the Electron app's Jump List; and Settings, where its
- * row is on top, from a new version's notification. Those two have no link.
+ * Today, or Settings, where a new version's row is on top, from its
+ * notification, each also a learnx:// link (`getTargetUrl`, `getUrlTarget`);
+ * and the week's Schedule, from the Electron app's Jump List, which has no
+ * link.
  */
 export type OpenTarget =
   | ListTarget
@@ -62,8 +63,8 @@ export const getUrlTarget = (url: string): OpenTarget | null => {
   const match = /^learnx:\/\/([a-z]+)(?:\/([^/?#]+))?\/?(?:[?#].*)?$/i.exec(
     url,
   );
-  if (match?.[1] === 'today') {
-    return { type: 'today' };
+  if (match?.[1] === 'today' || match?.[1] === 'update') {
+    return { type: match[1] };
   }
   if (!match || !listTypes.has(match[1])) {
     return null;

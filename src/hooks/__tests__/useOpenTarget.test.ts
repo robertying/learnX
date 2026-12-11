@@ -63,9 +63,11 @@ it('remembers what it opens as what the window shows', async () => {
   ]);
 });
 
-it('remembers nothing for Settings, which has no link', async () => {
+// A new version's notification can bring the app back to a waiting
+// over-the-air update: Settings opens after its reload.
+it('remembers Settings, opened for a new version', async () => {
   (await open())({ type: 'update' });
-  expect(setWindowLink).not.toHaveBeenCalled();
+  expect(setWindowLink).toHaveBeenCalledWith(undefined, 'learnx://update');
 });
 
 it('opens each kind of list, without an item to open', async () => {
