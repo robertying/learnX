@@ -12,10 +12,9 @@ it('round-trips targets through learnx:// links', () => {
     { type: 'file', id: undefined },
     { type: 'course', id: 'c1' },
     { type: 'today' },
+    { type: 'update' },
   ] as const) {
-    expect(getUrlTarget(getTargetUrl(target))).toEqual(
-      target.type === 'today' ? { type: 'today' } : target,
-    );
+    expect(getUrlTarget(getTargetUrl(target))).toEqual(target);
   }
 });
 

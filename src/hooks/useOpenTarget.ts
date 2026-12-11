@@ -29,6 +29,9 @@ const useOpenTarget = () => {
     }
     if (target.type === 'update') {
       setPendingTarget(null, windowId);
+      // Remembered, as an item is below: the tap that brings the app back can
+      // start a waiting over-the-air update, and Settings opens after it.
+      setWindowLink(windowId, getTargetUrl(target));
       // Without a Settings tab (the phones), Settings opens on Today's stack,
       // as Today's header button opens it.
       return navigation.navigate('MainTab', {
