@@ -40,7 +40,7 @@ enum TargetWindowPresenting {
   }
 
   /// `RCTPresentedViewController()` returns the override's controller when it has one, and the key window's top
-  /// controller otherwise. The override now has the target window's, unless someone set one of their own.
+  /// controller otherwise. Here the override answers with the target window's, unless someone set one of their own.
   private static func presentFromTargetWindow() {
     guard let overrideClass = NSClassFromString(overrideClassName),
       let hasMethod = class_getClassMethod(overrideClass, hasPresentedSelector),
