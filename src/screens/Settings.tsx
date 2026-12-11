@@ -180,8 +180,8 @@ const Settings: React.FC<Props> = ({ navigation }) => {
             title={t('downloads')}
             {...linkTo('Downloads')}
           />
-          {/* The Mac and Windows have no swipe: their cards' actions are in a
-              right-click menu. */}
+          {/* The Mac and the Electron app have no swipe: their cards' actions
+              are in a right-click menu. */}
           {!DeviceInfo.isMac() && !isElectron() && (
             <FormLink
               testID="settings-swipe-actions"

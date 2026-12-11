@@ -7,6 +7,8 @@ const Urls = {
   repo: 'https://github.com/robertying/learnX',
   /** learnX's website (tsinghua.app, built from the README). */
   website: 'https://tsinghua.app/learnX',
+  /** CourseX's list of courses; a course's page is under it, by id. */
+  courseX: 'https://tsinghua.app/courses',
 };
 
 export default Urls;

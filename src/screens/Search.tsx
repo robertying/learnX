@@ -156,8 +156,8 @@ const Search: React.FC<Props> = ({ navigation, route }) => {
   const filterOptions = searchFilterOptions(includeArchived, includeHidden);
   const filtered = !includeArchived || includeHidden;
   // iOS and Mac: a native menu of toggles across from Close (the Electron
-  // app's too, from a header button). Android's open
-  // search bar takes the whole toolbar, so its menu sits beside the tabs.
+  // app's too, from a header button). Android's open search bar takes the
+  // whole toolbar, so its menu sits beside the tabs.
   useLayoutEffect(() => {
     if (isAndroid()) {
       return;
@@ -190,7 +190,7 @@ const Search: React.FC<Props> = ({ navigation, route }) => {
               })),
             },
           } satisfies NativeStackHeaderItem,
-          // The Electron app's header button and native menu (nothing on iOS)
+          // The Electron app's header button and native menu (nothing on iOS).
           element: (
             <ToggleMenu
               label={t('filter')}

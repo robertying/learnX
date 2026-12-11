@@ -11,7 +11,7 @@ import {
   FormToggle,
 } from 'components/Form';
 import { t } from 'helpers/i18n';
-import { privacyPolicyUrl } from 'constants/Urls';
+import Urls, { privacyPolicyUrl } from 'constants/Urls';
 import { openLink } from 'helpers/openLink';
 import { SettingsStackParams } from 'navigation/types';
 
@@ -77,7 +77,7 @@ const CourseInformationSharing: React.FC<Props> = () => {
           <FormButton
             icon="openInBrowser"
             title={t('courseX')}
-            onPress={() => openLink('https://tsinghua.app/courses')}
+            onPress={() => openLink(Urls.courseX)}
           />
           <FormButton
             icon="privacyPolicy"

@@ -176,18 +176,10 @@ export type RootStackParams = {
  * The root on Android and in the Electron app, where the split view is drawn
  * in JS.
  */
-export type AndroidRootStackParams = {
-  Main: undefined;
-  CourseXStack: NavigatorScreenParams<CourseXStackParams> | undefined;
-  SearchStack: NavigatorScreenParams<SearchStackParams> | undefined;
-  SemesterSelectionStack:
-    | NavigatorScreenParams<SemesterSelectionStackParams>
-    | undefined;
-  AssignmentSubmissionStack: NavigatorScreenParams<AssignmentSubmissionStackParams>;
-  LoginStack: NavigatorScreenParams<LoginStackParams>;
-  Setup: SetupParams | undefined;
-  WhatsNewStack: NavigatorScreenParams<WhatsNewStackParams>;
-};
+export type AndroidRootStackParams = { Main: undefined } & Omit<
+  RootStackParams,
+  'MainTab'
+>;
 
 /**
  * Navigation for a screen in one of the main tabs' stacks. Besides its own

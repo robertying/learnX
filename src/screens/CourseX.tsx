@@ -6,6 +6,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import ScreenWebView from 'components/ScreenWebView';
 import BrowserToolbar from 'components/BrowserToolbar';
 import { openLink } from 'helpers/openLink';
+import Urls from 'constants/Urls';
 import { CourseXParamList } from 'navigation/types';
 
 type Props = NativeStackScreenProps<CourseXParamList, 'CourseX'>;
@@ -13,8 +14,7 @@ type Props = NativeStackScreenProps<CourseXParamList, 'CourseX'>;
 const CourseX: React.FC<Props> = ({ route }) => {
   const courseId = route.params?.id ?? '';
   const pageUrl =
-    'https://tsinghua.app/courses' +
-    (courseId ? `/${encodeURIComponent(courseId)}` : '');
+    Urls.courseX + (courseId ? `/${encodeURIComponent(courseId)}` : '');
 
   const webViewRef = useRef<WebView | null>(null);
   // The page shown, once the web view reports it.

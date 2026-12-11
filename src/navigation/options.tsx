@@ -18,6 +18,12 @@ import { isApple, isElectron } from 'helpers/platform';
 const supportsNativeSubtitle = DeviceInfo.hasLiquidGlass();
 
 /**
+ * iPhone and iPad from iOS 26, where the header is Liquid Glass; the Mac
+ * keeps its own.
+ */
+export const hasGlassHeader = supportsNativeSubtitle && !DeviceInfo.isMac();
+
+/**
  * A screen's title and subtitle: in the header itself from iOS 26, and in
  * our own HeaderTitle before that and on Android. An item's name (`item`)
  * is shortened in the middle when it doesn't fit, a screen's name at the end.
@@ -65,10 +71,9 @@ export const getModalScreenOptions =
  * date) shows under it natively. Before iOS 26 the subtitle is our own view,
  * which a large title would hide, and Mac apps don't use large titles.
  */
-export const tabRootOptions: NativeStackNavigationOptions =
-  supportsNativeSubtitle && !DeviceInfo.isMac()
-    ? { headerLargeTitleEnabled: true }
-    : {};
+export const tabRootOptions: NativeStackNavigationOptions = hasGlassHeader
+  ? { headerLargeTitleEnabled: true }
+  : {};
 
 /**
  * Styles for the containers of React Navigation's JS header, the one the
@@ -78,10 +83,6 @@ export const jsHeaderContainers = (styles: {
   headerTitleContainerStyle?: ViewStyle;
   headerRightContainerStyle?: ViewStyle;
 }) => styles as NativeStackNavigationOptions;
-
-/** iPhone and iPad from iOS 26, where the header is Liquid Glass; the Mac keeps its own. */
-export const hasGlassHeader =
-  DeviceInfo.hasLiquidGlass() && !DeviceInfo.isMac();
 
 /**
  * Every stack's screens, from iOS 26 on iPhone and iPad:
@@ -150,7 +151,7 @@ export const getItemTitle = ({
   name,
   params,
 }: RouteProp<ItemDetailParams>): [string?, string?] => {
-  // A notice's or assignment's attachment, known only from the params
+  // A notice's or assignment's attachment, known only from the params.
   if ('attachment' in params) {
     return [params.attachment.title, params.attachment.courseName];
   }
