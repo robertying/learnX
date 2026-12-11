@@ -56,9 +56,13 @@ public enum MenuBar {
   /// windows it opens or restores, which then needs no other.
   private static var windowConnected = false
 
-  /// Whether the app has finished launching. Launching brings learnX to the front first, which isn't the user asking
-  /// for a window.
+  /// Whether the app has finished launching, and read how.
   private static var launched = false
+
+  /// Whether the first window UIKit connects at launch, which it opens or restores, has connected (kept or closed
+  /// again). Launching brings learnX to the front before that, which isn't the user asking for a window: macOS
+  /// activates a login item before it finishes launching, and XCUITest activates the app just after.
+  private static var launchWindowConnected = false
 
   /// Loads the plugin and, once the app finishes launching, reads how learnX was launched. Call from
   /// `application(_:didFinishLaunchingWithOptions:)`. `onHiddenLaunch` runs when learnX opens with no window, before
@@ -89,7 +93,7 @@ public enum MenuBar {
     // Opening learnX from Finder, Spotlight or a notification brings it to the front, which asks for a window.
     activationObserver = center.addObserver(forName: didBecomeActive, object: nil, queue: nil) { _ in
       MainActor.assumeIsolated {
-        guard launched else {
+        guard launchWindowConnected else {
           return
         }
         if !windowRequested, opensHidden || (windowConnected && MenuBar.windows?.hasOpenWindow == false) {
@@ -116,6 +120,7 @@ public enum MenuBar {
   /// Whether a window that's connecting stays open. While learnX is hidden, only one `askedFor` (a link, a Spotlight
   /// result, Handoff) does, and learnX stops being hidden, as Open learnX would make it. Shows learnX in the Dock if so.
   public static func windowWillConnect(askedFor: Bool = false) -> Bool {
+    launchWindowConnected = true
     if opensHidden {
       guard askedFor else {
         return false
@@ -171,6 +176,7 @@ public enum MenuBar {
     activationObserver = nil
     launchObserver = nil
     launched = false
+    launchWindowConnected = false
     defaults = .standard
     onHiddenLaunch = {}
     host = nil
