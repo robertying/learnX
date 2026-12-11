@@ -16,7 +16,7 @@ import { login } from 'data/login';
 import { queryClient } from 'data/queryClient';
 import { retryDelayScale } from 'data/source';
 import { flushServerActionsWithin } from 'data/serverActions';
-import { updateOnReturn } from 'services/ota';
+import { reloadOnLanguageChange, updateOnReturn } from 'services/ota';
 
 /** How long the waiting server actions may hold up the refetch on return. */
 const FLUSH_BEFORE_REFETCH_MS = 3_000;
@@ -73,9 +73,9 @@ const canLogIn = () => {
  * the server still accepts it), and when it comes back without a session.
  * While the server can't be reached or answers with errors, it also retries
  * on its own, less and less often, as long as the app is open. This is the
- * one place that handles coming back to the app: an over-the-air update first
- * (`services/ota`), which when one starts leaves the rest to the reloaded app,
- * then the session, then, with a session, the waiting server actions, then
+ * one place that handles coming back to the app: a reload first, for a new
+ * language on Android or an over-the-air update (`services/ota`), which when
+ * one starts leaves the rest to the reloaded app, then the session, then, with a session, the waiting server actions, then
  * the open lists that are out of date.
  */
 const useReLogin = () => {
@@ -117,7 +117,10 @@ const useReLogin = () => {
 
   const handleReturn = useEffectEvent(async () => {
     const away = dayjs().diff(lastActive.time);
-    if (await updateOnReturn(away, isUpdatePending)) {
+    if (
+      (await reloadOnLanguageChange()) ||
+      (await updateOnReturn(away, isUpdatePending))
+    ) {
       return;
     }
     await handleReLogin();
@@ -127,6 +130,10 @@ const useReLogin = () => {
     if (!lastActive.launched) {
       lastActive.launched = true;
       void handleReLogin();
+    } else {
+      // Android made the window anew on the running JS, as it does for a
+      // new language: the return that came with it was before this mount.
+      void reloadOnLanguageChange();
     }
 
     const sub = AppState.addEventListener('change', nextAppState => {

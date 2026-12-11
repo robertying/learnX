@@ -1,4 +1,6 @@
 import * as Updates from 'expo-updates';
+import { languageChanged } from 'helpers/i18n';
+import { isAndroid } from 'helpers/platform';
 import {
   forgetWindowLinksForReload,
   keepWindowLinksForReload,
@@ -101,13 +103,42 @@ export const updateOnReturn = async (
     void fetchOtaUpdate();
     return false;
   }
+  return reload();
+};
+
+/**
+ * Starts the JS again, each window at the tab and item it showed. Resolves
+ * false when it couldn't: the running bundle carries on, and a waiting update
+ * starts at the next launch.
+ */
+const reload = async () => {
   keepWindowLinksForReload();
   try {
     await Updates.reloadAsync();
     return true;
   } catch {
-    // Carry on with the running bundle; the update starts at the next launch.
     forgetWindowLinksForReload();
     return false;
   }
+};
+
+/**
+ * Android: starts the JS again when the app's language changed under it
+ * (`languageChanged`), so nothing stays in the old language. Called when the
+ * app comes back and when its window is made anew, which is how Android
+ * applies the change. Waits for a later return while something holds a
+ * reload (`holdUpdateStart`). Resolves true when the reload is starting.
+ * Debug builds, which have no reload of their own here, keep the old
+ * language until restarted.
+ */
+export const reloadOnLanguageChange = async () => {
+  if (
+    !isAndroid() ||
+    !Updates.isEnabled ||
+    holds.size > 0 ||
+    !languageChanged()
+  ) {
+    return false;
+  }
+  return reload();
 };
