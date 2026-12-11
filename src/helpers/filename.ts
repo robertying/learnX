@@ -1,6 +1,7 @@
 /**
- * Where the extension's dot is, or -1 when there is none. A leading dot
- * (`.bashrc`) starts a hidden name, not an extension.
+ * Where the name's last dot is, or -1 when there is none. Only one after the
+ * first character starts an extension: a leading dot (`.bashrc`) starts a
+ * hidden name.
  */
 const extensionDot = (filename: string) => filename.lastIndexOf('.');
 

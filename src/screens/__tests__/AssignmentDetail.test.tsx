@@ -369,7 +369,7 @@ it('gives a deadline over a year away as its date once', async () => {
   expect(screen.getByText(formatDate(deadline, 'dateTimeFormat'))).toBeTruthy();
   expect(
     screen.queryByText(
-      t('deadlineOn', { date: formatDate(deadline, 'deadlineDateFormat') }),
+      t('deadlineAt', { date: formatDate(deadline, 'deadlineDateFormat') }),
     ),
   ).toBeNull();
 });

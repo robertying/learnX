@@ -527,8 +527,6 @@ export default {
   deadlineToday: 'Due today at {time}',
   deadlineTomorrow: 'Due tomorrow at {time}',
   deadlineAt: 'Due {date}',
-  /** a deadline more than a year away, which a relative time would make absurd */
-  deadlineOn: 'Due {date}',
   deadlineDateFormat: 'MMM D, YYYY',
   listYesterday: 'Yesterday',
   listWeekdayFormat: 'dddd',

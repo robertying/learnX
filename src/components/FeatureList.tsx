@@ -49,8 +49,8 @@ const linkText = (text: string) => text.replace(/^https?:\/\//, '');
  * A page of features under a title, with a button at the bottom: Apple's
  * "Welcome to" and "What's New" sheets on iOS, iPadOS and Mac (centered
  * title, symbols in the accent color), and a Material 3 page on Android
- * (start-aligned title, icons in tonal circles). The welcome page and What's
- * New both use it.
+ * (start-aligned title, icons in tonal circles), which the Electron app draws
+ * too, in its own colors. The welcome page and What's New both use it.
  */
 const FeatureList: React.FC<FeatureListProps> = ({
   title,
