@@ -95,7 +95,7 @@ jobs:
           restore-keys: spm-${{ runner.os }}-
 
       # Xcode's own compilation cache (Swift and C-family). ccache doesn't work
-      # here: Xcode 26 never calls the CC wrapper React Native sets up.
+      # here: Xcode 26 and later never call the CC wrapper React Native sets up.
       - name: Restore compilation cache
         if: env.CACHE_CAS == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
