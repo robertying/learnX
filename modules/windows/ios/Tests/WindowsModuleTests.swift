@@ -11,7 +11,7 @@ import UIKit
     let functions = WindowsModule(appContext: AppContext()).definition().functions
     #expect(
       Set(functions.keys) == [
-        "supportsMultipleWindows", "targetWindowId", "setWindowLink", "setWindowTitle", "openWindow",
+        "supportsMultipleWindows", "targetWindowId", "setWindowLink", "takeEarlyLink", "setWindowTitle", "openWindow",
       ])
   }
 

@@ -104,6 +104,15 @@ export const setWindowLink = (id: string | undefined, link: string | null) => {
  */
 export const takeRestoredLink = () => Windows?.takeRestoredLink?.() ?? null;
 
+/**
+ * The link delivered to a window before its root listened for links, once.
+ * The Mac opens a window when a link brings learnX to the front without one,
+ * and the link reaches that window a moment after it connects, as an event
+ * its root isn't there to hear yet.
+ */
+export const takeEarlyLink = (id: string) =>
+  Windows?.takeEarlyLink?.(id) ?? null;
+
 /** Where the windows' links wait for the JS a reload starts. */
 export const RELOAD_LINKS_KEY = 'reloadWindowLinks';
 

@@ -71,6 +71,36 @@ import UIKit
     #expect(WindowTracker.restorationActivity(for: "window-d") == nil)
   }
 
+  @Test func keepsALinkDeliveredBeforeTheWindowListens() throws {
+    defer { WindowTracker.windowDidDisconnect("window-early") }
+    WindowTracker.noteLink(URL(string: "learnx://file")!, for: "window-early")
+    WindowTracker.noteLink(link, for: "window-early")
+    // Only the window it was delivered to takes it, once.
+    #expect(WindowTracker.takeEarlyLink(for: "window-other") == nil)
+    #expect(WindowTracker.takeEarlyLink(for: "window-early") == link.absoluteString)
+    #expect(WindowTracker.takeEarlyLink(for: "window-early") == nil)
+  }
+
+  @Test func keepsNoLinkOnceTheWindowListens() {
+    defer { WindowTracker.windowDidDisconnect("window-listening") }
+    #expect(WindowTracker.takeEarlyLink(for: "window-listening") == nil)
+    // JS hears this one as an event.
+    WindowTracker.noteLink(link, for: "window-listening")
+    #expect(WindowTracker.takeEarlyLink(for: "window-listening") == nil)
+
+    // Connected again, its new root hasn't listened yet.
+    WindowTracker.windowDidDisconnect("window-listening")
+    WindowTracker.noteLink(link, for: "window-listening")
+    #expect(WindowTracker.takeEarlyLink(for: "window-listening") == link.absoluteString)
+  }
+
+  @Test func aWindowThatDisconnectsDropsItsEarlyLink() {
+    WindowTracker.noteLink(link, for: "window-gone")
+    WindowTracker.windowDidDisconnect("window-gone")
+    #expect(WindowTracker.takeEarlyLink(for: "window-gone") == nil)
+    WindowTracker.windowDidDisconnect("window-gone")
+  }
+
   @Test func setLinkNilForgetsTheWindow() {
     WindowTracker.setLink("learnx://today", for: "window-b")
     WindowTracker.setLink(nil, for: "window-b")

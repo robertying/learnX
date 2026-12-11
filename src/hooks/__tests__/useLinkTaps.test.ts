@@ -131,6 +131,23 @@ describe('with several windows (iPad, Mac)', () => {
     );
   });
 
+  it('opens a link that reached the window before it listened', async () => {
+    // The Mac opened the window for a link, which arrived after it connected.
+    Windows.takeEarlyLink.mockReturnValueOnce(
+      getTargetUrl({ type: 'assignment', id: 'a1' }),
+    );
+    await renderHook(() => useLinkTaps(), {
+      // Asked for, whatever the window comes back to.
+      wrapper: inWindow('w6', getTargetUrl({ type: 'file', id: 'f1' }), true),
+    });
+    expect(Windows.takeEarlyLink).toHaveBeenCalledWith('w6');
+    expect(mockOpen).toHaveBeenCalledTimes(1);
+    expect(mockOpen).toHaveBeenCalledWith(
+      { type: 'assignment', id: 'a1' },
+      { restored: false },
+    );
+  });
+
   it('opens a link only in the window it was delivered to', async () => {
     await renderHook(() => useLinkTaps(), { wrapper: inWindow('w2') });
     await renderHook(() => useLinkTaps(), { wrapper: inWindow('w3') });

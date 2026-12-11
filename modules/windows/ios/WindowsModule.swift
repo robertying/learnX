@@ -18,6 +18,10 @@ public final class WindowsModule: Module {
       WindowTracker.setLink(link, for: windowId)
     }
 
+    Function("takeEarlyLink") { (windowId: String) in
+      WindowTracker.takeEarlyLink(for: windowId)
+    }
+
     AsyncFunction("setWindowTitle") { (windowId: String, title: String) in
       MainActor.assumeIsolated {
         WindowTracker.setTitle(title, for: windowId)

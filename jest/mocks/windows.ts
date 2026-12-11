@@ -5,6 +5,7 @@ export const Windows = {
   targetWindowId: jest.fn((): string | null => null),
   setWindowLink: jest.fn(),
   takeRestoredLink: jest.fn((): string | null => null),
+  takeEarlyLink: jest.fn((): string | null => null),
   setWindowTitle: jest.fn(() => Promise.resolve()),
   openWindow: jest.fn(() => Promise.resolve()),
   addListener: jest.fn(() => ({ remove: jest.fn() })),

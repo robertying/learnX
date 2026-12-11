@@ -1,11 +1,11 @@
 {
   "runtimeVersion": "19.4.0",
-  "ios": "e4b21dea7592cfc49449ac9b7e873a52ea418f33",
+  "ios": "257fa5b965b9502a8d31efc8d9347593f1e0c2c0",
   "android": "87bef90fc4fe7e352f832e9224f1ce811b5623f5",
   "sources": {
     "ios": {
       "file src/data/storeVersions.json": "46529c4a96147c7b238c1fb8a460668086e2e2d6",
-      "dir ios": "bcb4490b2b44c911a50d32f058128ae4ca3d9b58",
+      "dir ios": "0cca5129c453105cb90b328cb347f541b0cc363b",
       "dir modules/background/ios": "25d6e379e5d468a86f92c5bc6622300d47751b1d",
       "dir modules/crashlytics/ios": "3d08a00ebe6e4df03369fb680ff61aea87054c65",
       "dir modules/menubar/ios": "53d63ed718bf193b611c633bacabe5d3e8cc0bbf",
@@ -17,7 +17,7 @@
       "dir modules/sidebar/ios": "da0e6916e77e28500abfff4bb8e7620f0030fcdc",
       "dir modules/spotlight/ios": "9cd858f4e07078b17f67cd96d7ddcef67233d2d0",
       "dir modules/toast/ios": "fd3a222a3e13e4a1658ee95eb9e4e1c4ed8dee9a",
-      "dir modules/windows/ios": "0926814cc89841eebc3b4741e753b3020e919c8d",
+      "dir modules/windows/ios": "f0e773e2d45adc0e6906b6bf43459ccf451914f0",
       "dir patches": "52d9167c2c865334829a707d37365691a51cdeef",
       "contents expoAutolinkingConfig:ios": "512d95738328f1176d078118cfb71edb6b033704",
       "contents rncoreAutolinkingConfig:ios": "93e91d3afa65466988fba740264ad58f1c8902da",
