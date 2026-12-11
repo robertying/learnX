@@ -1,6 +1,6 @@
 # learnX Privacy Policy
 
-Effective: November 2026
+Effective: December 2026
 
 learnX is a free, open-source app for Tsinghua University's Web Learning, made by Rui Ying ("I"). This policy explains what information the app handles, where it goes, and the choices you have. The app's source code is public at [github.com/robertying/learnX](https://github.com/robertying/learnX), so you can check everything described here.
 
@@ -50,13 +50,13 @@ No information about you is uploaded: not your name, student number, grades, or 
 The iOS, iPadOS, macOS, and Android apps use Google Firebase to find and fix problems; the Windows and Linux app sends no crash reports or usage statistics:
 
 - **Firebase Crashlytics** receives a report when the app crashes or hits an unexpected error. A report has the error and where in the code it happened, the app version, the device model, operating system version, free memory and disk space, the screen that was open, how the last background refresh went (how long it took and how many items it got), and a random installation identifier. Web addresses in reports have their query parts removed, and replies from Web Learning are left out, so reports don't carry your course content.
-- **Firebase Analytics** counts app installs, opens, and sessions, along with the app version, device model, operating system, and the approximate region derived from your IP address. It also receives how the app's earlier runs ended (for example, that the system closed it to free memory) and how much memory the app used, as the system reports them, and how each background refresh went (how long it took, how much of the course content it got, and whether it stopped early).
+- **Firebase Analytics** counts app installs, opens, and sessions, along with the app version, device model, operating system, and the approximate region derived from your IP address. It also receives how the app's earlier runs ended (for example, that the system closed it to free memory) and how much memory the app used, as the system reports them, how each background refresh went (how long it took, how much of the course content it got, and whether it stopped early), and which version of the app's code is running (the one that came with the app, or which downloaded update).
 
 learnX doesn't collect your advertising identifier, doesn't show ads, and doesn't track you across other apps or websites. With the demo account, learnX doesn't report the errors it catches itself, but a crash is still reported. Google keeps this data under its own retention settings and the [Firebase privacy information](https://firebase.google.com/support/privacy).
 
 ## Other connections
 
-- The iOS, iPadOS, macOS, and Android apps check my update server (ota.tsinghua.app) for updates to the app's code when they start, and when you come back to them after an hour or more away, and download an update when there is one. A check carries the app's version and platform, the update it's running, and a random installation identifier, and, if the app quit with an error the last time it ran, that error. It carries nothing from your account or courses.
+- The iOS, iPadOS, macOS, and Android apps check my update server (ota.tsinghua.app) for updates to the app's code when they start, and after that at most once an hour, when you come back to them or when they refresh in the background, and download an update when there is one. A check carries the app's version and platform, the update it's running, and a random installation identifier, and, if the app quit with an error the last time it ran, that error. It carries nothing from your account or courses.
 - The Android app installed from the TUNA mirror at Tsinghua (mirrors.tuna.tsinghua.edu.cn) or from GitHub checks the mirror for new versions and downloads updates from it when you ask. The one from Google Play doesn't: Google Play updates it. The Windows and Linux app checks the same mirror for new versions while it runs and downloads them in the background: the Windows app and the AppImage install them for you, and the .deb opens them in the system's installer when you choose to install from Settings.
 - The changelog opens learnX's releases page on GitHub, and links in notices open the sites they point to. Those sites have their own privacy policies.
 - If you install learnX from the App Store or Google Play, Apple or Google handle the download under their own policies.
