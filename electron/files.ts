@@ -4,7 +4,7 @@
 // in one of the app's folders under its data folder, `cache` and `document`,
 // as on the phone, or, for what an export does, in a folder the user picked
 // for it (`grant`).
-// Downloads run here with the window session's cookies.
+// Downloads run here with the cookies of the web views' session.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

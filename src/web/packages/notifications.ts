@@ -126,13 +126,6 @@ export const getAllScheduledNotificationsAsync = async (): Promise<
 export const cancelScheduledNotificationAsync = async (identifier: string) =>
   bridge().notifications.cancel(identifier);
 
-export const cancelAllScheduledNotificationsAsync = async () => {
-  const scheduled = await getAllScheduledNotificationsAsync();
-  await Promise.all(
-    scheduled.map(n => cancelScheduledNotificationAsync(n.identifier)),
-  );
-};
-
 export const dismissNotificationAsync = async () => {};
 export const setNotificationChannelAsync = async () => null;
 export const setNotificationCategoryAsync = async () => null;
@@ -170,10 +163,7 @@ export const receiveResponse = (request: BridgeNotificationRequest) => {
 };
 
 export const getLastNotificationResponse = () => lastResponse;
-export const getLastNotificationResponseAsync = async () => lastResponse;
 export const clearLastNotificationResponse = () => setLastResponse(null);
-export const clearLastNotificationResponseAsync = async () =>
-  clearLastNotificationResponse();
 
 const subscribe = (listener: () => void) => {
   storeListeners.add(listener);

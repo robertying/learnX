@@ -53,9 +53,9 @@ test.describe('in Chinese', () => {
       await expect
         .poll(async () => (await main.trayLabels())[0].replaceAll('\u2005', ''))
         .toMatch(chinese('T_trayOpen'));
-      const [open, checkForNewItems] = await main.trayLabels();
+      const [open, checkForNewContent] = await main.trayLabels();
       expect(gapped.test(open)).toBe(process.platform !== 'darwin');
-      expect(checkForNewItems).toMatch(chinese('T_trayCheckForNewItems'));
+      expect(checkForNewContent).toMatch(chinese('T_trayCheckForNewContent'));
     }
 
     await openSettings(window);

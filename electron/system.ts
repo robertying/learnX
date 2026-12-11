@@ -19,7 +19,7 @@ export const SYNC_INTERVAL_MS = 15 * 60 * 1000;
 export const OPEN_ARG = '--learnx-open=';
 
 /** What a Jump List task may open. */
-const OPEN_TARGETS = new Set(['today', 'schedule']);
+const OPEN_TARGETS = ['today', 'schedule'] as const;
 
 /** The argument Start at login launches with on Windows: start in the tray. */
 export const HIDDEN_ARG = '--hidden';
@@ -28,7 +28,7 @@ export const HIDDEN_ARG = '--hidden';
 export const openTargetOf = (argv: readonly string[]): string | null => {
   const arg = argv.find(a => a.startsWith(OPEN_ARG));
   const target = arg?.slice(OPEN_ARG.length);
-  return target && OPEN_TARGETS.has(target) ? target : null;
+  return OPEN_TARGETS.find(known => known === target) ?? null;
 };
 
 /**
@@ -37,7 +37,7 @@ export const openTargetOf = (argv: readonly string[]): string | null => {
  */
 export const DEFAULT_LABELS = {
   open: 'Open learnX',
-  checkForNewItems: 'Check for new content',
+  checkForNewContent: 'Check for new content',
   quit: 'Quit learnX',
   today: 'Today',
   schedule: 'Schedule',
@@ -63,7 +63,8 @@ export const loginItemOptions = (platform: string): { args?: string[] } =>
  * Whether closing the window keeps learnX running (in the tray on Windows,
  * the Dock on macOS); on Linux it quits.
  */
-export const closesToTray = (platform: string): boolean => platform !== 'linux';
+export const closesToTray = (platform: string): boolean =>
+  platform === 'win32' || platform === 'darwin';
 
 /**
  * Claims the single instance before the app is ready: a second launch (a
@@ -463,7 +464,7 @@ export const setUpSystem = ({
     trayMenu = Menu.buildFromTemplate([
       { label: labels.open, click: showWindow },
       {
-        label: labels.checkForNewItems,
+        label: labels.checkForNewContent,
         click: () => {
           endTrayLaunch();
           runSync(true);
@@ -483,7 +484,7 @@ export const setUpSystem = ({
       // A dev run starts Electron with the app's folder first.
       const appArgs = dev ? `"${app.getAppPath()}" ` : '';
       app.setUserTasks(
-        (['today', 'schedule'] as const).map(target => ({
+        OPEN_TARGETS.map(target => ({
           program: process.execPath,
           arguments: `${appArgs}${OPEN_ARG}${target}`,
           title: labels[target],

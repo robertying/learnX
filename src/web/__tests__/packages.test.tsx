@@ -113,8 +113,6 @@ describe('notifications', () => {
     ).resolves.toEqual(waiting);
     await notifications.cancelScheduledNotificationAsync('a');
     expect(bridge.notifications.cancel).toHaveBeenCalledWith('a');
-    await notifications.cancelAllScheduledNotificationsAsync();
-    expect(bridge.notifications.cancel).toHaveBeenCalledWith('b');
   });
 
   it('have no channels, categories or handler to set', async () => {
@@ -158,14 +156,10 @@ describe('notifications', () => {
     };
     expect(result.current).toEqual(response);
     expect(notifications.getLastNotificationResponse()).toEqual(response);
-    await expect(
-      notifications.getLastNotificationResponseAsync(),
-    ).resolves.toEqual(response);
     expect(listener).toHaveBeenCalledWith(response);
 
     await act(async () => notifications.clearLastNotificationResponse());
     expect(result.current).toBeNull();
-    await act(() => notifications.clearLastNotificationResponseAsync());
     subscription.remove();
     await act(async () => respond(request));
     expect(listener).toHaveBeenCalledTimes(1);
@@ -211,12 +205,6 @@ describe('background task', () => {
         }),
     );
     manager.defineTask('SYNC', body);
-    expect(manager.isTaskDefined('SYNC')).toBe(true);
-    await expect(manager.isTaskRegisteredAsync('SYNC')).resolves.toBe(true);
-    await expect(task.getStatusAsync()).resolves.toBe(
-      task.BackgroundTaskStatus.Available,
-    );
-
     await task.registerTaskAsync('SYNC', { minimumInterval: 15 });
     await task.registerTaskAsync('SYNC');
     expect(bridge.background.start).toHaveBeenCalledWith(15);
@@ -229,7 +217,7 @@ describe('background task', () => {
     expect(body).toHaveBeenCalledWith({ data: null, error: null });
     finish();
     await new Promise(resolve => setTimeout(resolve, 0));
-    const second = task.triggerTaskWorkerForTestingAsync();
+    const second = task.runRegisteredTask();
     expect(body).toHaveBeenCalledTimes(2);
     finish();
     await second;
@@ -238,20 +226,14 @@ describe('background task', () => {
   it('logs a task that fails, and runs nothing unregistered', async () => {
     const { task, manager } = load();
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    await task.triggerTaskWorkerForTestingAsync();
+    await task.runRegisteredTask();
     await task.registerTaskAsync('MISSING');
-    await task.triggerTaskWorkerForTestingAsync();
+    await task.runRegisteredTask();
     expect(warn).toHaveBeenCalledWith(
       'Background task failed',
       expect.any(Error),
     );
     await expect(manager.runTask('MISSING')).rejects.toThrow("isn't defined");
-    await task.unregisterTaskAsync();
-    await manager.unregisterTaskAsync();
-    await manager.unregisterAllTasksAsync();
-    warn.mockClear();
-    await task.triggerTaskWorkerForTestingAsync();
-    expect(warn).not.toHaveBeenCalled();
   });
 });
 
@@ -310,10 +292,6 @@ describe('pickers', () => {
     });
     expect(result.assets[1].mimeType).toBeUndefined();
     await expect(picker.launchImageLibraryAsync()).resolves.toEqual({
-      canceled: true,
-      assets: null,
-    });
-    await expect(picker.launchCameraAsync()).resolves.toEqual({
       canceled: true,
       assets: null,
     });

@@ -21,9 +21,9 @@ import webviewPartition from 'constants/webviewPartition.json';
 
 /**
  * Stands in for react-native-webview in the Electron app: an Electron
- * `<webview>` on the window's session, so pages share the cookies the app's
- * requests use. The main process hardens it as it attaches (sandbox, context
- * isolation, learnX's own preload; electron/webviews.ts), asks this
+ * `<webview>` on the web views' session, so pages share the cookies the
+ * app's requests use. The main process hardens it as it attaches (sandbox,
+ * context isolation, learnX's own preload; electron/webviews.ts), asks this
  * component about every top-level load (`onShouldStartLoadWithRequest`,
  * `originWhitelist`) and keeps it on Tsinghua's sites, courseX and learnX's
  * GitHub pages. The page posts messages with

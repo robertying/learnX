@@ -4,7 +4,7 @@ import { runTask } from 'web/packages/taskManager';
 /**
  * Stands in for expo-background-task in the Electron app: a registered task
  * runs on the main process's timer, every `minimumInterval` minutes while
- * learnX runs (in the tray, too), and when the tray's Refresh is chosen.
+ * learnX runs (in the tray, too), and when the tray's Check for New Content is chosen.
  * One task at a time: a run that comes while one is under way is skipped.
  */
 
@@ -12,13 +12,6 @@ export enum BackgroundTaskResult {
   Success = 1,
   Failed = 2,
 }
-
-export enum BackgroundTaskStatus {
-  Restricted = 1,
-  Available = 2,
-}
-
-export const getStatusAsync = async () => BackgroundTaskStatus.Available;
 
 let registered: string | null = null;
 let running = false;
@@ -52,9 +45,3 @@ export const registerTaskAsync = async (
   }
   await bridge().background.start(minimumInterval);
 };
-
-export const unregisterTaskAsync = async () => {
-  registered = null;
-};
-
-export const triggerTaskWorkerForTestingAsync = runRegisteredTask;

@@ -214,7 +214,7 @@ export default {
   later: 'Later',
   restartNow: 'Restart Now',
   trayOpen: 'Open learnX',
-  trayCheckForNewItems: 'Check for New Content',
+  trayCheckForNewContent: 'Check for New Content',
   trayQuit: 'Quit learnX',
   macNotificationsCaption:
     "learnX checks for new content every 15 minutes while it's running, also with no window open. To start it when you log in, turn on Settings › Open at Login.",

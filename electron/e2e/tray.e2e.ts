@@ -52,7 +52,7 @@ test('keeps running in the tray, and comes back from it', async ({
     .poll(() => main.trayLabels())
     .toEqual([
       expect.stringMatching(exact('T_trayOpen')),
-      expect.stringMatching(exact('T_trayCheckForNewItems')),
+      expect.stringMatching(exact('T_trayCheckForNewContent')),
       '',
       expect.stringMatching(exact('T_trayQuit')),
     ]);
@@ -76,7 +76,7 @@ test('syncs in the background from the tray’s Check for New Content', async ({
 
   // The timer's first run is 15 minutes away: this one is Check for New Content.
   expect(syncRuns(dataDir)).toEqual([]);
-  await main.chooseTrayItem(exact('T_trayCheckForNewItems'));
+  await main.chooseTrayItem(exact('T_trayCheckForNewContent'));
   await expect
     .poll(() => syncRuns(dataDir).length, { timeout: 30_000 })
     .toBe(1);
@@ -102,7 +102,7 @@ test('skips the background sync after logging out', async ({
   await window.getByRole('button', { name: exact('T_logout') }).click();
   await expect(byId(window, 'login-username')).toBeVisible();
 
-  await main.chooseTrayItem(exact('T_trayCheckForNewItems'));
+  await main.chooseTrayItem(exact('T_trayCheckForNewContent'));
   await expect
     .poll(() => syncRuns(dataDir).map(run => run.status), { timeout: 30_000 })
     .toEqual(['skipped']);
