@@ -18,6 +18,10 @@
 // - the runtime version isn't main's app version after it moved, or is ahead
 //   of it: it's always the app version of a release.
 // Record the new state with `pnpm ota:check --write`.
+// `pnpm ota:check --publish` is the check to run before publishing an update:
+// it also fails while the runtime version hasn't shipped. Until then native
+// code may still change under that version, so an update published for it
+// could reach test builds made before such a change.
 // Fingerprints can differ between checkouts (untracked files a build or tool
 // left in one), so CI's, from a clean checkout, are the ones to record: a
 // failing check prints them.
@@ -157,6 +161,16 @@ export const verdict = (
   return `Native code and the runtime version changed. ${record}`;
 };
 
+/**
+ * Why no update may be published for `runtimeVersion` yet, or null when one
+ * may. `released` says whether a version has shipped.
+ * @param {(version: string) => boolean} released
+ */
+export const publishBlock = (runtimeVersion, released) =>
+  released(runtimeVersion)
+    ? null
+    : `Runtime version ${runtimeVersion} hasn't shipped (no v${runtimeVersion} tag on origin), so native code can still change under it and an update published now could reach test builds with older native code. Publish from the commit of a shipped runtime version, or after ${runtimeVersion} ships.`;
+
 const git = (cwd, args) =>
   execFileSync('git', args, {
     cwd,
@@ -251,6 +265,13 @@ const main = () => {
       }
     }
     process.exit(1);
+  }
+  if (process.argv.includes('--publish')) {
+    const block = publishBlock(runtimeVersion, isReleased);
+    if (block) {
+      console.error(block);
+      process.exit(1);
+    }
   }
   console.log(
     `Native code unchanged since runtime version ${runtimeVersion} (ios ${current.ios.slice(0, 8)}, android ${current.android.slice(0, 8)})`,

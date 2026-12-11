@@ -62,7 +62,7 @@ module Release
     problems
   end
 
-  # The build number a release build gets. It's never committed: main keeps
+  # The build number a release build gets. It isn't committed for the build: main keeps
   # the app version (committed with the runtime version, in a pull request),
   # and `bump` writes each build's number to a git-ignored file next to the
   # build (build/release/v<version>/build-number), which the build lanes pass
