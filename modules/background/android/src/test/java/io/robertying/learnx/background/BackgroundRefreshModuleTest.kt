@@ -16,7 +16,8 @@ class BackgroundRefreshModuleTest {
 
   @Test
   fun definesItsFunctions() {
-    BackgroundRefreshModule().definition()
+    // The name JS asks for the module by (`modules/background`).
+    assertEquals("BackgroundRefresh", BackgroundRefreshModule().definition().name)
   }
 
   @Test

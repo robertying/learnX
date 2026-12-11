@@ -106,7 +106,8 @@ class ShareModuleTest {
 
   @Test
   fun definesItsFunctions() {
-    ShareModule().definition()
+    // The name JS asks for the module by (`modules/share`).
+    assertEquals("LearnXShare", ShareModule().definition().name)
   }
 
   @Test

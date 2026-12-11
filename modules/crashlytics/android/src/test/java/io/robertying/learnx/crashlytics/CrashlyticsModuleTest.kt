@@ -66,7 +66,8 @@ class CrashlyticsModuleTest {
 
   @Test
   fun definesItsFunctions() {
-    module.definition()
+    // The name JS asks for the module by (`modules/crashlytics`).
+    assertEquals("Crashlytics", module.definition().name)
   }
 
   @Test
