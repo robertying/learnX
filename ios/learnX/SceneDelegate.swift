@@ -108,6 +108,7 @@ class SceneDelegate: ExpoAppSceneDelegate {
         .first
     }
     super.sceneDidDisconnect(scene)
+    WindowTracker.windowDidDisconnect(scene.session.persistentIdentifier)
     #if targetEnvironment(macCatalyst)
     MenuBar.windowDidDisconnect(scene.session.persistentIdentifier)
     // A window disconnects when it closes, and a closed one stays closed after a relaunch. Its session is no longer
@@ -122,6 +123,10 @@ class SceneDelegate: ExpoAppSceneDelegate {
 
   override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
     WindowTracker.setTarget(scene)
+    // React Native passes the link to JS as an event, which this window's root misses if it isn't listening yet.
+    if let url = URLContexts.first?.url {
+      WindowTracker.noteLink(url, for: scene.session.persistentIdentifier)
+    }
     super.scene(scene, openURLContexts: URLContexts)
   }
 

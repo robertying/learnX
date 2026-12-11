@@ -6,6 +6,7 @@ import { wasOpenedFromOutside } from 'hooks/useLaunchSheet';
 import { applyMockNetworkLink } from 'services/launchOptions';
 import {
   isTargetWindow,
+  takeEarlyLink,
   takeReloadLink,
   takeRestoredLink,
 } from 'services/windows';
@@ -65,9 +66,15 @@ const useLinkTaps = () => {
     } else if (windowId) {
       // A window of its own (iPhone, iPad, Mac) is told its link by the
       // scene delegate, and whether it only comes back to it: React Native
-      // only knows the link that launched the app.
+      // only knows the link that launched the app. A link that reached the
+      // window after it connected, before this listened, comes first.
       if (first) {
-        handle(initialURL, initialURLRestored);
+        const early = takeEarlyLink(windowId);
+        if (early) {
+          handle(early);
+        } else {
+          handle(initialURL, initialURLRestored);
+        }
       }
     } else {
       // A link that launched the app comes before what Android restores,

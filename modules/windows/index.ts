@@ -29,6 +29,13 @@ declare class WindowsModule extends NativeModule<WindowsEvents> {
    */
   takeRestoredLink?(): string | null;
   /**
+   * The link delivered to a window before its root listened for links, once:
+   * a link that brings the Mac app to the front with no window open reaches
+   * the window that opens for it a moment after it connects. Missing in apps
+   * built before it was added.
+   */
+  takeEarlyLink?(windowId: string): string | null;
+  /**
    * Names a window after what it shows, in the Mac's Dock and Window menus
    * and in App Exposé on iPad.
    */
