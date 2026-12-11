@@ -18,11 +18,26 @@ let locale: string | undefined;
  * list has neither. Traditional Chinese counts as Chinese: the app (and its
  * native strings, through their zh-Hant fallbacks) has only Simplified.
  */
-export const getLocale = () =>
-  (locale ??=
-    getLocales()
-      .map(({ languageTag }) => languageTag)
-      .find(tag => /^(en|zh)(-|$)/i.test(tag)) ?? 'en');
+export const getLocale = () => (locale ??= preferredLocale());
+
+const preferredLocale = () =>
+  getLocales()
+    .map(({ languageTag }) => languageTag)
+    .find(tag => /^(en|zh)(-|$)/i.test(tag)) ?? 'en';
+
+const isChinese = (tag: string) => tag.startsWith('zh');
+
+/**
+ * Whether the system now picks the app's other language than the one the JS
+ * started in. The locale is read once, since strings are built with it as
+ * modules load (dayjs's locale here, titles, constants): Android changes the
+ * language under a running app (its own in the system settings, or the
+ * system's) and only makes the activity anew, so every string from JS would
+ * stay in the old language until the JS starts again (`services/ota`). iOS
+ * and the Mac end the app to change its language.
+ */
+export const languageChanged = () =>
+  isChinese(preferredLocale()) !== isLocaleChinese();
 
 let hour24: boolean | undefined;
 
@@ -32,7 +47,7 @@ export const resetLocale = () => {
   hour24 = undefined;
 };
 
-export const isLocaleChinese = () => getLocale().startsWith('zh');
+export const isLocaleChinese = () => isChinese(getLocale());
 
 // Dates and relative times in the app's language. Set up here, with the
 // strings, rather than in App.tsx: Metro inlines requires, so a runtime that

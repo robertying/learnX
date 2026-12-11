@@ -1,6 +1,6 @@
 {
   "runtimeVersion": "19.4.0",
-  "ios": "3e3feaac5b3ca7cbe368108a9180ffa1733fb462",
+  "ios": "f11ef8383d141c6a34eb9ac833fd87096f2cdd61",
   "android": "87bef90fc4fe7e352f832e9224f1ce811b5623f5",
   "sources": {
     "ios": {
@@ -15,7 +15,7 @@
       "dir modules/share/ios": "bb8ffb3f3a07c9d6208a01c908c9632e44e4348f",
       "dir modules/shortcuts/ios": "77f8113c1737ea6fef56118e978807bcf4eac572",
       "dir modules/sidebar/ios": "da0e6916e77e28500abfff4bb8e7620f0030fcdc",
-      "dir modules/spotlight/ios": "0c556f33bb595592925a631602f7e4289090cff0",
+      "dir modules/spotlight/ios": "9cd858f4e07078b17f67cd96d7ddcef67233d2d0",
       "dir modules/toast/ios": "fd3a222a3e13e4a1658ee95eb9e4e1c4ed8dee9a",
       "dir modules/windows/ios": "0926814cc89841eebc3b4741e753b3020e919c8d",
       "dir patches": "52d9167c2c865334829a707d37365691a51cdeef",

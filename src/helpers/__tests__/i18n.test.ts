@@ -9,6 +9,7 @@ import {
   getLocale,
   isLocaleChinese,
   relativeTime,
+  languageChanged,
   resetLocale,
   spaceCjk,
   t,
@@ -314,5 +315,29 @@ describe('getLocale', () => {
   it("doesn't take a language that only starts with en or zh", () => {
     prefer('enx', 'zha', 'zh-CN');
     expect(getLocale()).toBe('zh-CN');
+  });
+
+  // Android changes the language under a running app.
+  it('says when the system picks the other language than the JS started in', () => {
+    prefer('en-US');
+    expect(isLocaleChinese()).toBe(false);
+    expect(languageChanged()).toBe(false);
+
+    const system = jest.requireMock<typeof Localization>('expo-localization');
+    const now = (...tags: string[]) =>
+      jest
+        .mocked(system.getLocales)
+        .mockReturnValue(
+          tags.map(languageTag => ({ languageTag })) as ReturnType<
+            typeof Localization.getLocales
+          >,
+        );
+    // Another region of the same language changes no string.
+    now('en-GB');
+    expect(languageChanged()).toBe(false);
+    now('zh-Hans-CN', 'en-US');
+    expect(languageChanged()).toBe(true);
+    // The strings stay as they started until the JS does again.
+    expect(isLocaleChinese()).toBe(false);
   });
 });

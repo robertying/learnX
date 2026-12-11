@@ -64,14 +64,11 @@ extension CSSearchableIndex: SearchableIndex {
 /// Spotlight.
 struct SpotlightIndex {
   let index: SearchableIndex
-  /// The default index, which held the items before they were written in batches (it doesn't support them).
-  var legacyIndex: SearchableIndex?
 
-  /// The app's index on this device, or nil where it can't index.
+  /// The app's index on this device, or nil where it can't index: a named one, since the default index doesn't
+  /// support batches.
   static var system: SpotlightIndex? {
-    CSSearchableIndex.isIndexingAvailable()
-      ? SpotlightIndex(index: CSSearchableIndex(name: "learnX"), legacyIndex: CSSearchableIndex.default())
-      : nil
+    CSSearchableIndex.isIndexingAvailable() ? SpotlightIndex(index: CSSearchableIndex(name: "learnX")) : nil
   }
 
   /// The state stored with the last change, or nil if there is none.
@@ -104,9 +101,8 @@ struct SpotlightIndex {
     }
   }
 
-  /// Removes everything the app indexed, also what older versions put in the default index.
+  /// Removes everything the app indexed.
   func removeAllItems(state: String) async throws {
-    try await legacyIndex?.deleteAllSearchableItems()
     // Also resets the state.
     try await index.deleteAllSearchableItems()
     try await batch(state: state) {}
