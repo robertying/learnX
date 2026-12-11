@@ -55,6 +55,22 @@ import UIKit
     #expect(WindowTracker.restorationActivity(for: "window-a") == nil)
   }
 
+  @Test func aConnectingWindowKeepsWhatItComesBackToUntilJSSaysOtherwise() throws {
+    defer { WindowTracker.forget(["window-c"]) }
+    let restoration = WindowTracker.activity(opening: link)
+    let connected = try #require(
+      WindowTracker.connect("window-c", urls: [], activities: [], restoration: restoration)
+    )
+    #expect(connected.url == link)
+    #expect(connected.restored)
+    let saved = try #require(WindowTracker.restorationActivity(for: "window-c"))
+    #expect(WindowTracker.url(of: saved) == link)
+
+    // A window connecting with nothing to open has nothing to come back to yet.
+    #expect(WindowTracker.connect("window-d", urls: [], activities: [], restoration: nil) == nil)
+    #expect(WindowTracker.restorationActivity(for: "window-d") == nil)
+  }
+
   @Test func setLinkNilForgetsTheWindow() {
     WindowTracker.setLink("learnx://today", for: "window-b")
     WindowTracker.setLink(nil, for: "window-b")
