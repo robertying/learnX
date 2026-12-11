@@ -91,8 +91,8 @@ const withSplit = (name: keyof MainTabParams, Master: React.ComponentType) =>
 // Today, Notices, Assignments, Files, Courses, and in a sidebar (Mac, the
 // Electron app's navigation pane) Settings. Elsewhere Settings open from
 // Today's header: Android's navigation bar holds at most five tabs, and
-// iPhone moves a sixth into "More". The first one mounts with
-// the app, the rest one by one after it (`useMountedTabCount`).
+// iPhone moves a sixth into "More". The first one mounts with the app, the
+// rest one by one after it (`useMountedTabCount`).
 interface Tab {
   name: keyof MainTabParams;
   component: React.ComponentType;

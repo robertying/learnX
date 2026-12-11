@@ -75,8 +75,9 @@ const canLogIn = () => {
  * on its own, less and less often, as long as the app is open. This is the
  * one place that handles coming back to the app: a reload first, for a new
  * language on Android or an over-the-air update (`services/ota`), which when
- * one starts leaves the rest to the reloaded app, then the session, then, with a session, the waiting server actions, then
- * the open lists that are out of date.
+ * one starts leaves the rest to the reloaded app, then the session, then,
+ * with a session, the waiting server actions, then the open lists that are
+ * out of date.
  */
 const useReLogin = () => {
   const appState = useRef(AppState.currentState);

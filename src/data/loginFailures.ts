@@ -11,8 +11,8 @@ let listener: Listener | undefined;
 
 /**
  * Has `onFailure` told of every failed login the server was asked about,
- * with the account it was for. Reporting lives in `services`, which the data
- * layer doesn't load.
+ * with the account it was for. Reporting lives in `services/crashReporting`,
+ * which the data layer doesn't import.
  */
 export const watchLoginFailures = (onFailure: Listener) => {
   listener = onFailure;

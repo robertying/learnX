@@ -4,8 +4,9 @@ import { runTask } from 'web/packages/taskManager';
 /**
  * Stands in for expo-background-task in the Electron app: a registered task
  * runs on the main process's timer, every `minimumInterval` minutes while
- * learnX runs (in the tray, too), and when the tray's Check for New Content is chosen.
- * One task at a time: a run that comes while one is under way is skipped.
+ * learnX runs (in the tray, too), and when the tray's Check for New Content
+ * is chosen. One task at a time: a run that comes while one is under way is
+ * skipped.
  */
 
 export enum BackgroundTaskResult {

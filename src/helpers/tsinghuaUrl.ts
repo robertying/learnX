@@ -1,10 +1,8 @@
 import { ROAMING_ENTRY_URL } from '@robertying/thu-learn-lib';
+import Urls from 'constants/Urls';
 
 /** Web Learning over https, with the slash that ends the host. */
-const LEARN_ORIGIN = ROAMING_ENTRY_URL.slice(
-  0,
-  ROAMING_ENTRY_URL.indexOf('/', 'https://'.length) + 1,
-);
+const LEARN_ORIGIN = `${Urls.learn}/`;
 
 const TSINGHUA_HOST = /(^|\.)tsinghua\.edu\.cn$/;
 
