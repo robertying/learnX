@@ -5,7 +5,7 @@ name: Electron
 # skips their steps and passes. Manual runs also run a real update (Update
 # E2E tests) and check that the installers still build (Installers); those
 # builds are never released: releases are built, signed and uploaded by hand
-# with fastlane (the release skill). js.yml's Checks run the `web` Jest project.
+# with fastlane (fastlane/Fastfile). js.yml's Checks run the `web` Jest project.
 on:
   pull_request:
   push:
