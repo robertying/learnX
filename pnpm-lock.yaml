@@ -231,8 +231,8 @@ importers:
         specifier: 2.0.348
         version: 2.0.348(react@19.3.1)
       '@preeternal/react-native-cookie-manager':
-        specifier: 7.1.0
-        version: 7.1.0(react-native@0.89.0(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.0(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+        specifier: 7.1.1
+        version: 7.1.1(react-native@0.89.0(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.0(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       '@react-native-async-storage/async-storage':
         specifier: 2.2.0
         version: 2.2.0(react-native@0.89.0(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.0(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))
@@ -2498,8 +2498,8 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  '@preeternal/react-native-cookie-manager@7.1.0':
-    resolution: {integrity: sha512-1cK/zZkZx/tWRAiWMTSCGXLurRqgt0yceCVeCdPu8K6WqMnp5ar4cSZKRwVgQnuiz0wAawbbIHli4CS80BM6tg==}
+  '@preeternal/react-native-cookie-manager@7.1.1':
+    resolution: {integrity: sha512-jVTQh8V+OyBSXgx8X1oB07S1TjL6s3ATd5bvHcPpm1hRROorwrqt3iD6MhCbHZaBKSqRASv9ULu0hMakYhMWXQ==}
     peerDependencies:
       react: '*'
       react-native: '*'
@@ -9505,7 +9505,7 @@ snapshots:
     dependencies:
       playwright: 1.66.0
 
-  '@preeternal/react-native-cookie-manager@7.1.0(react-native@0.89.0(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.0(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)':
+  '@preeternal/react-native-cookie-manager@7.1.1(react-native@0.89.0(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.0(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)':
     dependencies:
       react: 19.3.1
       react-native: 0.89.0(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.0(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1)

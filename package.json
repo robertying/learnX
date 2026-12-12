@@ -39,7 +39,7 @@
     "@expo/ui": "58.1.1",
     "@fluentui/react-components": "9.75.3",
     "@fluentui/react-icons": "2.0.348",
-    "@preeternal/react-native-cookie-manager": "7.1.0",
+    "@preeternal/react-native-cookie-manager": "7.1.1",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/cli": "21.1.2",
     "@react-native-community/cli-platform-android": "21.1.2",
