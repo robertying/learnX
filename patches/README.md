@@ -87,6 +87,14 @@ iOS: `SceneGeometry.preferredScene` lets the app say which scene it's working in
 
 **Tested by:** `ios/learnXTests/Patches/ExpoModulesCorePatchTests.swift`
 
+## `expo-modules-jsi`
+
+iOS: `IRuntimeCompat.h` reads React Native's version from `react/utils/ReactNativeVersion.h`. The `cxxreact` header it read before emits a `#warning` since React Native 0.89, and the nested `xcodebuild` that builds the ExpoModulesJSI framework reports that warning as an `error:` line, which fails the build phase whenever the framework is built afresh, as it is in every release build after `pnpm install --force`. Upstream's fix is expo/expo#54301.
+
+**Drop when:** An `expo-modules-jsi` release includes expo/expo#54301.
+
+**Tested by:** the iOS and Mac release builds (`bundle exec fastlane ios build`, `bundle exec fastlane mac build`)
+
 ## `expo-widgets`
 
 - iOS: compiles out Live Activities on Mac Catalyst, leaves `isActivityFullscreen` out of a Live Activity's environment (Xcode 27's SDK marks it back-deployed to iOS 17, but iOS 17's WidgetKit doesn't export it, so linking it stops the app from launching there), and a `ViewThatFitsView` for widget layouts.
