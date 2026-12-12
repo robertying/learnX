@@ -32,6 +32,7 @@ class AppDelegate: ExpoAppDelegate, @MainActor ExpoReactNativeFactoryProvider {
     TextInputRecycling.disable()
     WindowTracker.start(application)
     TargetWindowPresenting.start()
+    NotificationTapWindow.start()
 
     let delegate = ReactNativeDelegate()
     let factory = ExpoReactNativeFactory(delegate: delegate)
