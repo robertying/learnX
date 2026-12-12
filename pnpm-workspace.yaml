@@ -46,3 +46,18 @@ patchedDependencies:
 permissions:
   expo-sqlite:
     skills: false
+
+# Transitive versions moved past what their dependents ask for, to take
+# security fixes the dependents haven't picked up yet.
+overrides:
+  # cheerio (through thu-learn-lib) gets it from cheerio-select 2.1.0, which
+  # asks for ^6.1.0; 8.1.0 fixes GHSA-4x64-245j-54h4 and GHSA-2xp8-p559-r942.
+  # css-select and cheerio-select call only parse(), which 8.x keeps. Drop
+  # once cheerio-select depends on css-what 8.1 or later.
+  css-what: 8.1.0
+  # electron-builder 26 (app-builder-lib, and node-gyp through
+  # @electron/rebuild) asks for ^7; 8.x fixes the node-tar advisories below
+  # 8.0.2. electron-builder calls only extract({ file, cwd, strip }) and
+  # create(), which 8.x keeps; its own 27 moves to ^8. Drop once the
+  # electron-builder learnX uses depends on tar 8.
+  tar: 8.1.7

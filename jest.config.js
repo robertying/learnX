@@ -43,10 +43,11 @@ const base = {
     // React Native libraries (react-native-*, @react-native-*), React
     // Navigation, thu-learn-lib (and some of its dependencies) and mime ship
     // ESM or untranspiled source, so they go through Babel (entities is nested
-    // under thu-learn-lib, newer and ESM-only; he resolves to its .mjs build).
+    // under thu-learn-lib, newer and ESM-only; css-what, which cheerio's
+    // selector engine loads, is ESM-only; he resolves to its .mjs build).
     // @expo/ui is replaced by stand-ins and FlashList is mocked, but their
     // patch tests load the real ones.
-    'node_modules/(?!((jest-)?react-native[^/]*|@react-native[^/]*|@react-navigation|@robertying/thu-learn-lib|@expo/ui|@shopify/flash-list|node-fetch-native|fetch-cookie|entities|mime|he)/)',
+    'node_modules/(?!((jest-)?react-native[^/]*|@react-native[^/]*|@react-navigation|@robertying/thu-learn-lib|@expo/ui|@shopify/flash-list|node-fetch-native|fetch-cookie|entities|css-what|mime|he)/)',
   ],
 };
 

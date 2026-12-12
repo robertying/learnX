@@ -116,9 +116,4 @@ const config = {
   },
 };
 
-module.exports = wrapWithReanimatedMetroConfig(
-  // @ts-expect-error -- Expo types the config with its own copy of Metro's
-  // types (@expo/metro), Reanimated with metro-config's; they differ only in
-  // readonly-ness.
-  config,
-);
+module.exports = wrapWithReanimatedMetroConfig(config);
