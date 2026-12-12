@@ -5,7 +5,7 @@
   "engines": {
     "node": ">=26"
   },
-  "packageManager": "pnpm@12.28.0+sha512.1dbe73bc3b975a92803cb58b5e65e761ac22e60990e6bc5b5d89b73df616eec74aaee5f83290ddd628fec2988fe869fbfb88117f68a2c86c5d125bdab7321369",
+  "packageManager": "pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871",
   "scripts": {
     "pod:update": "cd ios && bundle exec pod install && bundle exec pod update",
     "start": "react-native start --client-logs",
@@ -38,7 +38,7 @@
     "@expo/metro-runtime": "58.0.19",
     "@expo/ui": "58.1.1",
     "@fluentui/react-components": "9.75.3",
-    "@fluentui/react-icons": "2.0.347",
+    "@fluentui/react-icons": "2.0.348",
     "@preeternal/react-native-cookie-manager": "7.1.0",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/cli": "21.1.2",
@@ -58,7 +58,7 @@
     "@testing-library/react-native": "14.1.1",
     "@types/he": "1.2.3",
     "@types/jest": "30.0.0",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/react": "19.3.3",
     "@types/semver": "7.8.0",
     "babel-plugin-module-resolver": "5.0.3",
