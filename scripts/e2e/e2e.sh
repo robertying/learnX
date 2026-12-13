@@ -193,14 +193,14 @@ if [ "$has_flow" = false ] && [ "$ui_only" = false ]; then
   set -- "$@" .maestro
 fi
 
-# Android: scripts/e2e/e2e-calendar.mjs reads the device's calendar for
-# 08-settings (subflows/calendar-provider.yaml), at CALENDAR_URL.
-calendar_url=
+# Android: scripts/e2e/e2e-adb.mjs, at ADB_URL, runs what the flows need adb
+# for (reading the device's calendar, ending the app as the system does).
+adb_url=
 if [ "$platform" = android ] && [ "$ui_only" = false ]; then
   serial="${MAESTRO_DEVICE:-$(adb devices | awk 'NR > 1 && $2 == "device" { print $1; exit }')}"
-  calendar_port="${E2E_CALENDAR_PORT:-$((17000 + $$ % 1000))}"
-  node scripts/e2e/e2e-calendar.mjs "$serial" "$calendar_port" $$ &
-  calendar_url="http://127.0.0.1:$calendar_port/events"
+  adb_port="${E2E_ADB_PORT:-$((17000 + $$ % 1000))}"
+  node scripts/e2e/e2e-adb.mjs "$serial" "$adb_port" $$ &
+  adb_url="http://127.0.0.1:$adb_port"
 fi
 
 # Screenshots (E2E_SCREENSHOTS). Never on live runs, whose screens show the
@@ -269,7 +269,7 @@ test_args=(
   -e IPAD="$ipad"
   -e SPLIT="$split"
   -e IOS_MAJOR="$ios_major"
-  -e CALENDAR_URL="$calendar_url"
+  -e ADB_URL="$adb_url"
   -e SHOTS_DIR="${shots_dir:+shots}"
   "${env_args[@]}"
 )

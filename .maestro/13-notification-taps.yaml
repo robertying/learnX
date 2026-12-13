@@ -7,8 +7,7 @@ name: Open items from notifications
 # on the Release build: with the app in front, in the background, and ended
 # by the system in the background, when the tap starts it again. Each launch
 # posts one notification once the lists have loaded (the postNotification
-# launch argument, E2E builds only); killApp ends the app as the system
-# does, which keeps its notifications (force-stopping it would clear them).
+# launch argument, E2E builds only).
 # Android only: Maestro can't reach iOS's notification center.
 - runFlow:
     when:
@@ -53,7 +52,7 @@ name: Open items from notifications
           env:
             NOTIFICATION: 'reminder:26ef84e76db3f55b016d000000000001'
       - pressKey: Home
-      - killApp
+      - runFlow: subflows/system-kill.yaml
       - runFlow:
           file: subflows/notification-tap.yaml
           env:

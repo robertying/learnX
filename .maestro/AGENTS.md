@@ -20,7 +20,7 @@
 - Keep `$` out of `${...}` scripts (a regex's `$` anchor): Maestro then doesn't evaluate the script, and its raw text counts as true in a `when: true:`. Compare strings instead.
 - iOS menu items have no ids, so card actions are tapped in the long-press menu by their translated text. Swipe actions are tested on iOS only: on Android, Maestro's swipe stops short of the full swipe that runs the action. iOS has no system back, so `subflows/back.yaml` swipes from the edge, or taps the back button before iOS 26, where XCTest's swipe doesn't reliably start a pop.
 - Keep the flows passing on every `e2e:devices` profile, in both languages.
-- System apps: on iOS the flows check what the calendar sync wrote in the Calendar and Reminders apps; on Android the emulator's calendar app needs a Google account, so `scripts/e2e/e2e-calendar.mjs` reads the calendar over adb for the flow.
+- System apps: on iOS the flows check what the calendar sync wrote in the Calendar and Reminders apps; on Android the emulator's calendar app needs a Google account, so `scripts/e2e/e2e-adb.mjs` reads the calendar over adb for the flow.
 - Failures are reached with the mock server's launch arguments (`services/launchOptions.ts`), as `10-errors` does.
 
 ## Platform quirks

@@ -92,7 +92,8 @@
         "UPDATER_SERVER": "readonly",
         "AFTER": "readonly",
         "USERNAME": "readonly",
-        "CALENDAR_URL": "readonly",
+        "ADB_URL": "readonly",
+        "APP_ID": "readonly",
         "MATCH": "readonly",
         "FOUND": "readonly"
       }
