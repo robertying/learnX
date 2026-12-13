@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run the Maestro flows on each device setup, one device at a time, and the
-# iOS UI tests (ios/learnXUITests/iOS) on the iPhone and the iPad.
+# iOS UI tests (ios/learnXUITests/iOS) on the iPhone and the iPads.
 #
 #   scripts/e2e/e2e-devices.sh [profile ...]     (no profile: all of them)
 #
@@ -8,8 +8,9 @@
 #   iphone          every flow and the iOS UI tests on the iPhone
 #   ipad            every flow and the iOS UI tests on the iPad, portrait
 #   ipad-landscape  every flow on the iPad, landscape
-#   ipad-windowed   every flow on an iPad set to Windowed Apps, in the
-#                   app's default window
+#   ipad-windowed   every flow and the iOS UI tests on an iPad set to Windowed
+#                   Apps, the flows in the app's default window (the UI tests
+#                   that resize the window run only here)
 #   duo-folded      every flow on the iPhone Duo, closed (outer display)
 #   duo-half-open   every flow on the iPhone Duo, half open (90°)
 #   duo-open        every flow on the iPhone Duo, fully open (180°), where
@@ -224,7 +225,7 @@ set_hinge() {
 }
 
 # Every flow, on simulator $1 in orientation $2, then the UI tests
-# (ios/learnXUITests/iOS) when $4 is 1: on the iPhone and the iPad, the
+# (ios/learnXUITests/iOS) when $4 is 1: on the iPhone and the iPads, the
 # devices they're for (they set the orientation themselves). E2E_DUO_POSTURE
 # tells the flows the iPhone Duo is open (scripts/e2e/e2e.sh).
 run_ios_suite() {
@@ -320,7 +321,7 @@ run_profile() {
     ;;
   ipad-windowed)
     use_sim "$ipad_windowed" E2E_IPAD_WINDOWED || return 1
-    run_ios_suite "$device" PORTRAIT "$out"
+    run_ios_suite "$device" PORTRAIT "$out" 1
     ;;
   ipad-landscape)
     use_sim "$ipad" E2E_IPAD || return 1
