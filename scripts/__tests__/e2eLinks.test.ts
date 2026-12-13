@@ -39,25 +39,25 @@ it('11-links.yaml opens each kind of item and Today', () => {
   found.forEach(expectMockItem);
 });
 
-it.each([
-  '12-notification-actions.yaml',
-  '13-notification-taps.yaml',
-])('%s posts notifications about mock items', flow => {
-  const specs = (
-    readFileSync(`.maestro/${flow}`, 'utf8').match(
-      /NOTIFICATION: '([^']+)'/g,
-    ) ?? []
-  ).map(line => line.slice("NOTIFICATION: '".length, -1));
-  expect(specs.length).toBeGreaterThan(0);
-  for (const spec of specs) {
-    const [kind, list] = spec.split(':');
-    const type = kind === 'reminder' ? 'assignment' : kind;
-    const known = (items[type as keyof typeof items] ?? []).map(i => i.id);
-    for (const id of list.split(',')) {
-      expect(known).toContain(id);
+it.each(['12-notification-actions.yaml', '13-notification-taps.yaml'])(
+  '%s posts notifications about mock items',
+  flow => {
+    const specs = (
+      readFileSync(`.maestro/${flow}`, 'utf8').match(
+        /NOTIFICATION: '([^']+)'/g,
+      ) ?? []
+    ).map(line => line.slice("NOTIFICATION: '".length, -1));
+    expect(specs.length).toBeGreaterThan(0);
+    for (const spec of specs) {
+      const [kind, list] = spec.split(':');
+      const type = kind === 'reminder' ? 'assignment' : kind;
+      const known = (items[type as keyof typeof items] ?? []).map(i => i.id);
+      for (const id of list.split(',')) {
+        expect(known).toContain(id);
+      }
     }
-  }
-});
+  },
+);
 
 it("the Mac app's LinksUITests opens each kind of item and Today", () => {
   const found = (

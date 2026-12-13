@@ -61,7 +61,8 @@ export interface LaunchOptions {
   liveFingerprint?: unknown;
   /**
    * A notification to post once logged in, for the notification flows
-   * (`.maestro/12-notification-actions.yaml`, `13-notification-taps.yaml`): `<type>:<id>[,<id>…]` posts a
+   * (`.maestro/12-notification-actions.yaml`,
+   * `.maestro/13-notification-taps.yaml`): `<type>:<id>[,<id>…]` posts a
    * new-content notification for those cached items (one item: Favorite and
    * Archive; several: Archive All), `reminder:<assignment id>` a deadline
    * reminder (Remind Later and Archive). Only debug and E2E builds take it.
