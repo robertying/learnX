@@ -5,6 +5,7 @@ import {
   OTA_CHECK_INTERVAL_MS,
   fetchOtaUpdate,
   resetOtaChecks,
+  setOtaAwayMs,
   updateOnReturn,
 } from 'services/ota';
 import { holdReload, resetReloadHolds } from 'services/reload';
@@ -22,6 +23,10 @@ beforeEach(() => {
   // The launch check was long enough ago for the next to be due.
   resetOtaChecks(0);
   resetReloadHolds();
+});
+
+afterEach(() => {
+  setOtaAwayMs();
 });
 
 describe('fetchOtaUpdate', () => {
@@ -122,6 +127,16 @@ describe('updateOnReturn', () => {
 
     expect(Updates.reloadAsync).toHaveBeenCalledTimes(1);
     expect(Updates.checkForUpdateAsync).not.toHaveBeenCalled();
+  });
+
+  it('starts it after the break a test sets, and after ten minutes again once unset', async () => {
+    setOtaAwayMs(1000);
+    await expect(updateOnReturn(999, true)).resolves.toBe(false);
+    await expect(updateOnReturn(1000, true)).resolves.toBe(true);
+
+    setOtaAwayMs();
+    await expect(updateOnReturn(OTA_AWAY_MS - 1, true)).resolves.toBe(false);
+    expect(Updates.reloadAsync).toHaveBeenCalledTimes(1);
   });
 
   it('keeps a downloaded update for a later return while anything holds it', async () => {

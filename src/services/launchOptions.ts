@@ -9,6 +9,7 @@ import {
   setMockScale,
 } from 'data/mockSource';
 import type { MockScale } from 'data/mockScale';
+import { setOtaAwayMs } from 'services/ota';
 import env from 'helpers/env';
 import { isApple } from 'helpers/platform';
 import type { WindowProps } from 'hooks/useWindow';
@@ -76,6 +77,13 @@ export interface LaunchOptions {
    * (`.maestro/15-background-sync.yaml`). Only debug and E2E builds take it.
    */
   mockNewNotice?: unknown;
+  /**
+   * How long (ms) the app has to have been in the background before coming
+   * back starts a downloaded update, in place of ten minutes (`setOtaAwayMs`),
+   * for `.maestro/ota/update-and-rollback.yaml`. Only debug and E2E builds
+   * take it.
+   */
+  otaAwayMs?: unknown;
   /**
    * A moment (ISO 8601) the app's clock starts from, for the store
    * screenshots, so Today shows the same classes whenever they're taken. The
@@ -220,6 +228,13 @@ export const applyLaunchOptions = (initialProps?: LaunchOptions) => {
     const newNotice = read('mockNewNotice', initialProps);
     if (newNotice === true || newNotice === 'true') {
       setMockNewNotice(true);
+    }
+    // A string on both platforms (Android's launch extras are strings).
+    const away = read('otaAwayMs', initialProps);
+    const otaAway =
+      typeof away === 'string' && away.trim() ? Number(away) : NaN;
+    if (Number.isFinite(otaAway) && otaAway >= 0) {
+      setOtaAwayMs(otaAway);
     }
     const clock = read('mockClock', initialProps);
     const moment = typeof clock === 'string' ? Date.parse(clock) : NaN;
