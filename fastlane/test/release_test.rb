@@ -81,6 +81,47 @@ class VersionsTest < Minitest::Test
     assert_equal 4563, Release.next_build(4562, built: true)
   end
 
+  HEAD_SHA = "48fff153" * 5
+  OTHER_SHA = "3d914518" * 5
+
+  def record(build, commit = HEAD_SHA, dirty: false)
+    { "build" => build, "commit" => commit, "dirty" => dirty }
+  end
+
+  def stores(ios, mac, play)
+    { "App Store Connect (iOS)" => ios, "App Store Connect (Mac)" => mac, "Google Play" => play }
+  end
+
+  def test_the_mac_build_of_a_commit_reuses_the_ios_number
+    records = { "ios" => record(4604), "macos" => nil, "android" => nil }
+    assert Release.reusable_build?(4604, uploaded: stores(4604, 4602, 4602), records: records, head: HEAD_SHA)
+    assert_empty Release.taken_builds(stores(4604, 4602, 4602), build: 4604, records: records, head: HEAD_SHA)
+  end
+
+  def test_a_number_already_on_another_platform_store_is_not_reused
+    records = { "ios" => record(4604), "macos" => nil, "android" => nil }
+    refute Release.reusable_build?(4604, uploaded: stores(4604, 4604, 4602), records: records, head: HEAD_SHA)
+    refute Release.reusable_build?(4604, uploaded: stores(4604, 4605, 4602), records: records, head: HEAD_SHA)
+    assert_equal ["App Store Connect (Mac)"], Release.taken_builds(stores(4604, 4605, 4602), build: 4604, records: records, head: HEAD_SHA).keys
+  end
+
+  def test_a_number_built_from_another_commit_is_not_reused
+    records = { "ios" => record(4604, OTHER_SHA), "macos" => nil, "android" => nil }
+    refute Release.reusable_build?(4604, uploaded: stores(4604, 4602, 4602), records: records, head: HEAD_SHA)
+    assert_equal ["App Store Connect (iOS)"], Release.taken_builds(stores(4604, 4602, 4602), build: 4604, records: records, head: HEAD_SHA).keys
+  end
+
+  def test_a_dirty_or_missing_build_is_not_reused
+    refute Release.reusable_build?(4604, uploaded: stores(4602, 4602, 4602), records: { "ios" => record(4604, dirty: true) }, head: HEAD_SHA)
+    refute Release.reusable_build?(4604, uploaded: stores(4602, 4602, 4602), records: { "ios" => nil }, head: HEAD_SHA)
+    refute Release.reusable_build?(nil, uploaded: stores(4602, 4602, 4602), records: { "ios" => record(4604) }, head: HEAD_SHA)
+  end
+
+  def test_a_built_but_not_uploaded_number_is_kept
+    records = { "ios" => record(4604), "macos" => record(4604), "android" => nil }
+    assert Release.reusable_build?(4604, uploaded: stores(4602, 4602, 4602), records: records, head: HEAD_SHA)
+  end
+
   def test_version_bump_only_after_the_version_shipped
     assert_nil Release.version_bump_problem("19.0.0", "19.1.0", released: true)
     assert_match(/hasn't shipped to production/, Release.version_bump_problem("19.1.0", "19.2.0", released: false))

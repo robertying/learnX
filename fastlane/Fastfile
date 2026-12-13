@@ -121,6 +121,11 @@ def build_record(platform)
   File.exist?(path) ? JSON.parse(File.read(path)) : nil
 end
 
+# This checkout's build records of the platforms the stores take.
+def store_build_records
+  Release::STORE_PLATFORMS.values.to_h { |platform| [platform, build_record(platform)] }
+end
+
 # Why the platform's build can't be uploaded from this checkout, or nil.
 def build_record_problem(platform)
   Release.build_record_problem(
@@ -1120,11 +1125,11 @@ def preflight(options)
   check.call("Versions in sync") { verify_versions! && nil }
   check.call("v#{app_version} not released yet") { tagged?(app_version) ? "v#{app_version} is tagged: bump the version on main in a pull request (`pnpm bump minor`)" : nil }
   build = local_build_number
-  check.call("Build #{build || '(none)'} above every uploaded build") do
+  check.call("Build #{build || '(none)'} free on every store") do
     next "no build number for v#{app_version}: run `pnpm bump`" unless build
 
     uploaded, errors = uploaded_builds
-    taken = uploaded.select { |_, uploaded_build| uploaded_build >= build }
+    taken = Release.taken_builds(uploaded, build: build, records: store_build_records, head: sha)
     next "#{taken.map { |name, build| "#{name} has #{build}" }.join(', ')}: run `pnpm bump`, which starts above them" unless taken.empty?
     next "couldn't check #{errors.join('; ')}" unless errors.empty?
 
@@ -1200,7 +1205,8 @@ desc "With version: moves main's app version on every platform, for a pull reque
 desc "since every build of a coming release, betas included, keeps its version. Without: picks this version's next release build number,"
 desc "which stays out of the repo (build/release/v<version>/build-number, which the build lanes pass to Xcode, Gradle and electron-builder)."
 desc "A version's first build starts at the next multiple of 10, later ones add 1, and both start above every build App Store Connect and Google Play"
-desc "already have (uploads between releases take numbers too); remote:false skips asking them. build: sets the number itself."
+desc "already have (uploads between releases take numbers too); remote:false skips asking them. build: sets the number itself. The number stays when"
+desc "this checkout built it from HEAD and no store has it for another commit, so the iOS, Mac and Android builds of one commit share it."
 desc "Usage: bundle exec fastlane bump [version:19.1.0] | [build:<number>] [remote:false]"
 lane :bump do |options|
   verify_versions!
@@ -1228,6 +1234,10 @@ lane :bump do |options|
     unless Release.off?(options[:remote])
       uploaded, errors = uploaded_builds
       errors.each { |error| UI.important("Couldn't check the uploaded builds of #{error}") }
+      if errors.empty? && Release.reusable_build?(local, uploaded: uploaded, records: store_build_records, head: head_commit)
+        UI.success("v#{current} keeps build #{local}: this checkout built it from HEAD and no store has it for another commit, so the platforms built next share it. For a new number, pass --build.")
+        next
+      end
       highest = [highest, *uploaded.values].max
       built ||= asc_has_version?(current)
       UI.important("Uploaded builds go up to #{uploaded.values.max} (#{uploaded.map { |name, b| "#{name} #{b}" }.join(', ')})") unless uploaded.empty?

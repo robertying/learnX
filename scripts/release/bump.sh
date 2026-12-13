@@ -9,7 +9,9 @@
 #                                 stays out of the repo: a version's first build
 #                                 starts at the next multiple of 10, later ones
 #                                 add 1, both above the highest build App Store
-#                                 Connect and Google Play already have
+#                                 Connect and Google Play already have; kept
+#                                 when this checkout built it from HEAD, so
+#                                 every platform's build of a commit shares it
 #   add --build <number> to set the build number yourself
 #   add --offline to skip asking the stores
 set -euo pipefail
