@@ -8,7 +8,8 @@ name: Open items from notifications
 # by the system in the background, when the tap starts it again. Each launch
 # posts one notification once the lists have loaded (the postNotification
 # launch argument, E2E builds only).
-# Android only: Maestro can't reach iOS's notification center.
+# Android only: Maestro can't reach iOS's notification center, so the iOS UI
+# tests tap the banner (ios/learnXUITests/iOS/NotificationTapsUITests.swift).
 - runFlow:
     when:
       platform: Android
