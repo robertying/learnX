@@ -19,6 +19,14 @@
 // until the process is gone, and answers "true" once it is; the flow asks
 // again while it's "false" (subflows/system-kill.yaml).
 //
+// GET /swipe-away?package=<id>: closes the app as swiping it away in the
+// recent apps does: removes its task, which drops its saved state, and ends
+// its process. The recent apps' layout differs between phones, foldables
+// and Android versions, so this removes the task with `am stack remove`
+// rather than swiping a card, then force-stops it, as a swipe ends the
+// process even while it runs a job. Answers "true" once the app has no task
+// and no process left.
+//
 // It exits with its parent.
 import { execFile } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -94,6 +102,48 @@ const kill = async url => {
   });
 };
 
+/**
+ * The stack holding `id`'s task in the recent apps, or null with none. The
+ * task's `Recent #` line names its affinity as `A=<id>` (Android 10) or `A=<uid>:<id>`
+ * (later versions); Android 10 names the stack as `StackId=`, and later
+ * versions make each task a stack (a root task) of its own.
+ */
+const taskStack = async id => {
+  const line = (await shell('dumpsys', 'activity', 'recents'))
+    .split('\n')
+    .find(
+      l =>
+        l.includes('Recent #') &&
+        new RegExp(`\\bA=(?:\\d+:)?${id.replaceAll('.', '\\.')}[\\s}]`).test(l),
+    );
+  if (!line) {
+    return null;
+  }
+  return (
+    /\bStackId=(\d+)/.exec(line)?.[1] ??
+    /\bTask\{\w+ #(\d+)/.exec(line)?.[1] ??
+    null
+  );
+};
+
+const swipeAway = async url => {
+  const id = url.searchParams.get('package') ?? '';
+  if (!/^[\w.]+$/.test(id)) {
+    return false;
+  }
+  return poll(8, async () => {
+    const stack = await taskStack(id);
+    if (stack) {
+      await shell('am', 'stack', 'remove', stack);
+      return false;
+    }
+    // A swipe ends the process even while it runs a job, which `am kill`
+    // waits out.
+    await shell('am', 'force-stop', id);
+    return (await shell('pidof', id)).trim() === '';
+  });
+};
+
 createServer(async (request, response) => {
   const url = new URL(request.url ?? '/', 'http://localhost');
   let answer = false;
@@ -101,6 +151,8 @@ createServer(async (request, response) => {
     answer = await calendarHas(url);
   } else if (url.pathname === '/kill') {
     answer = await kill(url);
+  } else if (url.pathname === '/swipe-away') {
+    answer = await swipeAway(url);
   } else {
     response.statusCode = 404;
   }
