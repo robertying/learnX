@@ -9,6 +9,18 @@ import { reloadHeld, reloadJs } from 'services/reload';
  */
 export const OTA_AWAY_MS = 10 * 60 * 1000;
 
+/** The break `updateOnReturn` waits for: `OTA_AWAY_MS` but in tests. */
+let awayMs = OTA_AWAY_MS;
+
+/**
+ * Sets the break after which coming back starts a waiting update, for the
+ * update flow (`otaAwayMs` launch argument, `services/launchOptions`), which
+ * can't wait ten minutes; `undefined` goes back to `OTA_AWAY_MS`.
+ */
+export const setOtaAwayMs = (ms?: number) => {
+  awayMs = ms ?? OTA_AWAY_MS;
+};
+
 /** How often the running app asks the server for an update, at the most. */
 export const OTA_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
@@ -64,14 +76,11 @@ export const fetchOtaUpdate = async () => {
  * fetches that the reload would cut off. Each window opens again at the tab
  * and item it showed (`reloadJs`).
  */
-export const updateOnReturn = async (
-  awayMs: number,
-  updatePending: boolean,
-) => {
+export const updateOnReturn = async (away: number, updatePending: boolean) => {
   if (!Updates.isEnabled) {
     return false;
   }
-  if (!updatePending || awayMs < OTA_AWAY_MS || reloadHeld()) {
+  if (!updatePending || away < awayMs || reloadHeld()) {
     void fetchOtaUpdate();
     return false;
   }

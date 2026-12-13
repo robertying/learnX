@@ -51,7 +51,7 @@
 
 ## Over-the-air updates
 
-- `scripts/e2e/e2e-ota.sh` starts the E2E update server and runs `ota/`: an update downloads and runs, a badly signed one is refused, and a rollback brings back the built-in bundle. The app shows nothing while it downloads, so the flow waits on the server's `/wait`.
+- `scripts/e2e/e2e-ota.sh` starts the E2E update server and runs `ota/`: an update downloads and starts on coming back to the app, a badly signed one is refused, and a rollback brings back the built-in bundle. The app shows nothing while it downloads, so the flow waits on the server's `/wait`.
 
 ## APK updater (Android)
 

@@ -3,8 +3,8 @@ name: Refuse a badly signed over-the-air update, apply a good one, roll back
 # Run by scripts/e2e/e2e-ota.sh, which starts the update server; not part of the
 # normal runs. E2E builds ask it for updates (scripts/xcode/ota-config-ios.sh,
 # android/app/build.gradle). The native side checks on each launch and
-# downloads in the background, so an update runs from the launch after the
-# one that downloaded it.
+# downloads in the background; the update then starts with the next launch or
+# return to the app after a break.
 ---
 - runFlow: ../subflows/reset.yaml
 - runScript:
@@ -32,18 +32,33 @@ name: Refuse a badly signed over-the-air update, apply a good one, roll back
 - assertNotVisible: '.*· ${output.ota.short}.*'
 - assertTrue: ${output.ota.bundleDownloads == output.bundlesBefore}
 
-# A new update: downloaded on one launch, running from the next.
+# A new update: downloaded at one launch, started on coming back to the app
+# after a break (services/ota's updateOnReturn; the otaAwayMs launch argument,
+# E2E builds only, makes any break long enough), and running from the next
+# launch too.
 - runScript:
     file: server.js
     env:
       PATH_: /mode/update
 - evalScript: ${output.bundlesBefore = output.ota.bundleDownloads}
-- runFlow: ../subflows/login.yaml
+- launchApp:
+    arguments:
+      mockLatency: none
+      otaAwayMs: '0'
 - runScript:
     file: server.js
     env:
       PATH_: /wait?for=bundle&after=${output.bundlesBefore}
 - assertTrue: ${output.ota.bundleDownloads > output.bundlesBefore}
+- extendedWaitUntil:
+    visible:
+      id: 'tab-notices'
+    timeout: 30000
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- runFlow: about.yaml
+- assertVisible: '.*\d+\.\d+\.\d+ \(\d+\) · ${output.ota.short}'
 - runFlow: ../subflows/login.yaml
 - runFlow: about.yaml
 - assertVisible: '.*\d+\.\d+\.\d+ \(\d+\) · ${output.ota.short}'

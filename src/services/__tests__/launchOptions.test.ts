@@ -15,6 +15,7 @@ import {
   takeLaunchNotification,
   withLaunchOptions,
 } from 'services/launchOptions';
+import { setOtaAwayMs } from 'services/ota';
 import env from 'test-utils/mocks/env';
 
 jest.mock('data/mockSource', () => ({
@@ -24,6 +25,8 @@ jest.mock('data/mockSource', () => ({
 }));
 
 const mockSettingsGet = jest.fn<unknown, [string]>();
+
+jest.mock('services/ota', () => ({ setOtaAwayMs: jest.fn() }));
 
 jest.mock('react-native/Libraries/Settings/Settings', () => ({
   __esModule: true,
@@ -246,6 +249,51 @@ describe('mockNewNotice', () => {
     (env as { TEST_LOGIN?: boolean }).TEST_LOGIN = true;
     applyLaunchOptions({ mockNewNotice: true });
     expect(setMockNewNotice).toHaveBeenCalledWith(true);
+  });
+});
+
+describe('otaAwayMs', () => {
+  const dev = __DEV__;
+
+  afterEach(() => {
+    (globalThis as unknown as { __DEV__: boolean }).__DEV__ = dev;
+    delete (env as { TEST_LOGIN?: boolean }).TEST_LOGIN;
+  });
+
+  it('shortens the break before a waiting update starts', () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    applyLaunchOptions({ otaAwayMs: '0' });
+    expect(setOtaAwayMs).toHaveBeenCalledWith(0);
+  });
+
+  it('reads it on iOS from the launch arguments', () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    mockSettingsGet.mockImplementation(key =>
+      key === 'otaAwayMs' ? '2000' : undefined,
+    );
+    applyLaunchOptions();
+    expect(setOtaAwayMs).toHaveBeenCalledWith(2000);
+  });
+
+  it('ignores a value that is no length of time', () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    applyLaunchOptions({ otaAwayMs: 'soon' });
+    applyLaunchOptions({ otaAwayMs: '-1' });
+    applyLaunchOptions({ otaAwayMs: '' });
+    applyLaunchOptions({ otaAwayMs: 0 });
+    applyLaunchOptions();
+    expect(setOtaAwayMs).not.toHaveBeenCalled();
+  });
+
+  it('is ignored by release builds other than E2E builds', () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    (globalThis as unknown as { __DEV__: boolean }).__DEV__ = false;
+    applyLaunchOptions({ otaAwayMs: '0' });
+    expect(setOtaAwayMs).not.toHaveBeenCalled();
+
+    (env as { TEST_LOGIN?: boolean }).TEST_LOGIN = true;
+    applyLaunchOptions({ otaAwayMs: '0' });
+    expect(setOtaAwayMs).toHaveBeenCalledWith(0);
   });
 });
 
