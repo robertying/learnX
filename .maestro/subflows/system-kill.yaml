@@ -1,0 +1,8 @@
+# Android: end the app, which must be in the background, as the system does
+# when it needs the memory: its task, saved state and notifications stay
+# (scripts/e2e/e2e-adb.mjs, started by scripts/e2e/e2e.sh). The next launch
+# or notification tap starts it cold.
+appId: ${APP_ID}
+---
+- runScript: system-kill.js
+- assertTrue: ${output.killed}

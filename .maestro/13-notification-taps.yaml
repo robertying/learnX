@@ -1,0 +1,64 @@
+appId: ${APP_ID}
+name: Open items from notifications
+# Mock content only: the notifications are about mock items (checked by
+# scripts/__tests__/e2eLinks.test.ts).
+---
+# A tap on a notification's body opens its item (hooks/useNotificationTaps),
+# on the Release build: with the app in front, in the background, and ended
+# by the system in the background, when the tap starts it again. Each launch
+# posts one notification once the lists have loaded (the postNotification
+# launch argument, E2E builds only).
+# Android only: Maestro can't reach iOS's notification center.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow: subflows/login.yaml
+
+      # A new notice, over the app
+      - runFlow:
+          file: subflows/post-notification.yaml
+          env:
+            NOTIFICATION: 'notice:26ef84e76d60efc1016d000000000001'
+      - runFlow:
+          file: subflows/notification-tap.yaml
+          env:
+            TITLE: '${T_notifyNewNotice}'
+      - extendedWaitUntil:
+          visible:
+            id: notice-detail
+          timeout: 15000
+      - assertVisible: '.*(${MOCK_NOTICE}).*'
+
+      # A new notice, from the background
+      - runFlow:
+          file: subflows/post-notification.yaml
+          env:
+            NOTIFICATION: 'notice:26ef84e76d60efc1016d000000000001'
+      - pressKey: Home
+      - runFlow:
+          file: subflows/notification-tap.yaml
+          env:
+            TITLE: '${T_notifyNewNotice}'
+      - extendedWaitUntil:
+          visible:
+            id: notice-detail
+          timeout: 15000
+      - assertVisible: '.*(${MOCK_NOTICE}).*'
+
+      # A deadline reminder, after the system ended the app
+      - runFlow:
+          file: subflows/post-notification.yaml
+          env:
+            NOTIFICATION: 'reminder:26ef84e76db3f55b016d000000000001'
+      - pressKey: Home
+      - runFlow: subflows/system-kill.yaml
+      - runFlow:
+          file: subflows/notification-tap.yaml
+          env:
+            TITLE: '${T_notifyDeadlineReminder}'
+      - extendedWaitUntil:
+          visible:
+            id: assignment-detail
+          timeout: 30000
+      - assertVisible: '.*(${MOCK_ASSIGNMENT}).*'
