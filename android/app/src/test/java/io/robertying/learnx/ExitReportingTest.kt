@@ -1,10 +1,16 @@
 package io.robertying.learnx
 
+import android.app.ActivityManager
 import android.app.ActivityManager.RunningAppProcessInfo
 import android.app.ApplicationExitInfo
 import io.robertying.learnx.ExitReporting.Exit
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowActivityManager.ApplicationExitInfoBuilder
 
 class ExitReportingTest {
     private val app = "io.robertying.learnx"
@@ -104,5 +110,71 @@ class ExitReportingTest {
             mapOf("reason" to "low_memory", "state" to "background"),
             ExitReporting.parameters(exit(100)),
         )
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+class ExitReportingAtLaunchTest {
+    private val context = RuntimeEnvironment.getApplication()
+    private val manager = shadowOf(context.getSystemService(ActivityManager::class.java))
+    private val logged = mutableListOf<Pair<String, Map<String, Any?>>>()
+
+    private fun addExit(
+        timestamp: Long,
+        reason: Int = ApplicationExitInfo.REASON_LOW_MEMORY,
+        importance: Int = RunningAppProcessInfo.IMPORTANCE_CACHED,
+        processName: String = context.packageName,
+    ) =
+        manager.addApplicationExitInfo(
+            ApplicationExitInfoBuilder.newBuilder()
+                .setTimestamp(timestamp)
+                .setReason(reason)
+                .setImportance(importance)
+                .setProcessName(processName)
+                .build()
+        )
+
+    private fun report(): List<Pair<String, Map<String, Any?>>> {
+        logged.clear()
+        ExitReporting.report(context) { name, bundle ->
+            logged +=
+                name to
+                    mapOf(
+                        "reason" to bundle.getString("reason"),
+                        "state" to bundle.getString("state"),
+                        "count" to bundle.getLong("count"),
+                    )
+        }
+        return logged.toList()
+    }
+
+    private fun event(reason: String, state: String) =
+        "app_exit" to mapOf("reason" to reason, "state" to state, "count" to 1L)
+
+    // Every launch reads the system's whole list again, so an exit counted at each one would
+    // multiply in Analytics.
+    @Test
+    fun logsEachExitAtOneLaunchOnly() {
+        addExit(100)
+        addExit(
+            200,
+            ApplicationExitInfo.REASON_ANR,
+            RunningAppProcessInfo.IMPORTANCE_FOREGROUND,
+        )
+        addExit(150, processName = "${context.packageName}:pdf")
+
+        assertEquals(
+            listOf(event("low_memory", "background"), event("anr", "foreground")),
+            report(),
+        )
+        assertEquals(emptyList<Any>(), report())
+
+        addExit(300, ApplicationExitInfo.REASON_CRASH_NATIVE)
+        assertEquals(listOf(event("crash_native", "background")), report())
+    }
+
+    @Test
+    fun logsNothingWithoutAnExit() {
+        assertEquals(emptyList<Any>(), report())
     }
 }

@@ -331,4 +331,30 @@ describe('parseLegacyAuth', () => {
     keychain.set(m.CREDENTIALS_KEY, JSON.stringify('just text'));
     await expect(m.loadCredentials()).resolves.toBeNull();
   });
+
+  it.each(['username', 'password'])(
+    'ignores a saved entry with an empty %s',
+    async key => {
+      keychain.set(
+        m.CREDENTIALS_KEY,
+        JSON.stringify({ ...credentials, [key]: '' }),
+      );
+      await expect(m.loadCredentials()).resolves.toBeNull();
+    },
+  );
+});
+
+// An automatic login with a part missing would be sent, and turned down, as a
+// wrong password.
+describe('hasSavedLogin', () => {
+  it('takes a login with a username, a password and a fingerprint', () => {
+    expect(m.hasSavedLogin(credentials)).toBe(true);
+  });
+
+  it.each(['username', 'password', 'fingerPrint'])(
+    'takes none without the %s',
+    key => {
+      expect(m.hasSavedLogin({ ...credentials, [key]: '' })).toBe(false);
+    },
+  );
 });

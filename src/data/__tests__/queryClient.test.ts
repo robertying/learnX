@@ -19,6 +19,7 @@ const {
   forgetQueries,
   queryClient,
   queryPersister,
+  saveChangedQueries,
   saveQuerySoon,
 }: typeof import('data/queryClient') = require('data/queryClient');
 
@@ -52,6 +53,8 @@ it('saves at once when the app leaves the foreground, and only with changes', as
   queryClient.setQueryData(key, ['read']);
   saveQuerySoon(key);
   appStateListener('active');
+  // Time for a save to be written, had one started.
+  await jest.advanceTimersByTimeAsync(0);
   expect(await saved()).toBeUndefined();
 
   queryClient.setQueryData(key, ['read']);
@@ -64,6 +67,26 @@ it('saves at once when the app leaves the foreground, and only with changes', as
   clearQueryCache();
   appStateListener('background');
   expect(await saved()).toBeUndefined();
+});
+
+it('gives up on a list that cannot be saved without failing', async () => {
+  jest
+    .spyOn(queryPersister, 'persistQueryByKey')
+    .mockRejectedValueOnce(new Error('disk full'));
+  queryClient.setQueryData(key, ['read']);
+  saveQuerySoon(key);
+  await expect(saveChangedQueries()).resolves.toEqual([undefined]);
+});
+
+// The app waits for the saved responses before it shows anything.
+it('goes on without the saved responses when they cannot be read', async () => {
+  await jest.isolateModulesAsync(async () => {
+    const fresh: typeof import('data/queryClient') = require('data/queryClient');
+    jest
+      .spyOn(fresh.queryPersister, 'restoreQueries')
+      .mockRejectedValueOnce(new Error('corrupt'));
+    await expect(fresh.restoreQueryCache()).resolves.toBeUndefined();
+  });
 });
 
 it("doesn't write back a response that arrives as the cache is cleared", async () => {

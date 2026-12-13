@@ -2,6 +2,7 @@ import { AppState, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 import { initialAuth, useAuthStore } from 'data/auth';
+import { restoreQueryCache } from 'data/queryClient';
 import { getUserData, resetUserData } from 'data/userData';
 import { flushServerActions, setFavorite } from 'data/serverActions';
 import {
@@ -47,6 +48,25 @@ const response = (actionIdentifier: string, data: object) =>
   }) as unknown as Notifications.NotificationResponse;
 const appState = AppState.currentState;
 
+/** A promise for a mocked step to return, and the function that ends it. */
+const pending = () => {
+  let finish!: () => void;
+  const promise = new Promise<void>(resolve => {
+    finish = resolve;
+  });
+  return { promise, finish };
+};
+
+/** Whether `promise` is over once everything that could run by now has. */
+const isOver = async (promise: Promise<unknown>) => {
+  let over = false;
+  void promise.finally(() => {
+    over = true;
+  });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  return over;
+};
+
 beforeEach(() => {
   resetUserData();
 });
@@ -79,6 +99,54 @@ it('favorites the item and sends it when the app is not logged in', async () => 
   );
   expect(setFavorite).toHaveBeenCalledWith('notice', 'n1', true);
   expect(flushServerActions).toHaveBeenCalledWith({ ensureSession: true });
+});
+
+it('favorites only once the cached list is loaded', async () => {
+  const cache = pending();
+  jest.mocked(restoreQueryCache).mockReturnValueOnce(cache.promise);
+  const handled = handleNotificationAction(
+    response('favorite', { type: 'notice', id: 'n1' }),
+  );
+  expect(await isOver(handled)).toBe(false);
+  expect(setFavorite).not.toHaveBeenCalled();
+  cache.finish();
+  await handled;
+  expect(setFavorite).toHaveBeenCalledWith('notice', 'n1', true);
+});
+
+// Android ends the headless runtime, and iOS suspends the app, once the
+// handler is over: what it started and didn't wait for may never finish.
+it('is over only once the favorite is sent', async () => {
+  const sending = pending();
+  jest.mocked(flushServerActions).mockReturnValueOnce(sending.promise);
+  const handled = handleNotificationAction(
+    response('favorite', { type: 'notice', id: 'n1' }),
+  );
+  expect(await isOver(handled)).toBe(false);
+  sending.finish();
+  await handled;
+});
+
+it('is over only once the reminders, the cached lists and the surfaces are done, in that order', async () => {
+  const steps = [pending(), pending(), pending()];
+  jest.mocked(cancelDeadlineRemindersOf).mockReturnValueOnce(steps[0].promise);
+  jest.mocked(restoreQueryCache).mockReturnValueOnce(steps[1].promise);
+  jest.mocked(refreshSurfaces).mockReturnValueOnce(steps[2].promise);
+  const handled = handleNotificationAction(
+    response('archive', { type: 'assignment', id: 'a1' }),
+  );
+
+  expect(await isOver(handled)).toBe(false);
+  expect(restoreQueryCache).not.toHaveBeenCalled();
+  steps[0].finish();
+  expect(await isOver(handled)).toBe(false);
+  expect(restoreQueryCache).toHaveBeenCalled();
+  expect(refreshSurfaces).not.toHaveBeenCalled();
+  steps[1].finish();
+  expect(await isOver(handled)).toBe(false);
+  expect(refreshSurfaces).toHaveBeenCalled();
+  steps[2].finish();
+  await handled;
 });
 
 it('archives all the items of a grouped notification', async () => {
@@ -245,6 +313,19 @@ describe('the Android background task', () => {
       new Error('failed'),
       'Handling a notification action',
     );
+  });
+
+  it('runs until the action is handled', async () => {
+    const sending = pending();
+    jest.mocked(flushServerActions).mockReturnValueOnce(sending.promise);
+    const task = actionTask({
+      data: response('favorite', { type: 'notice', id: 'n1' }),
+      error: null,
+      executionInfo: {} as never,
+    });
+    expect(await isOver(Promise.resolve(task))).toBe(false);
+    sending.finish();
+    await task;
   });
 
   it('ignores other payloads', async () => {

@@ -359,4 +359,16 @@ describe('groupContentItems', () => {
     });
     expect(notifications.flatMap(n => n.keys)).toHaveLength(12);
   });
+
+  it('gives each course its own notification up to the most it posts', () => {
+    const diff = emptyDiff();
+    diff.files.added = Array.from({ length: 8 }, (_, i) =>
+      file(`f${i}`, { courseId: `c${i}`, courseName: `Course ${i}` }),
+    );
+    const notifications = groupContentItems(pickContentItems(diff, context()));
+    expect(notifications.map(n => n.threadId)).toEqual(
+      Array.from({ length: 8 }, (_, i) => `c${i}`),
+    );
+    expect(notifications[7].target).toEqual({ type: 'file', id: 'f7' });
+  });
 });
