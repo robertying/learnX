@@ -117,6 +117,19 @@ describe('planDeadlineReminders', () => {
     );
   });
 
+  it('puts late reminders among the others in the order they come', () => {
+    const plan = planDeadlineReminders(
+      [late(5, 48), assignment('b', 24)],
+      options(),
+    );
+    expect(plan.map(r => [r.deadline.id, r.kind])).toEqual([
+      ['a', 'due'],
+      ['a', 'lateOpen'],
+      ['b', 'due'],
+      ['a', 'lateDue'],
+    ]);
+  });
+
   it('keeps reminding of late submission after the deadline', () => {
     const plan = planDeadlineReminders([late(-5, 48)], options());
     expect(plan.map(r => r.kind)).toEqual(['lateDue']);

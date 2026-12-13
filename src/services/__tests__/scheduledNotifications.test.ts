@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import {
+  cancelScheduled,
   dateTrigger,
   immediateTrigger,
   intervalTrigger,
@@ -28,6 +29,26 @@ it('puts each trigger on its channel on Android only', () => {
     channelId: 'classes',
   });
   expect(immediateTrigger('content')).toEqual({ channelId: 'content' });
+});
+
+it('cancels the scheduled notifications it is asked for, and is over once they are', async () => {
+  jest
+    .mocked(Notifications.getAllScheduledNotificationsAsync)
+    .mockResolvedValue([
+      { identifier: 'r:1' },
+      { identifier: 'other' },
+      { identifier: 'r:2' },
+    ] as never);
+  const cancel = jest.mocked(Notifications.cancelScheduledNotificationAsync);
+  cancel.mockClear();
+  const cancelled: string[] = [];
+  cancel.mockImplementation(async id => {
+    await new Promise(resolve => setTimeout(resolve, 0));
+    cancelled.push(id);
+  });
+  await cancelScheduled(id => id.startsWith('r:'));
+  expect(cancelled).toEqual(['r:1', 'r:2']);
+  cancel.mockReset();
 });
 
 describe('reconcileScheduled', () => {
@@ -97,6 +118,19 @@ describe('reconcileScheduled', () => {
     expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(
       planned('r:old'),
     );
+
+    // A plan that names no level interrupts the usual way.
+    jest.mocked(Notifications.scheduleNotificationAsync).mockClear();
+    jest
+      .mocked(Notifications.getAllScheduledNotificationsAsync)
+      .mockResolvedValue([scheduled('r:old', 'active')] as never);
+    const plain = {
+      identifier: 'r:old',
+      content: { title: 'r:old' },
+      trigger: dateTrigger(1, 'deadlines'),
+    };
+    await reconcileScheduled(id => id.startsWith('r:'), [plain]);
+    expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
 
     // Android has no interruption levels.
     jest.replaceProperty(Platform, 'OS', 'android');

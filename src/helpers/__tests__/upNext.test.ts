@@ -71,6 +71,20 @@ describe('upNextTimes', () => {
     ]);
   });
 
+  it('puts the times of classes that overlap in order', () => {
+    const classes = [
+      { start: at('09:50'), end: at('12:15') },
+      { start: at('10:00'), end: at('11:00') },
+    ];
+    expect(upNextTimes(classes, { now: at('08:00') })).toEqual([
+      at('08:00'),
+      at('09:50'),
+      at('10:00'),
+      at('11:00'),
+      at('12:15'),
+    ]);
+  });
+
   it('skips past times and caps the count', () => {
     const classes = [{ start: at('08:00'), end: at('09:35') }];
     expect(upNextTimes(classes, { now: at('09:00') })).toEqual([

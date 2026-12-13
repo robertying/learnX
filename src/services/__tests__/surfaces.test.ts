@@ -9,13 +9,17 @@ import {
   queueAction,
   resetUserData,
   setArchived,
+  setCourseHidden,
   setCurrentSemester,
 } from 'data/userData';
 import {
   cancelClassReminders,
   syncClassReminders,
 } from 'services/classReminders';
-import { syncDeadlineReminders } from 'services/deadlineReminders';
+import {
+  cancelDeadlineReminders,
+  syncDeadlineReminders,
+} from 'services/deadlineReminders';
 import {
   clearShortcuts,
   saveUpcomingClasses,
@@ -270,6 +274,10 @@ it('checks for lost entries at most once a minute', async () => {
   await refreshSurfaces();
   expect(syncedClassesMissing).toHaveBeenCalledTimes(1);
   expect(assignmentEntriesMissing).toHaveBeenCalledTimes(1);
+  // Nothing is lost, and the outputs with no such check stay as they are.
+  expect(syncAssignments).toHaveBeenCalledTimes(1);
+  expect(updateDeadlineWidget).toHaveBeenCalledTimes(1);
+  expect(syncDeadlineReminders).toHaveBeenCalledTimes(1);
 });
 
 it('writes the classes again when their events went missing', async () => {
@@ -355,6 +363,31 @@ it('keeps the class reminders until the week is known', async () => {
 it('cancels the class reminders when cleared', async () => {
   await clearSurfaces();
   expect(cancelClassReminders).toHaveBeenCalled();
+});
+
+it('is cleared only once the reminders are cancelled', async () => {
+  let finish!: () => void;
+  jest
+    .mocked(cancelClassReminders)
+    .mockImplementationOnce(() => new Promise<void>(r => (finish = r)));
+  let cleared = false;
+  const clearing = clearSurfaces().then(() => {
+    cleared = true;
+  });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(cleared).toBe(false);
+  finish();
+  await clearing;
+});
+
+it('is cleared all the same when the reminders cannot be cancelled', async () => {
+  jest
+    .mocked(cancelDeadlineReminders)
+    .mockRejectedValueOnce(new Error('no permission'));
+  jest
+    .mocked(cancelClassReminders)
+    .mockRejectedValueOnce(new Error('no permission'));
+  await expect(clearSurfaces()).resolves.toBeUndefined();
 });
 
 it('runs again after being cleared', async () => {
@@ -490,8 +523,10 @@ describe('watchSurfaces', () => {
   });
 
   it('waits for a run of settings changes to settle', async () => {
+    // Past the refresh beforeEach's settings reset scheduled.
+    await new Promise(resolve => setTimeout(resolve, SETTINGS_SETTLE_MS));
     cacheAssignments();
-    await refreshSurfaces();
+    await settle();
     expect(syncDeadlineReminders).toHaveBeenCalledTimes(1);
     jest.useFakeTimers();
     try {
@@ -503,11 +538,12 @@ describe('watchSurfaces', () => {
       jest.advanceTimersByTime(SETTINGS_SETTLE_MS - 1);
       // A list fetched meanwhile doesn't catch the setting halfway typed.
       setArchived('assignment', [assignments[0].id], true);
+      jest.advanceTimersByTime(0);
       setSetting('notifications', {
         ...jest.requireActual('data/settings').getSettings().notifications,
         deadlineReminderOffset: 30,
       });
-      jest.advanceTimersByTime(SETTINGS_SETTLE_MS - 1);
+      await jest.advanceTimersByTimeAsync(SETTINGS_SETTLE_MS - 1);
       expect(syncDeadlineReminders).toHaveBeenCalledTimes(1);
       jest.advanceTimersByTime(1);
     } finally {
@@ -560,6 +596,10 @@ describe('watchSurfaces', () => {
     setCurrentSemester('another');
     await settle();
     expect(getCachedWeekSessions).toHaveBeenCalledTimes(6);
+
+    setCourseHidden('course', true);
+    await settle();
+    expect(getCachedWeekSessions).toHaveBeenCalledTimes(10);
   });
 });
 
@@ -580,9 +620,6 @@ it('writes the synced classes when their weeks or settings change', async () => 
 });
 
 it('clears only after a refresh under way has finished', async () => {
-  const { cancelDeadlineReminders } = jest.requireMock(
-    'services/deadlineReminders',
-  ) as { cancelDeadlineReminders: jest.Mock };
   const order: string[] = [];
   let finishSync!: () => void;
   jest.mocked(syncDeadlineReminders).mockImplementationOnce(
@@ -594,7 +631,7 @@ it('clears only after a refresh under way has finished', async () => {
         };
       }),
   );
-  cancelDeadlineReminders.mockImplementationOnce(async () => {
+  jest.mocked(cancelDeadlineReminders).mockImplementationOnce(async () => {
     order.push('cancelled');
   });
   cacheAssignments();

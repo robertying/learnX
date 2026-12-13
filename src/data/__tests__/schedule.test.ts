@@ -106,6 +106,15 @@ describe('weekSessions', () => {
       expect.objectContaining({ courseName: 'Seminar', courseId: undefined }),
     ]);
   });
+
+  it('keeps the classes of the courses that are not hidden', () => {
+    const { sessions } = weekSessions({
+      ...base,
+      calendar,
+      hiddenCourses: ['calc'],
+    });
+    expect(sessions.map(s => s.courseId)).toEqual(['phys']);
+  });
 });
 
 describe('calendarWeekQuery', () => {
@@ -264,6 +273,19 @@ describe('fetchCalendarRange', () => {
       '2026-09-28',
     ]);
     expect(failedRanges).toEqual([]);
+  });
+
+  it('keeps a class on the first day asked for', async () => {
+    getCalendar.mockResolvedValue({
+      events: [day('2026-09-15'), day('2026-09-16'), day('2026-09-17')],
+      failedRanges: [],
+    } as never);
+    const { classes } = await fetchCalendarRange(
+      dayjs('2026-09-16'),
+      dayjs('2026-09-16'),
+      false,
+    );
+    expect(classes.map(c => c.start.slice(0, 10))).toEqual(['2026-09-16']);
   });
 
   it('lists the days of a failed week, within the range', async () => {

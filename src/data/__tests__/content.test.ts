@@ -652,6 +652,35 @@ describe('a list not cached yet', () => {
   });
 });
 
+describe('courses fetched apart from the list', () => {
+  it("replace their own files, keep the other courses', and are saved by then", async () => {
+    const files = await queryClient.fetchQuery(filesQuery(semesterId));
+    const courseId = files[0].courseId;
+    const others = files.filter(f => f.courseId !== courseId);
+    expect(others.length).toBeGreaterThan(0);
+    let saved = false;
+    const persist = jest
+      .spyOn(queryPersister, 'persistQueryByKey')
+      .mockImplementation(async () => {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        saved = true;
+      });
+
+    const items = await contentLists.files.putCourses(
+      semesterId,
+      new Map([[courseId, []]]),
+      { complete: true, startedAt: Date.now() },
+    );
+
+    expect(saved).toBe(true);
+    expect(items.map(f => f.id).sort()).toEqual(others.map(f => f.id).sort());
+    expect(queryClient.getQueryData(filesQuery(semesterId).queryKey)).toEqual(
+      items,
+    );
+    persist.mockRestore();
+  });
+});
+
 describe('files', () => {
   it("lists the semester's files newest first and refreshes one course", async () => {
     const key = filesQuery(semesterId).queryKey;
