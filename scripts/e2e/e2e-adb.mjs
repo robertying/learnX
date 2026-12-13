@@ -114,7 +114,13 @@ const taskStack = async id => {
     .find(
       l =>
         l.includes('Recent #') &&
-        new RegExp(`\\bA=(?:\\d+:)?${id.replaceAll('.', '\\.')}[\\s}]`).test(l),
+        l
+          .split(/[\s{}]+/)
+          .some(
+            word =>
+              word === `A=${id}` ||
+              (/^A=\d+:/.test(word) && word.endsWith(`:${id}`)),
+          ),
     );
   if (!line) {
     return null;
