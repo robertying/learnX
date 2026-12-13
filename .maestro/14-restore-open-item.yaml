@@ -1,0 +1,49 @@
+appId: ${APP_ID}
+name: Reopen the open item after the system ends the app
+# Mock content only: it opens a mock assignment.
+---
+# When the system ends the app in the background, Android brings its task
+# back at the next launch, and the app reopens the tab and item it showed
+# (modules/windows' WindowLinks, hooks/useLinkTaps). After the person swipes
+# the app away there's no task to bring back, so it starts fresh. Android
+# only: the system ends the app through adb (scripts/e2e/e2e-adb.mjs).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow: subflows/login.yaml
+      - runFlow:
+          file: subflows/tab.yaml
+          env:
+            TAB: 'tab-assignments'
+      - runFlow:
+          file: subflows/open.yaml
+          env:
+            CARD: '.*(${MOCK_ASSIGNMENT}).*'
+            DETAIL: assignment-detail
+
+      # Ended by the system: the assignment is open again
+      - pressKey: Home
+      - runFlow: subflows/system-kill.yaml
+      - launchApp:
+          stopApp: false
+      - extendedWaitUntil:
+          visible:
+            id: assignment-detail
+          timeout: 30000
+      - assertVisible: '.*(${MOCK_ASSIGNMENT}).*'
+
+      # Swiped away: the app starts on its first tab with nothing open
+      - runFlow: subflows/swipe-away.yaml
+      - launchApp:
+          stopApp: false
+      - extendedWaitUntil:
+          visible:
+            id: 'tab-notices'
+          timeout: 30000
+      - assertNotVisible:
+          id: assignment-detail
+      - runFlow:
+          file: subflows/tab.yaml
+          env:
+            TAB: 'tab-notices'

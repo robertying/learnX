@@ -1,0 +1,7 @@
+# Android: close the app as swiping it away in the recent apps does, which
+# ends its task and drops its saved state (scripts/e2e/e2e-adb.mjs, started by
+# scripts/e2e/e2e.sh). Leaves the screen behind the app in front.
+appId: ${APP_ID}
+---
+- runScript: swipe-away.js
+- assertTrue: ${output.swipedAway}
