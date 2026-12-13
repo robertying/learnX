@@ -443,19 +443,53 @@ def build_apple(platform)
   UI.user_error!("The build wrote no source map to #{map}") unless File.exist?(map)
   UI.success("Source map: #{map}")
 
-  # Every dSYM in the archive (the app's and its extensions'), zipped next to
-  # the .ipa / .pkg. Not gym's learnX.app.dSYM.zip: gym writes none for a
-  # Mac Catalyst export.
+  # Every dSYM in the archive (the app's and its extensions'), and React
+  # Native's prebuilt frameworks', zipped next to the .ipa / .pkg. Not gym's
+  # learnX.app.dSYM.zip: gym writes none for a Mac Catalyst export.
   archived = Dir[File.join(archive.to_s, "dSYMs/*.dSYM")]
   # Without the app's own dSYM, Crashlytics can't symbolicate the app's frames
   # (19.0.0's Mac archive had only the extensions' and frameworks' dSYMs).
   UI.user_error!("The archive #{archive} has no learnX.app.dSYM") unless archived.any? { |dsym| File.basename(dsym) == "learnX.app.dSYM" }
   dsyms = dsym_zip_path(platform)
   FileUtils.rm_f(dsyms)
-  sh("ditto", "-c", "-k", File.join(archive.to_s, "dSYMs"), dsyms)
+  Dir.mktmpdir do |dir|
+    sh("ditto", File.join(archive.to_s, "dSYMs"), dir)
+    add_react_native_dsyms(archive, dir)
+    sh("ditto", "-c", "-k", dir, dsyms)
+  end
   upload_dsyms(platform, dsyms)
   write_build_record(platform, started, [path, map, dsyms])
   path
+end
+
+# Adds the dSYMs of React Native's prebuilt frameworks (Release::REACT_NATIVE_DSYM_ARTIFACTS)
+# to `dir`, downloaded for the installed React Native version. Without them
+# Crashlytics can't symbolicate React's frames. Each must match the UUIDs of
+# the framework the archived app embeds, or the lane fails.
+def add_react_native_dsyms(archive, dir)
+  version = JSON.parse(File.read(File.join(ROOT, "node_modules/react-native/package.json"))).fetch("version")
+  app = Dir[File.join(archive.to_s, "Products/Applications/*.app")].first
+  Dir.mktmpdir do |downloads|
+    Release::REACT_NATIVE_DSYM_ARTIFACTS.each do |framework, artifact|
+      binary = Dir[File.join(app.to_s, "**/#{framework}.framework/#{framework}")].first
+      UI.user_error!("The archived app embeds no #{framework}.framework") unless binary
+      uuids = dwarf_uuids(binary)
+      tarball = File.join(downloads, "#{artifact}.tar.gz")
+      sh("curl", "--fail", "--silent", "--show-error", "--location", "--output", tarball, Release.react_native_dsyms_url(version, artifact))
+      extracted = File.join(downloads, artifact)
+      FileUtils.mkdir_p(extracted)
+      sh("tar", "-xzf", tarball, "-C", extracted)
+      dsym = Dir[File.join(extracted, "**/*.dSYM")].find { |path| (dwarf_uuids(path) & uuids).any? }
+      UI.user_error!("React Native #{version}'s #{artifact} dSYMs don't match the archived #{framework}.framework (#{uuids.join(', ')})") unless dsym
+      sh("ditto", dsym, File.join(dir, "#{framework}.framework.dSYM"))
+    end
+  end
+end
+
+def dwarf_uuids(path)
+  out, status = Open3.capture2("dwarfdump", "--uuid", path)
+  UI.user_error!("dwarfdump --uuid #{path} failed") unless status.success?
+  Release.dwarf_uuids(out)
 end
 
 def dsym_zip_path(platform)

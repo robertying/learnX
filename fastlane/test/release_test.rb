@@ -417,6 +417,22 @@ class GitHubTest < Minitest::Test
   end
 end
 
+class AppleSymbolsTest < Minitest::Test
+  def test_react_native_dsyms_url
+    assert_equal "https://repo1.maven.org/maven2/com/facebook/react/react-native-artifacts/0.89.0/react-native-artifacts-0.89.0-reactnative-core-dSYM-release.tar.gz",
+                 Release.react_native_dsyms_url("0.89.0", "reactnative-core")
+  end
+
+  def test_dwarf_uuids
+    output = <<~OUT
+      UUID: afca3b15-0c1d-3e2f-8a4b-5c6d7e8f9a0b (arm64) /tmp/React.framework.dSYM/Contents/Resources/DWARF/React
+      UUID: 11111111-2222-3333-4444-555555555555 (x86_64) /tmp/React.framework.dSYM/Contents/Resources/DWARF/React
+    OUT
+    assert_equal %w[AFCA3B15-0C1D-3E2F-8A4B-5C6D7E8F9A0B 11111111-2222-3333-4444-555555555555], Release.dwarf_uuids(output)
+    assert_empty Release.dwarf_uuids("error: no such file\n")
+  end
+end
+
 class FailWithTest < Minitest::Test
   def teardown
     Release.fail_with { |message| raise Release::Error, message }

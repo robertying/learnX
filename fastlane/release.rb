@@ -336,6 +336,29 @@ module Release
   end
 
   # ---------------------------------------------------------------------------
+  # Apple symbols
+
+  # React Native's prebuilt frameworks that the app embeds, by the name of the
+  # Maven artifact that holds their dSYMs. pod install fetches only the
+  # frameworks, so an archive has no dSYMs for them.
+  REACT_NATIVE_DSYM_ARTIFACTS = {
+    "React" => "reactnative-core",
+    "ReactNativeDependencies" => "reactnative-dependencies",
+  }.freeze
+
+  # Where Maven Central has the Release dSYMs of a React Native version's
+  # prebuilt framework (as react-native/scripts/cocoapods/rncore.rb finds them).
+  def self.react_native_dsyms_url(version, artifact)
+    "https://repo1.maven.org/maven2/com/facebook/react/react-native-artifacts/#{version}/" \
+      "react-native-artifacts-#{version}-#{artifact}-dSYM-release.tar.gz"
+  end
+
+  # The UUIDs in `dwarfdump --uuid` output, one per architecture, upper case.
+  def self.dwarf_uuids(output)
+    output.scan(/^UUID: ([0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}) /i).flatten.map(&:upcase)
+  end
+
+  # ---------------------------------------------------------------------------
   # GitHub
 
   # Whether GitHub has the release `gh release view <tag> --json isDraft --jq
