@@ -6,7 +6,7 @@ name: Reopen the open item after the system ends the app
 # back at the next launch, and the app reopens the tab and item it showed
 # (modules/windows' WindowLinks, hooks/useLinkTaps). After the person swipes
 # the app away there's no task to bring back, so it starts fresh. Android
-# only: the iOS UI tests check the same on iOS (RestorationUITests).
+# only: the system ends the app through adb (scripts/e2e/e2e-adb.mjs).
 - runFlow:
     when:
       platform: Android
