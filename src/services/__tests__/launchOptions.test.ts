@@ -5,6 +5,7 @@ import {
   defaultMockNetworkConfig,
   getMockNetworkConfig,
   setMockNetworkConfig,
+  setMockNewNotice,
   setMockScale,
 } from 'data/mockSource';
 import {
@@ -19,6 +20,7 @@ import env from 'test-utils/mocks/env';
 jest.mock('data/mockSource', () => ({
   ...jest.requireActual('data/mockSource'),
   setMockScale: jest.fn(),
+  setMockNewNotice: jest.fn(),
 }));
 
 const mockSettingsGet = jest.fn<unknown, [string]>();
@@ -207,6 +209,43 @@ describe('postNotification', () => {
     (env as { TEST_LOGIN?: boolean }).TEST_LOGIN = true;
     applyLaunchOptions({ postNotification: 'notice:n1' });
     expect(takeLaunchNotification()).toBe('notice:n1');
+  });
+});
+
+describe('mockNewNotice', () => {
+  const dev = __DEV__;
+
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+  });
+
+  afterEach(() => {
+    (globalThis as unknown as { __DEV__: boolean }).__DEV__ = dev;
+    delete (env as { TEST_LOGIN?: boolean }).TEST_LOGIN;
+  });
+
+  it('turns the new notice on, as a value or a string', () => {
+    applyLaunchOptions({ mockNewNotice: true });
+    applyLaunchOptions({ mockNewNotice: 'true' });
+    expect(setMockNewNotice).toHaveBeenCalledTimes(2);
+    expect(setMockNewNotice).toHaveBeenCalledWith(true);
+  });
+
+  it('ignores other values', () => {
+    applyLaunchOptions({ mockNewNotice: 'false' });
+    applyLaunchOptions({ mockNewNotice: 1 });
+    applyLaunchOptions();
+    expect(setMockNewNotice).not.toHaveBeenCalled();
+  });
+
+  it('is ignored by release builds other than E2E builds', () => {
+    (globalThis as unknown as { __DEV__: boolean }).__DEV__ = false;
+    applyLaunchOptions({ mockNewNotice: true });
+    expect(setMockNewNotice).not.toHaveBeenCalled();
+
+    (env as { TEST_LOGIN?: boolean }).TEST_LOGIN = true;
+    applyLaunchOptions({ mockNewNotice: true });
+    expect(setMockNewNotice).toHaveBeenCalledWith(true);
   });
 });
 

@@ -9,6 +9,7 @@ import {
   mockCourses,
   mockDays,
   mockFiles,
+  mockNewNotice,
   mockNotices,
   mockUser,
   noticeId,
@@ -199,6 +200,11 @@ const notices: Record<number, Overlay> = {
     title: 'Final Exam Review Sessions',
     content:
       '<p>Review sessions are on Monday and Wednesday evenings of exam week at 7 p.m., in Building 3, room 3100.</p>',
+  },
+  24: {
+    title: 'Second Problem Session Moved to Friday Evening',
+    content:
+      '<p>This week’s problem session moves to Friday at 7 p.m., in the same room.</p>',
   },
 };
 
@@ -415,6 +421,7 @@ export const mockInEnglish = (): typeof import('data/mock') =>
     mockUser: { ...mockUser, ...english },
     mockCourses: mockCourses.map(englishCourse),
     mockNotices: mockNotices.map(englishNotice),
+    mockNewNotice: englishNotice(mockNewNotice),
     mockAssignments: mockAssignments.map(englishAssignment),
     mockFiles: mockFiles.map(englishFile),
   });

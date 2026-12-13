@@ -1,0 +1,8 @@
+# Android: run the app's scheduled background jobs now, as the system would
+# once their time comes, which starts the background sync
+# (services/background) while the app is in the background
+# (scripts/e2e/e2e-adb.mjs, started by scripts/e2e/e2e.sh).
+appId: ${APP_ID}
+---
+- runScript: run-jobs.js
+- assertTrue: ${output.ranJobs}

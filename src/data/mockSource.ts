@@ -56,6 +56,37 @@ const mock = (): typeof import('data/mock') => {
   return data;
 };
 
+/** The id `mockNewNotice` is published with, or null while it isn't. */
+let newNoticeId: string | null = null;
+/** How many times each course's notices were asked for. */
+const noticeFetches = new Map<string, number>();
+
+/**
+ * Whether the emulated server publishes `mockNewNotice` once the app has
+ * fetched its course's notices (`mockNewNotice` launch argument): the launch's
+ * fetch doesn't have it, and every later one does, as when a teacher posts
+ * one while the app is in the background. Each launch publishes it under a
+ * new id, as a new notice has, since the app notifies about an id only once.
+ */
+export const setMockNewNotice = (value: boolean) => {
+  const { id } = mock().mockNewNotice;
+  newNoticeId = value
+    ? id.slice(0, -12) + Date.now().toString(16).padStart(12, '0')
+    : null;
+  noticeFetches.clear();
+};
+
+/** The notices the emulated server has for course `courseId` now. */
+const courseNotices = (courseId: string) => {
+  const fetches = (noticeFetches.get(courseId) ?? 0) + 1;
+  noticeFetches.set(courseId, fetches);
+  const notices = groupByCourse(mock().mockNotices, [courseId])[courseId];
+  const late = mock().mockNewNotice;
+  return newNoticeId && fetches > 1 && late.courseId === courseId
+    ? [{ ...late, id: newNoticeId }, ...notices]
+    : notices;
+};
+
 export type MockLatency = 'none' | 'normal' | 'slow';
 
 export type MockFailure =
@@ -421,7 +452,7 @@ export const mockSource: AppSource = {
   getNotificationList: (courseId, options) =>
     request(
       () =>
-        groupByCourse(mock().mockNotices, [courseId])[courseId].map(notice =>
+        courseNotices(courseId).map(notice =>
           listedNotice(
             withFavorite(notice as { id: string }),
             options?.attachments,

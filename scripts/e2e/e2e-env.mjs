@@ -99,6 +99,12 @@ const courseName = c =>
 
 const mock = {
   MOCK_NOTICE: both('mockNotices', notice.id),
+  // The notice the mockNewNotice launch argument publishes, which a sync
+  // notifies about (.maestro/15-background-sync.yaml).
+  MOCK_NEW_NOTICE: either(
+    enMock.mockNewNotice.title,
+    zhMock.mockNewNotice.title,
+  ),
   // As data/courseNames shows a course in each language.
   MOCK_COURSE: courseName(course),
   MOCK_ASSIGNMENT: both('mockAssignments', assignment),

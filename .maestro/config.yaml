@@ -29,4 +29,5 @@ executionOrder:
     - Press notification action buttons
     - Open items from notifications
     - Reopen the open item after the system ends the app
+    - Notify about what a background sync finds
     - Open settings pages and log out

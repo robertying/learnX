@@ -6,6 +6,7 @@ import {
   mockSource,
   mockSubmitAssignment,
   setMockNetworkConfig,
+  setMockNewNotice,
   setMockScale,
 } from 'data/mockSource';
 import { largeMockSize } from 'data/mockScale';
@@ -15,6 +16,7 @@ import {
   mockCurrentSemester,
   mockFavorites,
   mockFiles,
+  mockNewNotice,
   mockNotices,
   mockSemesterStart,
   mockSemesters,
@@ -428,6 +430,73 @@ describe('mockSource', () => {
     expect(onProgress).toHaveBeenCalled();
     setMockNetworkConfig({ failure: 'offline' });
     await expect(mockSource.markNoticeRead('n')).rejects.toBeTruthy();
+  });
+});
+
+describe('the new notice', () => {
+  afterEach(() => {
+    setMockNewNotice(false);
+  });
+
+  /** The new notice in course `courseId`'s notices, if it's there. */
+  const newNotice = async (courseId: string) =>
+    (await mockSource.getNotificationList(courseId)).find(
+      n => n.title === mockNewNotice.title,
+    );
+
+  it('is published once its course has been fetched', async () => {
+    setMockNewNotice(true);
+    expect(await newNotice(mockNewNotice.courseId)).toBeUndefined();
+    const published = await newNotice(mockNewNotice.courseId);
+    expect(published).toBeDefined();
+    expect(await newNotice(mockNewNotice.courseId)).toEqual(published);
+  });
+
+  it('has a new id each time it is published', async () => {
+    jest.useFakeTimers({ now: Date.parse('2026-03-02T08:00:00Z') });
+    setMockNewNotice(true);
+    await newNotice(mockNewNotice.courseId);
+    const first = (await newNotice(mockNewNotice.courseId))!.id;
+    jest.advanceTimersByTime(1000);
+    setMockNewNotice(true);
+    await newNotice(mockNewNotice.courseId);
+    const second = (await newNotice(mockNewNotice.courseId))!.id;
+    expect(second).not.toBe(first);
+    expect(second).toMatch(/^[0-9a-f]{32}$/);
+    const ids = new Set(mockNotices.map(n => n.id));
+    expect(ids.has(first) || ids.has(second)).toBe(false);
+  });
+
+  it("doesn't count a fetch that failed", async () => {
+    setMockNewNotice(true);
+    setMockNetworkConfig({ failure: 'offline' });
+    await expect(
+      mockSource.getNotificationList(mockNewNotice.courseId),
+    ).rejects.toBeTruthy();
+    setMockNetworkConfig({ failure: 'none' });
+    expect(await newNotice(mockNewNotice.courseId)).toBeUndefined();
+  });
+
+  it('is only in its own course, and only when asked for', async () => {
+    const other = mockCourses.find(c => c.id !== mockNewNotice.courseId)!;
+    setMockNewNotice(true);
+    await newNotice(other.id);
+    expect(
+      (await mockSource.getNotificationList(other.id)).map(n => n.title),
+    ).not.toContain(mockNewNotice.title);
+
+    setMockNewNotice(false);
+    await newNotice(mockNewNotice.courseId);
+    expect(await newNotice(mockNewNotice.courseId)).toBeUndefined();
+  });
+
+  it('is in English when the app asks for English', async () => {
+    setMockNewNotice(true);
+    await mockSource.setLanguage(Language.EN);
+    await mockSource.getNotificationList(mockNewNotice.courseId);
+    const [late] = await mockSource.getNotificationList(mockNewNotice.courseId);
+    await mockSource.setLanguage(Language.ZH);
+    expect(late.title).not.toMatch(/[一-鿿]/);
   });
 });
 

@@ -542,6 +542,20 @@ export const mockNotices: Notice[] = [
   }),
 ];
 
+/**
+ * A notice the emulated server publishes after the app's first fetch of its
+ * course, for the background sync's test (`mockNewNotice` in
+ * services/launchOptions): not in `mockNotices`.
+ */
+export const mockNewNotice: Notice = notice(24, quantum, {
+  title: '第二次习题课改到周五晚上',
+  publisher: quantum.teacherName,
+  hasRead: false,
+  markedImportant: false,
+  publishTime: hoursAgo(0),
+  content: '<p>本周的习题课改到周五晚上 7 点，地点不变。</p>',
+});
+
 // --- Assignments ------------------------------------------------------------
 
 export const assignmentId = (n: number) =>

@@ -1,7 +1,7 @@
 #if targetEnvironment(macCatalyst)
 import XCTest
 
-/// `.maestro/08-settings.yaml` and `.maestro/15-settings-logout.yaml`: change settings and put each back, open
+/// `.maestro/08-settings.yaml` and `.maestro/16-settings-logout.yaml`: change settings and put each back, open
 /// Changelog and About, and log out.
 ///
 /// The notification and calendar settings are left out on the Mac: their first switch asks for the permission in the
