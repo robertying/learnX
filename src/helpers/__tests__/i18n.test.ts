@@ -18,6 +18,7 @@ import {
   timeRange,
 } from 'helpers/i18n';
 import { mockClock, mockLocale } from 'test-utils/locale';
+import en from 'assets/translations/en';
 import zh from 'assets/translations/zh';
 
 // A runtime that never loads App.tsx (the background task) still formats in
@@ -158,6 +159,42 @@ describe('timeRange', () => {
     expect(timeRange(at('17:00'), at('19:35'))).toBe('下午5:00–7:35');
     expect(timeRange(at('08:00'), at('09:35'))).toBe('上午8:00–9:35');
     expect(timeRange(at('09:50'), at('12:15'))).toBe('上午9:50–下午12:15');
+  });
+});
+
+// TypeScript checks that both languages have every key, not what the strings
+// hold.
+describe('the two languages', () => {
+  const keys = Object.keys(en) as (keyof typeof en)[];
+  const placeholders = (text: string) =>
+    [...text.matchAll(/\{(\w+)\}/g)].map(([, name]) => name).sort();
+
+  it('fill the same placeholders in every string', () => {
+    // A placeholder only one language has prints as "{name}" there, or drops
+    // the value.
+    const differing = keys.filter(
+      key => placeholders(en[key]).join() !== placeholders(zh[key]).join(),
+    );
+    expect(differing).toEqual([]);
+  });
+
+  it('write only date tokens outside the brackets of a date format', () => {
+    // dayjs reads every letter outside [brackets] as a token: a bare "at"
+    // prints as "pmt".
+    const tokens =
+      /^(Y{4}|Y{2}|M{1,4}|D{1,2}|d{1,4}|H{1,2}|h{1,2}|m{1,2}|A|a)+$/;
+    const stray = [en, zh].flatMap(texts =>
+      keys
+        .filter(key => key.endsWith('Format'))
+        .filter(key =>
+          texts[key]
+            .replace(/\[[^\]]*\]|\{\w+\}/g, ' ')
+            .split(/[^A-Za-z]+/)
+            .some(run => run && !tokens.test(run)),
+        )
+        .map(key => `${key}: ${texts[key]}`),
+    );
+    expect(stray).toEqual([]);
   });
 });
 

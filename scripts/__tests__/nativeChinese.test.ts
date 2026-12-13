@@ -19,8 +19,22 @@ const CATALOGS = [
 ];
 
 type Catalog = {
-  strings: Record<string, { localizations?: Record<string, unknown> }>;
+  strings: Record<
+    string,
+    { shouldTranslate?: boolean; localizations?: Record<string, unknown> }
+  >;
 };
+
+// A string added in English only shows in English to everyone: Xcode and
+// Android build it without a warning.
+it.each(CATALOGS)('%s has every string in Chinese', file => {
+  const catalog: Catalog = JSON.parse(read(file));
+  const untranslated = Object.entries(catalog.strings)
+    .filter(([, { shouldTranslate = true }]) => shouldTranslate)
+    .filter(([, { localizations = {} }]) => !localizations['zh-Hans'])
+    .map(([key]) => key);
+  expect(untranslated).toEqual([]);
+});
 
 it.each(CATALOGS)('%s gives zh-Hant the zh-Hans strings', file => {
   const catalog: Catalog = JSON.parse(read(file));
@@ -48,6 +62,22 @@ it.each(ANDROID_RES)('%s repeats values-zh in values-b+zh+Hant', res => {
       read(`${res}/values-zh/${file}`),
     );
   }
+});
+
+it.each(ANDROID_RES)('%s has every string in Chinese', res => {
+  const names = (folder: string, pattern: RegExp) =>
+    list(`${res}/${folder}`)
+      .flatMap(file => [...read(`${res}/${folder}/${file}`).matchAll(pattern)])
+      .map(([, name]) => name)
+      .sort();
+  const translatable = names(
+    'values',
+    /<(?:string|plurals) name="([^"]+)"(?![^>]*translatable="false")/g,
+  );
+  expect(translatable.length).toBeGreaterThan(0);
+  expect(names('values-zh', /<(?:string|plurals) name="([^"]+)"/g)).toEqual(
+    translatable,
+  );
 });
 
 // Android draws no gap between Chinese and Latin letters or digits: a string

@@ -3,6 +3,7 @@ import { getUserData, resetUserData } from 'data/userData';
 import { showFavorite } from 'data/content';
 import {
   flushServerActions,
+  flushServerActionsWithin,
   openNotice,
   setFavorite,
 } from 'data/serverActions';
@@ -136,6 +137,45 @@ describe('the queue', () => {
       'a2',
     );
     expect(getUserData().pendingActions).toEqual([]);
+  });
+
+  describe('waiting for it a limited time', () => {
+    let sent: () => void;
+    let over: boolean;
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      mockMarkNoticeRead.mockImplementation(
+        () =>
+          new Promise<void>(resolve => {
+            sent = resolve;
+          }),
+      );
+      openNotice('n1', 'https://learn.tsinghua.edu.cn/n1');
+      over = false;
+      void flushServerActionsWithin(3000).then(() => {
+        over = true;
+      });
+    });
+
+    it('is over once the actions are sent', async () => {
+      await jest.advanceTimersByTimeAsync(1000);
+      expect(over).toBe(false);
+      sent();
+      await jest.advanceTimersByTimeAsync(0);
+      expect(over).toBe(true);
+    });
+
+    it('is over when the time is up, and the action is still sent', async () => {
+      await jest.advanceTimersByTimeAsync(2999);
+      expect(over).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(over).toBe(true);
+      expect(getUserData().pendingActions).toHaveLength(1);
+      sent();
+      await jest.advanceTimersByTimeAsync(0);
+      expect(getUserData().pendingActions).toEqual([]);
+    });
   });
 
   it('sends only the last change to an item', async () => {

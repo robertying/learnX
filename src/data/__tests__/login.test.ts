@@ -19,6 +19,7 @@ import {
   loginWithFingerPrint,
 } from 'data/source';
 import { queryClient } from 'data/queryClient';
+import { openNotice } from 'data/serverActions';
 import { REMEMBERED, watchLoginFailures } from 'data/loginFailures';
 import { userQuery } from 'data/queries';
 
@@ -28,6 +29,7 @@ jest.mock('data/source', () => ({
   loginWithFingerPrint: jest.fn(async () => {}),
   clearSessionCookies: jest.fn(async () => {}),
   endSession: jest.fn(),
+  serverWritesBlocked: () => false,
 }));
 // One attempt, without the backoff.
 jest.mock('services/surfaces', () => ({
@@ -348,6 +350,43 @@ describe('login', () => {
     expect(order).toEqual(['server logout', 'cookies']);
     expect(getAuth()).toEqual(initialAuth);
     expect(getCredentials()).toBeNull();
+  });
+
+  it('sends what is waiting before it ends the session', async () => {
+    await login(sso);
+    let sent!: () => void;
+    jest.spyOn(dataSource, 'markNoticeRead').mockImplementationOnce(
+      () =>
+        new Promise<void>(resolve => {
+          sent = resolve;
+        }),
+    );
+    const serverLogout = jest.spyOn(dataSource, 'logout');
+    openNotice('n1', 'https://learn.tsinghua.edu.cn/n1');
+
+    const done = logout();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(serverLogout).not.toHaveBeenCalled();
+    sent();
+    await done;
+    expect(serverLogout).toHaveBeenCalled();
+  });
+
+  it('keeps the cookies until the server has ended the session', async () => {
+    await login(sso);
+    let answer!: () => void;
+    jest.spyOn(dataSource, 'logout').mockImplementationOnce(
+      () =>
+        new Promise<void>(resolve => {
+          answer = resolve;
+        }),
+    );
+    const done = logout();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(clearSessionCookies).not.toHaveBeenCalled();
+    answer();
+    await done;
+    expect(clearSessionCookies).toHaveBeenCalled();
   });
 
   // A request still waiting would log in again with it, and leave new session

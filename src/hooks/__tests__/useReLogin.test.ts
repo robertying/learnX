@@ -215,6 +215,25 @@ describe('useReLogin', () => {
     expect(login).not.toHaveBeenCalled();
   });
 
+  it('does not retry while the SSO page is open', async () => {
+    await launch();
+    await act(() => useAuthStore.setState({ ssoInProgress: true }));
+    await fail('offline');
+    await act(() => jest.advanceTimersByTime(60 * 60 * 1000));
+    expect(login).not.toHaveBeenCalled();
+  });
+
+  it('does not retry on a timer while the app is in the background', async () => {
+    await launch();
+    await fail('offline');
+    const onChange = jest
+      .mocked(AppState.addEventListener)
+      .mock.calls.at(-1)![1] as (state: string) => void;
+    await act(() => onChange('background'));
+    await act(() => jest.advanceTimersByTime(5 * 60 * 1000));
+    expect(login).not.toHaveBeenCalled();
+  });
+
   it('refetches the open lists after a short break', async () => {
     const refetch = jest
       .spyOn(queryClient, 'refetchQueries')
@@ -239,6 +258,55 @@ describe('useReLogin', () => {
     jest.mocked(login).mockImplementationOnce(async () => {});
     await leaveAndComeBack(11);
     expect(login).toHaveBeenCalledWith({ resume: true });
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it('checks the session after exactly 10 minutes away', async () => {
+    await launch();
+    await act(() => useAuthStore.setState({ loggedIn: true }));
+    await leaveAndComeBack(10);
+    expect(login).toHaveBeenCalledWith({ resume: true });
+  });
+
+  it('refetches nothing when the session check ends the session', async () => {
+    const refetch = jest
+      .spyOn(queryClient, 'refetchQueries')
+      .mockResolvedValue();
+    await launch();
+    await act(() => useAuthStore.setState({ loggedIn: true }));
+    let answer!: () => void;
+    jest.mocked(login).mockImplementationOnce(
+      () =>
+        new Promise<void>(resolve => {
+          answer = () => {
+            useAuthStore.setState({ loggedIn: false, failure: 'failed' });
+            resolve();
+          };
+        }),
+    );
+    await leaveAndComeBack(11);
+    // Still logged in as far as the app knows: the check hasn't answered.
+    expect(refetch).not.toHaveBeenCalled();
+    await act(async () => answer());
+    expect(flushServerActionsWithin).not.toHaveBeenCalled();
+    expect(refetch).not.toHaveBeenCalled();
+  });
+
+  it('holds the refetch until the waiting actions are sent', async () => {
+    const refetch = jest
+      .spyOn(queryClient, 'refetchQueries')
+      .mockResolvedValue();
+    await launch();
+    await act(() => useAuthStore.setState({ loggedIn: true }));
+    let sent!: () => void;
+    jest.mocked(flushServerActionsWithin).mockReturnValueOnce(
+      new Promise<void>(resolve => {
+        sent = resolve;
+      }),
+    );
+    await leaveAndComeBack(2);
+    expect(refetch).not.toHaveBeenCalled();
+    await act(async () => sent());
     expect(refetch).toHaveBeenCalled();
   });
 
