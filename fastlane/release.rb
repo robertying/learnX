@@ -76,6 +76,38 @@ module Release
     built ? highest + 1 : (highest / 10 + 1) * 10
   end
 
+  # The platform each store in `uploaded_builds` takes builds of.
+  STORE_PLATFORMS = {
+    "App Store Connect (iOS)" => "ios",
+    "App Store Connect (Mac)" => "macos",
+    "Google Play" => "android",
+  }.freeze
+
+  # The stores (from `uploaded`, each store's highest build) that leave no
+  # room for `build`: those at or above it, except a store whose highest build
+  # is `build` itself as its platform's build of `head` from this checkout.
+  # The stores number each platform's builds separately, so the iOS and Mac
+  # builds of one commit can share a number. `records` are this checkout's
+  # build records (build.json) by platform.
+  def self.taken_builds(uploaded, build:, records:, head:)
+    uploaded.reject do |store, highest|
+      highest < build || (highest == build && build_of?(records[STORE_PLATFORMS[store]], build, head))
+    end
+  end
+
+  # Whether `bump` keeps `build` instead of taking a new number: this checkout
+  # built it from `head` for some platform, and every store still has room for
+  # it, so the platforms not built yet get the same number for the same code.
+  def self.reusable_build?(build, uploaded:, records:, head:)
+    return false unless build && records.values.any? { |record| build_of?(record, build, head) }
+
+    taken_builds(uploaded, build: build, records: records, head: head).empty?
+  end
+
+  def self.build_of?(record, build, head)
+    !record.nil? && record["build"] == build && record["commit"] == head && !record["dirty"]
+  end
+
   # Why main's app version can't move from `current` to `target`, or nil.
   # A version moves only once it has shipped to the production track (its
   # v<version> tag, which publishing the GitHub release makes): until then
