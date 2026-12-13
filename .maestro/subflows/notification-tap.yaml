@@ -1,0 +1,26 @@
+# Android: open the notification shade and tap the body of learnX's
+# notification titled TITLE (a regex), which closes the shade and opens the
+# app on what the notification points to.
+appId: ${APP_ID}
+---
+# A swipe made while the launcher is still animating in (after Home) can miss
+# the shade: then it's made once more.
+- runFlow: open-shade.yaml
+- runFlow:
+    file: shown.yaml
+    env:
+      ID: ''
+      TEXT: ${TITLE}
+- runFlow:
+    when:
+      true: ${!output.shown}
+    commands:
+      - runFlow: open-shade.yaml
+      - extendedWaitUntil:
+          visible: ${TITLE}
+          timeout: 15000
+# The title's own view, so the tap lands on the notification and not on the
+# app's text behind the shade.
+- tapOn:
+    id: 'android:id/title'
+    text: ${TITLE}

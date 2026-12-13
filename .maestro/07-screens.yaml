@@ -5,7 +5,7 @@ name: Open every other screen
 # The screens the other flows don't reach: the timetable, an assignment's
 # submission sheet, a course's courseX page, every course's courseX (from the
 # Courses list) and every Settings page apart from Changelog and About
-# (13-settings-logout). Each is checked by its id.
+# (14-settings-logout). Each is checked by its id.
 - runFlow: subflows/login.yaml
 
 # Today › Schedule

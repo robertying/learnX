@@ -1,6 +1,7 @@
 // Flows that open mock items by their learnx:// links: 11-links.yaml (and the
-// Mac app's LinksUITests), and 12-notification-actions.yaml, whose launches
-// post notifications about mock items by id. Keep them pointing at items the
+// Mac app's LinksUITests), and 12-notification-actions.yaml and
+// 13-notification-taps.yaml, whose launches post notifications about mock
+// items by id. Keep them pointing at items the
 // mock account has.
 import { mockAssignments, mockFiles, mockNotices } from 'data/mock';
 import { getUrlTarget } from 'helpers/openTarget';
@@ -38,9 +39,12 @@ it('11-links.yaml opens each kind of item and Today', () => {
   found.forEach(expectMockItem);
 });
 
-it('12-notification-actions.yaml posts notifications about mock items', () => {
+it.each([
+  '12-notification-actions.yaml',
+  '13-notification-taps.yaml',
+])('%s posts notifications about mock items', flow => {
   const specs = (
-    readFileSync('.maestro/12-notification-actions.yaml', 'utf8').match(
+    readFileSync(`.maestro/${flow}`, 'utf8').match(
       /NOTIFICATION: '([^']+)'/g,
     ) ?? []
   ).map(line => line.slice("NOTIFICATION: '".length, -1));
