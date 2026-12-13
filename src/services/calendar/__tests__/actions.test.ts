@@ -28,6 +28,7 @@ import { saveClassesToCalendar } from 'services/calendar/classes';
 import { exportTextFile } from 'services/files/share';
 import { CalendarError, CalendarErrorCode } from 'services/calendar/errors';
 import { t } from 'helpers/i18n';
+import { recordError } from 'services/crashReporting';
 
 jest.mock('data/source', () => ({
   ensureSession: jest.fn(async () => {}),
@@ -130,6 +131,19 @@ describe('error toasts', () => {
       text: t('deleteFailed'),
       type: 'error',
     });
+  });
+
+  it('says a device has no calendar provider, without a report', () => {
+    const noProvider = { text: t('noCalendarProvider'), type: 'error' };
+    for (const toast of [
+      courseSyncErrorToast,
+      assignmentSyncErrorToast,
+      calendarExportErrorToast,
+      calendarDeleteErrorToast,
+    ]) {
+      expect(toast(error('noProvider'))).toEqual(noProvider);
+    }
+    expect(recordError).not.toHaveBeenCalled();
   });
 
   it('says only what failed when what was thrown is not an Error', () => {
@@ -256,6 +270,13 @@ describe('syncAssignments', () => {
       [],
       { ask: false },
     );
+    // Nor on a device with no calendar to write to.
+    jest
+      .mocked(saveAssignmentsToReminderOrCalendar)
+      .mockImplementation(fail('noProvider'));
+    await expect(
+      syncAssignments('calendar', [], [], { automatic: true }),
+    ).resolves.toBeUndefined();
     // Other failures still show.
     jest
       .mocked(saveAssignmentsToReminderOrCalendar)

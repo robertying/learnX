@@ -309,6 +309,7 @@ export default {
     'Course information for the current semester will be uploaded. Personal information is never uploaded or shared.',
   courseX: 'courseX',
   courseInformation: 'Course Information',
+  noCalendarProvider: "Couldn't find a system calendar on this device.",
   missingCalendarSource:
     'No calendar to write to. Turn on iCloud calendars or add a calendar on this device in the Calendar app.',
   noFileDescription: 'No description',

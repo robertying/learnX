@@ -285,6 +285,7 @@ const zh: typeof en = {
     '当前学期的课程信息将被上传；上传内容不包含任何个人信息。',
   courseX: '课程信息共享计划courseX',
   courseInformation: '课程信息',
+  noCalendarProvider: '在此设备上找不到系统日历。',
   missingCalendarSource:
     '没有可写入的日历：请在“日历”应用中打开iCloud日历，或在此设备上添加一个日历。',
   noFileDescription: '无描述',

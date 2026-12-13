@@ -1,4 +1,5 @@
 import * as Calendar from 'expo-calendar';
+import { Platform } from 'react-native';
 import { resetSettings, setSetting } from 'data/settings';
 import {
   getCalendarSync,
@@ -12,6 +13,7 @@ import {
   getAssignmentCalendar,
   getAndRequestPermission,
   getCourseCalendar,
+  listCalendars,
   onAccessAnswered,
   removeCalendars,
   saveAssignmentsToReminderOrCalendar,
@@ -68,6 +70,42 @@ beforeEach(() => {
   mocked.getSourcesSync.mockReturnValue([]);
   mocked.getDefaultCalendarSync.mockReset();
   mocked.createCalendar.mockResolvedValue({ id: 'created' });
+});
+
+describe('listCalendars', () => {
+  const queryFailed = () =>
+    Object.assign(
+      new Error(
+        "Call to function 'CalendarNext.getCalendars' has been rejected.\n→ Caused by: Cursor returned by query is null",
+      ),
+      { code: 'ERR_COULD_NOT_EXECUTE_QUERY' },
+    );
+
+  it('tells an Android device with no calendar provider apart', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    mocked.getCalendars.mockRejectedValueOnce(queryFailed());
+    await expect(listCalendars(Calendar.EntityTypes.EVENT)).rejects.toEqual(
+      new CalendarError('noProvider'),
+    );
+  });
+
+  it('passes other failures on as they are', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const denied = Object.assign(new Error('Denied'), {
+      code: 'E_MISSING_PERMISSIONS',
+    });
+    mocked.getCalendars.mockRejectedValueOnce(denied);
+    await expect(listCalendars(Calendar.EntityTypes.EVENT)).rejects.toBe(
+      denied,
+    );
+    // Only Android's query has no cursor to miss.
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    const failed = queryFailed();
+    mocked.getCalendars.mockRejectedValueOnce(failed);
+    await expect(listCalendars(Calendar.EntityTypes.EVENT)).rejects.toBe(
+      failed,
+    );
+  });
 });
 
 describe('getAndRequestPermission', () => {
@@ -731,8 +769,6 @@ describe('exportSyncedCalendarsToICS', () => {
 });
 
 describe('more of the sync', () => {
-  const { Platform } = require('react-native') as typeof import('react-native');
-
   it('creates the course calendar on its own local account on Android', async () => {
     jest.replaceProperty(Platform, 'OS', 'android');
     mocked.createCalendar.mockResolvedValue({});

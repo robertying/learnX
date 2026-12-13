@@ -37,7 +37,7 @@ import {
 import { CalendarError } from 'services/calendar/errors';
 import { setCustomKey } from 'services/crashReporting';
 import { buildICS } from 'helpers/calendar/ics';
-import { isApple } from 'helpers/platform';
+import { isAndroid, isApple } from 'helpers/platform';
 import { hash } from 'helpers/text';
 
 const permissions = {
@@ -97,6 +97,27 @@ export const requirePermission = async (
   }
 };
 
+/**
+ * The calendars or Reminders lists of a type. Throws `noProvider` when the
+ * Android device has no calendar provider to list them from (some phones ship
+ * without one, or let it be turned off): the query then returns no cursor,
+ * which expo-calendar rejects with `ERR_COULD_NOT_EXECUTE_QUERY`.
+ */
+export const listCalendars = async (entityType: Calendar.EntityTypes) => {
+  try {
+    return await Calendar.getCalendars(entityType);
+  } catch (error) {
+    if (
+      isAndroid() &&
+      (error as { code?: unknown } | null)?.code ===
+        'ERR_COULD_NOT_EXECUTE_QUERY'
+    ) {
+      throw new CalendarError('noProvider');
+    }
+    throw error;
+  }
+};
+
 /** Reminders on iOS, iPadOS and Mac; Android writes reminders as events. */
 const isReminderList = (type: AssignmentEventType) =>
   isApple() && type === 'reminder';
@@ -133,7 +154,7 @@ const appleCalendarSources = async (entityType: Calendar.EntityTypes) =>
       entityType === Calendar.EntityTypes.EVENT
         ? defaultEventSource()
         : undefined,
-    inUse: (await Calendar.getCalendars(entityType)).map(c => c.source),
+    inUse: (await listCalendars(entityType)).map(c => c.source),
   });
 
 const androidCalendarSource = {
@@ -167,7 +188,7 @@ const getOrCreateCalendar = async (
 const findCalendar = async ({ setting, title, entityType }: CalendarSpec) => {
   // Listed by type, since EventKit guards each with its own permission:
   // Reminders sync works with only Reminders access.
-  const calendars = await Calendar.getCalendars(entityType);
+  const calendars = await listCalendars(entityType);
 
   const storedId = getCalendarSync()[setting];
   const storedCalendar = storedId
@@ -620,9 +641,9 @@ export const removeCalendars = async () => {
   }
 
   // Events only: with no type, iOS also needs Reminders access.
-  const calendars = await Calendar.getCalendars(Calendar.EntityTypes.EVENT);
+  const calendars = await listCalendars(Calendar.EntityTypes.EVENT);
   const reminders = reminderList
-    ? await Calendar.getCalendars(Calendar.EntityTypes.REMINDER)
+    ? await listCalendars(Calendar.EntityTypes.REMINDER)
     : [];
 
   // Only the ones learnX created or adopted, not every title with learnX.
@@ -638,7 +659,7 @@ export const removeCalendars = async () => {
 export const exportSyncedCalendarsToICS = async () => {
   await requirePermission('calendar', { ask: true });
 
-  const calendars = await Calendar.getCalendars(Calendar.EntityTypes.EVENT);
+  const calendars = await listCalendars(Calendar.EntityTypes.EVENT);
   const { courseCalendars, assignmentCalendars } = findSyncedCalendars(
     calendars,
     getCalendarSync(),

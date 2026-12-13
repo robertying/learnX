@@ -40,6 +40,7 @@ import {
   updateSyncedClasses,
 } from 'services/calendar/classes';
 import { assignmentEntriesMissing } from 'services/calendar/calendars';
+import { CalendarError } from 'services/calendar/errors';
 
 jest.mock('data/source', () => ({
   dataSource: require('data/mockSource').mockSource,
@@ -295,6 +296,16 @@ it('records a failed check and leaves the output as it is', async () => {
     'Checking Calendar classes',
   );
   expect(updateSyncedClasses).toHaveBeenCalledTimes(1);
+});
+
+it("doesn't report a device with no calendar provider", async () => {
+  await refreshSurfaces();
+  jest
+    .mocked(syncedClassesMissing)
+    .mockRejectedValueOnce(new CalendarError('noProvider'));
+  aMinuteLater();
+  await refreshSurfaces();
+  expect(recordError).not.toHaveBeenCalled();
 });
 
 it('has no lists to show without a semester', async () => {
