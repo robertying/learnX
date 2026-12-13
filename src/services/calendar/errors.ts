@@ -3,6 +3,7 @@ export type CalendarErrorCode =
   | 'calendarPermission'
   | 'reminderPermission'
   | 'noSource'
+  | 'noProvider'
   | 'noEvents';
 
 /** A calendar or Reminders failure the app can explain to the user. */

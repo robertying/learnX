@@ -22,6 +22,7 @@ import {
 } from 'data/types/state';
 import type { ToastMessage } from 'services/calendar/actions';
 import { assignmentEntriesMissing } from 'services/calendar/calendars';
+import { calendarErrorCode } from 'services/calendar/errors';
 import {
   updateSyncedClasses,
   syncedClassesMissing,
@@ -354,12 +355,23 @@ const changed = (before: unknown[] | undefined, after: unknown[]) =>
   before.length !== after.length ||
   before.some((value, i) => !Object.is(value, after[i]));
 
+/**
+ * Whether a failed update or check is worth a report. Not going offline,
+ * common in the background, nor an Android device with no calendar provider
+ * (`services/calendar/calendars`): neither is learnX's to fix, and the next
+ * try comes anyway.
+ */
+const isReportable = (error: unknown) =>
+  !isNetworkError(error) && calendarErrorCode(error) !== 'noProvider';
+
 /** Whether the surface lost what it was given; false when that can't be told. */
 const isMissing = async (surface: Surface, inputs: Inputs) => {
   try {
     return (await surface.missing?.(inputs)) ?? false;
   } catch (error) {
-    recordError(error, `Checking ${surface.name}`);
+    if (isReportable(error)) {
+      recordError(error, `Checking ${surface.name}`);
+    }
     return false;
   }
 };
@@ -411,10 +423,9 @@ export const refreshSurfaces = () => {
       try {
         await surface.update(inputs);
       } catch (error) {
-        // Tried again with the next change. Going offline isn't worth a
-        // report: it's common in the background, and the next try covers it.
+        // Tried again with the next change.
         lastDeps.delete(surface.name);
-        if (!isNetworkError(error)) {
+        if (isReportable(error)) {
           recordError(error, `Updating ${surface.name}`);
         }
       }

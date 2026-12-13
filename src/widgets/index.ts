@@ -138,9 +138,11 @@ export const upNextProps = (classes: UpcomingClass[]): UpNextWidgetProps => ({
       weekdayStart: withDay('widgetClassWeekdayFormat', startTime),
       day: withDay('widgetClassDayFormat', time),
       dayStart: withDay('widgetClassDayFormat', startTime),
-      url: c.courseId
-        ? getTargetUrl({ type: 'course', id: c.courseId })
-        : undefined,
+      // Left out rather than undefined: Android's widget module can't take an
+      // undefined value in the props.
+      ...(c.courseId && {
+        url: getTargetUrl({ type: 'course', id: c.courseId }),
+      }),
     };
   }),
   title: t('widgetNextClass'),

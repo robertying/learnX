@@ -49,12 +49,20 @@ const noCalendarPermission = (
   type: 'error',
 });
 
+/** An Android device with no calendar provider (`services/calendar/calendars`). */
+const noCalendarProvider = (): ToastMessage => ({
+  text: t('noCalendarProvider'),
+  type: 'error',
+});
+
 export const courseSyncErrorToast = (err: unknown): ToastMessage => {
   switch (calendarErrorCode(err)) {
     case 'calendarPermission':
       return noCalendarPermission('scheduleSyncNoCalendarPermission');
     case 'noSource':
       return { text: t('missingCalendarSource'), type: 'error' };
+    case 'noProvider':
+      return noCalendarProvider();
     default:
       return { text: t('scheduleSyncRepetitiveError'), type: 'error' };
   }
@@ -68,6 +76,8 @@ export const assignmentSyncErrorToast = (err: unknown): ToastMessage => {
       return { text: t('assignmentSyncNoReminderPermission'), type: 'error' };
     case 'noSource':
       return { text: t('missingCalendarSource'), type: 'error' };
+    case 'noProvider':
+      return noCalendarProvider();
     default:
       return failed('assignmentSyncFailed', err);
   }
@@ -77,6 +87,8 @@ export const calendarExportErrorToast = (err: unknown): ToastMessage => {
   switch (calendarErrorCode(err)) {
     case 'calendarPermission':
       return noCalendarPermission('calendarExportNoCalendarPermission');
+    case 'noProvider':
+      return noCalendarProvider();
     case 'noEvents':
       return {
         text: isElectron()
@@ -95,6 +107,8 @@ export const calendarDeleteErrorToast = (err: unknown): ToastMessage => {
       return noCalendarPermission('deleteFailedNoCalendarPermission');
     case 'reminderPermission':
       return { text: t('deleteFailedNoReminderPermission'), type: 'error' };
+    case 'noProvider':
+      return noCalendarProvider();
     default:
       return failed('deleteFailed', err);
   }
@@ -172,7 +186,8 @@ export const syncAssignments = async (
   }: {
     /**
      * Started by the app, not the user: it doesn't ask for the permission,
-     * and without it skips quietly (Settings › Calendar says so at the top).
+     * and without it skips quietly (Settings › Calendar says so at the top),
+     * as it does on a device with no calendar to write to.
      */
     automatic?: boolean;
   } = {},
@@ -186,7 +201,9 @@ export const syncAssignments = async (
     const code = calendarErrorCode(err);
     if (
       automatic &&
-      (code === 'calendarPermission' || code === 'reminderPermission')
+      (code === 'calendarPermission' ||
+        code === 'reminderPermission' ||
+        code === 'noProvider')
     ) {
       return undefined;
     }

@@ -194,10 +194,26 @@ describe('updateUpNextWidget', () => {
           dayStart: 'Mon 3/16 08:00',
           url: 'learnx://course/c1',
         },
-        { courseName: 'Physics', time: '13:30–15:05', url: undefined },
+        { courseName: 'Physics', time: '13:30–15:05' },
       ],
     });
     expect(entries[0].props).not.toHaveProperty('deadlines');
+    expect(entries[0].props.classes[1]).not.toHaveProperty('url');
+  });
+
+  it('gives Android props without undefined values, which it rejects', () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    updateUpNextWidget(classes);
+    const [props] = jest.mocked(androidUpNext.updateSnapshot).mock.calls[0];
+    const undefinedPaths = (value: unknown, path: string): string[] =>
+      value === undefined
+        ? [path]
+        : typeof value === 'object' && value !== null
+          ? Object.entries(value).flatMap(([key, v]) =>
+              undefinedPaths(v, `${path}.${key}`),
+            )
+          : [];
+    expect(undefinedPaths(props, 'props')).toEqual([]);
   });
 
   it("tells iOS to draw the countdowns in Chinese when that's the app's language", () => {
