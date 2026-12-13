@@ -1,7 +1,7 @@
 // Flows that open mock items by their learnx:// links: 11-links.yaml (and the
-// Mac app's LinksUITests), and 12-notification-actions.yaml and
-// 13-notification-taps.yaml, whose launches post notifications about mock
-// items by id. Keep them pointing at items the
+// Mac app's LinksUITests and the iOS app's LinkOpeningUITests), and
+// 12-notification-actions.yaml and 13-notification-taps.yaml, whose launches
+// post notifications about mock items by id. Keep them pointing at items the
 // mock account has.
 import { mockAssignments, mockFiles, mockNotices } from 'data/mock';
 import { getUrlTarget } from 'helpers/openTarget';
@@ -59,17 +59,19 @@ it.each(['12-notification-actions.yaml', '13-notification-taps.yaml'])(
   },
 );
 
-it("the Mac app's LinksUITests opens each kind of item and Today", () => {
-  const found = (
-    readFileSync('ios/learnXUITests/Mac/LinksUITests.swift', 'utf8').match(
-      /"learnx:\/\/[^"]+"/g,
-    ) ?? []
-  ).map(link => link.slice(1, -1));
-  expect(found.map(link => getUrlTarget(link)?.type)).toEqual([
-    'notice',
-    'assignment',
-    'file',
-    'today',
-  ]);
-  found.forEach(expectMockItem);
-});
+it.each(['Mac/LinksUITests.swift', 'iOS/LinkOpeningUITests.swift'])(
+  'ios/learnXUITests/%s opens each kind of item and Today',
+  file => {
+    const found = (
+      readFileSync(`ios/learnXUITests/${file}`, 'utf8').match(
+        /"learnx:\/\/[^"]+"/g,
+      ) ?? []
+    ).map(link => link.slice(1, -1));
+    expect(found.map(link => getUrlTarget(link)?.type)).toEqual(
+      file.startsWith('iOS')
+        ? ['notice', 'assignment', 'file', 'today', 'assignment']
+        : ['notice', 'assignment', 'file', 'today'],
+    );
+    found.forEach(expectMockItem);
+  },
+);
