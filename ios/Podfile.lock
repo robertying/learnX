@@ -1,7 +1,7 @@
 PODS:
   - boost (1.84.0):
     - ReactNativeDependencies
-  - CookieManager (7.1.0):
+  - CookieManager (7.1.1):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -33,7 +33,7 @@ PODS:
   - EXJSONUtils (58.0.1)
   - EXManifests (58.0.1):
     - ExpoModulesCore
-  - Expo (58.1.2):
+  - Expo (58.1.3):
     - ExpoModulesCore
     - ExpoModulesJSI
     - hermes-engine
@@ -75,7 +75,7 @@ PODS:
     - ExpoModulesCore
   - ExpoDocumentPicker (58.0.5):
     - ExpoModulesCore
-  - ExpoFileSystem (58.0.17):
+  - ExpoFileSystem (58.0.18):
     - ExpoModulesCore
   - ExpoFont (58.0.12):
     - ExpoModulesCore
@@ -89,7 +89,7 @@ PODS:
     - ExpoModulesCore
   - ExpoLogBox (58.0.16):
     - React-Core
-  - ExpoModulesCore (58.2.1):
+  - ExpoModulesCore (58.2.2):
     - ExpoModulesJSI
     - hermes-engine
     - RCTRequired
@@ -117,10 +117,10 @@ PODS:
   - ExpoModulesJSI (58.0.24):
     - React-Core
     - ReactCommon
-  - ExpoModulesWorklets (58.2.1):
+  - ExpoModulesWorklets (58.2.2):
     - ExpoModulesCore
     - ExpoModulesJSI
-  - ExpoModulesWorkletsAdapter (58.2.1):
+  - ExpoModulesWorkletsAdapter (58.2.2):
     - ExpoModulesCore
     - ExpoModulesJSI
     - ExpoModulesWorklets
@@ -129,18 +129,18 @@ PODS:
     - ExpoModulesCore
   - ExpoSecureStore (58.0.4):
     - ExpoModulesCore
-  - ExpoSQLite (58.0.18):
+  - ExpoSQLite (58.0.19):
     - ExpoModulesCore
   - ExpoSymbols (58.0.5):
     - ExpoModulesCore
   - ExpoTaskManager (58.0.15):
     - ExpoModulesCore
     - UMAppLoader
-  - ExpoUI (58.1.1):
+  - ExpoUI (58.1.2):
     - ExpoModulesCore
     - ExpoModulesWorklets
     - React-RCTFabric
-  - ExpoWidgets (58.0.32):
+  - ExpoWidgets (58.0.33):
     - ExpoModulesCore
     - ExpoUI
   - EXStructuredHeaders (58.0.1)
@@ -3143,13 +3143,13 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   boost: 8502bfdc46e2804408af2e163049ece181009af4
-  CookieManager: bf7b1807862835fb8242a55ec47a63f57de2f6bc
+  CookieManager: 6a1b8ce3be0dce71361c053436308f49b21c20e5
   DoubleConversion: 501a575c40c0b50c89685762dd3e415e6bb26fb0
   EASClient: 672e41a9aa3481e4f4efbea7fc001573d9a7fa85
   EXConstants: aeda76f4be923fc719522ae162dd0b8c6483f9cc
   EXJSONUtils: d59bf6b18639752631a81818559b2675a46f99e2
   EXManifests: b0b83ad894166f7e080b18814c5e73aed46e366e
-  Expo: 81d90fb659fd6e93ae89669a8c3a2332c30b82aa
+  Expo: 60afe37f41800b957ea91f10194350db372feb7d
   ExpoApplication: c83355b2f69f996b5d26b64fef39228e7f1e1208
   ExpoAsset: eda9e4844b55b78d4e71a0e2de767a038f3a0806
   ExpoBackgroundTask: 0862cdf236e8f03b1fe9a18a0d29280c25995e78
@@ -3157,24 +3157,24 @@ SPEC CHECKSUMS:
   ExpoCrypto: 49e5fad004c5aa19f9fda1266315f3a50d6d5a68
   ExpoDevice: 77a9816436a09a0bfc00f5ace649c6ccb219b96d
   ExpoDocumentPicker: 3e8fdb323db3ad2f7c8bbd21fdad3b982f1cf178
-  ExpoFileSystem: cf2795dc64022f42baa95ba5b71eabe8835e94e6
+  ExpoFileSystem: feac76dac29caf748a085e5a2c2e461ceb9a5daa
   ExpoFont: daea737a2e3742f9a946f2884518e70dd37011f3
   ExpoHaptics: d3a61f836a88c0061644473761a6ca499a14b19a
   ExpoImagePicker: a466134ec92fed0b38bbf9062c7eb5f3c8c49d94
   ExpoKeepAwake: 3dc7cce59bdc13796f772ac54d3af1ca6b6954cd
   ExpoLocalization: ed930f5d68e7b3c2073a04787358839e1a8e1680
   ExpoLogBox: c7e2e4bca00b75284c188d39c6c3b951ea3430c0
-  ExpoModulesCore: f13a3c6de08fdb7d9e2b0f65207c40be88e675eb
+  ExpoModulesCore: 117a8362342be760f22b20dfe03a7e8b646aa65e
   ExpoModulesJSI: bb7cee52e0461934e852c23383c36a5d11168c00
-  ExpoModulesWorklets: 7dd0ec40ea4a63a77666827d91c360413892574d
-  ExpoModulesWorkletsAdapter: 022338923e1016e3ffcf7a8ae85659c8646b14e6
+  ExpoModulesWorklets: 60922f2434d2ea6364895d6e2a5952450e936bb1
+  ExpoModulesWorkletsAdapter: 3a1213d3c7d9d24cf126665c63f5064859435ee6
   ExpoNotifications: e39fb39b0680894f604f03e485f42d16813be20d
   ExpoSecureStore: d2b79661c39643665b44a2fb1369031badb9fccd
-  ExpoSQLite: 8f41cff76b3499df037e77bf88b9ad97e4794282
+  ExpoSQLite: ab8bf5403a510847899328c1447da8338a14f838
   ExpoSymbols: 43a42871f937948a752814aaf3b0f9f0957a71c6
   ExpoTaskManager: 7b8d9ff94f26d7284d46757c4be98bb6d547f7df
-  ExpoUI: ad7d7c9e47f1ba9fef100dfd26f018c2ff859fc8
-  ExpoWidgets: 57e4564b4360472d30ccfdd6160c79eeee0ae5b6
+  ExpoUI: 6ea16a2f747b761f32248be638997f806d869d20
+  ExpoWidgets: d8267fd13d328a2862a2c34cfd2f532d40a9288f
   EXStructuredHeaders: d38b81fb2ff838c15bf28135deb247e76293d2b9
   EXUpdates: aa78a4eac28ee5ef1c6a426f85f255c8c1566c25
   EXUpdatesInterface: 1c6a522d0eb0485f4de3fa55d0316288763b3f10
