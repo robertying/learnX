@@ -16,6 +16,8 @@ import {
 import { coursesQuery } from 'data/queries';
 import { clearQueryCache, queryClient, queryPersister } from 'data/queryClient';
 import { ensureSession } from 'data/source';
+import * as serverActions from 'data/serverActions';
+import * as surfaces from 'services/surfaces';
 import {
   getUserData,
   resetUserData,
@@ -761,6 +763,46 @@ describe('watchAssignmentChanges', () => {
   });
 });
 
+it('sends what is waiting before it fetches, in the session it has', async () => {
+  await seed();
+  const order: string[] = [];
+  const flush = jest
+    .spyOn(serverActions, 'flushServerActionsWithin')
+    .mockImplementation(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      order.push('sent');
+    });
+  const getNotices = mockSource.getNotificationList;
+  const fetchNotices = jest
+    .spyOn(mockSource, 'getNotificationList')
+    .mockImplementationOnce((...args) => {
+      order.push('fetched');
+      return getNotices(...args);
+    });
+  await sync();
+  expect(order).toEqual(['sent', 'fetched']);
+  const [ms, options] = flush.mock.calls[0];
+  expect(ms).toBeGreaterThan(0);
+  expect(ms).toBeLessThanOrEqual(5_000);
+  expect(options).toEqual({ requireLogin: false });
+  flush.mockRestore();
+  fetchNotices.mockRestore();
+});
+
+it('is over only once the widgets and reminders follow the new lists', async () => {
+  await seed();
+  let refreshed = false;
+  const refresh = jest
+    .spyOn(surfaces, 'refreshSurfaces')
+    .mockImplementation(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      refreshed = true;
+    });
+  await sync();
+  expect(refreshed).toBe(true);
+  refresh.mockRestore();
+});
+
 it('skips when every course is hidden', async () => {
   await seed();
   useUserDataStore.setState({ hiddenCourses: [...courseIds] });
@@ -806,6 +848,21 @@ describe('the background task', () => {
     setMockNetworkConfig({ failure: 'serverError' });
     await backgroundTask({} as never);
     expect(checkForUpdate).toHaveBeenCalled();
+  });
+
+  it('runs until the check for a new version is done', async () => {
+    let finish!: () => void;
+    jest
+      .mocked(checkForUpdate)
+      .mockReturnValueOnce(new Promise<void>(resolve => (finish = resolve)));
+    let over = false;
+    const run = backgroundTask({} as never).then(() => {
+      over = true;
+    });
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(over).toBe(false);
+    finish();
+    await run;
   });
 
   it('downloads an over-the-air update too, even when the sync fails', async () => {

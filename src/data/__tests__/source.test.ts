@@ -294,6 +294,44 @@ describe('picking the server', () => {
     expect(CookieManager.flush).toHaveBeenCalled();
   });
 
+  it.each(['ios', 'android', 'web'] as const)(
+    'has cleared them all on %s by the time it is over',
+    async os => {
+      jest.replaceProperty(Platform, 'OS', os);
+      jest
+        .mocked(CookieManager.get)
+        .mockImplementation(() =>
+          Promise.resolve({ JSESSIONID: {}, singleLogin: {} } as never),
+        );
+      let started = 0;
+      let done = 0;
+      const later = async () => {
+        started += 1;
+        await new Promise(resolve => setTimeout(resolve, 0));
+        done += 1;
+        return true;
+      };
+      jest.mocked(CookieManager.clearByName).mockImplementation(later);
+      jest.mocked(CookieManager.setFromResponse).mockImplementation(later);
+      // Android saves the emptied cookies once each is set.
+      let unsetAtSave = 0;
+      jest.mocked(CookieManager.flush).mockImplementation((() => {
+        unsetAtSave = started - done;
+        return later();
+      }) as never);
+      await helperConfig().clearLoginCookies();
+      expect(started).toBeGreaterThan(1);
+      expect(done).toBe(started);
+      expect(unsetAtSave).toBe(0);
+      jest
+        .mocked(CookieManager.get)
+        .mockImplementation(() => Promise.resolve({}));
+      jest.mocked(CookieManager.clearByName).mockReset();
+      jest.mocked(CookieManager.setFromResponse).mockReset();
+      jest.mocked(CookieManager.flush).mockReset();
+    },
+  );
+
   it("removes the SSO cookies from the Electron app's session", async () => {
     jest.replaceProperty(Platform, 'OS', 'web');
     jest
