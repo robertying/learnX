@@ -27,6 +27,11 @@
 // process even while it runs a job. Answers "true" once the app has no task
 // and no process left.
 //
+// GET /run-jobs?package=<id>: runs the app's scheduled WorkManager jobs now,
+// as the system would once their time comes (`cmd jobscheduler run -f`),
+// which starts the background sync while the app is in the background.
+// Answers "true" when it ran at least one.
+//
 // It exits with its parent.
 import { execFile } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -150,6 +155,49 @@ const swipeAway = async url => {
   });
 };
 
+/**
+ * The ids of the jobs `id` has scheduled through WorkManager, with their
+ * namespace, from `dumpsys jobscheduler`'s lines
+ * `JOB [#][<namespace>:]<uid>/<job id>: <hash> [<tag>@]<package>/<service>`
+ * (Android 14 and later put WorkManager's jobs in a namespace and name the
+ * job's tag before the service).
+ */
+const workJobs = async id =>
+  (await shell('dumpsys', 'jobscheduler'))
+    .split('\n')
+    .map(line => line.trim().split(/\s+/))
+    .filter(([job, , , service]) => {
+      const component = service?.split('@').pop();
+      return (
+        job === 'JOB' &&
+        component?.startsWith(`${id}/`) &&
+        component.endsWith('.SystemJobService')
+      );
+    })
+    .map(([, name]) => /^#?(?:(.+):)?\w+\/(-?\d+):$/.exec(name))
+    .filter(Boolean)
+    .map(([, namespace, job]) => ({ namespace, job }));
+
+const runJobs = async url => {
+  const id = url.searchParams.get('package') ?? '';
+  if (!/^[\w.]+$/.test(id)) {
+    return false;
+  }
+  const jobs = await workJobs(id);
+  for (const { namespace, job } of jobs) {
+    await shell(
+      'cmd',
+      'jobscheduler',
+      'run',
+      '-f',
+      ...(namespace ? ['-n', namespace] : []),
+      id,
+      job,
+    );
+  }
+  return jobs.length > 0;
+};
+
 createServer(async (request, response) => {
   const url = new URL(request.url ?? '/', 'http://localhost');
   let answer = false;
@@ -159,6 +207,8 @@ createServer(async (request, response) => {
     answer = await kill(url);
   } else if (url.pathname === '/swipe-away') {
     answer = await swipeAway(url);
+  } else if (url.pathname === '/run-jobs') {
+    answer = await runJobs(url);
   } else {
     response.statusCode = 404;
   }

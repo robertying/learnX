@@ -86,6 +86,6 @@ class MainActivity : ReactActivity() {
         )
 
     private companion object {
-        val LAUNCH_OPTIONS = listOf("mockLatency", "mockFailure", "mockLoginFails", "mockSessionExpiry", "mockScale", "storeReport", "liveUsername", "liveFingerprint", "postNotification", "mockClock")
+        val LAUNCH_OPTIONS = listOf("mockLatency", "mockFailure", "mockLoginFails", "mockSessionExpiry", "mockScale", "storeReport", "liveUsername", "liveFingerprint", "postNotification", "mockClock", "mockNewNotice")
     }
 }

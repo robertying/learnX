@@ -1,0 +1,86 @@
+appId: ${APP_ID}
+name: Notify about what a background sync finds
+# Mock content only: the new notice is mock data.
+---
+# While the app is in the background, the background sync
+# (services/background) fetches the lists and posts a notification about a
+# new notice, whose tap opens it, on the Release build. The mockNewNotice
+# launch argument (E2E builds only) has the emulated server publish a notice
+# once the app has fetched its course's notices, and the flow runs the sync's
+# job through adb rather than wait for the system's schedule. Android only: iOS
+# gives no way to start a background task from outside.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow: subflows/login.yaml
+      # New notices are notified about (off by default, data/settings.ts;
+      # left on by a run that stopped early).
+      - runFlow: subflows/settings.yaml
+      - tapOn:
+          id: settings-notifications
+      - extendedWaitUntil:
+          visible:
+            id: notification-settings
+          timeout: 10000
+      - runFlow:
+          when:
+            visible:
+              id: notifications-notices
+              checked: false
+          commands:
+            - runFlow:
+                file: subflows/toggle.yaml
+                env:
+                  LIST: notification-settings
+                  ID: notifications-notices
+                  ON: 'true'
+
+      - launchApp:
+          permissions:
+            notifications: allow
+          arguments:
+            mockLatency: none
+            mockNewNotice: 'true'
+      - extendedWaitUntil:
+          visible:
+            id: 'tab-notices'
+          timeout: 30000
+      - runFlow:
+          file: subflows/tab.yaml
+          env:
+            TAB: 'tab-notices'
+      - extendedWaitUntil:
+          visible: '.*(${MOCK_NOTICE}).*'
+          timeout: 15000
+      - assertNotVisible: '.*(${MOCK_NEW_NOTICE}).*'
+
+      # The sync finds the new notice and posts it; its tap opens it.
+      - pressKey: Home
+      - runFlow: subflows/run-jobs.yaml
+      - runFlow: subflows/open-shade.yaml
+      - extendedWaitUntil:
+          visible: '.*(${MOCK_NEW_NOTICE}).*'
+          timeout: 30000
+      - tapOn: '.*(${MOCK_NEW_NOTICE}).*'
+      - extendedWaitUntil:
+          visible:
+            id: notice-detail
+          timeout: 15000
+      - assertVisible: '.*(${MOCK_NEW_NOTICE}).*'
+
+      # Back as it was
+      - runFlow: subflows/login.yaml
+      - runFlow: subflows/settings.yaml
+      - tapOn:
+          id: settings-notifications
+      - extendedWaitUntil:
+          visible:
+            id: notification-settings
+          timeout: 10000
+      - runFlow:
+          file: subflows/toggle.yaml
+          env:
+            LIST: notification-settings
+            ID: notifications-notices
+            ON: 'false'

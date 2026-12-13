@@ -5,6 +5,7 @@ import {
   type MockLatency,
   type MockSessionExpiry,
   setMockNetworkConfig,
+  setMockNewNotice,
   setMockScale,
 } from 'data/mockSource';
 import type { MockScale } from 'data/mockScale';
@@ -68,6 +69,13 @@ export interface LaunchOptions {
    * reminder (Remind Later and Archive). Only debug and E2E builds take it.
    */
   postNotification?: unknown;
+  /**
+   * `true` makes the emulated server publish a new notice once the app has
+   * fetched its course's notices, so the next refresh or background sync
+   * finds it (`setMockNewNotice`), for the background sync flow
+   * (`.maestro/15-background-sync.yaml`). Only debug and E2E builds take it.
+   */
+  mockNewNotice?: unknown;
   /**
    * A moment (ISO 8601) the app's clock starts from, for the store
    * screenshots, so Today shows the same classes whenever they're taken. The
@@ -208,6 +216,11 @@ export const applyLaunchOptions = (initialProps?: LaunchOptions) => {
       typeof notification === 'string' && notification
         ? notification
         : undefined;
+    // NSUserDefaults reads `-mockNewNotice true` as the string.
+    const newNotice = read('mockNewNotice', initialProps);
+    if (newNotice === true || newNotice === 'true') {
+      setMockNewNotice(true);
+    }
     const clock = read('mockClock', initialProps);
     const moment = typeof clock === 'string' ? Date.parse(clock) : NaN;
     if (!Number.isNaN(moment)) {
