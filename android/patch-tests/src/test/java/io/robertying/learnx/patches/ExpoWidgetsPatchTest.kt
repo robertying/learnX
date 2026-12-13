@@ -38,7 +38,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * What patches/expo-widgets@58.0.32.patch changes on Android: tapping a widget opens the app, an `openUrl` modifier
+ * What patches/expo-widgets@58.0.33.patch changes on Android: tapping a widget opens the app, an `openUrl` modifier
  * opens a link in the app, an `appWidgetBackground` modifier marks the background, a `contentDescription` modifier
  * sets what TalkBack reads, Expo UI's `weight` modifier makes a Row's or Column's child take the space left, a 500 or
  * 600 font weight draws medium, and layouts get the locale, the text size setting, the launcher's widget corner radius
@@ -112,7 +112,7 @@ class ExpoWidgetsPatchTest {
     // Its size is a DpSize (a Long); Kotlin adds a synthetic constructor beside it.
     val converterContext = converterContextClass.declaredConstructors.single { !it.isSynthetic }
       .apply { isAccessible = true }
-      .newInstance(context, 0L)
+      .newInstance(context, 0L, widgetSource())
     // The one for a single modifier (a map), not for a list of them.
     val toPeekModifier = tree.declaredMethods
       .single { it.name == "toPeekModifier" && it.parameterTypes.first() == Map::class.java }
@@ -176,15 +176,19 @@ class ExpoWidgetsPatchTest {
   /** Converts a layout's element tree as a widget does, and returns what it wraps. */
   private fun peekRoot(node: ReadableMap): Emittable {
     val tree = Class.forName("expo.modules.widgets.ExpoWidgetEmittableTreeKt")
-    val source = Class.forName("expo.modules.widgets.InteractionSource\$Widget")
-      .getDeclaredConstructor(String::class.java).apply { isAccessible = true }
-      .newInstance("Test")
+    val source = widgetSource()
     // DpSize is an inline class, so the method's name is mangled and the size is a Long.
     val toPeekRoot = tree.declaredMethods.single { it.name.startsWith("toPeekRoot") }
       .apply { isAccessible = true }
     val root = toPeekRoot.invoke(null, node, context, source, 0L) as EmittableColumn
     return root.children.single()
   }
+
+  /** What the converter says a widget's taps come from. */
+  private fun widgetSource(): Any =
+    Class.forName("expo.modules.widgets.InteractionSource\$Widget")
+      .getDeclaredConstructor(String::class.java).apply { isAccessible = true }
+      .newInstance("Test")
 
   private fun expandsWidth(modifier: GlanceModifier) =
     modifier.any { it is WidthModifier && it.width == Dimension.Expand }

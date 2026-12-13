@@ -1,5 +1,5 @@
 diff --git a/android/build.gradle b/android/build.gradle
-index 68455e173bcb1fda40b8ec1b9aec2fd920ac9ea2..e1c6fe4aa3270d69e620427db3ebef260b073376 100644
+index 74c89680438985b01b2bc442225ab852880d0cb0..c3a781a569a96b68272dfb802629986c6b58a932 100644
 --- a/android/build.gradle
 +++ b/android/build.gradle
 @@ -38,10 +38,10 @@ android {
@@ -45,20 +45,20 @@ index 48e82b02e2b7829cef14214beeb4f0eee8193a60..f6e2dd12c5e3b459e094f2ba00ae0982
    }
  }
 diff --git a/android/src/main/java/expo/modules/ui/HostView.kt b/android/src/main/java/expo/modules/ui/HostView.kt
-index f3bd7bc8d712ff40d0719dee852e5195502f88f6..039cfb75d3805d3993e4a0af96b2f5a89ebff13a 100644
+index e8a3c29bebf873b16cfde59c2f61ad60acfa00af..4694c92529545b5eea6d2dc90379de0ce9c317b6 100644
 --- a/android/src/main/java/expo/modules/ui/HostView.kt
 +++ b/android/src/main/java/expo/modules/ui/HostView.kt
-@@ -125,6 +125,9 @@ internal class HostView(context: Context, appContext: AppContext) :
+@@ -126,6 +126,9 @@ internal class HostView(context: Context, appContext: AppContext) :
+   override val props = HostProps()
    private val onLayoutContent by EventDispatcher<LayoutContentEvent>()
    private var lastDispatchedContentSize: IntSize? = null
- 
++
 +  // learnX patch: the pending check that the last matchContents size reached the layout.
 +  private var styleSizeCheck: Runnable? = null
-+
-   // The size a child fraction was resolved against, in dp.
-   // matchContents would otherwise publish the percentage result and the next pass divides it again.
-   private var percentageBaseWidthDp: Double? = null
-@@ -350,6 +353,7 @@ internal class HostView(context: Context, appContext: AppContext) :
+   private var lastFitContentsStyleSize: Pair<Double?, Double?>? = null
+   private var isMeasuringToFitContents = false
+   private var pendingFitContentsLayout: Pair<IntSize, Density>? = null
+@@ -360,6 +363,7 @@ internal class HostView(context: Context, appContext: AppContext) :
        return
      }
      lastDispatchedContentSize = size
@@ -66,7 +66,7 @@ index f3bd7bc8d712ff40d0719dee852e5195502f88f6..039cfb75d3805d3993e4a0af96b2f5a8
  
      val matchContentsHorizontal = this.props.matchContentsHorizontal.value
      val matchContentsVertical = this.props.matchContentsVertical.value
-@@ -370,6 +374,7 @@ internal class HostView(context: Context, appContext: AppContext) :
+@@ -381,6 +385,7 @@ internal class HostView(context: Context, appContext: AppContext) :
            null
          }
          shadowNodeProxy.setStyleSize(styleWidth, styleHeight)
@@ -74,7 +74,7 @@ index f3bd7bc8d712ff40d0719dee852e5195502f88f6..039cfb75d3805d3993e4a0af96b2f5a8
        }
  
        // `onSizeChanged` runs inside the Compose measure pass. Emitting the event here reaches
-@@ -382,6 +387,39 @@ internal class HostView(context: Context, appContext: AppContext) :
+@@ -487,6 +492,39 @@ internal class HostView(context: Context, appContext: AppContext) :
      }
    }
  
@@ -112,9 +112,9 @@ index f3bd7bc8d712ff40d0719dee852e5195502f88f6..039cfb75d3805d3993e4a0af96b2f5a8
 +  }
 +
    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-     val matchContentsHorizontal = props.matchContentsHorizontal.value
-     val matchContentsVertical = props.matchContentsVertical.value
-@@ -433,6 +471,9 @@ internal class HostView(context: Context, appContext: AppContext) :
+     if (fitsContents()) {
+       measureToFitContents(widthMeasureSpec, heightMeasureSpec)
+@@ -542,6 +580,9 @@ internal class HostView(context: Context, appContext: AppContext) :
    }
  }
  
@@ -217,7 +217,7 @@ index ef4d779cef5ce980ea30219c8b1c0d3ee17b37c1..94132a3807dde115dad9c76edd9cfb42
  
    // Workaround (pending upstream fix, https://issuetracker.google.com/issues/519816993)
 diff --git a/build/jetpack-compose/modifiers/index.d.ts b/build/jetpack-compose/modifiers/index.d.ts
-index d936df90c2bc63ea86e68f1bd2dd83b5170077dc..97dee10a5d9ca3625c8e4314a8b09356db5d72db 100644
+index 2381c8ecf1962a6c7a3fea0b1a7f7b45290c49ff..cf3cfc9025b4ae8559ee924284ae82783af7c3d4 100644
 --- a/build/jetpack-compose/modifiers/index.d.ts
 +++ b/build/jetpack-compose/modifiers/index.d.ts
 @@ -351,6 +351,10 @@ export type SemanticsConfig = {
@@ -603,7 +603,7 @@ index 7dfe0a9dc9fafb625067dbb29f80d82f767d63e1..84b42ca789b63f06850e58faa66f5066
 +  }
 +}
 diff --git a/src/jetpack-compose/modifiers/index.ts b/src/jetpack-compose/modifiers/index.ts
-index 046e24dbd2c23e1afb50bd09ade43066da0cd098..d35b04a9d30df3d9ee0e4fc610d24c81274f9314 100644
+index dfae852a51bf01e07643aff45098aee2b3024d45..27423160fd2dd18f70792e7f09ed5bb7db9b8d51 100644
 --- a/src/jetpack-compose/modifiers/index.ts
 +++ b/src/jetpack-compose/modifiers/index.ts
 @@ -498,6 +498,10 @@ export type SemanticsConfig = {
