@@ -190,7 +190,6 @@ test('downloads an update and restarts into it', async ({
   const { window, main } = await relaunch({
     env: updateEnv(served.url, dataDir),
   });
-  await main.stubInstall();
   await openSettings(window);
 
   // The first check comes a second after launch.
@@ -283,7 +282,6 @@ test('opens a .deb’s verified download in the system’s installer', async ({
   const { window, main } = await relaunch({
     env: { ...updateEnv(served.url, dataDir), LEARNX_UPDATE_MODE: 'notify' },
   });
-  await main.stubInstall();
   await openSettings(window);
 
   const row = byId(window, 'settings-update');
@@ -328,13 +326,12 @@ for (const deb of [false, true]) {
     const served = await serve(path.join(dataDir, 'release'), log);
     server = served.server;
     await login();
-    const { window, main } = await relaunch({
+    const { window } = await relaunch({
       env: {
         ...updateEnv(served.url, dataDir),
         ...(deb ? { LEARNX_UPDATE_MODE: 'notify' } : {}),
       },
     });
-    await main.stubInstall();
     await openSettings(window);
     // The download went through, and was refused.
     await expect
@@ -363,7 +360,6 @@ for (const signature of ['missing', 'bad', 'wrong key'] as const) {
     const { window, main } = await relaunch({
       env: updateEnv(served.url, dataDir),
     });
-    await main.stubInstall();
     await openSettings(window);
     // The update file and its signature were read, and refused.
     await expect

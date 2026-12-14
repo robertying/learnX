@@ -221,6 +221,11 @@ const launchApp = async (
   // shell and menus are stand-ins.
   const main = mainProcess(app);
   await main.stub();
+  // An app that takes updates installs a downloaded one as it quits, at the
+  // end of its test at the latest.
+  if (env.LEARNX_UPDATE_URL) {
+    await main.stubInstall();
+  }
   let quitting: Promise<void> | undefined;
   const quit = () =>
     (quitting ??= (async () => {
