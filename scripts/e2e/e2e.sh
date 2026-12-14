@@ -158,6 +158,14 @@ split=false
 if [ "$ipad" = true ] || [ -n "$duo_posture" ]; then
   split=true
 fi
+# UNFOLDED=true on the unfolded Android foldable, which
+# scripts/e2e/e2e-devices.sh says with E2E_UNFOLDED: what a flow would
+# otherwise learn by waiting out Maestro's lookup timeout for an element that
+# only the folded layout hides (subflows/back-to-settings.yaml).
+unfolded=false
+if [ "$platform" = android ] && [ "${E2E_UNFOLDED:-}" = true ]; then
+  unfolded=true
+fi
 
 # The patched Maestro (scripts/e2e/maestro) sends its touches and typing through
 # scripts/e2e/sim-touch.swift while a display other than the main one is lit,
@@ -271,6 +279,7 @@ test_args=(
   -e APP_CLOCK="${E2E_CLOCK:-}"
   -e IPAD="$ipad"
   -e SPLIT="$split"
+  -e UNFOLDED="$unfolded"
   -e IOS_MAJOR="$ios_major"
   -e ADB_URL="$adb_url"
   -e SHOTS_DIR="${shots_dir:+shots}"
