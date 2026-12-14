@@ -30,7 +30,7 @@ if [ -e "$install" ] && [ ! -x "$install/bin/maestro" ]; then
   exit 2
 fi
 # The upstream commit the patches were written against.
-base="${MAESTRO_BASE:-81492bbb1f57d4aa4745d4b985a422f2c738e211}"
+base="${MAESTRO_BASE:-7c7f4bc7affc80020b6fa14389fe23415c7530da}"
 
 # The patches, in the order they apply.
 patches=(
