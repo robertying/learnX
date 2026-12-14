@@ -11,7 +11,11 @@ import {
   savedLoginRefusal,
   useCredentialsStore,
 } from 'data/credentials';
-import { mockSource } from 'data/mockSource';
+import {
+  defaultMockNetworkConfig,
+  mockSource,
+  setMockNetworkConfig,
+} from 'data/mockSource';
 import { watchLoginFailures } from 'data/loginFailures';
 import {
   clearSessionCookies,
@@ -76,6 +80,11 @@ const helperConfig = () =>
 
 const submit = () =>
   dataSource.submitAssignment('homework-id', { content: 'content' });
+
+// No emulated round trips: a test would wait out each one's random time.
+beforeEach(() =>
+  setMockNetworkConfig({ ...defaultMockNetworkConfig, latency: 'none' }),
+);
 
 describe('submitAssignment', () => {
   beforeEach(() => setServerWritesAllowed(true));

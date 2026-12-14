@@ -8,6 +8,10 @@ import {
 import { getDataOwner, setDataOwner } from 'data/dataOwner';
 import { login, loginWithOfflineMode, logout } from 'data/login';
 import { mockUserData } from 'data/mock';
+import {
+  defaultMockNetworkConfig,
+  setMockNetworkConfig,
+} from 'data/mockSource';
 import { getUserData, resetUserData, setArchived } from 'data/userData';
 // The fixture helpers/env is mocked with (jest/setup.ts), typed as strings.
 import env from 'test-utils/mocks/env';
@@ -58,6 +62,8 @@ const sso = {
 };
 
 beforeEach(() => {
+  // No emulated round trips: a test would wait out each one's random time.
+  setMockNetworkConfig({ ...defaultMockNetworkConfig, latency: 'none' });
   useAuthStore.setState(initialAuth);
   useCredentialsStore.setState({ credentials: null });
   setDataOwner(null);
