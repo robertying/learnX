@@ -1,6 +1,7 @@
 #!/bin/bash
-# Run the Maestro flows on each device setup, one device at a time, and the
-# iOS UI tests (ios/learnXUITests/iOS) on the iPhone and the iPads.
+# Run the Maestro flows on each device setup, and the iOS UI tests
+# (ios/learnXUITests/iOS) on the iPhone and the iPads: one device at a time,
+# or with E2E_PARALLEL=1 several at once.
 #
 #   scripts/e2e/e2e-devices.sh [profile ...]     (no profile: all of them)
 #
@@ -31,8 +32,9 @@
 # script build and install it on each device it uses (one iOS build for every
 # simulator; DERIVED_DATA as in e2e-build.sh). The script
 # boots a device that isn't running and shuts down only the devices it
-# booted. It refuses to boot one while E2E_MAX_BOOTED (3) simulators and
-# emulators are already running.
+# booted. It refuses to boot one that would take the simulators and
+# emulators running on the Mac past E2E_MAX_BOOTED (4), an emulator counting
+# as two simulators: four simulators, or an emulator and two simulators.
 #
 # Devices, by simulator name or UDID and by AVD name, each needed only by the
 # profiles that use it (a profile whose device isn't set fails):
@@ -51,11 +53,17 @@
 # E2E_SCREENSHOTS=1 saves each profile's screenshots (scripts/e2e/e2e.sh) to
 # its results' screenshots/ folder.
 #
-# E2E_PARALLEL=1 runs the Android profiles beside the iOS ones, one emulator
-# and one simulator at a time, each line of output starting with its side
-# ([ios], [android]). Maestro runs on both at once fine, unlike on two
-# simulators. Not with E2E_BUILD=1: an emulator can stop answering while
-# Xcode or Gradle builds beside it, so install the builds first.
+# E2E_PARALLEL=1 runs the profiles in lanes, one per device
+# (scripts/e2e/lib/device-lanes.mjs): the profiles sharing a device one after
+# another, and the lanes side by side, each line of output starting with its
+# lane ([duo], [android], ...). Each Maestro run talks to its own XCTest
+# driver port, so several simulators run at once. Lanes start longest first,
+# one at a time, each once the device before it is up and as long as its
+# device fits under E2E_MAX_BOOTED; the rest start as earlier lanes end and
+# shut their devices down. The UI tests take turns with the DerivedData
+# folder (scripts/lib/derived-data.sh), so a lane may wait for another's.
+# Not with E2E_BUILD=1: an emulator can stop answering while Xcode or Gradle
+# builds beside it, so install the builds first.
 #
 # Results, with Maestro's output and a JUnit report:
 # build/e2e/devices/<run start time>/<profile>/. A run keeps the earlier ones'
@@ -79,7 +87,7 @@ iphone_min="${E2E_IPHONE_MIN:-}"
 avd_min="${E2E_AVD_MIN:-}"
 build="${E2E_BUILD:-0}"
 parallel="${E2E_PARALLEL:-0}"
-max_booted="${E2E_MAX_BOOTED:-3}"
+max_booted="${E2E_MAX_BOOTED:-4}"
 ios_app_id="io.robertying.learnX"
 android_app_id="io.robertying.learnx"
 sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
@@ -100,6 +108,9 @@ installed=""
 ios_built=false
 # The UDID or serial of the device the current profile runs on.
 device=""
+# In a lane (E2E_PARALLEL=1), the file to create once its device is up, which
+# the next lane waits for.
+lane_up=""
 
 # The screenshots folder for results folder $1, when E2E_SCREENSHOTS is on.
 shots() {
@@ -111,17 +122,28 @@ shots() {
 
 log() { printf '\n==> %s\n' "$*"; }
 
+# What the running simulators and emulators count against max_booted: an
+# emulator as two simulators.
 booted_count() {
   local sims emulators
   sims="$(xcrun simctl list devices 2>/dev/null | grep -c '(Booted)' || true)"
   emulators="$(adb devices 2>/dev/null | grep -c '^emulator-' || true)"
-  echo $((sims + emulators))
+  echo $((sims + 2 * emulators))
 }
 
+# Whether a device counting $1 fits beside the ones running.
 check_room() {
-  if [ "$(booted_count)" -ge "$max_booted" ]; then
-    echo "$max_booted simulators/emulators are running already; shut one down or set E2E_MAX_BOOTED" >&2
+  if [ $(($(booted_count) + $1)) -gt "$max_booted" ]; then
+    echo "Simulators and emulators counting $(booted_count) of $max_booted (an emulator counts 2) are running already; shut one down or set E2E_MAX_BOOTED" >&2
     return 1
+  fi
+}
+
+# Says the device is up, for the lane waiting to start after this one.
+device_up() {
+  if [ -n "$lane_up" ]; then
+    touch "$lane_up"
+    lane_up=""
   fi
 }
 
@@ -196,12 +218,13 @@ use_sim() {
     release_device
   fi
   if ! grep -q "($udid) (Booted)" < <(xcrun simctl list devices); then
-    check_room || return 1
+    check_room 1 || return 1
     log "Booting $1 ($udid)"
     xcrun simctl boot "$udid" || return 1
     booted="ios $udid"
   fi
   xcrun simctl bootstatus "$udid" -b >/dev/null || return 1
+  device_up
   install_app ios "$udid" || return 1
   if ! xcrun simctl get_app_container "$udid" "$ios_app_id" >/dev/null 2>&1; then
     echo "learnX isn't installed on \"$1\"; install the Release app with scripts/e2e/e2e-build.sh" >&2
@@ -261,7 +284,7 @@ use_emulator() {
     release_device
   fi
   if [ -z "$serial" ]; then
-    check_room || return 1
+    check_room 2 || return 1
     log "Booting $1"
     mkdir -p "$out_root"
     "$sdk/emulator/emulator" -avd "$1" -no-snapshot-save -no-boot-anim \
@@ -283,6 +306,7 @@ use_emulator() {
   adb -s "$serial" wait-for-device shell \
     'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' ||
     return 1
+  device_up
   install_app android "$serial" || return 1
   if ! grep -q '^package:' < <(adb -s "$serial" shell pm path "$android_app_id"); then
     echo "learnX isn't installed on $1; install the Release app with scripts/e2e/e2e-build.sh" >&2
@@ -385,45 +409,98 @@ run_profiles() {
   done
 }
 
+# Whether the device that variable $1 names (a simulator, or an AVD for
+# E2E_AVD*) is running.
+device_running() {
+  local name="${!1:-}" udid
+  [ -n "$name" ] || return 1
+  case "$1" in
+  E2E_AVD*) [ -n "$(emulator_serial "$name")" ] ;;
+  *)
+    udid="$(sim_udid "$name")"
+    [ -n "$udid" ] && grep -q "($udid) (Booted)" < <(xcrun simctl list devices)
+    ;;
+  esac
+}
+
+# Run lane $1's profiles ($3...) in a subshell of its own, in the background,
+# with its own booted device to shut down, writing what passed and failed for
+# the summary and touching $2 once its device is up.
+start_lane() {
+  local name="$1"
+  lane_up="$2"
+  shift 2
+  (
+    trap cleanup EXIT
+    run_profiles "$@"
+    printf '%s\n' "$passed" >"$out_root/.passed-$name"
+    printf '%s\n' "$failed" >"$out_root/.failed-$name"
+  ) > >(sed -u "s/^/[$name] /") 2>&1 &
+  lane_up=""
+}
+
 if [ "$parallel" = 1 ]; then
   if [ "$build" = 1 ]; then
     echo "E2E_PARALLEL=1 doesn't build: install the builds with scripts/e2e/e2e-build.sh first" >&2
     exit 2
   fi
-  ios_profiles=""
-  android_profiles=""
-  for profile in $profiles; do
-    case "$profile" in
-    fold-* | android-*) android_profiles="$android_profiles $profile" ;;
-    *) ios_profiles="$ios_profiles $profile" ;;
-    esac
-  done
-  # Each side in a subshell of its own, with its own booted device to shut
-  # down, writing what passed and failed for the summary below.
-  for side in ios android; do
-    side_profiles="${side}_profiles"
-    [ -n "${!side_profiles}" ] || continue
-    (
-      trap cleanup EXIT
-      # Word splitting makes the list arguments.
+  lane_names=()
+  lane_costs=()
+  lane_devices=()
+  lane_profiles=()
+  # Word splitting makes the list arguments.
+  # shellcheck disable=SC2086
+  while IFS=$'\t' read -r name cost variable list; do
+    lane_names+=("$name")
+    lane_costs+=("$cost")
+    lane_devices+=("$variable")
+    lane_profiles+=("$list")
+  done < <(node scripts/e2e/lib/device-lanes.mjs $profiles)
+  lane_pids=()
+  next=0
+  running=0
+  while [ "$next" -lt "${#lane_names[@]}" ] || [ "$running" -gt 0 ]; do
+    # Start the next lane once its device fits: it's running already, or
+    # booting it stays within max_booted. With no lane running, start it
+    # anyway, to fail with check_room's message if it doesn't fit.
+    if [ "$next" -lt "${#lane_names[@]}" ] && {
+      [ "$running" = 0 ] || device_running "${lane_devices[$next]}" ||
+        [ $(($(booted_count) + lane_costs[next])) -le "$max_booted" ]
+    }; then
+      name="${lane_names[$next]}"
+      log "Lane $name: ${lane_profiles[$next]}"
+      up="$out_root/.up-$name"
       # shellcheck disable=SC2086
-      run_profiles ${!side_profiles}
-      printf '%s\n' "$passed" >"$out_root/.passed-$side"
-      printf '%s\n' "$failed" >"$out_root/.failed-$side"
-    ) > >(sed -u "s/^/[$side] /") 2>&1 &
-  done
-  wait
-  for side in ios android; do
-    side_profiles="${side}_profiles"
-    [ -n "${!side_profiles}" ] || continue
-    if [ -f "$out_root/.failed-$side" ]; then
-      passed="$passed$(cat "$out_root/.passed-$side")"
-      failed="$failed$(cat "$out_root/.failed-$side")"
-    else
-      # The side stopped before its summary: count all of it as failed.
-      failed="$failed${!side_profiles}"
+      start_lane "$name" "$up" ${lane_profiles[$next]}
+      lane_pids[next]=$!
+      running=$((running + 1))
+      # Count its device before deciding on the next lane.
+      while [ ! -f "$up" ] && kill -0 "${lane_pids[$next]}" 2>/dev/null; do
+        sleep 2
+      done
+      rm -f "$up"
+      next=$((next + 1))
+      continue
     fi
-    rm -f "$out_root/.passed-$side" "$out_root/.failed-$side"
+    sleep 5
+    for i in "${!lane_pids[@]}"; do
+      if ! kill -0 "${lane_pids[$i]}" 2>/dev/null; then
+        wait "${lane_pids[$i]}" || true
+        unset 'lane_pids[i]'
+        running=$((running - 1))
+      fi
+    done
+  done
+  for i in "${!lane_names[@]}"; do
+    name="${lane_names[$i]}"
+    if [ -f "$out_root/.failed-$name" ]; then
+      passed="$passed$(cat "$out_root/.passed-$name")"
+      failed="$failed$(cat "$out_root/.failed-$name")"
+    else
+      # The lane stopped before its summary: count all of it as failed.
+      failed="$failed ${lane_profiles[$i]}"
+    fi
+    rm -f "$out_root/.passed-$name" "$out_root/.failed-$name"
   done
 else
   # Word splitting makes the list arguments.

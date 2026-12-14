@@ -102,11 +102,18 @@ while [ $# -gt 0 ]; do
   shift
 done`,
   );
+  // Builds of the touch helper and the frame library write their -o file.
   stub(
     'xcrun',
     `case "$1" in
 simctl) echo '${JSON.stringify(simctl)}' ;;
 xcresulttool) echo "$*" >> "${dir}/xcresulttool.log" ;;
+*)
+  while [ $# -gt 0 ]; do
+    [ "$1" = -o ] && touch "$2"
+    shift
+  done
+  ;;
 esac`,
   );
 });
