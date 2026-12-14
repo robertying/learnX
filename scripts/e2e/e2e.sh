@@ -164,19 +164,22 @@ fi
 # such as the open iPhone Duo's inner display, which XCUITest's events don't
 # reach, and loads scripts/e2e/sim-ax-frame.m into the app, so its tree there
 # has the elements at the right of the screen. Built here when the source is
-# newer.
+# newer, each into a file of this run's that then takes the shared one's
+# place, so a run on another simulator never loads a half-written one.
 if [ "$platform" = ios ] && [ "$ui_only" = false ]; then
   mkdir -p build/e2e
   sim_touch=build/e2e/sim-touch
   if [ ! -x "$sim_touch" ] || [ scripts/e2e/sim-touch.swift -nt "$sim_touch" ]; then
-    xcrun swiftc -O scripts/e2e/sim-touch.swift -o "$sim_touch"
+    xcrun swiftc -O scripts/e2e/sim-touch.swift -o "$sim_touch.$$"
+    mv -f "$sim_touch.$$" "$sim_touch"
   fi
   export MAESTRO_IOS_SIM_TOUCH="$PWD/$sim_touch"
   ax_frame=build/e2e/sim-ax-frame.dylib
   if [ ! -f "$ax_frame" ] || [ scripts/e2e/sim-ax-frame.m -nt "$ax_frame" ]; then
     xcrun -sdk iphonesimulator clang -dynamiclib -arch "$(uname -m)" \
       -mios-simulator-version-min=17.0 -fobjc-arc -framework UIKit \
-      scripts/e2e/sim-ax-frame.m -o "$ax_frame"
+      scripts/e2e/sim-ax-frame.m -o "$ax_frame.$$"
+    mv -f "$ax_frame.$$" "$ax_frame"
   fi
   export MAESTRO_IOS_INSERT_LIBRARIES="$PWD/$ax_frame"
 fi
