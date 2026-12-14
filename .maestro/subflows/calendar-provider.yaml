@@ -1,12 +1,15 @@
-# Android: check that the device's calendar has an event whose "title |
-# location" matches MATCH when FOUND is 'true', or doesn't otherwise. The
-# emulator's only calendar app needs a Google account, so this reads the
-# calendar through adb (scripts/e2e/e2e-adb.mjs, started by scripts/e2e/e2e.sh).
+# Android: check that the device's calendar has an event with one of the names
+# in TITLE (a mock item's, as scripts/e2e/e2e-env.mjs gives them) in its title
+# and LOCATION (may be empty) in its location when FOUND is 'true', or doesn't
+# otherwise. The emulator's only calendar app needs a Google account, so this
+# reads the calendar through adb (scripts/e2e/e2e-adb.mjs, started by
+# scripts/e2e/e2e.sh).
 appId: ${APP_ID}
 ---
 - runScript:
     file: calendar-provider.js
     env:
-      MATCH: ${MATCH}
+      TITLE: ${TITLE}
+      LOCATION: ${LOCATION}
       FOUND: ${FOUND}
 - assertTrue: ${output.calendarAsExpected}

@@ -362,12 +362,14 @@ name: Change every setting
       - runFlow:
           file: subflows/calendar-provider.yaml
           env:
-            MATCH: '.*(${MOCK_COURSE}).* \| .*6A118.*'
+            TITLE: '${MOCK_COURSE}'
+            LOCATION: 6A118
             FOUND: 'true'
       - runFlow:
           file: subflows/calendar-provider.yaml
           env:
-            MATCH: '.*(${MOCK_ASSIGNMENT}).* \| .*'
+            TITLE: '${MOCK_ASSIGNMENT}'
+            LOCATION: ''
             FOUND: 'true'
 - runFlow:
     file: subflows/scroll-to-top.yaml
@@ -405,12 +407,14 @@ name: Change every setting
       - runFlow:
           file: subflows/calendar-provider.yaml
           env:
-            MATCH: '.*(${MOCK_ASSIGNMENT}).* \| .*'
+            TITLE: '${MOCK_ASSIGNMENT}'
+            LOCATION: ''
             FOUND: 'false'
       - runFlow:
           file: subflows/calendar-provider.yaml
           env:
-            MATCH: '.*(${MOCK_COURSE}).* \| .*'
+            TITLE: '${MOCK_COURSE}'
+            LOCATION: ''
             FOUND: 'false'
 - runFlow:
     when:

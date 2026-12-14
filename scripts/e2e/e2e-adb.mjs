@@ -4,12 +4,15 @@
 //
 //   node scripts/e2e/e2e-adb.mjs <adb serial> <port> <parent pid>
 //
-// GET /events?match=<regex>&found=true|false: whether learnX wrote an event
-// to the device's calendar (the emulator's only calendar app, Google
-// Calendar, needs a Google account). Waits up to 15 s (the app writes in the
-// background) for an event whose "title | location" matches the whole regex
-// to be in the calendar (found=true) or gone from it, and answers "true" when
-// it is so, "false" otherwise (subflows/calendar-provider.yaml).
+// GET /events?title=<names>&location=<text>&found=true|false: whether learnX
+// wrote an event to the device's calendar (the emulator's only calendar app,
+// Google Calendar, needs a Google account). Waits up to 15 s (the app writes
+// in the background) for an event whose title has one of the names, and whose
+// location has the text when one is given, to be in the calendar (found=true)
+// or gone from it, and answers "true" when it is so, "false" otherwise
+// (subflows/calendar-provider.yaml). The names are a mock item's in each
+// language as scripts/e2e/e2e-env.mjs writes them for the flows' regexes:
+// `|` between them, special characters escaped. They are compared as text.
 //
 // GET /kill?package=<id>: ends the app in the background as the system does
 // when it needs the memory, which keeps its task, saved state and
@@ -37,10 +40,6 @@ import { execFile } from 'node:child_process';
 import { createServer } from 'node:http';
 
 const [serial, port, parent] = process.argv.slice(2);
-if (!serial || !port || !parent) {
-  console.error('usage: e2e-adb.mjs <adb serial> <port> <parent pid>');
-  process.exit(1);
-}
 
 /** Runs `adb shell` with `args`, resolving to its output ('' on failure). */
 const shell = (...args) =>
@@ -50,15 +49,38 @@ const shell = (...args) =>
     );
   });
 
-/** The device's events that aren't deleted, as "title | location". */
-const parseEvents = text =>
+/** The device's events that aren't deleted, from `content query`'s rows. */
+export const parseEvents = text =>
   text
     .split('\n')
     .map(line =>
       /^Row: \d+ title=(.*), eventLocation=(.*), deleted=(\d+)\s*$/.exec(line),
     )
     .filter(row => row && row[3] === '0')
-    .map(row => `${row[1]} | ${row[2]}`);
+    .map(row => ({ title: row[1], location: row[2] }));
+
+/**
+ * The names in `text`, which e2e-env.mjs wrote for a regex: split at each `|`
+ * that isn't escaped, with the escapes taken off.
+ */
+export const namesOf = text => {
+  const names = [''];
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '\\' && i + 1 < text.length) {
+      names[names.length - 1] += text[++i];
+    } else if (text[i] === '|') {
+      names.push('');
+    } else {
+      names[names.length - 1] += text[i];
+    }
+  }
+  return names.filter(Boolean);
+};
+
+/** Whether `event` has one of `names` in its title and `location` in its own. */
+export const eventMatches = (event, names, location) =>
+  names.some(name => event.title.includes(name)) &&
+  event.location.includes(location);
 
 const events = async () =>
   parseEvents(
@@ -88,11 +110,14 @@ const poll = async (tries, check) => {
 };
 
 const calendarHas = url => {
-  const match = new RegExp(`^(?:${url.searchParams.get('match') ?? ''})$`);
+  const names = namesOf(url.searchParams.get('title') ?? '');
+  const location = url.searchParams.get('location') ?? '';
   const found = url.searchParams.get('found') !== 'false';
   return poll(
     15,
-    async () => (await events()).some(event => match.test(event)) === found,
+    async () =>
+      (await events()).some(event => eventMatches(event, names, location)) ===
+      found,
   );
 };
 
@@ -198,28 +223,35 @@ const runJobs = async url => {
   return jobs.length > 0;
 };
 
-createServer(async (request, response) => {
-  const url = new URL(request.url ?? '/', 'http://localhost');
-  let answer = false;
-  if (url.pathname === '/events') {
-    answer = await calendarHas(url);
-  } else if (url.pathname === '/kill') {
-    answer = await kill(url);
-  } else if (url.pathname === '/swipe-away') {
-    answer = await swipeAway(url);
-  } else if (url.pathname === '/run-jobs') {
-    answer = await runJobs(url);
-  } else {
-    response.statusCode = 404;
+if (import.meta.url === `file://${process.argv[1]}`) {
+  if (!serial || !port || !parent) {
+    console.error('usage: e2e-adb.mjs <adb serial> <port> <parent pid>');
+    process.exit(1);
   }
-  response.end(String(answer));
-}).listen(Number(port), '127.0.0.1');
 
-// Exit with scripts/e2e/e2e.sh.
-setInterval(() => {
-  try {
-    process.kill(Number(parent), 0);
-  } catch {
-    process.exit(0);
-  }
-}, 2000).unref();
+  createServer(async (request, response) => {
+    const url = new URL(request.url ?? '/', 'http://localhost');
+    let answer = false;
+    if (url.pathname === '/events') {
+      answer = await calendarHas(url);
+    } else if (url.pathname === '/kill') {
+      answer = await kill(url);
+    } else if (url.pathname === '/swipe-away') {
+      answer = await swipeAway(url);
+    } else if (url.pathname === '/run-jobs') {
+      answer = await runJobs(url);
+    } else {
+      response.statusCode = 404;
+    }
+    response.end(String(answer));
+  }).listen(Number(port), '127.0.0.1');
+
+  // Exit with scripts/e2e/e2e.sh.
+  setInterval(() => {
+    try {
+      process.kill(Number(parent), 0);
+    } catch {
+      process.exit(0);
+    }
+  }, 2000).unref();
+}
