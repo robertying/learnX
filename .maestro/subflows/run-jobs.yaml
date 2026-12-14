@@ -1,8 +1,13 @@
-# Android: run the app's scheduled background jobs now, as the system would
-# once their time comes, which starts the background sync
-# (services/background) while the app is in the background
-# (scripts/e2e/e2e-adb.mjs, started by scripts/e2e/e2e.sh).
+# Android: leave the app for the home screen and run its scheduled background
+# jobs now, as the system would once their time comes, which starts the
+# background sync (services/background) while the app is in the background
+# (scripts/e2e/e2e-adb.mjs, started by scripts/e2e/e2e.sh). The jobs the
+# earlier flows ran in the background count against the app's job quota,
+# which a forced run still waits for: the quota is reset while the app is in
+# front, so that Android finds it within the quota as it leaves.
 appId: ${APP_ID}
 ---
+- runScript: reset-job-quota.js
+- pressKey: Home
 - runScript: run-jobs.js
 - assertTrue: ${output.ranJobs}

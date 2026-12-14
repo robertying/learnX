@@ -35,6 +35,15 @@
 // which starts the background sync while the app is in the background.
 // Answers "true" when it ran at least one.
 //
+// GET /reset-job-quota?package=<id>: forgets the jobs the app ran in the
+// background, which count against its JobScheduler quota (a number of jobs
+// an hour for its standby bucket; `cmd jobscheduler reset-execution-quota`).
+// A forced run still waits for the quota, so after a long run of flows, whose
+// widget and sync jobs add up, /run-jobs would start nothing.
+// Android looks at the quota again when the app changes state, so this is for
+// while the app is in front, before it leaves (subflows/run-jobs.yaml).
+// Answers "true".
+//
 // It exits with its parent.
 import { execFile } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -223,6 +232,15 @@ const runJobs = async url => {
   return jobs.length > 0;
 };
 
+const resetJobQuota = async url => {
+  const id = url.searchParams.get('package') ?? '';
+  if (!/^[\w.]+$/.test(id)) {
+    return false;
+  }
+  await shell('cmd', 'jobscheduler', 'reset-execution-quota', id);
+  return true;
+};
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   if (!serial || !port || !parent) {
     console.error('usage: e2e-adb.mjs <adb serial> <port> <parent pid>');
@@ -240,6 +258,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       answer = await swipeAway(url);
     } else if (url.pathname === '/run-jobs') {
       answer = await runJobs(url);
+    } else if (url.pathname === '/reset-job-quota') {
+      answer = await resetJobQuota(url);
     } else {
       response.statusCode = 404;
     }
