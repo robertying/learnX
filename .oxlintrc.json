@@ -94,7 +94,8 @@
         "USERNAME": "readonly",
         "ADB_URL": "readonly",
         "APP_ID": "readonly",
-        "MATCH": "readonly",
+        "TITLE": "readonly",
+        "LOCATION": "readonly",
         "FOUND": "readonly"
       }
     },
