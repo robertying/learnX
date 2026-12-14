@@ -1,8 +1,8 @@
 // Flows that open mock items by their learnx:// links: 11-links.yaml (and the
 // Mac app's LinksUITests and the iOS app's LinkOpeningUITests), and
-// 12-notification-actions.yaml and 13-notification-taps.yaml, whose launches
-// post notifications about mock items by id. Keep them pointing at items the
-// mock account has.
+// 12-notification-actions.yaml and 13-notification-taps.yaml (and the iOS
+// app's NotificationTapsUITests), whose launches post notifications about mock
+// items by id. Keep them pointing at items the mock account has.
 import { mockAssignments, mockFiles, mockNotices } from 'data/mock';
 import { getUrlTarget } from 'helpers/openTarget';
 import { readFileSync } from 'node:fs';
@@ -39,25 +39,26 @@ it('11-links.yaml opens each kind of item and Today', () => {
   found.forEach(expectMockItem);
 });
 
-it.each(['12-notification-actions.yaml', '13-notification-taps.yaml'])(
-  '%s posts notifications about mock items',
-  flow => {
-    const specs = (
-      readFileSync(`.maestro/${flow}`, 'utf8').match(
-        /NOTIFICATION: '([^']+)'/g,
-      ) ?? []
-    ).map(line => line.slice("NOTIFICATION: '".length, -1));
-    expect(specs.length).toBeGreaterThan(0);
-    for (const spec of specs) {
-      const [kind, list] = spec.split(':');
-      const type = kind === 'reminder' ? 'assignment' : kind;
-      const known = (items[type as keyof typeof items] ?? []).map(i => i.id);
-      for (const id of list.split(',')) {
-        expect(known).toContain(id);
-      }
+it.each([
+  '.maestro/12-notification-actions.yaml',
+  '.maestro/13-notification-taps.yaml',
+  'ios/learnXUITests/iOS/NotificationTapsUITests.swift',
+])('%s posts notifications about mock items', file => {
+  const specs = (
+    readFileSync(file, 'utf8').match(
+      /(?:NOTIFICATION: '|")(?:notice|assignment|file|reminder):[^'"]+['"]/g,
+    ) ?? []
+  ).map(match => match.replace(/^(?:NOTIFICATION: ')?['"]?/, '').slice(0, -1));
+  expect(specs.length).toBeGreaterThan(0);
+  for (const spec of specs) {
+    const [kind, list] = spec.split(':');
+    const type = kind === 'reminder' ? 'assignment' : kind;
+    const known = (items[type as keyof typeof items] ?? []).map(i => i.id);
+    for (const id of list.split(',')) {
+      expect(known).toContain(id);
     }
-  },
-);
+  }
+});
 
 it.each(['Mac/LinksUITests.swift', 'iOS/LinkOpeningUITests.swift'])(
   'ios/learnXUITests/%s opens each kind of item and Today',
