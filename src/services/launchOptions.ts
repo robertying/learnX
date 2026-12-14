@@ -72,9 +72,10 @@ export interface LaunchOptions {
   postNotification?: unknown;
   /**
    * `true` makes the emulated server publish a new notice once the app has
-   * fetched its course's notices, so the next refresh or background sync
-   * finds it (`setMockNewNotice`), for the background sync flow
-   * (`.maestro/15-background-sync.yaml`). Only debug and E2E builds take it.
+   * left the foreground, so the next background sync or refresh finds it
+   * (`setMockNewNotice`), for the background sync tests
+   * (`.maestro/15-background-sync.yaml`, the Mac's `MenuBarUITests`). Only
+   * debug and E2E builds take it.
    */
   mockNewNotice?: unknown;
   /**

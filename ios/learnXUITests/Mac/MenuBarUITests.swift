@@ -57,9 +57,46 @@ final class MenuBarUITests: LearnXUITestCase {
     XCTAssertEqual(windows.count, 1)
   }
 
+  /// Check for New Content syncs with no window open (`runInMenuBar` in `services/background`): the emulated server
+  /// publishes a notice once learnX leaves the foreground, as closing its last window does (`-mockNewNotice`), the sync
+  /// saves it, and the next launch, offline, shows it from what the sync saved. New notices aren't notified about by
+  /// default, so nothing reaches the Mac's notification center.
+  func testChecksForNewContentWithNoWindow() throws {
+    try launch(["mockNewNotice": "true"])
+    try waitFor(id: "tab-notices", timeout: 60)
+    try open(tab: "tab-notices")
+    try wait(card("notice-card", "MOCK_NOTICE"), "the notices", 15)
+    XCTAssertFalse(card("notice-card", "MOCK_NEW_NOTICE").exists, "the new notice was there at launch")
+    let item = try wait(statusItem, "the menu bar item", 10)
+    try wait(windows.element(boundBy: 0).buttons["_XCUI:CloseWindow"], "the close button", 5).click()
+    waitForAbsence(windows.firstMatch, "the window")
+
+    clickWithoutActivating(item)
+    clickWithoutActivating(try itemMenu("T_trayCheckForNewContent"))
+    XCTAssertEqual(windows.count, 0, "a window opened")
+    // Nothing shows a sync with no window; the mock server answers at once, and App Nap can delay the run a little.
+    sleep(10)
+
+    try launch(["mockFailure": "offline"])
+    try waitFor(id: "tab-notices", timeout: 60)
+    try open(tab: "tab-notices")
+    try wait(card("notice-card", "MOCK_NEW_NOTICE"), "the notice the sync found", 15)
+  }
+
   /// The app's item in the menu bar, named learnX for VoiceOver (`ios/MacMenuBar`).
   private var statusItem: XCUIElement {
     app.statusItems.matching(NSPredicate(format: "label == %@", "learnX")).firstMatch
+  }
+
+  /// Clicks `element` of learnX through another app (Finder), as a person's click does: XCUITest brings the app an
+  /// element belongs to in front before clicking it, which opens a window when learnX has none.
+  private func clickWithoutActivating(_ element: XCUIElement) {
+    let finder = XCUIApplication(bundleIdentifier: "com.apple.finder")
+    let origin = finder.frame.origin
+    let frame = element.frame
+    finder.coordinate(withNormalizedOffset: .zero)
+      .withOffset(CGVector(dx: frame.midX - origin.x, dy: frame.midY - origin.y))
+      .click()
   }
 
   /// An item of the menu bar item's menu: the app menu has a Quit learnX of its own.
