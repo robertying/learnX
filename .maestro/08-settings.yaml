@@ -283,6 +283,14 @@ name: Change every setting
       LIST: calendar-settings
       ID: calendar-assignmentCalendarNoAlarmIfComplete
       ON: 'false'
+# Back up to the row above: toggle.yaml only scrolls down, and on a short
+# screen (the closed iPhone Duo) this row can sit half under the navigation
+# bar, where a tap on its switch hits the top edge and scrolls to the top.
+- runFlow:
+    file: subflows/scroll-to-top.yaml
+    env:
+      LIST: calendar-settings
+      ID: calendar-assignmentCalendarSecondAlarm
 - runFlow:
     file: subflows/toggle.yaml
     env:
