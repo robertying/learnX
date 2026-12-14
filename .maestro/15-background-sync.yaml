@@ -64,7 +64,6 @@ onFlowComplete:
       - assertNotVisible: '.*(${MOCK_NEW_NOTICE}).*'
 
       # The sync finds the new notice and posts it; its tap opens it.
-      - pressKey: Home
       - runFlow: subflows/run-jobs.yaml
       - runFlow: subflows/open-shade.yaml
       - extendedWaitUntil:
