@@ -1,17 +1,23 @@
 # Back from a Settings page to Settings, unless the page opened beside it (the
 # split layout, unfolded Android): back.yaml on iOS; on Android while Settings'
-# list, which has no label of its own to pass as back.yaml's LIST, is still
-# visible.
+# list, which has no label of its own to pass as back.yaml's LIST, isn't
+# visible. Every page opens beside it on the unfolded foldable, so there
+# (UNFOLDED, from scripts/e2e/e2e.sh) the check, which waits out Maestro's 7 s
+# lookup while the list is there, is skipped.
 appId: ${APP_ID}
 ---
 - runFlow:
     when:
       platform: Android
-      notVisible:
-        id: settings-list
+      true: ${UNFOLDED != 'true'}
     commands:
-      - back
-      - waitForAnimationToEnd
+      - runFlow:
+          when:
+            notVisible:
+              id: settings-list
+          commands:
+            - back
+            - waitForAnimationToEnd
 - runFlow:
     when:
       platform: iOS

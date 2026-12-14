@@ -315,15 +315,19 @@ use_emulator() {
 }
 
 # Every flow on emulator $1, first folded or unfolded as $2 says (fold,
-# unfold; empty for a phone).
+# unfold; empty for a phone). E2E_UNFOLDED tells the flows it's unfolded
+# (scripts/e2e/e2e.sh).
 run_android_suite() {
-  local serial="$1" state="$2" out="$3"
+  local serial="$1" state="$2" out="$3" unfolded=false
   if [ -n "$state" ]; then
     log "Posture: $state"
     adb -s "$serial" emu "$state" >/dev/null || return 1
     sleep 3
   fi
-  MAESTRO_DEVICE="$serial" E2E_SCREENSHOTS="$(shots "$out")" scripts/e2e/e2e.sh android \
+  if [ "$state" = unfold ]; then
+    unfolded=true
+  fi
+  MAESTRO_DEVICE="$serial" E2E_SCREENSHOTS="$(shots "$out")" E2E_UNFOLDED="$unfolded" scripts/e2e/e2e.sh android \
     --format junit --output "$out/report.xml" --test-output-dir "$out"
 }
 
