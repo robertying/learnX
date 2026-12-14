@@ -131,6 +131,11 @@ test.describe('where the system takes Start at Login', () => {
     const next = await relaunch({
       env: { LEARNX_ALLOW_LOGIN_ITEM: '1' },
     });
+    // Logged in already, the page mounts Settings, which reads Start at
+    // Login once, as soon as it loads: sometimes before the stand-ins are in
+    // (fixtures.ts installs them once the app has launched), and then from
+    // the system, where it's off. Loaded again, it reads the stand-in's.
+    await next.window.reload();
     await openSettings(next.window);
     await expect(
       toggleOf(next.window, 'settings-start-at-login'),
