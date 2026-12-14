@@ -2,6 +2,14 @@ appId: ${APP_ID}
 name: Open items from notifications
 # Mock content only: the notifications are about mock items (checked by
 # scripts/__tests__/e2eLinks.test.ts).
+# The notification shade never outlasts the flow, also when it fails: left
+# open, it covers the app for every flow after it.
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - pressKey: Home
 ---
 # A tap on a notification's body opens its item (hooks/useNotificationTaps),
 # on the Release build: with the app in front, in the background, and ended

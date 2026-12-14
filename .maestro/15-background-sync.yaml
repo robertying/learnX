@@ -1,6 +1,14 @@
 appId: ${APP_ID}
 name: Notify about what a background sync finds
 # Mock content only: the new notice is mock data.
+# The notification shade never outlasts the flow, also when it fails: left
+# open, it covers the app for every flow after it.
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - pressKey: Home
 ---
 # While the app is in the background, the background sync
 # (services/background) fetches the lists and posts a notification about a
