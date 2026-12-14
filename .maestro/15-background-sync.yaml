@@ -6,7 +6,7 @@ name: Notify about what a background sync finds
 # (services/background) fetches the lists and posts a notification about a
 # new notice, whose tap opens it, on the Release build. The mockNewNotice
 # launch argument (E2E builds only) has the emulated server publish a notice
-# once the app has fetched its course's notices, and the flow runs the sync's
+# once the app has left the foreground, and the flow runs the sync's
 # job through adb rather than wait for the system's schedule. Android only: iOS
 # gives no way to start a background task from outside.
 - runFlow:

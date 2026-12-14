@@ -543,8 +543,8 @@ export const mockNotices: Notice[] = [
 ];
 
 /**
- * A notice the emulated server publishes after the app's first fetch of its
- * course, for the background sync's test (`mockNewNotice` in
+ * A notice the emulated server publishes once the app has left the
+ * foreground, for the background sync's tests (`mockNewNotice` in
  * services/launchOptions): not in `mockNotices`.
  */
 export const mockNewNotice: Notice = notice(24, quantum, {

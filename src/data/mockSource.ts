@@ -11,6 +11,7 @@ import {
   sendDownload,
 } from '@robertying/thu-learn-lib';
 import dayjs from 'dayjs';
+import { AppState } from 'react-native';
 import { favoriteContentTypes } from 'data/pendingActions';
 import type { MockScale } from 'data/mockScale';
 import type { AppSource } from 'data/source';
@@ -58,31 +59,46 @@ const mock = (): typeof import('data/mock') => {
 
 /** The id `mockNewNotice` is published with, or null while it isn't. */
 let newNoticeId: string | null = null;
-/** How many times each course's notices were asked for. */
-const noticeFetches = new Map<string, number>();
+/** Waits for the app to leave the foreground, to publish the new notice. */
+let newNoticeWait: { remove: () => void } | null = null;
 
 /**
- * Whether the emulated server publishes `mockNewNotice` once the app has
- * fetched its course's notices (`mockNewNotice` launch argument): the launch's
- * fetch doesn't have it, and every later one does, as when a teacher posts
- * one while the app is in the background. Each launch publishes it under a
- * new id, as a new notice has, since the app notifies about an id only once.
+ * Whether the emulated server publishes `mockNewNotice` once the app has left
+ * the foreground (`mockNewNotice` launch argument): no fetch made in front
+ * has it, however many a launch makes, and every one after the app went to
+ * the background (on the Mac, behind another app) does, as when a teacher
+ * posts one while the app is away. Each launch publishes it under a new id,
+ * as a new notice has, since the app notifies about an id only once. Asked
+ * for again (every window applies the launch options), it carries on.
  */
 export const setMockNewNotice = (value: boolean) => {
+  if (value && (newNoticeWait || newNoticeId)) {
+    return;
+  }
+  newNoticeWait?.remove();
+  newNoticeWait = null;
+  newNoticeId = null;
+  if (!value) {
+    return;
+  }
   const { id } = mock().mockNewNotice;
-  newNoticeId = value
-    ? id.slice(0, -12) + Date.now().toString(16).padStart(12, '0')
-    : null;
-  noticeFetches.clear();
+  const published =
+    id.slice(0, -12) + Date.now().toString(16).padStart(12, '0');
+  const wait = AppState.addEventListener('change', state => {
+    if (state !== 'active' && newNoticeWait === wait) {
+      newNoticeId = published;
+      wait.remove();
+      newNoticeWait = null;
+    }
+  });
+  newNoticeWait = wait;
 };
 
 /** The notices the emulated server has for course `courseId` now. */
 const courseNotices = (courseId: string) => {
-  const fetches = (noticeFetches.get(courseId) ?? 0) + 1;
-  noticeFetches.set(courseId, fetches);
   const notices = groupByCourse(mock().mockNotices, [courseId])[courseId];
   const late = mock().mockNewNotice;
-  return newNoticeId && fetches > 1 && late.courseId === courseId
+  return newNoticeId && late.courseId === courseId
     ? [{ ...late, id: newNoticeId }, ...notices]
     : notices;
 };

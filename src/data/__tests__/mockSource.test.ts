@@ -1,4 +1,5 @@
 import { ContentType, FailReason, Language } from '@robertying/thu-learn-lib';
+import { AppState } from 'react-native';
 import {
   defaultMockNetworkConfig,
   getMockNetworkConfig,
@@ -444,22 +445,52 @@ describe('the new notice', () => {
       n => n.title === mockNewNotice.title,
     );
 
-  it('is published once its course has been fetched', async () => {
+  /** Moves the app to `state`, as React Native tells the latest listener. */
+  const moveApp = (state: string) =>
+    (
+      jest.mocked(AppState.addEventListener).mock.calls.at(-1)![1] as (
+        state: string,
+      ) => void
+    )(state);
+
+  it('is published once the app has left the foreground', async () => {
     setMockNewNotice(true);
     expect(await newNotice(mockNewNotice.courseId)).toBeUndefined();
+    expect(await newNotice(mockNewNotice.courseId)).toBeUndefined();
+    moveApp('active');
+    expect(await newNotice(mockNewNotice.courseId)).toBeUndefined();
+    moveApp('background');
     const published = await newNotice(mockNewNotice.courseId);
     expect(published).toBeDefined();
+    moveApp('active');
     expect(await newNotice(mockNewNotice.courseId)).toEqual(published);
+  });
+
+  it('carries on when asked for again, as each window asks', async () => {
+    setMockNewNotice(true);
+    setMockNewNotice(true);
+    moveApp('background');
+    const published = await newNotice(mockNewNotice.courseId);
+    expect(published).toBeDefined();
+    setMockNewNotice(true);
+    expect(await newNotice(mockNewNotice.courseId)).toEqual(published);
+  });
+
+  it('is published when the Mac app goes behind another app', async () => {
+    setMockNewNotice(true);
+    moveApp('inactive');
+    expect(await newNotice(mockNewNotice.courseId)).toBeDefined();
   });
 
   it('has a new id each time it is published', async () => {
     jest.useFakeTimers({ now: Date.parse('2026-03-02T08:00:00Z') });
     setMockNewNotice(true);
-    await newNotice(mockNewNotice.courseId);
+    moveApp('background');
     const first = (await newNotice(mockNewNotice.courseId))!.id;
     jest.advanceTimersByTime(1000);
+    setMockNewNotice(false);
     setMockNewNotice(true);
-    await newNotice(mockNewNotice.courseId);
+    moveApp('background');
     const second = (await newNotice(mockNewNotice.courseId))!.id;
     expect(second).not.toBe(first);
     expect(second).toMatch(/^[0-9a-f]{32}$/);
@@ -467,33 +498,32 @@ describe('the new notice', () => {
     expect(ids.has(first) || ids.has(second)).toBe(false);
   });
 
-  it("doesn't count a fetch that failed", async () => {
-    setMockNewNotice(true);
-    setMockNetworkConfig({ failure: 'offline' });
-    await expect(
-      mockSource.getNotificationList(mockNewNotice.courseId),
-    ).rejects.toBeTruthy();
-    setMockNetworkConfig({ failure: 'none' });
-    expect(await newNotice(mockNewNotice.courseId)).toBeUndefined();
-  });
-
   it('is only in its own course, and only when asked for', async () => {
     const other = mockCourses.find(c => c.id !== mockNewNotice.courseId)!;
     setMockNewNotice(true);
-    await newNotice(other.id);
+    moveApp('background');
     expect(
       (await mockSource.getNotificationList(other.id)).map(n => n.title),
     ).not.toContain(mockNewNotice.title);
 
     setMockNewNotice(false);
-    await newNotice(mockNewNotice.courseId);
+    expect(await newNotice(mockNewNotice.courseId)).toBeUndefined();
+  });
+
+  it('stops waiting for the app when it is no longer asked for', async () => {
+    setMockNewNotice(true);
+    const wait = jest.mocked(AppState.addEventListener).mock.results.at(-1)!
+      .value as { remove: jest.Mock };
+    setMockNewNotice(false);
+    expect(wait.remove).toHaveBeenCalled();
+    moveApp('background');
     expect(await newNotice(mockNewNotice.courseId)).toBeUndefined();
   });
 
   it('is in English when the app asks for English', async () => {
     setMockNewNotice(true);
+    moveApp('background');
     await mockSource.setLanguage(Language.EN);
-    await mockSource.getNotificationList(mockNewNotice.courseId);
     const [late] = await mockSource.getNotificationList(mockNewNotice.courseId);
     await mockSource.setLanguage(Language.ZH);
     expect(late.title).not.toMatch(/[一-鿿]/);
