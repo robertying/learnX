@@ -339,8 +339,9 @@ export const mainProcess = (app: ElectronApplication) => ({
 
   /**
    * Records electron-updater's install (quit and run the installer) instead
-   * of quitting, and keeps it from installing when the app quits. For a run
-   * with LEARNX_UPDATE_URL, before anything has downloaded.
+   * of quitting, and keeps it from installing when the app quits: the
+   * installer a test serves is made-up bytes, which Linux would run as a
+   * shell script. The fixtures call it for every run with LEARNX_UPDATE_URL.
    */
   stubInstall: () =>
     app.evaluate(({ app: electronApp }) => {
