@@ -45,7 +45,7 @@ scripts/e2e/ota-e2e-cert.sh
 
 case "$platform" in
 ios)
-  derived="${DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/learnX-e2e}"
+  derived="$(derived_real_path "${DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/learnX-e2e}")"
   # The simulator's iOS version, from its runtime.
   runtime_version="$(xcrun simctl list devices runtimes --json |
     node -e 'let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {

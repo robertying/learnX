@@ -164,7 +164,7 @@ cleanup() {
 trap cleanup EXIT
 
 # Where e2e-build.sh builds the iOS app.
-ios_derived="${DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/learnX-e2e}"
+ios_derived="$(derived_real_path "${DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/learnX-e2e}")"
 
 # With E2E_BUILD=1, build the Release app and install it on device $2 (once
 # per run; the iOS build is reused for every simulator).

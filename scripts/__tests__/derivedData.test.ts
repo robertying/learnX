@@ -1,14 +1,16 @@
 // scripts/lib/derived-data.sh: the lock that lets checkouts take turns with
 // the DerivedData folders the scripts share, and the check that a folder holds
-// this checkout's build.
+// this checkout's build, and the real path scripts give Xcode for a folder.
 import { spawn, spawnSync } from 'node:child_process';
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -37,6 +39,22 @@ const run = (script: string, cwd = root) =>
     env,
     encoding: 'utf8',
   });
+
+test('names the folder by its real path, making its parent', () => {
+  const real = join(root, 'disk', 'DerivedData');
+  mkdirSync(real, { recursive: true });
+  const link = join(root, 'Library');
+  symlinkSync(real, link);
+
+  const result = run(`derived_real_path "${link}/learnX-e2e"`);
+  expect(result.status).toBe(0);
+  expect(result.stdout.trim()).toBe(join(real, 'learnX-e2e'));
+  // Only the parent is made: the build makes the folder itself.
+  expect(existsSync(join(real, 'learnX-e2e'))).toBe(false);
+
+  expect(run(`derived_real_path "${folder}"`).stdout.trim()).toBe(folder);
+  expect(lstatSync(join(root, 'DerivedData')).isDirectory()).toBe(true);
+});
 
 test('runs the command with the lock held, then lets go, keeping its status', () => {
   const result = run(
