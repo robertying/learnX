@@ -1,0 +1,61 @@
+From 113bcbd500ab7a77bb7b668cd3f0b28ee44138a8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 14 Dec 2026 16:23:40 -0800
+Subject: [PATCH] fix(ios): add a sheet another process shows in the app to its
+ hierarchy
+
+iOS 27.3 shows Save Password in the app's window, from another process.
+Its host in the app is modal, and a snapshot that honors modal views
+stops at the host, so the app's tree was empty while it showed and flows
+couldn't see or answer it. Snapshot the sheet itself and add it on top
+of the app's tree, unless the tree already has a sheet.
+---
+ .../Handlers/ViewHierarchyHandler.swift       | 25 ++++++++++++++++++-
+ 1 file changed, 24 insertions(+), 1 deletion(-)
+
+diff --git a/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift b/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift
+index 5be7577..46b10ba 100644
+--- a/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift
++++ b/maestro-ios-xctest-runner/maestro-driver-iosUITests/Routes/Handlers/ViewHierarchyHandler.swift
+@@ -139,6 +139,29 @@ struct ViewHierarchyHandler: HTTPHandler {
+         return try? elementHierarchy(xcuiElement: alert)
+     }
+ 
++    /// The app's hierarchy with a sheet another process shows in the app's window added on top.
++    /// iOS 27.3 shows Save Password that way. Its host in the app is modal, and a snapshot that
++    /// honors modal views stops at the host, so the app's tree is empty while it shows; a
++    /// snapshot of the sheet itself has its content. A sheet already in the tree (the app's own
++    /// action sheet) is left as it is.
++    private func withHostedSheet(_ hierarchy: AXElement, of app: XCUIApplication) -> AXElement {
++        let sheetType = Int(XCUIElement.ElementType.sheet.rawValue)
++        func hasSheet(_ element: AXElement) -> Bool {
++            element.elementType == sheetType || (element.children ?? []).contains(where: hasSheet)
++        }
++        guard app.bundleID != RunningApp.springboardBundleId, !hasSheet(hierarchy) else {
++            return hierarchy
++        }
++        let sheet = app.sheets.firstMatch
++        guard sheet.exists, let sheetHierarchy = try? elementHierarchy(xcuiElement: sheet) else {
++            return hierarchy
++        }
++        NSLog("Adding the sheet hosted in \(app.bundleID ?? "the app")")
++        var withSheet = hierarchy
++        withSheet.children = (hierarchy.children ?? []) + [sheetHierarchy]
++        return withSheet
++    }
++
+     private func getAppAndBarsHierarchy(foregroundApp: XCUIApplication, excludeKeyboardElements: Bool) async throws -> AXElement {
+         // On iOS 26 iPad, com.apple.DocumentManager.DockFolderViewService is reported as the
+         // foreground process on the home screen, but its AX hierarchy is empty. The actual
+@@ -148,7 +171,7 @@ struct ViewHierarchyHandler: HTTPHandler {
+             NSLog("DockFolderViewService detected as foreground, using SpringBoard hierarchy instead")
+             foregroundApp = springboardApplication
+         }
+-        let appHierarchy = try getHierarchyWithFallback(foregroundApp)
++        let appHierarchy = withHostedSheet(try getHierarchyWithFallback(foregroundApp), of: foregroundApp)
+         await SystemPermissionHelper.handleSystemPermissionAlertIfNeeded(appHierarchy: appHierarchy, foregroundApp: foregroundApp)
+                 
+         let statusBars = logger.measure(message: "Fetch status bar hierarchy") {
+-- 
+2.56.1
+

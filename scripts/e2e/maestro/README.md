@@ -25,6 +25,8 @@ Maestro's iOS driver shifts every element by the size difference between the app
 
 `maestro-landscape-alerts.patch` places that alert in the screen's orientation. SpringBoard reports it in the screen's unrotated, portrait points, while the app's frames follow the screen (an iPad in landscape), so the alert sat a quarter turn away from where it shows and the tap answering a notifications request, turned again on its way to the screen, missed its button.
 
+`maestro-hosted-sheets.patch` adds a sheet that another process shows in the app's window to the hierarchy, on top. iOS 27.3 shows Save Password that way rather than as a SpringBoard alert. The sheet's host in the app is modal, and Maestro's snapshot, which honors modal views, stopped at the host, so the app's tree was empty while the sheet showed. A snapshot of the sheet itself has its content. A sheet already in the tree, such as the app's own action sheet, isn't added again.
+
 `maestro-instrumentation-shell.patch` runs the Android driver's instrumentation (`am instrument`) in the foreground of its adb shell. Run in the background, the shell exited at once and stayed a zombie while Maestro kept its stream open, and on API 29 emulators Android's llkd kills adbd once a child has been a zombie for 10 minutes: every session longer than that lost the device (the `android-min` profile, from `08-settings` on).
 
 `maestro-pinch.patch` adds a `pinch` command, two fingers moving apart or together, on Android:
