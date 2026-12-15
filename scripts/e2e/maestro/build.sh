@@ -46,6 +46,7 @@ patches=(
   "$here/maestro-look-alike-elements.patch"
   "$here/maestro-landscape-alerts.patch"
   "$here/maestro-hosted-sheets.patch"
+  "$here/maestro-first-display.patch"
 )
 # A checkout of the base with the patches applied, in folder $1.
 patched_checkout() {
