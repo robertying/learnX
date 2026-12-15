@@ -54,7 +54,7 @@ fi
 # server check (LoginServerUITests).
 export TEST_LOGIN=1
 
-derived="${DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/learnX-e2e-mac}"
+derived="$(derived_real_path "${DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/learnX-e2e-mac}")"
 result="build/e2e/mac.xcresult"
 rm -rf "$result"
 mkdir -p build/e2e

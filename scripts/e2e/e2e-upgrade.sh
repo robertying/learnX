@@ -145,7 +145,7 @@ scripts/e2e/e2e.sh "$platform" .maestro/upgrade/1-use-18.0.3.yaml
 if [ "${SKIP_CURRENT_BUILD:-}" = 1 ]; then
   case "$platform" in
   ios)
-    derived="${DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/learnX-e2e}"
+    derived="$(derived_real_path "${DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/learnX-e2e}")"
     if ! with_derived_lock "$derived" install_built "$derived" "$device"; then
       echo "No build of this checkout in $derived: run without SKIP_CURRENT_BUILD" >&2
       exit 1

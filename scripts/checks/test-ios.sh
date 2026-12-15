@@ -25,7 +25,7 @@ cd "$(dirname "$0")/../.."
 # shellcheck source=scripts/lib/derived-data.sh
 . scripts/lib/derived-data.sh
 
-derived="${DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/learnX-tests}"
+derived="$(derived_real_path "${DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/learnX-tests}")"
 results="$derived/results"
 
 schemes=("$@")

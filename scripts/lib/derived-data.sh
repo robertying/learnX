@@ -6,6 +6,18 @@
 # must then take turns with a folder, or they build over each other and one
 # installs or tests the other's app. Sourced by the scripts that use them.
 
+# Folder $1 under its parent's real path, making the parent if it's missing.
+# Xcode records the module cache under the DerivedData path it's given or
+# under the resolved one, depending on its version and its cached build
+# description, so a folder reached through a symlink (such as
+# ~/Library/Developer/Xcode/DerivedData moved to another disk) can end up
+# with modules under both, and a build that loads both fails: "module
+# 'Darwin' is defined in both ...". Giving Xcode one spelling avoids it.
+derived_real_path() {
+  mkdir -p "$(dirname "$1")" &&
+    echo "$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1")"
+}
+
 # Runs the command after it ($2...) while holding folder $1's lock, a
 # `<folder>.lock` folder next to it, waiting while another run holds it. A
 # lock whose run has ended without letting go (it was killed) is taken over.

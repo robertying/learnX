@@ -304,7 +304,7 @@ run_ui_tests() {
   local device result derived status
   device="$(ui_device)" || return 1
   result="${E2E_UI_RESULT:-build/e2e/ios-ui.xcresult}"
-  derived="${DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/learnX-e2e}"
+  derived="$(derived_real_path "${DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/learnX-e2e}")"
   rm -rf "$result"
   mkdir -p "$(dirname "$result")"
   # TEST_LOGIN=1 as in scripts/e2e/e2e-build.sh: the app xcodebuild installs
