@@ -42,8 +42,9 @@ final class AccessibilityUITests: SimulatorUITestCase {
   /// Findings about text in the system's own style, which the app keeps rather than restyle: secondary text in the
   /// system's secondary label color, which the audit finds "nearly" contrasting enough; text a list scrolls under the
   /// floating tab bar, which the audit measures through the bar's glass; the section headers of the SwiftUI forms
-  /// (`components/Form`), whose Dynamic Type sizes it finds partly unsupported; and a long title the navigation bar
-  /// cuts short.
+  /// (`components/Form`), whose Dynamic Type sizes it finds partly unsupported; a long title the navigation bar
+  /// cuts short; and the hit regions of text in a file the system's previewer draws in a web view, which the document
+  /// sets the size of.
   private func isSystemStyle(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
     switch issue.auditType {
     case .contrast:
@@ -53,6 +54,9 @@ final class AccessibilityUITests: SimulatorUITestCase {
     case .textClipped:
       let bar = app.navigationBars.firstMatch
       return issue.element.map { bar.exists && bar.frame.contains($0.frame) } ?? false
+    case .hitRegion:
+      let preview = app.descendants(matching: .any).matching(identifier: "file-detail").webViews.firstMatch
+      return issue.element.map { preview.exists && preview.frame.contains($0.frame) } ?? false
     default:
       return false
     }
