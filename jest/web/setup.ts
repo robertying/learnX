@@ -13,12 +13,7 @@ class ResizeObserver {
 }
 Object.assign(globalThis, { ResizeObserver });
 
-// What src/polyfills.web.js gives React Native Web in the app: Apple's color
-// functions as CSS variables, and alerts as Fluent dialogs.
+// What src/polyfills.web.js gives React Native Web in the app: alerts as
+// Fluent dialogs.
 const ReactNativeWeb = require('react-native-web');
-const {
-  DynamicColorIOS,
-  PlatformColor,
-} = require('../../src/web/systemColors');
-Object.assign(ReactNativeWeb, { DynamicColorIOS, PlatformColor });
 ReactNativeWeb.Alert.alert = require('../../src/web/alert').Alert.alert;
