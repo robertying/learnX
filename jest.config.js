@@ -143,7 +143,6 @@ module.exports = {
       testEnvironment: 'jsdom',
       haste: { defaultPlatform: 'web', platforms: ['web'] },
       moduleNameMapper: {
-        '^react-native$': 'react-native-web',
         '\\.png$': '<rootDir>/jest/mocks/image.js',
         ...webAliases,
       },
