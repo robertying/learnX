@@ -67,13 +67,6 @@ jobs:
           key: pods-${{ runner.os }}-${{ hashFiles('ios/Podfile.lock', 'patches/**') }}
           restore-keys: pods-${{ runner.os }}-
 
-      # Pods restored from another lock keep that lock's local podspecs, and
-      # --deployment refuses a local pod whose version moved (a React Native
-      # upgrade). Only the download cache carries over then.
-      - name: Drop Pods from another lock
-        if: steps.pods.outputs.cache-hit != 'true'
-        run: rm -rf ios/Pods
-
       # --deployment: the pods are exactly Podfile.lock's, and a Podfile or
       # native package change that needs a new lock fails here.
       - name: Install pods
