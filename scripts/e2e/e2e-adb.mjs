@@ -191,13 +191,14 @@ const swipeAway = async url => {
 
 /**
  * The ids of the jobs `id` has scheduled through WorkManager, with their
- * namespace, from `dumpsys jobscheduler`'s lines
+ * namespace, from `dumpsys jobscheduler <package>`'s lines
  * `JOB [#][<namespace>:]<uid>/<job id>: <hash> [<tag>@]<package>/<service>`
  * (Android 14 and later put WorkManager's jobs in a namespace and name the
- * job's tag before the service).
+ * job's tag before the service). The dump of every app's jobs can be over
+ * a megabyte, more than execFile takes, so it asks for the app's only.
  */
 const workJobs = async id =>
-  (await shell('dumpsys', 'jobscheduler'))
+  (await shell('dumpsys', 'jobscheduler', id))
     .split('\n')
     .map(line => line.trim().split(/\s+/))
     .filter(([job, , , service]) => {

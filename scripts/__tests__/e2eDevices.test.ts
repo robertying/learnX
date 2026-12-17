@@ -89,10 +89,19 @@ esac`,
     join(dir, 'bin/sleep'),
     `exec /bin/sleep "$(awk -v seconds="$1" 'BEGIN { print seconds / 10 }')"`,
   );
-  // Each run of the flows: its device, while it runs.
+  // Each run of the flows: its device, while it runs. With E2E_TEST_OVERLAP
+  // set, a run doesn't end before another has started (giving up after 10 s),
+  // so lanes that run side by side are seen to, however the machine times
+  // them.
   script(
     join(dir, 'scripts/e2e/e2e.sh'),
     `echo "start $MAESTRO_DEVICE" >> "${dir}/runs.log"
+if [ -n "\${E2E_TEST_OVERLAP:-}" ]; then
+  for _ in $(seq 200); do
+    [ "$(grep -c ^start "${dir}/runs.log")" -ge 2 ] && break
+    /bin/sleep 0.05
+  done
+fi
 sleep 1
 echo "end $MAESTRO_DEVICE" >> "${dir}/runs.log"
 [ "$MAESTRO_DEVICE" != "\${E2E_TEST_FAIL:-}" ]`,
@@ -158,14 +167,17 @@ const mostAtOnce = () => {
 };
 
 test('runs every lane, never booting past the cap, and lists what passed', () => {
-  const { status, output } = run([
-    'iphone',
-    'ipad',
-    'ipad-landscape',
-    'duo-folded',
-    'fold-folded',
-    'fold-unfolded',
-  ]);
+  const { status, output } = run(
+    [
+      'iphone',
+      'ipad',
+      'ipad-landscape',
+      'duo-folded',
+      'fold-folded',
+      'fold-unfolded',
+    ],
+    { E2E_TEST_OVERLAP: '1' },
+  );
   expect(status).toBe(0);
   // Every profile ran, each in its lane's own order.
   expect(lines('runs.log').filter(line => line.startsWith('start'))).toEqual(
