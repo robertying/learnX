@@ -1,5 +1,5 @@
 diff --git a/android/build.gradle b/android/build.gradle
-index b85dc829da50435d2df7a4a7e2a5600bc7d0aa99..39873d8b7549c400679a1b2751098bcfd4ee7371 100644
+index b85dc829da50435d2df7a4a7e2a5600bc7d0aa99..46101d8211479a76e79c45e5ab3ab2a285c0fc47 100644
 --- a/android/build.gradle
 +++ b/android/build.gradle
 @@ -39,10 +39,10 @@ dependencies {
@@ -10,8 +10,8 @@ index b85dc829da50435d2df7a4a7e2a5600bc7d0aa99..39873d8b7549c400679a1b2751098bcf
 -  implementation 'androidx.compose.ui:ui-android:1.12.1'
 -  implementation "androidx.compose.material3:material3:1.5.0-beta01"
 -  implementation 'androidx.compose.material3:material3-android:1.5.0-beta01'
-+  implementation 'androidx.compose.foundation:foundation-android:1.13.0'
-+  implementation 'androidx.compose.ui:ui-android:1.13.0'
++  implementation 'androidx.compose.foundation:foundation-android:1.13.1'
++  implementation 'androidx.compose.ui:ui-android:1.13.1'
 +  implementation "androidx.compose.material3:material3:1.5.0"
 +  implementation 'androidx.compose.material3:material3-android:1.5.0'
    implementation 'androidx.lifecycle:lifecycle-runtime:2.10.0'
