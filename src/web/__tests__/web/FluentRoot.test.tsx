@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import * as ReactNative from 'react-native';
+import { Appearance } from 'react-native';
 import { Switch } from '@fluentui/react-components';
 import { Alert } from 'web/alert';
 import FluentRoot from 'web/FluentRoot';
@@ -22,8 +22,9 @@ it('keeps Tabster while the app runs, whatever Fluent controls show', () => {
 });
 
 it("tells Chromium the page's appearance, for its scroll bars", () => {
+  // React Native Web's exports are read-only; useColorScheme reads this.
   const scheme = jest
-    .spyOn(ReactNative, 'useColorScheme')
+    .spyOn(Appearance, 'getColorScheme')
     .mockReturnValue('light');
   const { rerender } = render(<FluentRoot />);
   expect(document.documentElement.style.colorScheme).toBe('light');
