@@ -8,10 +8,12 @@ import Testing
 @MainActor
 private final class FakeUpdates: LaunchUpdates {
   var isActive: Bool
+  var isStarted: Bool
   private(set) var started: ((URL?) -> Void)?
 
-  init(isActive: Bool) {
+  init(isActive: Bool, isStarted: Bool = false) {
     self.isActive = isActive
+    self.isStarted = isStarted
   }
 
   func start(_ started: @escaping (URL?) -> Void) {
@@ -83,6 +85,21 @@ private final class FakeController: NSObject, AppControllerInterface {
     #expect(hosts == [nil])
   }
 
+  @Test(arguments: [true, false])
+  func leavesTheHostToTheWindowThatStartedExpoUpdates(isActive: Bool) {
+    // A window connected and went away before the launch looked for one: its root view started expo-updates, which
+    // stops the app if started again.
+    let updates = FakeUpdates(isActive: isActive, isStarted: true)
+    var hosts: [URL?] = []
+    var ran: [String] = []
+    let launch = HiddenLaunch(updates: updates) { hosts.append($0) }
+    launch.start()
+    #expect(updates.started == nil)
+    #expect(hosts.isEmpty)
+    launch.whenHostStarted { ran.append("window") }
+    #expect(ran == ["window"])
+  }
+
   @Test func setsUpExpoUpdates() {
     // Debug builds load from Metro, with expo-updates off.
     #expect(!ExpoLaunchUpdates().isActive)
@@ -90,7 +107,7 @@ private final class FakeController: NSObject, AppControllerInterface {
 
   @Test func startsExpoUpdatesAndPassesOnItsBundle() throws {
     let controller = FakeController()
-    let updates = ExpoLaunchUpdates(controller: controller)
+    let updates = ExpoLaunchUpdates(controller: controller) { controller.starts > 0 }
     #expect(updates.isActive)
     var bundles: [URL?] = []
     updates.start { bundles.append($0) }
