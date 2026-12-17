@@ -77,8 +77,7 @@ final class ExpoLaunchUpdates: NSObject, LaunchUpdates, AppControllerDelegate {
   /// (`ExpoUpdatesReactDelegateHandler.bundleURL`).
   override convenience init() {
     AppController.initializeWithoutStarting()
-    let controller = AppController.sharedInstance
-    self.init(controller: controller) { controller.isStarted }
+    self.init(controller: AppController.sharedInstance) { AppController.sharedInstance.isStarted }
   }
 
   init(controller: any AppControllerInterface, isStarted: @escaping () -> Bool) {
