@@ -18,3 +18,25 @@ export const fillSSOScript = (script: string, values: SSOScriptValues) =>
       filled.replaceAll(`'\${${name}}'`, () => JSON.stringify(value)),
     script,
   );
+
+/**
+ * The most characters id.tsinghua.edu.cn saves as a trusted browser's name.
+ * A longer name fails the save (the page says 未知异常) and the device is never
+ * trusted. The server doesn't publish the limit; a 49-character name saved
+ * and a 51-character one doesn't (issue 1991, "iPad Pro (12.9-inch) (5th
+ * generation),learnX/19.4.0").
+ */
+export const SSO_DEVICE_NAME_MAX_LENGTH = 50;
+
+/**
+ * The name learnX gives its trusted browser, `<model>,learnX/<version>` like
+ * the page's own `ios,Safari/18.0`, with the model cut short to fit.
+ */
+export const ssoDeviceName = (model: string, appVersion: string) => {
+  const suffix = `,learnX/${appVersion}`;
+  return (
+    model
+      .slice(0, Math.max(0, SSO_DEVICE_NAME_MAX_LENGTH - suffix.length))
+      .trimEnd() + suffix
+  );
+};

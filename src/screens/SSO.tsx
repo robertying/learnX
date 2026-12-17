@@ -11,7 +11,7 @@ import ScreenWebView from 'components/ScreenWebView';
 import { setSSOInProgress } from 'data/auth';
 import { login } from 'data/login';
 import { generateFingerprint } from 'helpers/fingerprint';
-import { fillSSOScript } from 'helpers/ssoScript';
+import { fillSSOScript, ssoDeviceName } from 'helpers/ssoScript';
 import {
   httpsTsinghuaUrl,
   isRoamingUrl,
@@ -54,7 +54,7 @@ const SSO: React.FC<Props> = ({ route, navigation }) => {
   const injectedJs = fillSSOScript(ssoCustomScript, {
     username,
     password,
-    deviceName: `${DeviceInfo.model()},learnX/${DeviceInfo.appVersion()}`,
+    deviceName: ssoDeviceName(DeviceInfo.model(), DeviceInfo.appVersion()),
     fingerPrint,
   });
 
