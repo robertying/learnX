@@ -151,13 +151,19 @@ export async function logJsBundle() {
 /**
  * Sends a `login_failed` Analytics event for a login the server answered and
  * didn't let through (`loginFailedEvent`), so a change on the school's servers
- * is seen when it starts. Not for `username`'s login when that is the mock
- * account, which fails on purpose.
+ * is seen when it starts. A failure with no thu-learn-lib reason (`UNKNOWN`)
+ * came from something else on the way, which the event can't tell: it is also
+ * reported to Crashlytics, with its message and stack. Not for `username`'s
+ * login when that is the mock account, which fails on purpose.
  */
 export function logLoginFailed(error: unknown, username?: string | null) {
   const event = loginFailedEvent(error);
-  if (event && !isMockUser(username)) {
-    logEvent('login_failed', event);
+  if (!event || isMockUser(username)) {
+    return;
+  }
+  logEvent('login_failed', event);
+  if (event.reason === 'UNKNOWN') {
+    recordError(error, 'Login failed with no thu-learn-lib reason');
   }
 }
 
