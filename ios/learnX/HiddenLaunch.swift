@@ -8,6 +8,10 @@ protocol LaunchUpdates: AnyObject {
   /// bundle runs.
   var isActive: Bool { get }
 
+  /// Whether expo-updates has been started: by a window's root view, which then starts the host itself once
+  /// expo-updates has found the update to launch.
+  var isStarted: Bool { get }
+
   /// Finds the update to launch, the one downloaded last or the embedded one, and calls `started` on the main queue
   /// with its bundle, or nil if none can launch.
   func start(_ started: @escaping (URL?) -> Void)
@@ -32,6 +36,11 @@ final class HiddenLaunch {
   }
 
   func start() {
+    // A window that connected and was gone again before the launch looked for one has started expo-updates, and its
+    // root view starts the host. expo-updates stops the app when started twice.
+    guard !updates.isStarted else {
+      return
+    }
     guard updates.isActive else {
       startHost(nil)
       return
@@ -60,21 +69,28 @@ final class HiddenLaunch {
 @MainActor
 final class ExpoLaunchUpdates: NSObject, LaunchUpdates, AppControllerDelegate {
   private let controller: any AppControllerInterface
+  /// Whether the controller has been started, by this or by a window's root view.
+  private let controllerIsStarted: () -> Bool
   private var started: ((URL?) -> Void)?
 
   /// Sets up expo-updates' controller, which is also what React Native's host asks for its bundle
   /// (`ExpoUpdatesReactDelegateHandler.bundleURL`).
   override convenience init() {
     AppController.initializeWithoutStarting()
-    self.init(controller: AppController.sharedInstance)
+    self.init(controller: AppController.sharedInstance) { AppController.sharedInstance.isStarted }
   }
 
-  init(controller: any AppControllerInterface) {
+  init(controller: any AppControllerInterface, isStarted: @escaping () -> Bool) {
     self.controller = controller
+    controllerIsStarted = isStarted
   }
 
   var isActive: Bool {
     controller.isActiveController
+  }
+
+  var isStarted: Bool {
+    controllerIsStarted()
   }
 
   func start(_ started: @escaping (URL?) -> Void) {
