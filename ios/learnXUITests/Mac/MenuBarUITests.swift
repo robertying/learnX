@@ -10,11 +10,12 @@ final class MenuBarUITests: LearnXUITestCase {
     try waitFor(id: "tab-notices")
     let item = try wait(statusItem, "the menu bar item", 10)
 
-    // Closing the last window leaves learnX running, in the menu bar only.
+    // Closing the last window leaves learnX running, in the menu bar only. Leaving the Dock lays the menu bar out
+    // again, and learnX's item has no accessibility element for the moment it takes to apply its new layout.
     try wait(windows.element(boundBy: 0).buttons["_XCUI:CloseWindow"], "the close button", 5).click()
     XCTAssertEqual(windows.count, 0)
     XCTAssertNotEqual(app.state, .notRunning)
-    XCTAssertTrue(item.exists, "the menu bar item went away")
+    XCTAssertTrue(item.waitForExistence(timeout: 5), "the menu bar item went away")
 
     // Open learnX brings a window back.
     item.click()
@@ -91,6 +92,9 @@ final class MenuBarUITests: LearnXUITestCase {
   /// Clicks `element` of learnX through another app (Finder), as a person's click does: XCUITest brings the app an
   /// element belongs to in front before clicking it, which opens a window when learnX has none.
   private func clickWithoutActivating(_ element: XCUIElement) {
+    // Its frame needs its accessibility element, which the menu bar item lacks for a moment after the last window
+    // closes.
+    _ = element.waitForExistence(timeout: 5)
     let finder = XCUIApplication(bundleIdentifier: "com.apple.finder")
     let origin = finder.frame.origin
     let frame = element.frame
