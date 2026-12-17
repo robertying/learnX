@@ -1,4 +1,8 @@
-import { fillSSOScript } from 'helpers/ssoScript';
+import {
+  fillSSOScript,
+  SSO_DEVICE_NAME_MAX_LENGTH,
+  ssoDeviceName,
+} from 'helpers/ssoScript';
 
 const script: string = require('helpers/preval/sso.preval.js');
 const { runInNewContext } = require('vm') as {
@@ -123,5 +127,34 @@ describe('fillSSOScript', () => {
       );
       expect(click).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('ssoDeviceName', () => {
+  it('names the model and the app version', () => {
+    expect(ssoDeviceName('iPhone 17 Pro', '19.4.0')).toBe(
+      'iPhone 17 Pro,learnX/19.4.0',
+    );
+  });
+
+  it('keeps a name of exactly the most characters', () => {
+    const model = 'x'.repeat(SSO_DEVICE_NAME_MAX_LENGTH - 14);
+    expect(ssoDeviceName(model, '19.4.0')).toBe(`${model},learnX/19.4.0`);
+  });
+
+  it('cuts the longest model names short to fit', () => {
+    const name = ssoDeviceName(
+      'iPad Pro (12.9-inch) (5th generation)',
+      '19.4.0',
+    );
+    expect(name).toHaveLength(SSO_DEVICE_NAME_MAX_LENGTH);
+    expect(name).toBe('iPad Pro (12.9-inch) (5th generation,learnX/19.4.0');
+  });
+
+  it('drops a space the cut leaves before the version', () => {
+    const model = `${'x'.repeat(SSO_DEVICE_NAME_MAX_LENGTH - 15)} model`;
+    expect(ssoDeviceName(model, '19.4.0')).toBe(
+      `${'x'.repeat(SSO_DEVICE_NAME_MAX_LENGTH - 15)},learnX/19.4.0`,
+    );
   });
 });
