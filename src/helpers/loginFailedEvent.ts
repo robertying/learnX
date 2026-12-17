@@ -1,7 +1,12 @@
-import { type ApiError, FailReason } from '@robertying/thu-learn-lib';
+import {
+  type ApiError,
+  FailReason,
+  ROAMING_ENTRY_URL,
+} from '@robertying/thu-learn-lib';
+import Urls from 'constants/Urls';
 import { apiReason, isNetworkError } from 'helpers/errors';
 
-/** Where in the login a failure happened, as far as its reason tells. */
+/** Where in the login a failure happened, as far as the error tells. */
 type LoginStep = 'sso' | 'roaming' | 'homepage' | 'unknown';
 
 const STEPS: Partial<Record<FailReason, LoginStep>> = {
@@ -12,6 +17,37 @@ const STEPS: Partial<Record<FailReason, LoginStep>> = {
   [FailReason.DEVICE_NOT_TRUSTED]: 'sso',
   [FailReason.ERROR_ROAMING]: 'roaming',
   [FailReason.INVALID_RESPONSE]: 'homepage',
+};
+
+/**
+ * The step of the login that asked `url`: id.tsinghua's SSO, the roaming
+ * entry that trades the ticket for a Web Learning session, or the homepage
+ * the CSRF token is read from. thu-learn-lib leaves the query out.
+ */
+const stepOfUrl = (url: string): LoginStep => {
+  if (url.startsWith(`${Urls.id}/`)) {
+    return 'sso';
+  }
+  if (url.startsWith(ROAMING_ENTRY_URL)) {
+    return 'roaming';
+  }
+  if (url.startsWith(`${Urls.learn}/f/wlxt/index/course/`)) {
+    return 'homepage';
+  }
+  return 'unknown';
+};
+
+/**
+ * Where in the login `err` happened: by its reason, or for a request that got
+ * no answer in time, by the address thu-learn-lib puts in its `extra`.
+ */
+const stepOf = (err: unknown, reason: FailReason | undefined): LoginStep => {
+  if (reason === FailReason.REQUEST_TIMEOUT) {
+    const url = ((err as Partial<ApiError>).extra as { url?: unknown } | null)
+      ?.url;
+    return typeof url === 'string' ? stepOfUrl(url) : 'unknown';
+  }
+  return (reason && STEPS[reason]) ?? 'unknown';
 };
 
 const REASON_NAMES = new Map<string, string>(
@@ -48,7 +84,7 @@ export const loginFailedEvent = (
   }
   return {
     reason: (reason && REASON_NAMES.get(reason)) ?? 'UNKNOWN',
-    step: (reason && STEPS[reason]) ?? 'unknown',
+    step: stepOf(err, reason),
     http_status: httpStatus(err),
   };
 };

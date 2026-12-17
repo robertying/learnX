@@ -318,7 +318,27 @@ describe('logLoginFailed', () => {
   it('leaves out a login that got no answer, and the mock account', () => {
     logLoginFailed({ reason: FailReason.NETWORK_ERROR }, '2020000000');
     logLoginFailed(error, env.DUMMY_USERNAME);
+    logLoginFailed(new Error('bug'), env.DUMMY_USERNAME);
     expect(native.logEvent).not.toHaveBeenCalled();
+    expect(native.recordError).not.toHaveBeenCalled();
+  });
+
+  it('reports a failure with no thu-learn-lib reason to Crashlytics too', () => {
+    logLoginFailed(new TypeError('bug'), '2020000000');
+    expect(native.logEvent).toHaveBeenCalledWith(
+      'login_failed',
+      expect.objectContaining({ reason: 'UNKNOWN' }),
+    );
+    expect(native.recordError).toHaveBeenCalledWith(
+      'TypeError',
+      'bug',
+      expect.any(Array),
+    );
+  });
+
+  it("doesn't report a failure thu-learn-lib gave a reason", () => {
+    logLoginFailed(error, '2020000000');
+    expect(native.recordError).not.toHaveBeenCalled();
   });
 });
 

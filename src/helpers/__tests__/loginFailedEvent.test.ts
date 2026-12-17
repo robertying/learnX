@@ -1,4 +1,4 @@
-import { FailReason } from '@robertying/thu-learn-lib';
+import { FailReason, ROAMING_ENTRY_URL } from '@robertying/thu-learn-lib';
 import { loginFailedEvent } from 'helpers/loginFailedEvent';
 
 it.each([
@@ -30,7 +30,41 @@ it.each([
     { reason: 'INVALID_RESPONSE', step: 'homepage', http_status: '200' },
   ],
   [
-    { reason: FailReason.REQUEST_TIMEOUT, extra: { url: 'https://x' } },
+    {
+      reason: FailReason.REQUEST_TIMEOUT,
+      extra: {
+        url: 'https://id.tsinghua.edu.cn/do/off/ui/auth/login/check',
+        timeout: 60000,
+      },
+    },
+    { reason: 'REQUEST_TIMEOUT', step: 'sso', http_status: 'none' },
+  ],
+  [
+    {
+      reason: FailReason.REQUEST_TIMEOUT,
+      extra: { url: ROAMING_ENTRY_URL, timeout: 60000 },
+    },
+    { reason: 'REQUEST_TIMEOUT', step: 'roaming', http_status: 'none' },
+  ],
+  [
+    {
+      reason: FailReason.REQUEST_TIMEOUT,
+      extra: {
+        url: 'https://learn.tsinghua.edu.cn/f/wlxt/index/course/student/',
+        timeout: 60000,
+      },
+    },
+    { reason: 'REQUEST_TIMEOUT', step: 'homepage', http_status: 'none' },
+  ],
+  [
+    {
+      reason: FailReason.REQUEST_TIMEOUT,
+      extra: { url: 'https://learn.tsinghua.edu.cn/b/other', timeout: 60000 },
+    },
+    { reason: 'REQUEST_TIMEOUT', step: 'unknown', http_status: 'none' },
+  ],
+  [
+    { reason: FailReason.REQUEST_TIMEOUT },
     { reason: 'REQUEST_TIMEOUT', step: 'unknown', http_status: 'none' },
   ],
   [
