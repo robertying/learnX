@@ -22,8 +22,9 @@ export const fillSSOScript = (script: string, values: SSOScriptValues) =>
 /**
  * The most characters id.tsinghua.edu.cn saves as a trusted browser's name.
  * A longer name fails the save (the page says 未知异常) and the device is never
- * trusted. The server doesn't publish the limit: 49 characters saved and 51
- * didn't (issue 1991, "iPad Pro (12.9-inch) (5th generation),learnX/19.4.0").
+ * trusted. The server doesn't publish the limit; a 49-character name saved
+ * and a 51-character one doesn't (issue 1991, "iPad Pro (12.9-inch) (5th
+ * generation),learnX/19.4.0").
  */
 export const SSO_DEVICE_NAME_MAX_LENGTH = 50;
 
