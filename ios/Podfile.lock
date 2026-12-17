@@ -291,7 +291,7 @@ PODS:
   - React-Core (0.89.1):
     - React-Core-prebuilt
     - React-Core/Default (= 0.89.1)
-  - React-Core-prebuilt (0.89.0):
+  - React-Core-prebuilt (0.89.1):
     - ReactNativeDependencies
   - React-Core/CoreModulesHeaders (0.89.1):
     - React-Core-prebuilt
@@ -3228,7 +3228,7 @@ SPEC CHECKSUMS:
   React-bridging: e66bd96208ef3881853d60658c8b208256995f79
   React-callinvoker: d9161b995a7d7f92f787feb5e7f8aacdcc489e75
   React-Core: 4c903b086f2009b0967cfeb61ef0fda58c09387c
-  React-Core-prebuilt: 64c9262ac9aa99938715bca6f391f51131a5600e
+  React-Core-prebuilt: b8ad1c8e1667a1fc654b1e96bcae8e43789954a1
   React-CoreModules: 8eb1250a27bef9bc3c0b0133c5e4f7192b211c50
   React-cxxreact: b93ef30de651f39bfd52329582de0197618eda36
   React-cxxstableapi: fb532197e98645fc67a784a5460420c4609bef2a
