@@ -16,7 +16,7 @@ buildscript {
         // that is published only up to 2.4.20. Move once expo-modules-core uses
         // a pika-gradle with a build for the newer Kotlin.
         kotlinVersion = "2.4.20"
-        kspVersion = "2.3.15"
+        kspVersion = "2.3.16"
         // The app and modules/crashlytics link the same Firebase.
         firebaseBomVersion = "35.3.0"
         // Unit tests of the local modules (modules/*/android/src/test).

@@ -1,17 +1,17 @@
 diff --git a/android/build.gradle b/android/build.gradle
-index 74c89680438985b01b2bc442225ab852880d0cb0..c3a781a569a96b68272dfb802629986c6b58a932 100644
+index b85dc829da50435d2df7a4a7e2a5600bc7d0aa99..46101d8211479a76e79c45e5ab3ab2a285c0fc47 100644
 --- a/android/build.gradle
 +++ b/android/build.gradle
-@@ -38,10 +38,10 @@ android {
- dependencies {
+@@ -39,10 +39,10 @@ dependencies {
    implementation 'com.facebook.react:react-android'
  
+   implementation 'androidx.activity:activity-compose:1.10.1'
 -  implementation 'androidx.compose.foundation:foundation-android:1.12.1'
 -  implementation 'androidx.compose.ui:ui-android:1.12.1'
 -  implementation "androidx.compose.material3:material3:1.5.0-beta01"
 -  implementation 'androidx.compose.material3:material3-android:1.5.0-beta01'
-+  implementation 'androidx.compose.foundation:foundation-android:1.13.0'
-+  implementation 'androidx.compose.ui:ui-android:1.13.0'
++  implementation 'androidx.compose.foundation:foundation-android:1.13.1'
++  implementation 'androidx.compose.ui:ui-android:1.13.1'
 +  implementation "androidx.compose.material3:material3:1.5.0"
 +  implementation 'androidx.compose.material3:material3-android:1.5.0'
    implementation 'androidx.lifecycle:lifecycle-runtime:2.10.0'
@@ -276,10 +276,10 @@ index 2a5e57bc85660a666fc95f42b5a284ba16ebaf53..91b94ed76c30980c4d0e50eaaad0ba7e
       * A time interval to display as a live-updating timer.
       * @platform ios 16.0+
 diff --git a/build/swift-ui/modifiers/index.d.ts b/build/swift-ui/modifiers/index.d.ts
-index 7bc2b5820719d8365992ea99a13da91f0ddcea0b..558e6bd7158ec2cbcb1581a3cc11b79b309c8c15 100644
+index 6151bec02adc45b2c18dab602f369204c7751ee6..57be5f8c4b4044b048831b1cd8f0f9d867d1a344 100644
 --- a/build/swift-ui/modifiers/index.d.ts
 +++ b/build/swift-ui/modifiers/index.d.ts
-@@ -930,7 +930,9 @@ export declare const listRowSpacing: (spacing?: number) => ModifierConfig;
+@@ -958,7 +958,9 @@ export declare const listRowSpacing: (spacing?: number) => ModifierConfig;
   * </HStack>
   * ```
   */
@@ -291,10 +291,10 @@ index 7bc2b5820719d8365992ea99a13da91f0ddcea0b..558e6bd7158ec2cbcb1581a3cc11b79b
   * Sets the truncation mode for lines of text that are too long to fit in the available space.
   * @param mode - The truncation mode that specifies where to truncate the text within the text view, if needed.
 diff --git a/build/swift-ui/modifiers/index.js b/build/swift-ui/modifiers/index.js
-index 585925d1f0bce19e91e819cd2fba3b96d3f0de81..1ef94c992f00791d73e122431ebaa6a3d1cdf2f2 100644
+index ce273756e313f3836add1a8fc51ed285d989b797..02cea833b3c26b0b7eea4b0c9811e24b79301b3c 100644
 --- a/build/swift-ui/modifiers/index.js
 +++ b/build/swift-ui/modifiers/index.js
-@@ -859,9 +859,10 @@ export function frame(params) {
+@@ -858,9 +858,10 @@ export function scrollTargetBehavior(behavior, options) {
   *   <Text>The separator starts 32 points from the leading edge</Text>
   * </HStack>
   * ```
@@ -674,10 +674,10 @@ index 788da8626d019e9b861bc712e0c8d8db968a98ae..de7acbeadf55e9f3a74053d0c752104f
    /**
     * A time interval to display as a live-updating timer.
 diff --git a/src/swift-ui/modifiers/index.ts b/src/swift-ui/modifiers/index.ts
-index f72fa9bf872e0acca38b2328cf94dc123ef79182..ccb998ea877cd9240ace5beaedb36bcd341c5ac1 100644
+index 27985c8ebf12232ee9f1459cbfebd42581ba0641..bb9cf21e0ad21fa387163e7f7b40bd096b773889 100644
 --- a/src/swift-ui/modifiers/index.ts
 +++ b/src/swift-ui/modifiers/index.ts
-@@ -1247,8 +1247,9 @@ export const listRowSpacing = (spacing?: number) => createModifier('listRowSpaci
+@@ -1284,8 +1284,9 @@ export const listRowSpacing = (spacing?: number) => createModifier('listRowSpaci
   */
  export const alignmentGuide = (
    guide: 'leading' | 'center' | 'trailing' | 'listRowSeparatorLeading' | 'listRowSeparatorTrailing',
