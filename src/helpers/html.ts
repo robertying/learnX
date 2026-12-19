@@ -99,9 +99,11 @@ export const getWebViewTemplate = (
           images
             ? `
         /* An image still loading (preval/imagePlaceholders.js): a soft
-           block that breathes, in the image's shape when it has one. */
+           block that breathes, in the image's shape when it has one. The
+           first color is for web views without color-mix(). */
         img.learnx-image-loading {
           background-color: rgba(128, 128, 128, 0.2);
+          background-color: color-mix(in srgb, currentColor 18%, transparent);
           border-radius: 6px;
           animation: learnx-image-loading 1s ease-in-out infinite alternate;
         }
@@ -111,7 +113,7 @@ export const getWebViewTemplate = (
         }
         @keyframes learnx-image-loading {
           to {
-            opacity: 0.5;
+            opacity: 0.6;
           }
         }
         @media (prefers-reduced-motion: reduce) {
