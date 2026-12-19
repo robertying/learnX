@@ -39,6 +39,22 @@ describe('getWebViewTemplate', () => {
     );
   });
 
+  it('shows placeholders only when there are images, after dark mode', () => {
+    expect(getWebViewTemplate('<p>hello</p>', 'token')).not.toContain(
+      'showImagePlaceholders',
+    );
+
+    const html = getWebViewTemplate(
+      '<p><img src="a.png" /></p>',
+      'token',
+      darkColors,
+    );
+    expect(html).toContain('img.learnx-image-loading {');
+    expect(html).toMatch(
+      /applyDarkMode\([\s\S]*function showImagePlaceholders[\s\S]*showImagePlaceholders\(document\.querySelector\("#root"\)\);/,
+    );
+  });
+
   it('inlines KaTeX when there is math', () => {
     const html = getWebViewTemplate('<p>$$x^2$$</p>', 'token');
     expect(html).toContain('renderMathInElement');

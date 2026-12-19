@@ -11,12 +11,17 @@ const katex = require('./preval/katex.preval.js');
 
 const linkTaps = require('./preval/linkTaps.preval.js');
 
+const imagePlaceholders = require('./preval/imagePlaceholders.preval.js');
+
 /**
  * Whether the content has math for KaTeX's auto-render, using its default
  * delimiters ($$...$$, \(...\), \[...\] and \begin{...} environments).
  */
 export const hasMath = (content: string) =>
   /\$\$|\\\(|\\\[|\\begin\{/.test(content);
+
+/** Whether the content has images, which get placeholders while they load. */
+const hasImages = (content: string) => /<img\b/i.test(content);
 
 export interface WebViewTemplateColors {
   dark: boolean;
@@ -37,8 +42,9 @@ const contentLanguage = (content: string) =>
  * Wraps course-site HTML (notice and assignment descriptions) into a page for
  * AutoHeightWebView, without margins of its own: the page sits in a form row,
  * which has them. KaTeX (~300 KB) is only inlined when the content has
- * math, and dark mode is a small script (`preval/darkMode.js`). Links and
- * sources on Web Learning get the session's `csrfToken`.
+ * math and image placeholders only when it has images, and dark mode is a
+ * small script (`preval/darkMode.js`). Links and sources on Web Learning get
+ * the session's `csrfToken`.
  */
 export const getWebViewTemplate = (
   content: string,
@@ -46,6 +52,7 @@ export const getWebViewTemplate = (
   colors?: WebViewTemplateColors,
 ) => {
   const math = hasMath(content);
+  const images = hasImages(content);
   const dark = colors?.dark ?? false;
   const nonce = getScriptNonce();
   return `
@@ -88,6 +95,33 @@ export const getWebViewTemplate = (
         img {
           max-width: 100% !important;
           height: auto !important;
+        }${
+          images
+            ? `
+        /* An image still loading (preval/imagePlaceholders.js): a soft
+           block that breathes, in the image's shape when it has one. The
+           first color is for web views without color-mix(). */
+        img.learnx-image-loading {
+          background-color: rgba(128, 128, 128, 0.2);
+          background-color: color-mix(in srgb, currentColor 18%, transparent);
+          border-radius: 6px;
+          animation: learnx-image-loading 1s ease-in-out infinite alternate;
+        }
+        img.learnx-image-unsized {
+          width: 100%;
+          height: 8em !important;
+        }
+        @keyframes learnx-image-loading {
+          to {
+            opacity: 0.6;
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          img.learnx-image-loading {
+            animation: none;
+          }
+        }`
+            : ''
         }${
           colors?.linkColor
             ? `
@@ -162,6 +196,18 @@ export const getWebViewTemplate = (
       <script nonce="${nonce}">
         ${darkMode}
         applyDarkMode(document.querySelector("#root"), ${JSON.stringify(colors?.backgroundColor ?? '')});
+      </script>
+      `
+          : ''
+      }
+      ${
+        images
+          ? `
+      <script nonce="${nonce}">
+        // After dark mode, which would otherwise darken the placeholders'
+        // color into the page's and keep it once the images load.
+        ${imagePlaceholders}
+        showImagePlaceholders(document.querySelector("#root"));
       </script>
       `
           : ''
