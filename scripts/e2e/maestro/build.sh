@@ -14,7 +14,8 @@
 # it, after cloning the base and applying the patches there if it doesn't
 # exist: for changing the patches or moving them to a new Maestro release.
 #
-# Needs Xcode, JDK 17 and the Android SDK (platform 37).
+# Needs Xcode, JDK 17 and the Android SDK (platform 37, and the build tools
+# android/build.gradle names).
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -89,6 +90,10 @@ sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 if [ ! -d "$sdk/platforms/android-37" ] && [ -d "$sdk/platforms/android-37.0" ]; then
   sed -i '' 's/^    compileSdk = 37$/    compileSdkVersion("android-37.0")/' maestro-android/build.gradle.kts
 fi
+# Built with learnX's build tools: without a version, Maestro's Android Gradle
+# plugin takes its default, an older one Gradle would install into the SDK.
+build_tools="$(sed -n 's/^ *buildToolsVersion = "\(.*\)"$/\1/p' "$here/../../../android/build.gradle")"
+sed -i '' "s/^android {.*/android { buildToolsVersion = \"$build_tools\"/" maestro-android/build.gradle.kts
 ANDROID_HOME="$sdk" ./gradlew --no-daemon :maestro-android:assemble :maestro-android:copyMaestroServer >&2
 
 # installDist bundles the iOS driver, which buildIosDriver builds (always, since
