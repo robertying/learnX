@@ -6,14 +6,14 @@ import { dataSource } from 'data/source';
 import type { PickedAttachment } from 'data/submissionDrafts';
 import { getExtension, withExtension } from 'helpers/filename';
 import { interpolate, translationsFor } from 'helpers/i18n';
-import { removeTags } from 'helpers/text';
+import { editorText } from 'helpers/text';
 
 /**
  * What the content input starts with: the submitted text, tags removed. The
  * server's copy can end in a stray `-->`, which is dropped too.
  */
 export const initialSubmissionContent = (submittedContent?: string) =>
-  removeTags(submittedContent?.replace('-->', ''));
+  editorText(submittedContent ?? '');
 
 /**
  * The answer as the website's editor sends it: HTML, one paragraph per line.
