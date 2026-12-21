@@ -165,7 +165,7 @@ let lastUpNext: string | undefined;
  * `services/surfaces` reports it and tries again.
  *
  * The widget picks what's on now from the props by its own clock, so iOS gets
- * one set of props in a timeline entry at each class start and end. Android
+ * the same props at day label changes and class starts and ends. Android
  * has no timelines; its widget redraws every half hour.
  */
 export function updateUpNextWidget(classes: UpcomingClass[] = []) {

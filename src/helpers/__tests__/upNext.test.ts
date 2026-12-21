@@ -58,6 +58,19 @@ describe('upcomingClasses', () => {
 });
 
 describe('upNextTimes', () => {
+  it('changes from date to weekday, tomorrow and today at Beijing midnight', () => {
+    const now = Date.parse('2026-11-01T23:50:00+08:00');
+    const classes = [{ start: at('08:00'), end: at('09:35') }];
+    expect(upNextTimes(classes, { now })).toEqual([
+      now,
+      Date.parse('2026-11-03T00:00:00+08:00'),
+      Date.parse('2026-11-08T00:00:00+08:00'),
+      at('00:00'),
+      at('08:00'),
+      at('09:35'),
+    ]);
+  });
+
   it('changes now, and at each start and end', () => {
     const classes = [
       { start: at('09:50'), end: at('12:15') },
