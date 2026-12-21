@@ -196,6 +196,7 @@ patchedDependencies:
   expo-document-picker@58.0.5: f6b22f329e4dd4b82362600de611418bab926a130f3793ec089256a637d47146
   expo-modules-core@58.2.3: a3fefb97ab33b870bb8c6da865bfb1fd8352c756b8dcb6eae1e74943312cc7b5
   expo-modules-jsi@58.0.24: efba74049425e7e0dc21189f9a1d6d5a6a54c11fdd5a1b70947a40e81f52af64
+  expo-task-manager@58.0.16: 47db68480c00ca16a3d6e4e73e75219fadc226ed7e8a7151a18bc6b1ad336522
   expo-widgets@58.0.34: 0ef10936f953df96f736d2d0137f0b5338775900e37b92ee30b8389981bc103b
   react-native-bottom-tabs@1.5.1: 0e07b2d2932ee636f5316c1b912ff98487b463176ce29a7f8fb76f0331331219
   react-native-pager-view@10.0.3: da0b1a8d1b06c1378b4cf4e23824ad81c87ac25f20a67aae0e125a474c952179
@@ -367,7 +368,7 @@ importers:
         version: 58.0.5(expo-font@58.0.12(expo@58.1.4)(react-native@0.89.1(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(expo@58.1.4)(react-native@0.89.1(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       expo-task-manager:
         specifier: 58.0.16
-        version: 58.0.16(expo@58.1.4)(react-native@0.89.1(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))
+        version: 58.0.16(patch_hash=47db68480c00ca16a3d6e4e73e75219fadc226ed7e8a7151a18bc6b1ad336522)(expo@58.1.4)(react-native@0.89.1(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))
       expo-updates:
         specifier: 58.0.24
         version: 58.0.24(expo@58.1.4)(react-native@0.89.1(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)
@@ -11242,7 +11243,7 @@ snapshots:
   expo-background-task@58.0.15(patch_hash=2f10f03dcbcff6feb6ff94a57f1b1860f1a4519e800d6c053195c768e33236f0)(expo@58.1.4)(react-native@0.89.1(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)):
     dependencies:
       expo: 58.1.4(4625b71b696b42427dd564da1a6ba335)
-      expo-task-manager: 58.0.16(expo@58.1.4)(react-native@0.89.1(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))
+      expo-task-manager: 58.0.16(patch_hash=47db68480c00ca16a3d6e4e73e75219fadc226ed7e8a7151a18bc6b1ad336522)(expo@58.1.4)(react-native@0.89.1(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))
     transitivePeerDependencies:
       - react-native
 
@@ -11397,7 +11398,7 @@ snapshots:
       react-native: 0.89.1(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)
       sf-symbols-typescript: 2.2.0
 
-  expo-task-manager@58.0.16(expo@58.1.4)(react-native@0.89.1(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)):
+  expo-task-manager@58.0.16(patch_hash=47db68480c00ca16a3d6e4e73e75219fadc226ed7e8a7151a18bc6b1ad336522)(expo@58.1.4)(react-native@0.89.1(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)):
     dependencies:
       expo: 58.1.4(4625b71b696b42427dd564da1a6ba335)
       react-native: 0.89.1(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)

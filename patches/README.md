@@ -95,6 +95,14 @@ iOS: `IRuntimeCompat.h` reads React Native's version from `react/utils/ReactNati
 
 **Tested by:** `scripts/__tests__/expoModulesJSIHeader.test.ts`; the iOS and Mac release builds (`bundle exec fastlane ios build`, `bundle exec fastlane mac build`)
 
+## `expo-task-manager`
+
+Android: a background task event that JavaScript doesn't take within the 2 minutes upstream gives it fails as upstream's does, but leaves the headless app running instead of destroying it. The app's bundle may still be loading then (the system can freeze a background process for minutes), and destroying a React instance while its bundle runs fails the native modules the bundle sets up, which crashed the app with a fatal JavaScript error (Reanimated's `installTurboModule` on a Huawei phone, 19.5.0). The running app takes the later events once it loads. Also builds against `unimodules-app-loader` through Expo's dependency lookup (upstream's fix in 59.0.0), so the module builds from source when that one is prebuilt.
+
+**Drop when:** Upstream keeps a loading headless app when an event isn't delivered, or doesn't destroy a React instance while its bundle runs.
+
+**Tested by:** `android/patch-tests/src/test/java/io/robertying/learnx/patches/ExpoTaskManagerPatchTest.kt`
+
 ## `expo-widgets`
 
 - iOS: compiles out Live Activities on Mac Catalyst, leaves `isActivityFullscreen` out of a Live Activity's environment (Xcode 27's SDK marks it back-deployed to iOS 17, but iOS 17's WidgetKit doesn't export it, so linking it stops the app from launching there), and a `ViewThatFitsView` for widget layouts.

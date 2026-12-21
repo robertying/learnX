@@ -126,6 +126,7 @@
         "buildFromSource": [
           "expo-calendar",
           "expo-document-picker",
+          "expo-task-manager",
           "expo-ui"
         ]
       }
