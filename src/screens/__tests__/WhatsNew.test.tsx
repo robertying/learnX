@@ -1,24 +1,24 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 import { useAppStateStore } from 'data/appState';
 import { t } from 'helpers/i18n';
-import { displayVersion, whatsNewContext } from 'helpers/whatsNew';
+import { formatVersion, getWhatsNewContext } from 'helpers/whatsNew';
 import WhatsNew from 'screens/WhatsNew';
 import packageJson from '../../../package.json';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 jest.mock('helpers/whatsNew', () => ({
   ...jest.requireActual('helpers/whatsNew'),
-  whatsNewContext: jest.fn(),
+  getWhatsNewContext: jest.fn(),
 }));
 
 const goBack = jest.fn();
 const navigation = { push: jest.fn(), getParent: () => ({ goBack }) };
 const renderScreen = (params: { version: string; preview?: boolean }) =>
-  render(<WhatsNew {...screenProps({ navigation, route: { params } })} />);
+  render(<WhatsNew {...buildScreenProps({ navigation, route: { params } })} />);
 
 beforeEach(() => {
   useAppStateStore.setState({ whatsNewSeenVersion: null });
-  jest.mocked(whatsNewContext).mockReturnValue({
+  jest.mocked(getWhatsNewContext).mockReturnValue({
     version: '19.0.0',
     nativeVersion: '18.0.2',
     platform: 'android',
@@ -28,7 +28,7 @@ beforeEach(() => {
 it('shows the highlights this install has, and marks the running version seen', async () => {
   await renderScreen({ version: '19.0.0' });
   expect(
-    screen.getByText(t('whatsNewTitle', { version: displayVersion('19.0.0') })),
+    screen.getByText(t('whatsNewTitle', { version: formatVersion('19.0.0') })),
   ).toBeTruthy();
   // An over-the-air update on an 18.x install: only the JS-only highlight.
   expect(screen.getByText(t('whatsNew19TodayTitle'))).toBeTruthy();

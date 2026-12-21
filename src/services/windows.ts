@@ -45,7 +45,7 @@ export const usePrimaryWindow = () => useWindowsStore(state => state.ids[0]);
  * The window that what the person does or opens is for: the one UIKit says
  * (`targetWindowId`) when it's one of the app's roots, else the oldest one.
  */
-export const targetWindow = (): string | undefined => {
+export const getTargetWindow = (): string | undefined => {
   const { ids } = useWindowsStore.getState();
   const target = Windows?.targetWindowId();
   return target && ids.includes(target) ? target : ids[0];
@@ -53,7 +53,7 @@ export const targetWindow = (): string | undefined => {
 
 /** Whether an event is for the window `id`. With no id, it's the only one. */
 export const isTargetWindow = (id: string | undefined) =>
-  id === undefined || targetWindow() === id;
+  id === undefined || getTargetWindow() === id;
 
 /** Whether "Open in New Window" can be offered: iPad and Mac. */
 export const canOpenWindows = () => Windows?.supportsMultipleWindows() ?? false;

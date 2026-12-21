@@ -1,5 +1,8 @@
 import { Assignment } from 'data/types/state';
-import { deadlineTimeline, upcomingDeadlines } from 'helpers/widgetDeadlines';
+import {
+  buildDeadlineTimeline,
+  getUpcomingDeadlines,
+} from 'helpers/widgetDeadlines';
 
 const now = Date.parse('2026-03-15T12:00:00Z');
 
@@ -18,14 +21,14 @@ const assignment = (
     ...extra,
   }) as Assignment;
 
-const ids = (result: ReturnType<typeof upcomingDeadlines>) =>
+const ids = (result: ReturnType<typeof getUpcomingDeadlines>) =>
   result.deadlines.map(d => d.id);
 
 const options = { hiddenCourses: [], archived: [], now };
 
-describe('upcomingDeadlines', () => {
+describe('getUpcomingDeadlines', () => {
   it('lists future deadlines earliest first, as timestamps', () => {
-    const result = upcomingDeadlines(
+    const result = getUpcomingDeadlines(
       [
         assignment('later', '2026-03-20T00:00:00Z'),
         assignment('past', '2026-03-14T00:00:00Z'),
@@ -45,7 +48,7 @@ describe('upcomingDeadlines', () => {
   });
 
   it('leaves out submitted, archived and hidden-course assignments', () => {
-    const result = upcomingDeadlines(
+    const result = getUpcomingDeadlines(
       [
         assignment('done', '2026-03-16T00:00:00Z', { submitted: true }),
         assignment('archived', '2026-03-16T00:00:00Z'),
@@ -58,7 +61,7 @@ describe('upcomingDeadlines', () => {
   });
 
   it('keeps the first `limit` and counts the rest', () => {
-    const result = upcomingDeadlines(
+    const result = getUpcomingDeadlines(
       ['b', 'a', 'c'].map(id => assignment(id, '2026-03-16T00:00:00Z')),
       { ...options, limit: 2 },
     );
@@ -67,9 +70,9 @@ describe('upcomingDeadlines', () => {
   });
 });
 
-describe('deadlineTimeline', () => {
+describe('buildDeadlineTimeline', () => {
   it('starts now and adds an entry as each deadline turns orange, red and passes', () => {
-    const timeline = deadlineTimeline(
+    const timeline = buildDeadlineTimeline(
       [
         assignment('b', '2026-03-17T00:00:00Z'),
         assignment('a', '2026-03-16T00:00:00Z'),
@@ -94,7 +97,7 @@ describe('deadlineTimeline', () => {
   });
 
   it('keeps to the given number of entries', () => {
-    const timeline = deadlineTimeline(
+    const timeline = buildDeadlineTimeline(
       ['a', 'b', 'c'].map((id, i) =>
         assignment(id, `2026-03-1${6 + i}T00:00:00Z`),
       ),

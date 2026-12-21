@@ -5,10 +5,10 @@ import DeviceInfo from 'constants/DeviceInfo';
 import { setWhatsNewSeen } from 'data/appState';
 import { t } from 'helpers/i18n';
 import {
-  applicableHighlights,
-  displayVersion,
+  getApplicableHighlights,
+  formatVersion,
   releases,
-  whatsNewContext,
+  getWhatsNewContext,
 } from 'helpers/whatsNew';
 import { WhatsNewStackParams } from 'navigation/types';
 
@@ -23,12 +23,12 @@ type Props = NativeStackScreenProps<WhatsNewStackParams, 'WhatsNew'>;
 const WhatsNew: React.FC<Props> = ({ navigation, route }) => {
   const { version, preview } = route.params;
   const release = releases.find(item => item.version === version);
-  const context = whatsNewContext();
+  const context = getWhatsNewContext();
   // A preview counts the install as having the release's native code, so it
   // lists every row this platform would get.
   const highlights = !release
     ? []
-    : applicableHighlights(release, {
+    : getApplicableHighlights(release, {
         ...context,
         nativeVersion: preview ? release.version : context.nativeVersion,
       });
@@ -42,7 +42,7 @@ const WhatsNew: React.FC<Props> = ({ navigation, route }) => {
     <FeatureList
       testID="whats-new"
       sheet
-      title={t('whatsNewTitle', { version: displayVersion(version) })}
+      title={t('whatsNewTitle', { version: formatVersion(version) })}
       features={highlights.map(highlight => ({
         icon: highlight.icon,
         title: t(highlight.title),

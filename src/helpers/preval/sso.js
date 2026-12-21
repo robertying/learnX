@@ -138,19 +138,19 @@
   // fingerprint from the password form (data-id "theform") when it's sent, so
   // those two tabs are hidden.
   const HIDDEN_TAB_IDS = ['smrz', 'webAuthn'];
-  const tabSelector = (ids, suffix = '') =>
+  const buildTabSelector = (ids, suffix = '') =>
     ids.map(id => '.dttab > [data-id="' + id + '"]' + suffix).join(', ');
   const hideOtherLoginMethods = () => {
     const style = document.createElement('style');
     style.textContent =
-      tabSelector(HIDDEN_TAB_IDS) + ' { display: none !important; }';
+      buildTabSelector(HIDDEN_TAB_IDS) + ' { display: none !important; }';
     (document.head || document.documentElement).appendChild(style);
   };
 
   /** Switches to the password form when the page opened on a hidden tab. */
   const showPasswordForm = () => {
-    if (document.querySelector(tabSelector(HIDDEN_TAB_IDS, '.active'))) {
-      document.querySelector(tabSelector(['theform']))?.click();
+    if (document.querySelector(buildTabSelector(HIDDEN_TAB_IDS, '.active'))) {
+      document.querySelector(buildTabSelector(['theform']))?.click();
     }
   };
 

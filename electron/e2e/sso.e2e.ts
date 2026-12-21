@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
-import { exact } from './maestroEnv.ts';
+import { matchExact } from './maestroEnv.ts';
 
 const NOBODY = 'learnx-e2e-nobody';
 const LOGIN_PAGE = fs.readFileSync(
@@ -56,8 +56,8 @@ test('opens Tsinghua’s login page for an account that isn’t the mock', async
   window,
 }) => {
   await fillLogin(window);
-  await window.getByRole('button', { name: exact('T_login') }).click();
-  await window.getByRole('button', { name: exact('T_continue') }).click();
+  await window.getByRole('button', { name: matchExact('T_login') }).click();
+  await window.getByRole('button', { name: matchExact('T_continue') }).click();
 
   await expectSSOPage(window);
   // learnX's script filled in the form, which stays unsent.
@@ -73,8 +73,8 @@ test('stays on the login page when the confirmation is cancelled', async ({
   window,
 }) => {
   await fillLogin(window);
-  await window.getByRole('button', { name: exact('T_login') }).click();
-  await window.getByRole('button', { name: exact('T_cancel') }).click();
+  await window.getByRole('button', { name: matchExact('T_login') }).click();
+  await window.getByRole('button', { name: matchExact('T_cancel') }).click();
   await expect(window.getByTestId('login-username')).toBeVisible();
   await expect(window.locator('webview')).toHaveCount(0);
 });
@@ -88,7 +88,7 @@ test('asks before opening Tsinghua’s page when Enter logs in', async ({
   await window.getByTestId('login-password').press('Enter');
   const dialog = window.getByRole('dialog');
   await expect(
-    dialog.getByRole('button', { name: exact('T_continue') }),
+    dialog.getByRole('button', { name: matchExact('T_continue') }),
   ).toBeFocused();
   await expect(window.locator('webview')).toHaveCount(0);
   // Its own press does.

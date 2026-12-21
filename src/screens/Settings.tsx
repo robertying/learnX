@@ -24,13 +24,13 @@ import { useLoggedIn } from 'data/auth';
 import { useAppState } from 'data/appState';
 import { useCredentialsStore } from 'data/credentials';
 import {
-  sameDetailRoot,
+  isSameDetailRoot,
   useDetailRoot,
   useShowDetail,
 } from 'hooks/useDetailNavigator';
-import { calendarSettingsTitle } from 'helpers/calendar/details';
+import { getCalendarSettingsTitle } from 'helpers/calendar/details';
 import { t } from 'helpers/i18n';
-import { findWhatsNew, releases, whatsNewContext } from 'helpers/whatsNew';
+import { findWhatsNew, releases, getWhatsNewContext } from 'helpers/whatsNew';
 import {
   MainStackScreenProps,
   SettingDetailParams,
@@ -45,8 +45,8 @@ type Props = MainStackScreenProps<SettingsStackParams, 'Settings'>;
  * one with every row of this platform, since their version is usually
  * behind it.
  */
-const latestWhatsNew = () => {
-  const found = findWhatsNew(whatsNewContext());
+const getLatestWhatsNew = () => {
+  const found = findWhatsNew(getWhatsNewContext());
   if (found) {
     return { version: found.version };
   }
@@ -63,7 +63,7 @@ const Settings: React.FC<Props> = ({ navigation }) => {
   const detailRoot = useDetailRoot();
   const linkTo = (name: keyof SettingDetailParams) => ({
     onPress: () => show(name),
-    opened: sameDetailRoot(detailRoot, { name }),
+    opened: isSameDetailRoot(detailRoot, { name }),
   });
   const graduate = useSettings(settings => settings.graduate);
 
@@ -77,7 +77,7 @@ const Settings: React.FC<Props> = ({ navigation }) => {
   const installer = useUpdateInstaller(update, {
     onViewChangelog: () => show('Changelog'),
   });
-  const whatsNew = latestWhatsNew();
+  const whatsNew = getLatestWhatsNew();
   // The Mac, and Electron on Windows (and a Mac dev run): off until the user
   // turns it on.
   const loginItem = useLoginItem();
@@ -171,7 +171,7 @@ const Settings: React.FC<Props> = ({ navigation }) => {
           <FormLink
             icon="calendar"
             testID="settings-calendar"
-            title={calendarSettingsTitle()}
+            title={getCalendarSettingsTitle()}
             {...linkTo('CalendarSettings')}
           />
           <FormLink

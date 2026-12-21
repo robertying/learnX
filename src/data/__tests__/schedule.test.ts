@@ -3,15 +3,15 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { FailReason } from '@robertying/thu-learn-lib';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { useAuthStore } from 'data/auth';
-import { coursesQuery, schoolSemesterQuery } from 'data/queries';
+import { buildCoursesQuery, schoolSemesterQuery } from 'data/queries';
 import { clearQueryCache, queryClient } from 'data/queryClient';
 import dayjs from 'dayjs';
 import {
-  calendarWeekQuery,
+  buildCalendarWeekQuery,
   fetchCalendarRange,
   getCachedWeekSessions,
   useWeekSchedule,
-  weekSessions,
+  getWeekSessions,
 } from 'data/schedule';
 import { resetSettings, setSetting } from 'data/settings';
 import { dataSource } from 'data/source';
@@ -64,7 +64,7 @@ const calendar: CalendarClass[] = [
   },
 ];
 
-describe('weekSessions', () => {
+describe('getWeekSessions', () => {
   const base = {
     courses,
     startDate: termStart,
@@ -73,7 +73,7 @@ describe('weekSessions', () => {
   };
 
   it("prefers the registrar's calendar over the courses' times", () => {
-    const { sessions, source } = weekSessions({ ...base, calendar });
+    const { sessions, source } = getWeekSessions({ ...base, calendar });
     expect(source).toBe('calendar');
     expect(sessions).toEqual([
       expect.objectContaining({ courseId: 'phys', location: '四教4102' }),
@@ -81,23 +81,26 @@ describe('weekSessions', () => {
   });
 
   it("works the week out from the courses' times without a calendar", () => {
-    const { sessions, source } = weekSessions({ ...base, calendar: undefined });
+    const { sessions, source } = getWeekSessions({
+      ...base,
+      calendar: undefined,
+    });
     expect(source).toBe('courses');
     expect(sessions.map(s => s.courseId)).toEqual(['calc', 'phys']);
   });
 
   it('has nothing to go on without courses or the first day', () => {
-    expect(weekSessions({ ...base, calendar: undefined, courses: [] })).toEqual(
-      { sessions: [], source: 'none' },
-    );
     expect(
-      weekSessions({ ...base, calendar: undefined, startDate: '' }),
+      getWeekSessions({ ...base, calendar: undefined, courses: [] }),
+    ).toEqual({ sessions: [], source: 'none' });
+    expect(
+      getWeekSessions({ ...base, calendar: undefined, startDate: '' }),
     ).toEqual({ sessions: [], source: 'none' });
   });
 
   it('leaves hidden courses out, keeping classes of unknown courses', () => {
     const unmatched = { ...calendar[0], courseName: 'Seminar' };
-    const { sessions } = weekSessions({
+    const { sessions } = getWeekSessions({
       ...base,
       calendar: [...calendar, unmatched],
       hiddenCourses: ['phys'],
@@ -108,7 +111,7 @@ describe('weekSessions', () => {
   });
 
   it('keeps the classes of the courses that are not hidden', () => {
-    const { sessions } = weekSessions({
+    const { sessions } = getWeekSessions({
       ...base,
       calendar,
       hiddenCourses: ['calc'],
@@ -117,7 +120,7 @@ describe('weekSessions', () => {
   });
 });
 
-describe('calendarWeekQuery', () => {
+describe('buildCalendarWeekQuery', () => {
   beforeEach(() => {
     clearQueryCache();
   });
@@ -128,7 +131,7 @@ describe('calendarWeekQuery', () => {
       failedRanges: [],
     } as never);
     const classes = await queryClient.fetchQuery(
-      calendarWeekQuery(week3, true),
+      buildCalendarWeekQuery(week3, true),
     );
     expect(getCalendar).toHaveBeenCalledWith('20260928', '20261004', {
       graduate: true,
@@ -142,20 +145,23 @@ describe('calendarWeekQuery', () => {
       .spyOn(Date, 'now')
       .mockReturnValue(Date.parse('2026-09-23T07:00:00+08:00'));
     const saved = (monday: string, graduate = false) =>
-      queryClient.getQueryData(calendarWeekQuery(monday, graduate).queryKey);
+      queryClient.getQueryData(
+        buildCalendarWeekQuery(monday, graduate).queryKey,
+      );
     for (const [monday, graduate] of [
       ['2026-09-07', false],
       ['2026-09-14', true],
       ['2026-09-21', false],
       ['2026-09-21', true],
     ] as const) {
-      queryClient.setQueryData(calendarWeekQuery(monday, graduate).queryKey, [
-        day(monday),
-      ]);
+      queryClient.setQueryData(
+        buildCalendarWeekQuery(monday, graduate).queryKey,
+        [day(monday)],
+      );
     }
     getCalendar.mockResolvedValue({ events: [], failedRanges: [] } as never);
 
-    await queryClient.fetchQuery(calendarWeekQuery('2026-09-28', false));
+    await queryClient.fetchQuery(buildCalendarWeekQuery('2026-09-28', false));
 
     expect(saved('2026-09-07')).toBeUndefined();
     expect(saved('2026-09-14', true)).toBeUndefined();
@@ -168,9 +174,10 @@ describe('calendarWeekQuery', () => {
     jest
       .spyOn(Date, 'now')
       .mockReturnValue(Date.parse('2026-09-23T07:00:00+08:00'));
-    queryClient.setQueryData(calendarWeekQuery('2026-09-14', false).queryKey, [
-      day('2026-09-14'),
-    ]);
+    queryClient.setQueryData(
+      buildCalendarWeekQuery('2026-09-14', false).queryKey,
+      [day('2026-09-14')],
+    );
     getCalendar.mockResolvedValue({
       events: [],
       failedRanges: [['20260928', '20261004']],
@@ -178,12 +185,14 @@ describe('calendarWeekQuery', () => {
 
     await expect(
       queryClient.fetchQuery({
-        ...calendarWeekQuery('2026-09-28', false),
+        ...buildCalendarWeekQuery('2026-09-28', false),
         retry: false,
       }),
     ).rejects.toThrow('Calendar unavailable for 20260928–20261004');
     expect(
-      queryClient.getQueryData(calendarWeekQuery('2026-09-14', false).queryKey),
+      queryClient.getQueryData(
+        buildCalendarWeekQuery('2026-09-14', false).queryKey,
+      ),
     ).toEqual([day('2026-09-14')]);
   });
 
@@ -193,12 +202,15 @@ describe('calendarWeekQuery', () => {
       failedRanges: [['20260928', '20261004']],
     } as never);
     await expect(
-      queryClient.fetchQuery({ ...calendarWeekQuery(week3, false), retry: 0 }),
+      queryClient.fetchQuery({
+        ...buildCalendarWeekQuery(week3, false),
+        retry: 0,
+      }),
     ).rejects.toThrow('Calendar unavailable for 20260928–20261004');
   });
 
   it('retries once, and not while offline', () => {
-    const { retry, retryDelay } = calendarWeekQuery(week3, false);
+    const { retry, retryDelay } = buildCalendarWeekQuery(week3, false);
     const retryFn = retry as (failures: number, error: unknown) => boolean;
     const delay = retryDelay as (attempt: number) => number;
     expect(retryFn(0, new Error('500'))).toBe(true);
@@ -214,12 +226,12 @@ describe('calendarWeekQuery', () => {
   });
 
   it('keys weeks by graduate or undergraduate', () => {
-    expect(calendarWeekQuery(week3, true).queryKey).toEqual([
+    expect(buildCalendarWeekQuery(week3, true).queryKey).toEqual([
       'calendar',
       week3,
       'graduate',
     ]);
-    expect(calendarWeekQuery(week3, false).queryKey).toEqual([
+    expect(buildCalendarWeekQuery(week3, false).queryKey).toEqual([
       'calendar',
       week3,
       'undergraduate',
@@ -243,9 +255,10 @@ describe('fetchCalendarRange', () => {
   });
 
   it('fetches each week once, reuses saved weeks and keeps the days asked for', async () => {
-    queryClient.setQueryData(calendarWeekQuery('2026-09-21', false).queryKey, [
-      day('2026-09-23'),
-    ]);
+    queryClient.setQueryData(
+      buildCalendarWeekQuery('2026-09-21', false).queryKey,
+      [day('2026-09-23')],
+    );
     getCalendar.mockImplementation(
       async start =>
         ({
@@ -307,9 +320,10 @@ describe('fetchCalendarRange', () => {
   });
 
   it('asks again for a saved week when fresh, and ends a failed week at the range', async () => {
-    queryClient.setQueryData(calendarWeekQuery('2026-09-14', false).queryKey, [
-      day('2026-09-15'),
-    ]);
+    queryClient.setQueryData(
+      buildCalendarWeekQuery('2026-09-14', false).queryKey,
+      [day('2026-09-15')],
+    );
     getCalendar
       .mockResolvedValueOnce({
         events: [day('2026-09-16')],
@@ -362,11 +376,17 @@ describe('getCachedWeekSessions', () => {
       startDate: termStart,
       endDate: '2027-01-17',
     });
-    queryClient.setQueryData(coursesQuery('2026-2027-1').queryKey, courses);
+    queryClient.setQueryData(
+      buildCoursesQuery('2026-2027-1').queryKey,
+      courses,
+    );
     // Any day of the week finds its Monday.
     expect(getCachedWeekSessions('2026-10-03').source).toBe('courses');
 
-    queryClient.setQueryData(calendarWeekQuery(week3, true).queryKey, calendar);
+    queryClient.setQueryData(
+      buildCalendarWeekQuery(week3, true).queryKey,
+      calendar,
+    );
     expect(getCachedWeekSessions('2026-10-03').source).toBe('courses');
     setSetting('graduate', true);
     expect(getCachedWeekSessions('2026-10-03').source).toBe('calendar');
@@ -409,7 +429,7 @@ describe('useWeekSchedule', () => {
   it("shows the week's calendar with its teaching week, and refreshes it", async () => {
     useAuthStore.setState({ loggedIn: true });
     queryClient.setQueryData(schoolSemesterQuery.queryKey, semester);
-    queryClient.setQueryData(coursesQuery(semester.id).queryKey, courses);
+    queryClient.setQueryData(buildCoursesQuery(semester.id).queryKey, courses);
     getCalendar.mockResolvedValue({
       events: calendar,
       failedRanges: [],
@@ -437,7 +457,7 @@ describe('useWeekSchedule', () => {
   it('works the week out from the courses when the calendar fails', async () => {
     useAuthStore.setState({ loggedIn: true });
     queryClient.setQueryData(schoolSemesterQuery.queryKey, semester);
-    queryClient.setQueryData(coursesQuery(semester.id).queryKey, courses);
+    queryClient.setQueryData(buildCoursesQuery(semester.id).queryKey, courses);
     getCalendar.mockRejectedValue(new Error('500'));
     jest.useFakeTimers();
 

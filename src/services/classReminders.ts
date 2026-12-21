@@ -11,10 +11,10 @@ import {
 } from 'services/notifications';
 import {
   cancelScheduled,
-  dateTrigger,
+  buildDateTrigger,
   reconcileScheduled,
 } from 'services/scheduledNotifications';
-import { beijingWallClock, showsBeijingTime } from 'helpers/serverTime';
+import { toBeijingWallClock, showsBeijingTime } from 'helpers/serverTime';
 import { UpcomingClass } from 'helpers/upNext';
 
 /**
@@ -80,7 +80,7 @@ export const planClassReminders = (
  * course, then when the class starts and where. Tapping it opens the course,
  * or Today when the class matches no course.
  */
-export const classReminderContent = ({
+export const buildClassReminderContent = ({
   courseId,
   courseName,
   location,
@@ -91,9 +91,9 @@ export const classReminderContent = ({
   body: [
     // In Beijing time, as Today lists the class, saying so on a phone elsewhere
     showsBeijingTime(start)
-      ? formatTime(beijingWallClock(start))
+      ? formatTime(toBeijingWallClock(start))
       : t('classStartsAtBeijing', {
-          time: formatTime(beijingWallClock(start)),
+          time: formatTime(toBeijingWallClock(start)),
         }),
     location,
   ]
@@ -127,8 +127,8 @@ export const syncClassReminders = async (
     id => id.startsWith(PREFIX),
     plan.map(r => ({
       identifier: r.identifier,
-      content: classReminderContent(r.upcoming),
-      trigger: dateTrigger(r.date, notificationChannels.classes),
+      content: buildClassReminderContent(r.upcoming),
+      trigger: buildDateTrigger(r.date, notificationChannels.classes),
     })),
   );
 };

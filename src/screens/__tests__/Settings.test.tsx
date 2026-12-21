@@ -25,7 +25,7 @@ import useAppLanguage from 'hooks/useAppLanguage';
 import { useDetailRoot, useShowDetail } from 'hooks/useDetailNavigator';
 import Settings from 'screens/Settings';
 import { installsUpdate, installUpdate } from 'services/update';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 jest.mock('data/login', () => ({ logout: jest.fn() }));
 jest.mock('hooks/useAvailableUpdate', () => jest.fn(() => null));
@@ -48,7 +48,7 @@ const navigation = { navigate: jest.fn() };
 const renderScreen = () =>
   render(
     <QueryClientProvider client={queryClient}>
-      <Settings {...screenProps({ navigation })} />
+      <Settings {...buildScreenProps({ navigation })} />
     </QueryClientProvider>,
   );
 

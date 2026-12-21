@@ -29,7 +29,7 @@ jest.mock('data/source', () => {
       markNoticeRead: (url: string) => mockMarkNoticeRead(url),
     },
     ensureSession: () => mockEnsureSession(),
-    serverWritesBlocked: () => !writes.getServerWritesAllowed(),
+    areServerWritesBlocked: () => !writes.getServerWritesAllowed(),
   };
 });
 jest.mock('data/auth', () => ({

@@ -15,8 +15,8 @@ import { AppState } from 'react-native';
 import { favoriteContentTypes } from 'data/pendingActions';
 import type { MockScale } from 'data/mockScale';
 import type { AppSource } from 'data/source';
-import { sessionsFromCourses } from 'helpers/schedule';
-import { beijingClock, beijingDate } from 'helpers/serverTime';
+import { buildSessionsFromCourses } from 'helpers/schedule';
+import { formatBeijingClock, formatBeijingDate } from 'helpers/serverTime';
 
 /** The language the app last asked the emulated server for. */
 let language: Language = Language.ZH;
@@ -37,7 +37,7 @@ export const setMockScale = (value: MockScale) => {
  * The mock data in the language asked for (English has its own texts), grown
  * to a large semester when `scale` asks, once per language.
  */
-const mock = (): typeof import('data/mock') => {
+const getMock = (): typeof import('data/mock') => {
   const written: typeof import('data/mock') =
     language === Language.EN
       ? (
@@ -51,7 +51,7 @@ const mock = (): typeof import('data/mock') => {
   if (!data) {
     data = (
       require('data/mockScale') as typeof import('data/mockScale')
-    ).largeMock(written, language);
+    ).enlargeMock(written, language);
     large.set(language, data);
   }
   return data;
@@ -81,7 +81,7 @@ export const setMockNewNotice = (value: boolean) => {
   if (!value) {
     return;
   }
-  const { id } = mock().mockNewNotice;
+  const { id } = getMock().mockNewNotice;
   const published =
     id.slice(0, -12) + Date.now().toString(16).padStart(12, '0');
   const wait = AppState.addEventListener('change', state => {
@@ -95,9 +95,9 @@ export const setMockNewNotice = (value: boolean) => {
 };
 
 /** The notices the emulated server has for course `courseId` now. */
-const courseNotices = (courseId: string) => {
-  const notices = groupByCourse(mock().mockNotices, [courseId])[courseId];
-  const late = mock().mockNewNotice;
+const getCourseNotices = (courseId: string) => {
+  const notices = groupByCourse(getMock().mockNotices, [courseId])[courseId];
+  const late = getMock().mockNewNotice;
   return newNoticeId && late.courseId === courseId
     ? [{ ...late, id: newNoticeId }, ...notices]
     : notices;
@@ -121,7 +121,7 @@ export type MockFailure =
   | 'timeout'
   /**
    * As `timeout`, with that wait and the app's quiet login retries while
-   * offline cut to a fifth (`mockTimeScale`), so a test reaches offline and
+   * offline cut to a fifth (`getMockTimeScale`), so a test reaches offline and
    * reconnecting in seconds rather than a minute.
    */
   | 'quickTimeout';
@@ -168,9 +168,9 @@ export const MOCK_TIMEOUT_MS = 20 * 1000;
 
 /**
  * What the emulated server's timeout and, in a mock session, the app's quiet
- * login retries (`retryDelayScale` in data/source) are scaled by.
+ * login retries (`getRetryDelayScale` in data/source) are scaled by.
  */
-export const mockTimeScale = () =>
+export const getMockTimeScale = () =>
   config.failure === 'quickTimeout' ? 0.2 : 1;
 
 let config = defaultMockNetworkConfig;
@@ -195,12 +195,12 @@ const wait = (ms: number) =>
     ? new Promise<void>(resolve => setTimeout(resolve, ms))
     : Promise.resolve();
 
-const randomLatency = () => {
+const pickLatency = () => {
   const [min, max] = latencyRanges[config.latency];
   return min + Math.random() * (max - min);
 };
 
-const apiError = (reason: FailReason, extra?: unknown): ApiError => ({
+const createApiError = (reason: FailReason, extra?: unknown): ApiError => ({
   reason,
   extra,
 });
@@ -209,39 +209,39 @@ const apiError = (reason: FailReason, extra?: unknown): ApiError => ({
  * Waits like a round trip, then throws if a failure is switched on, with the
  * errors thu-learn-lib gives.
  */
-const roundTrip = async ({ isLogin = false } = {}) => {
+const simulateRoundTrip = async ({ isLogin = false } = {}) => {
   switch (config.failure) {
     case 'offline':
       // No connection fails before the request leaves the device.
-      await wait(Math.min(randomLatency(), 300));
-      throw apiError(
+      await wait(Math.min(pickLatency(), 300));
+      throw createApiError(
         FailReason.NETWORK_ERROR,
         new TypeError('Network request failed'),
       );
     case 'timeout':
     case 'quickTimeout':
-      await wait(MOCK_TIMEOUT_MS * mockTimeScale());
-      throw apiError(FailReason.REQUEST_TIMEOUT);
+      await wait(MOCK_TIMEOUT_MS * getMockTimeScale());
+      throw createApiError(FailReason.REQUEST_TIMEOUT);
     case 'serverError':
-      await wait(randomLatency());
-      throw apiError(
+      await wait(pickLatency());
+      throw createApiError(
         isLogin ? FailReason.ERROR_FETCH_FROM_ID : FailReason.UNEXPECTED_STATUS,
       );
     case 'untrustedDevice':
-      await wait(randomLatency());
+      await wait(pickLatency());
       if (isLogin) {
-        throw apiError(FailReason.DEVICE_NOT_TRUSTED);
+        throw createApiError(FailReason.DEVICE_NOT_TRUSTED);
       }
       break;
     case 'none':
-      await wait(randomLatency());
+      await wait(pickLatency());
   }
   if (isLogin) {
     if (config.loginFails) {
       if (typeof config.loginFails === 'number') {
         setMockNetworkConfig({ loginFails: config.loginFails - 1 });
       }
-      throw apiError(FailReason.BAD_CREDENTIAL);
+      throw createApiError(FailReason.BAD_CREDENTIAL);
     }
     const expiry = config.sessionExpiry;
     setMockNetworkConfig({
@@ -252,12 +252,12 @@ const roundTrip = async ({ isLogin = false } = {}) => {
   } else if (config.sessionExpired) {
     // As thu-learn-lib does: log in again, then send the request; a rejected
     // login fails the request and leaves the session expired.
-    await roundTrip({ isLogin: true });
+    await simulateRoundTrip({ isLogin: true });
   }
 };
 
 const request = async <T>(getResult: () => T): Promise<T> => {
-  await roundTrip();
+  await simulateRoundTrip();
   // A fresh copy for every response, as if parsed off the wire.
   const result = getResult();
   return result === undefined ? result : JSON.parse(JSON.stringify(result));
@@ -307,7 +307,7 @@ const pick = (item: object, keys: string[]) =>
  * A notice as the list has it: the attachment only by name, unless
  * `attachments` selects the notice.
  */
-const listedNotice = (
+const toListedNotice = (
   notice: object,
   attachments: DetailSelector<any> | undefined,
 ) => {
@@ -324,7 +324,7 @@ const listedNotice = (
  * An assignment as the list has it: without its detail unless `details`
  * selects it, and with its excellent homework never detailed.
  */
-const listedAssignment = (
+const toListedAssignment = (
   assignment: object,
   details: DetailSelector<any> | undefined,
 ) => {
@@ -350,14 +350,14 @@ const listedAssignment = (
 const parseDay = (day: string) =>
   dayjs(`${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6, 8)}`);
 
-const semesterInfo = (id: string): SemesterInfo => {
+const getSemesterInfo = (id: string): SemesterInfo => {
   const [startYear, endYear, term] = id.split('-');
   return {
     id,
-    ...(id === mock().mockCurrentSemester
+    ...(id === getMock().mockCurrentSemester
       ? {
-          startDate: mock().mockSemesterStart.format('YYYY-MM-DD'),
-          endDate: mock()
+          startDate: getMock().mockSemesterStart.format('YYYY-MM-DD'),
+          endDate: getMock()
             .mockSemesterStart.add(18, 'week')
             .format('YYYY-MM-DD'),
         }
@@ -379,28 +379,28 @@ const semesterInfo = (id: string): SemesterInfo => {
  * JS reloads, as the rest of the emulated server does.
  */
 let favorites: Map<string, ContentType> | undefined;
-const mockFavoriteIds = () =>
+const getMockFavoriteIds = () =>
   (favorites ??= new Map(
     (
       Object.keys(favoriteContentTypes) as (keyof typeof favoriteContentTypes)[]
     ).flatMap(type =>
-      mock().mockFavorites[type].map(
+      getMock().mockFavorites[type].map(
         id => [id, favoriteContentTypes[type]] as const,
       ),
     ),
   ));
 
 /** The mock items that can be favorited, with their type. */
-const favoritable = () => [
-  ...mock().mockNotices.map(item => ({
+const listFavoritable = () => [
+  ...getMock().mockNotices.map(item => ({
     item,
     type: ContentType.NOTIFICATION,
   })),
-  ...mock().mockAssignments.map(item => ({
+  ...getMock().mockAssignments.map(item => ({
     item,
     type: ContentType.HOMEWORK,
   })),
-  ...mock().mockFiles.map(item => ({
+  ...getMock().mockFiles.map(item => ({
     item,
     type: ContentType.FILE,
   })),
@@ -408,7 +408,7 @@ const favoritable = () => [
 
 const withFavorite = <T extends { id: string }>(item: T) => ({
   ...item,
-  isFavorite: mockFavoriteIds().has(item.id),
+  isFavorite: getMockFavoriteIds().has(item.id),
 });
 
 /**
@@ -425,18 +425,18 @@ const withFavorite = <T extends { id: string }>(item: T) => ({
  * types, so results are cast at this one boundary.
  */
 export const mockSource: AppSource = {
-  login: () => roundTrip({ isLogin: true }),
+  login: () => simulateRoundTrip({ isLogin: true }),
   // The emulated server's round trip before a download starts (latency,
   // failures, session expiry); the bytes still come from the mock file's
   // real URL, so the file can be shown, and thu-learn-lib checks the answer
   // as it does a real download's (no connection, a status other than 2xx).
   download: async (url, transport) => {
-    await roundTrip();
+    await simulateRoundTrip();
     return sendDownload(transport, { url, headers: {} });
   },
   // One request, which logs in again first once the emulated session has
-  // expired (`roundTrip`).
-  ensureSession: () => roundTrip(),
+  // expired (`simulateRoundTrip`).
+  ensureSession: () => simulateRoundTrip(),
   // Not awaited by callers; never fails.
   logout: () => Promise.resolve(),
   getCSRFToken: () => 'mock-csrf-token',
@@ -444,15 +444,15 @@ export const mockSource: AppSource = {
     request(() => {
       language = lang;
     }),
-  getUserInfo: () => request(() => mock().mockUser as any),
-  getSemesterIdList: () => request(() => mock().mockSemesters),
+  getUserInfo: () => request(() => getMock().mockUser as any),
+  getSemesterIdList: () => request(() => getMock().mockSemesters),
   getCurrentSemester: () =>
-    request(() => semesterInfo(mock().mockCurrentSemester)),
+    request(() => getSemesterInfo(getMock().mockCurrentSemester)),
   // Names come in the language asked for, as the server does.
   getCourseList: (semesterId, options) =>
     request(
       () =>
-        mock()
+        getMock()
           .mockCourses.filter(course => course.semesterId === semesterId)
           .map(course =>
             omit(
@@ -468,8 +468,8 @@ export const mockSource: AppSource = {
   getNotificationList: (courseId, options) =>
     request(
       () =>
-        courseNotices(courseId).map(notice =>
-          listedNotice(
+        getCourseNotices(courseId).map(notice =>
+          toListedNotice(
             withFavorite(notice as { id: string }),
             options?.attachments,
           ),
@@ -478,9 +478,9 @@ export const mockSource: AppSource = {
   getHomeworkList: ((courseId: string, options?: any) =>
     request(
       () =>
-        groupByCourse(mock().mockAssignments, [courseId])[courseId].map(
+        groupByCourse(getMock().mockAssignments, [courseId])[courseId].map(
           assignment =>
-            listedAssignment(
+            toListedAssignment(
               withFavorite(assignment as { id: string }),
               options?.details,
             ),
@@ -490,7 +490,7 @@ export const mockSource: AppSource = {
   getExcellentHomeworkDetail: homework =>
     request(() =>
       pick(
-        mock()
+        getMock()
           .mockAssignments.flatMap(
             assignment => assignment.excellentHomeworkList ?? [],
           )
@@ -509,21 +509,22 @@ export const mockSource: AppSource = {
               .map(f => f.id),
           )
         : undefined;
-      return groupByCourse(mock().mockFiles, [courseId])[courseId].map(file =>
-        given
-          ? { ...file, isFavorite: given.has((file as { id: string }).id) }
-          : options?.favorites
-            ? withFavorite(file as { id: string })
-            : omit(file, ['isFavorite']),
+      return groupByCourse(getMock().mockFiles, [courseId])[courseId].map(
+        file =>
+          given
+            ? { ...file, isFavorite: given.has((file as { id: string }).id) }
+            : options?.favorites
+              ? withFavorite(file as { id: string })
+              : omit(file, ['isFavorite']),
       ) as any;
     }),
   // The account's favorites of every course, of one type when asked.
   getFavorites: options =>
     request(() =>
-      favoritable()
+      listFavoritable()
         .filter(
           ({ item, type }) =>
-            mockFavoriteIds().has(item.id) &&
+            getMockFavoriteIds().has(item.id) &&
             (!options?.type || type === options.type) &&
             (!options?.courseID || item.courseId === options.courseID),
         )
@@ -533,7 +534,7 @@ export const mockSource: AppSource = {
           title: item.title,
           time: '',
           state: '',
-          semesterId: mock().mockCurrentSemester,
+          semesterId: getMock().mockCurrentSemester,
           courseId: item.courseId,
           pinned: false,
           addedTime: '',
@@ -543,26 +544,26 @@ export const mockSource: AppSource = {
   // An id the server doesn't know answers HTTP 500; adding twice keeps one.
   addToFavorites: (type, id) =>
     request(() => {
-      if (!favoritable().some(f => f.type === type && f.item.id === id)) {
-        throw apiError(FailReason.UNEXPECTED_STATUS);
+      if (!listFavoritable().some(f => f.type === type && f.item.id === id)) {
+        throw createApiError(FailReason.UNEXPECTED_STATUS);
       }
-      mockFavoriteIds().set(id, type);
+      getMockFavoriteIds().set(id, type);
     }),
   // Removing an item that isn't a favorite succeeds.
   removeFromFavorites: id =>
     request(() => {
-      mockFavoriteIds().delete(id);
+      getMockFavoriteIds().delete(id);
     }),
   // The registrar's calendar, worked out from the courses' times.
   getCalendar: (start, end) =>
     request((): CalendarResult => {
       const from = parseDay(start);
       const days = parseDay(end).diff(from, 'day') + 1;
-      const events = sessionsFromCourses(
-        mock().mockCourses.filter(
-          course => course.semesterId === mock().mockCurrentSemester,
+      const events = buildSessionsFromCourses(
+        getMock().mockCourses.filter(
+          course => course.semesterId === getMock().mockCurrentSemester,
         ),
-        mock().mockSemesterStart.format('YYYY-MM-DD'),
+        getMock().mockSemesterStart.format('YYYY-MM-DD'),
         from,
         days,
       ).map(session => ({
@@ -570,8 +571,8 @@ export const mockSource: AppSource = {
         location: session.location,
         status: '',
         // the registrar writes Beijing dates and times
-        start: `${beijingDate(session.start)}T${beijingClock(session.start)}:00+08:00`,
-        end: `${beijingDate(session.end)}T${beijingClock(session.end)}:00+08:00`,
+        start: `${formatBeijingDate(session.start)}T${formatBeijingClock(session.start)}:00+08:00`,
+        end: `${formatBeijingDate(session.end)}T${formatBeijingClock(session.end)}:00+08:00`,
       }));
       return { events, failedRanges: [] };
     }),
@@ -581,7 +582,7 @@ export const mockSource: AppSource = {
 };
 
 /** Emulates loading a notice's page, which marks it read. */
-export const mockMarkNoticeRead = () => roundTrip();
+export const mockMarkNoticeRead = () => simulateRoundTrip();
 
 /** Emulates the assignment upload, reporting progress along the way. */
 export const mockSubmitAssignment = async (
@@ -589,10 +590,10 @@ export const mockSubmitAssignment = async (
 ) => {
   // Upload first, then wait for the server's answer.
   const steps = 4;
-  const uploadTime = randomLatency();
+  const uploadTime = pickLatency();
   for (let step = 1; step <= steps; step++) {
     await wait(uploadTime / steps);
     onProgress?.(step / steps);
   }
-  await roundTrip();
+  await simulateRoundTrip();
 };

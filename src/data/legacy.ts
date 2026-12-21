@@ -14,8 +14,8 @@ import { kvStorage } from 'data/storage';
 import { SettingsState } from 'data/types/state';
 import {
   bookmarkTypes,
-  emptyUserData,
-  favoritesToActions,
+  createEmptyUserData,
+  convertFavoritesToActions,
   mergeUserData,
   UserData,
   useUserDataStore,
@@ -133,7 +133,7 @@ const optionalSettings: Partial<Record<keyof SettingsState, 'number'>> = {
  * 18.0.x kept in settings besides settings goes through `moveOutOfSettings`
  * first.
  */
-export const legacySettings = (saved: Json): Partial<SettingsState> => {
+export const convertLegacySettings = (saved: Json): Partial<SettingsState> => {
   const result: Json = {};
   for (const [key, value] of Object.entries(saved)) {
     const optional = optionalSettings[key as keyof SettingsState];
@@ -151,7 +151,7 @@ export const legacySettings = (saved: Json): Partial<SettingsState> => {
 };
 
 /** Picks the user's own data out of the slices of the legacy root. */
-export const legacyUserData = (root: Json): Partial<UserData> => {
+export const convertLegacyUserData = (root: Json): Partial<UserData> => {
   const result: Partial<UserData> = {};
 
   const semesters = root.semesters;
@@ -179,11 +179,11 @@ export const legacyUserData = (root: Json): Partial<UserData> => {
       // Sent to the website's favorites, like any favorite kept on the phone.
       result.pendingActions = [
         ...(result.pendingActions ?? []),
-        ...favoritesToActions({ [type]: slice.favorites }),
+        ...convertFavoritesToActions({ [type]: slice.favorites }),
       ];
     }
     if (isStringArray(slice.archived)) {
-      result.archived ??= emptyUserData().archived;
+      result.archived ??= createEmptyUserData().archived;
       result.archived[type] = [...new Set(slice.archived)];
     }
   }
@@ -203,14 +203,14 @@ const importLegacy = async () => {
 
   const settings = parseLegacyPersist(rawSettings);
   if (settings) {
-    const rest = legacySettings(moveOutOfSettings(settings));
+    const rest = convertLegacySettings(moveOutOfSettings(settings));
     useSettingsStore.setState(current => mergeSettings(current, rest));
   }
 
   const root = parseLegacyPersist(rawRoot);
   if (root) {
     useUserDataStore.setState(current =>
-      mergeUserData(current, legacyUserData(root)),
+      mergeUserData(current, convertLegacyUserData(root)),
     );
   }
 

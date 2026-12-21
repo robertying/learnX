@@ -26,7 +26,7 @@ export type PendingAction = ServerAction & {
 export const MAX_TRIES = 3;
 
 /** Actions with the same key replace each other: only the last one counts. */
-export const actionKey = (action: ServerAction) =>
+export const getActionKey = (action: ServerAction) =>
   action.kind === 'favorite'
     ? `favorite:${action.type}:${action.id}`
     : `${action.kind}:${action.id}`;
@@ -46,7 +46,7 @@ export const favoriteContentTypes = {
 } as const satisfies Record<BookmarkType, ContentType>;
 
 /** The item an action changes, and how the list shows it once it's done. */
-export const actionChange = (
+export const getActionChange = (
   action: ServerAction,
 ): { list: ContentListName; id: string; change: object } => {
   switch (action.kind) {
@@ -65,7 +65,7 @@ export const actionChange = (
 const settled = new Map<string, { action: ServerAction; at: number }>();
 
 export const recordSettled = (action: ServerAction) => {
-  settled.set(actionKey(action), { action, at: Date.now() });
+  settled.set(getActionKey(action), { action, at: Date.now() });
 };
 
 export const clearSettled = () => settled.clear();
@@ -75,14 +75,14 @@ export const clearSettled = () => settled.clear();
  * (ms) may not show yet: actions still waiting, and actions the server took
  * after the fetch started (its answer may predate them). Waiting actions win.
  */
-export const localChanges = (
+export const getLocalChanges = (
   list: ContentListName,
   pending: readonly PendingAction[],
   startedAt: number,
 ) => {
   const changes = new Map<string, object>();
   const add = (action: ServerAction) => {
-    const { list: actionList, id, change } = actionChange(action);
+    const { list: actionList, id, change } = getActionChange(action);
     if (actionList === list) {
       changes.set(id, { ...changes.get(id), ...change });
     }

@@ -19,7 +19,7 @@ import {
 } from 'hooks/useCalendarSync';
 import useCalendarAccess from 'hooks/useCalendarAccess';
 import CalendarSettings from 'screens/CalendarSettings';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 import { navigationTitle } from '@expo/ui/swift-ui/modifiers';
 
 jest.mock('helpers/systemSettings', () => ({ openSystemSettings: jest.fn() }));
@@ -59,7 +59,7 @@ const courseSync = {
 };
 const exportToICS = jest.fn();
 
-const renderScreen = () => render(<CalendarSettings {...screenProps()} />);
+const renderScreen = () => render(<CalendarSettings {...buildScreenProps()} />);
 
 const toggle = (label: string, value: boolean) =>
   fireEvent(screen.getByRole('switch', { name: label }), 'valueChange', value);

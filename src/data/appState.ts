@@ -29,7 +29,7 @@ export interface AppState {
   whatsNewSeenVersion: string | null;
 }
 
-const initialAppState = (): AppState => ({
+const createInitialAppState = (): AppState => ({
   changelogSeenVersion: null,
   courseSharingSeen: false,
   welcomeSeen: false,
@@ -38,7 +38,7 @@ const initialAppState = (): AppState => ({
 });
 
 export const useAppStateStore = create<AppState>()(
-  persist(initialAppState, {
+  persist(createInitialAppState, {
     name: APP_STATE_KEY,
     // Version 1 only ran in development builds.
     version: storeVersions[APP_STATE_KEY],
@@ -84,7 +84,7 @@ export const resetAppState = () => {
     useAppStateStore.getState();
   useAppStateStore.setState(
     {
-      ...initialAppState(),
+      ...createInitialAppState(),
       welcomeSeen,
       whatsNewSeenVersion,
       changelogSeenVersion,

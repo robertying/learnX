@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { bridge } from 'web/bridge';
+import { getBridge } from 'web/bridge';
 import type { LoginItem } from './useLoginItem';
 
 /**
@@ -13,7 +13,7 @@ const useLoginItem = (): LoginItem | null => {
 
   useEffect(() => {
     let current = true;
-    bridge()
+    getBridge()
       .loginItem.get()
       .then(
         state => {
@@ -34,7 +34,7 @@ const useLoginItem = (): LoginItem | null => {
     }
     setEnabled(value);
     // A switch the system didn't take (a dev run never changes it) goes back.
-    const changed = await bridge()
+    const changed = await getBridge()
       .loginItem.set(value)
       .catch(() => false);
     if (!changed) {

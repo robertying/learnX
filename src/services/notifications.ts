@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { t } from 'helpers/i18n';
 import { isItemType, ItemTarget, OpenTarget } from 'helpers/openTarget';
-import { immediateTrigger } from 'services/scheduledNotifications';
+import { buildImmediateTrigger } from 'services/scheduledNotifications';
 import { isAndroid } from 'helpers/platform';
 import BackgroundRefresh, {
   type BackgroundRefreshState,
@@ -233,7 +233,7 @@ export const postNotification = (
           ? notificationCategories.items
           : undefined,
     },
-    trigger: immediateTrigger(channelId),
+    trigger: buildImmediateTrigger(channelId),
   });
 
 /** What one of our notifications carries. */
@@ -253,7 +253,7 @@ export interface NotificationData extends ItemTarget {
  * background task isn't mapped by expo-notifications, and has the data as a
  * JSON string.
  */
-const responseData = (
+const getResponseData = (
   response: Notifications.NotificationResponse,
 ): Record<string, unknown> | null => {
   const content = response.notification?.request?.content as
@@ -277,7 +277,7 @@ const responseData = (
 export const getNotificationData = (
   response: Notifications.NotificationResponse,
 ): NotificationData | null => {
-  const data = responseData(response);
+  const data = getResponseData(response);
   if (!data || typeof data.type !== 'string' || !isItemType(data.type)) {
     return null;
   }
@@ -299,7 +299,7 @@ export const getNotificationTarget = (
   response: Notifications.NotificationResponse,
 ): OpenTarget | null => {
   // A class reminder opens its course, or Today; a new version, Settings.
-  const raw = responseData(response);
+  const raw = getResponseData(response);
   if (raw?.type === 'today' || raw?.type === 'update') {
     return { type: raw.type };
   }

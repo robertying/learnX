@@ -1,12 +1,12 @@
-import { areRowPropsEqual, shallowEqual } from 'helpers/rowProps';
+import { areRowPropsEqual, isShallowEqual } from 'helpers/rowProps';
 
 describe('row props', () => {
   it('compares objects by their own keys', () => {
     const fn = () => {};
-    expect(shallowEqual({ a: 1, b: fn }, { a: 1, b: fn })).toBe(true);
-    expect(shallowEqual({ a: 1 }, { a: 2 })).toBe(false);
-    expect(shallowEqual({ a: 1 }, { a: 1, b: undefined })).toBe(false);
-    expect(shallowEqual({ a: NaN }, { a: NaN })).toBe(true);
+    expect(isShallowEqual({ a: 1, b: fn }, { a: 1, b: fn })).toBe(true);
+    expect(isShallowEqual({ a: 1 }, { a: 2 })).toBe(false);
+    expect(isShallowEqual({ a: 1 }, { a: 1, b: undefined })).toBe(false);
+    expect(isShallowEqual({ a: NaN }, { a: NaN })).toBe(true);
   });
 
   it('compares the item by its fields and the rest by identity', () => {

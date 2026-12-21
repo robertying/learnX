@@ -3,7 +3,7 @@ import { act, render, screen, userEvent } from '@testing-library/react-native';
 import * as Updates from 'expo-updates';
 import { OTA_AWAY_MS, updateOnReturn } from 'services/ota';
 import CourseX from 'screens/CourseX';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 const mockWebView = {
   goBack: jest.fn(),
@@ -29,7 +29,7 @@ jest.mock('react-native-webview', () => {
 });
 
 const renderScreen = (params?: { id: string }) =>
-  render(<CourseX {...screenProps({ route: { params } })} />);
+  render(<CourseX {...buildScreenProps({ route: { params } })} />);
 
 const navigate = (state: object) =>
   act(() =>

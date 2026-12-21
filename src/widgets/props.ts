@@ -9,7 +9,7 @@ export interface DeadlineWidgetProps {
     url: string;
     /**
      * From when the due date is orange and red, in milliseconds
-     * (`deadlineUrgencyTimes` in helpers/assignments).
+     * (`getDeadlineUrgencyTimes` in helpers/assignments).
      */
     soonFrom: number;
     urgentFrom: number;

@@ -21,7 +21,7 @@ export const isTsinghuaUrl = (url: string) => {
  * which all serve https; null for anything else. The app allows no cleartext
  * to them, so the login cookies never go out in the clear.
  */
-export const httpsTsinghuaUrl = (url: string) => {
+export const toHttpsTsinghuaUrl = (url: string) => {
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== 'http:' || !TSINGHUA_HOST.test(parsed.hostname)) {

@@ -12,7 +12,7 @@ import { getSettings, resetSettings, setSetting } from 'data/settings';
 import { t } from 'helpers/i18n';
 import CourseInformationSharing from 'screens/CourseInformationSharing';
 import { mockLocale } from 'test-utils/locale';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 const signIn = (username: string) =>
   useCredentialsStore.setState({
@@ -26,7 +26,7 @@ const signIn = (username: string) =>
   });
 
 const renderScreen = () =>
-  render(<CourseInformationSharing {...screenProps()} />);
+  render(<CourseInformationSharing {...buildScreenProps()} />);
 
 const toggle = (value: boolean) =>
   fireEvent(

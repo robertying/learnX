@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import FilePreview, { previewUrlOf } from 'web/FilePreview';
+import FilePreview, { getPreviewUrl } from 'web/FilePreview';
 import { PdfView } from 'modules/pdf';
 import WebView from 'web/packages/WebView';
 import {
@@ -28,14 +28,14 @@ it('maps the app’s files to the preview’s own origin', () => {
   jest
     .mocked((globalThis as any).learnx.files.sync)
     .mockReturnValueOnce({ error: 'no' });
-  expect(previewUrlOf(download)).toBeNull();
-  expect(previewUrlOf(download)).toBe(
+  expect(getPreviewUrl(download)).toBeNull();
+  expect(getPreviewUrl(download)).toBe(
     'app://files/cache/downloads/c/Lecture%201.pdf',
   );
-  expect(previewUrlOf(`${roots.document}drafts/a.png`)).toBe(
+  expect(getPreviewUrl(`${roots.document}drafts/a.png`)).toBe(
     'app://files/document/drafts/a.png',
   );
-  expect(previewUrlOf('file:///elsewhere/a.pdf')).toBeNull();
+  expect(getPreviewUrl('file:///elsewhere/a.pdf')).toBeNull();
 });
 
 it('shows a PDF in Chromium’s viewer and a picture fitted', () => {

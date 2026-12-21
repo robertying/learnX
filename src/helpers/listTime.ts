@@ -7,7 +7,10 @@ import { formatDate, formatTime, t } from 'helpers/i18n';
  * the date before that. Unlike "3 days ago" it only changes at midnight, and
  * old items show when they were posted.
  */
-export const listTime = (time: dayjs.ConfigType, today: dayjs.ConfigType) => {
+export const formatListTime = (
+  time: dayjs.ConfigType,
+  today: dayjs.ConfigType,
+) => {
   const at = dayjs(time);
   const day = dayjs(today).startOf('day');
   // also a time ahead of the device's clock

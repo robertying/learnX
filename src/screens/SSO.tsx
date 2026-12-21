@@ -11,9 +11,9 @@ import ScreenWebView from 'components/ScreenWebView';
 import { setSSOInProgress } from 'data/auth';
 import { login } from 'data/login';
 import { generateFingerprint } from 'helpers/fingerprint';
-import { fillSSOScript, ssoDeviceName } from 'helpers/ssoScript';
+import { fillSSOScript, buildSSODeviceName } from 'helpers/ssoScript';
 import {
-  httpsTsinghuaUrl,
+  toHttpsTsinghuaUrl,
   isRoamingUrl,
   isTsinghuaUrl,
 } from 'helpers/tsinghuaUrl';
@@ -54,7 +54,7 @@ const SSO: React.FC<Props> = ({ route, navigation }) => {
   const injectedJs = fillSSOScript(ssoCustomScript, {
     username,
     password,
-    deviceName: ssoDeviceName(DeviceInfo.model(), DeviceInfo.appVersion()),
+    deviceName: buildSSODeviceName(DeviceInfo.model(), DeviceInfo.appVersion()),
     fingerPrint,
   });
 
@@ -63,7 +63,7 @@ const SSO: React.FC<Props> = ({ route, navigation }) => {
       // A page that goes to one of Tsinghua's sites over http goes there over
       // https instead.
       const upgraded =
-        event.isTopFrame === false ? null : httpsTsinghuaUrl(event.url);
+        event.isTopFrame === false ? null : toHttpsTsinghuaUrl(event.url);
       const url = upgraded ?? event.url;
       if (!isRoamingUrl(url)) {
         if (upgraded) {

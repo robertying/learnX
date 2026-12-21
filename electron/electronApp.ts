@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { macDevApp } from './macDevApp.ts';
+import { prepareMacDevApp } from './macDevApp.ts';
 
 const require = createRequire(import.meta.url);
 const electronDir = import.meta.dirname;
@@ -16,7 +16,7 @@ const root = path.join(electronDir, '..');
 export const outDir = path.join(root, 'build', 'electron');
 
 /** The executable that runs this folder as the app. */
-export const electronExecutable = (): string => {
+export const getElectronExecutable = (): string => {
   const electronPackage = path.dirname(
     require.resolve('electron/package.json'),
   );
@@ -38,7 +38,7 @@ export const electronExecutable = (): string => {
     }
   }
   return process.platform === 'darwin'
-    ? macDevApp({
+    ? prepareMacDevApp({
         electronApp: path.join(electronPackage, 'dist', 'Electron.app'),
         electronVersion: (
           require('electron/package.json') as { version: string }

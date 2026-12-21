@@ -5,7 +5,7 @@
 // maintainer's Mac, with learnX's own Ed25519 update key, into a detached
 // `<file>.sig` next to it (scripts/release/sign-electron-update.mjs); the
 // app carries the public half (certs/electron-public-key.pem). It reads an
-// update file only through `signedProvider`, which refuses one without a
+// update file only through `createSignedProvider`, which refuses one without a
 // valid signature, or one for another platform or CPU: no update is offered,
 // and the reason is logged.
 import { createPublicKey, sign, verify } from 'node:crypto';
@@ -35,7 +35,7 @@ export const signUpdateFile = (
  * it does.
  * @param publicKey PEM
  */
-export const signatureProblem = (
+export const checkSignature = (
   data: Buffer | string,
   signatureText: string | null | undefined,
   publicKey: string | Buffer,
@@ -64,7 +64,7 @@ export const signatureProblem = (
  * macOS has no release, only dev runs on a test server, so anything goes.
  * @param arch Node's (`process.arch`)
  */
-export const installerForThisComputer = (
+export const isInstallerForThisComputer = (
   name: string,
   platform: string,
   arch: string,
@@ -89,7 +89,7 @@ export const installerForThisComputer = (
  * another one's (Windows', or the other CPU's) under this one's name, and an
  * AppImage would be replaced by an installer that can't run here.
  */
-const installerProblem = (
+const checkInstaller = (
   info: unknown,
   channelUrl: URL,
   platform: string,
@@ -107,7 +107,7 @@ const installerProblem = (
       ),
     );
   const other = names.find(
-    name => !installerForThisComputer(name, platform, arch),
+    name => !isInstallerForThisComputer(name, platform, arch),
   );
   return names.length === 0
     ? 'no installer'
@@ -131,7 +131,7 @@ const STAGING_ID_HEADER = 'x-user-staging-id';
  * the install. Takes electron-updater's pieces as arguments, so tests can
  * give stand-ins.
  */
-export const signedProvider = ({
+export const createSignedProvider = ({
   GenericProvider,
   parseUpdateInfo,
   getChannelFilename,
@@ -191,14 +191,14 @@ export const signedProvider = ({
       } catch {
         // No signature (a 404), refused below.
       }
-      const problem = signatureProblem(data ?? '', signatureText, publicKey);
+      const problem = checkSignature(data ?? '', signatureText, publicKey);
       if (problem) {
         throw Object.assign(new Error(`${channelFile} refused: ${problem}`), {
           code: 'ERR_UPDATE_SIGNATURE',
         });
       }
       const info = parseUpdateInfo(data, channelFile, channelUrl);
-      const installer = installerProblem(info, channelUrl, platform, arch);
+      const installer = checkInstaller(info, channelUrl, platform, arch);
       if (installer) {
         throw Object.assign(new Error(`${channelFile} refused: ${installer}`), {
           code: 'ERR_UPDATE_PLATFORM',

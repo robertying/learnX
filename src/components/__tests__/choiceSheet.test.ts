@@ -60,7 +60,7 @@ it('shows a dialog in the Electron app, the first choice first as its main butto
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   show();
   const [, , buttons] = alert.mock.calls[0];
-  // Cancel goes last in the dialog itself (web/alert's orderedButtons).
+  // Cancel goes last in the dialog itself (web/alert's orderButtons).
   expect(buttons!.map(b => b.text)).toEqual([t('cancel'), 'Export', 'Delete']);
   buttons![1].onPress!();
   expect(first).toHaveBeenCalled();

@@ -6,7 +6,7 @@ import electronFileTypes from 'constants/electronFileTypes.json';
 import { isQuickLookAvailable } from 'modules/quicklook';
 
 /** Word and Excel pages are drawn on white, also in dark mode. */
-export const needWhiteBackground = (ext?: string | null) =>
+export const needsWhiteBackground = (ext?: string | null) =>
   !!ext && ['doc', 'docx', 'xls', 'xlsx'].includes(ext);
 
 /** What WebKit shows on every Apple platform: PDFs, images, media and text. */
@@ -50,7 +50,9 @@ export type PreviewKind = 'pdf' | 'web' | 'quickLook';
  * view on iOS and with Quick Look on Mac, where it loaded; in the Electron
  * app, pictures in its web view (`canRenderInElectron`).
  */
-export const previewKind = (fileType?: string | null): PreviewKind | null => {
+export const getPreviewKind = (
+  fileType?: string | null,
+): PreviewKind | null => {
   if (fileType === 'pdf') {
     return 'pdf';
   }

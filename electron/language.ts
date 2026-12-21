@@ -18,7 +18,7 @@ export const isAppLanguage = (value: unknown): value is AppLanguage =>
  * in a Mac dev run that asks for it (`LEARNX_LANGUAGE_SETTING=1`), for the
  * E2E tests and captures.
  */
-export const languageSupported = (
+export const isLanguageSupported = (
   platform: string,
   allowOnMac = false,
 ): boolean =>

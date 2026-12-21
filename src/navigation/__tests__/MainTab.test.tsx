@@ -5,8 +5,8 @@ import useKeyboardShown from 'hooks/useKeyboardShown';
 import useSettingsBadge from 'hooks/useSettingsBadge';
 import { useSplitLaidOut } from 'navigation/NativeSplitView';
 import {
-  lastNavigatorScreens,
-  navigatorConfig,
+  getLastNavigatorScreens,
+  parseNavigatorConfig,
 } from 'test-utils/mocks/navigator';
 
 jest.mock('@bottom-tabs/react-navigation', () => ({
@@ -44,7 +44,7 @@ jest.mock('hooks/useSettingsBadge', () => jest.fn(() => false));
 // What waits for the launch's first list to be drawn.
 const mockDrawnCallbacks: (() => void)[] = [];
 jest.mock('services/perf', () => ({
-  afterFirstListDrawn: (callback: () => void) => {
+  runAfterFirstListDrawn: (callback: () => void) => {
     mockDrawnCallbacks.push(callback);
     return () => {};
   },
@@ -89,7 +89,7 @@ const loadMainTab = (layout: typeof mockLayout) => {
   return MainTab;
 };
 
-const config = () => navigatorConfig(screen.getByTestId('navigator'));
+const config = () => parseNavigatorConfig(screen.getByTestId('navigator'));
 const lazy = () => config().screens.map(s => s.options?.lazy);
 
 const idle: (() => void)[] = [];
@@ -108,7 +108,7 @@ const at = (time: string) =>
   jest.spyOn(Date, 'now').mockReturnValue(Date.parse(`${time}+08:00`));
 type TabBarIcon = (props: { focused: boolean }) => unknown;
 const tabBarIcon = (index: number, focused = false) =>
-  (lastNavigatorScreens()[index].options!.tabBarIcon as TabBarIcon)({
+  (getLastNavigatorScreens()[index].options!.tabBarIcon as TabBarIcon)({
     focused,
   });
 
@@ -179,7 +179,7 @@ it('wraps each tab in a split of its own, with outline SF Symbols, filled when s
   at('2026-03-15T14:00:00');
   const MainTab = loadMainTab(iPhone);
   await render(<MainTab />);
-  const today = lastNavigatorScreens()[0];
+  const today = getLastNavigatorScreens()[0];
   await render(<>{today.options && (today.component as React.FC)({})}</>);
   expect(screen.getByText('TodayStack')).toBeTruthy();
   // The system fills them in the tab bar and keeps the outline in the iPad

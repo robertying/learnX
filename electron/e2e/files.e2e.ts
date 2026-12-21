@@ -7,8 +7,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { ElectronApplication } from '@playwright/test';
 import { expect, mockFilesDir, test } from './fixtures.ts';
-import { exact, text } from './maestroEnv.ts';
-import { byId, card, goBack, openCard, openTab, shown } from './steps.ts';
+import { matchExact, matchText } from './maestroEnv.ts';
+import {
+  getById,
+  getCard,
+  goBack,
+  openCard,
+  openTab,
+  getShown,
+} from './steps.ts';
 
 // The mock account's files come from this checkout, not GitHub.
 test.beforeEach(async ({ main }) => {
@@ -24,7 +31,7 @@ const frameUrls = (app: ElectronApplication) =>
   );
 
 const downloaded = async (window: import('@playwright/test').Page) => {
-  await expect(byId(window, 'file-loading')).toBeHidden({ timeout: 60_000 });
+  await expect(getById(window, 'file-loading')).toBeHidden({ timeout: 60_000 });
   await expect(
     window
       .getByTestId('file-error')
@@ -52,7 +59,9 @@ test('previews a PDF and a picture, and shows details for the rest', async ({
 
   await openCard(window, 'MOCK_IMAGE_FILE', 'file-detail');
   await downloaded(window);
-  const image = byId(window, 'file-detail').locator('img[src^="app://files/"]');
+  const image = getById(window, 'file-detail').locator(
+    'img[src^="app://files/"]',
+  );
   await expect(image).toBeVisible();
   await expect
     .poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth))
@@ -61,9 +70,9 @@ test('previews a PDF and a picture, and shows details for the rest', async ({
   // Not previewable: its details, with Open in Default App first.
   await openCard(window, 'MOCK_OTHER_FILE', 'file-detail');
   await downloaded(window);
-  await expect(byId(window, 'file-info')).toBeVisible();
+  await expect(getById(window, 'file-info')).toBeVisible();
   await expect(
-    shown(window.getByText(text('T_fileOpensInDefaultApp'))),
+    getShown(window.getByText(matchText('T_fileOpensInDefaultApp'))),
   ).toBeVisible();
 });
 
@@ -79,7 +88,7 @@ test('opens, saves and shows a file in its folder', async ({
   await downloaded(window);
   /** A button of the detail pane's header. */
   const header = (name: string) =>
-    shown(window.getByRole('button', { name: exact(name) }));
+    getShown(window.getByRole('button', { name: matchExact(name) }));
 
   await header('T_openInDefaultApp').click();
   await expect
@@ -98,7 +107,9 @@ test('opens, saves and shows a file in its folder', async ({
   await header('T_saveAs').click();
   // Once the app says so: the copy shows in the folder before it's written.
   await expect(
-    shown(window.getByTestId('toast').getByText(text('T_saveFileSucceeded'))),
+    getShown(
+      window.getByTestId('toast').getByText(matchText('T_saveFileSucceeded')),
+    ),
   ).toBeVisible();
   expect(fs.readFileSync(saved).equals(fs.readFileSync(opened))).toBe(true);
   const save = (await main.record()).dialogs.find(d => d.type === 'save');
@@ -108,9 +119,9 @@ test('opens, saves and shows a file in its folder', async ({
 
   // The details' buttons.
   await header('T_info').click();
-  await expect(byId(window, 'file-info')).toBeVisible();
-  await byId(window, 'file-info')
-    .getByRole('button', { name: exact('T_showInFolder') })
+  await expect(getById(window, 'file-info')).toBeVisible();
+  await getById(window, 'file-info')
+    .getByRole('button', { name: matchExact('T_showInFolder') })
     .click();
   await expect
     .poll(async () => (await main.record()).shownInFolder)
@@ -122,10 +133,10 @@ test("keeps Full Screen to the file's own tab", async ({ window, login }) => {
   await openTab(window, 'files');
   await openCard(window, 'MOCK_FILE', 'file-detail');
   const header = (name: string) =>
-    shown(window.getByRole('button', { name: exact(name) }));
+    getShown(window.getByRole('button', { name: matchExact(name) }));
 
   // The list moves off the window's edge, and out of the keyboard's reach.
-  const list = card(window, 'MOCK_OTHER_FILE');
+  const list = getCard(window, 'MOCK_OTHER_FILE');
   const master = window.getByTestId('split-master');
   await header('T_fullscreen').click();
   await expect(list).not.toBeInViewport();
@@ -134,7 +145,7 @@ test("keeps Full Screen to the file's own tab", async ({ window, login }) => {
 
   // Another tab still shows its list, to pick something from.
   await openTab(window, 'notices');
-  await expect(card(window, 'MOCK_NOTICE')).toBeInViewport();
+  await expect(getCard(window, 'MOCK_NOTICE')).toBeInViewport();
 
   // Back in Files, the file is still full screen.
   await openTab(window, 'files');
@@ -151,21 +162,21 @@ test('brings the list back when going back from a full screen file', async ({
   await login();
   await openTab(window, 'courses');
   await openCard(window, 'MOCK_COURSE', 'course-detail');
-  const course = byId(window, 'course-detail');
-  await course.getByRole('tab', { name: exact('T_files') }).click();
+  const course = getById(window, 'course-detail');
+  await course.getByRole('tab', { name: matchExact('T_files') }).click();
   // The course's own file (MOCK_FILE is another course's).
-  await shown(course.getByTestId('file-card')).click();
-  await expect(byId(window, 'file-detail')).toBeVisible();
+  await getShown(course.getByTestId('file-card')).click();
+  await expect(getById(window, 'file-detail')).toBeVisible();
 
-  const list = card(window, 'MOCK_COURSE');
-  await shown(
-    window.getByRole('button', { name: exact('T_fullscreen') }),
+  const list = getCard(window, 'MOCK_COURSE');
+  await getShown(
+    window.getByRole('button', { name: matchExact('T_fullscreen') }),
   ).click();
   await expect(list).not.toBeInViewport();
 
   // The header's back leaves full screen with the file.
   await goBack(window);
-  await expect(byId(window, 'course-detail')).toBeVisible();
+  await expect(getById(window, 'course-detail')).toBeVisible();
   await expect(list).toBeInViewport();
 });
 

@@ -27,7 +27,7 @@ import {
   TodayStack,
 } from './stacks';
 import { isAndroid, isApple } from 'helpers/platform';
-import { afterFirstListDrawn } from 'services/perf';
+import { runAfterFirstListDrawn } from 'services/perf';
 
 const MainNativeNavigator = createNativeBottomTabNavigator<MainTabParams>();
 const MainSidebarNavigator = createSidebarSplitNavigator<MainTabParams>();
@@ -171,9 +171,9 @@ const useMountedTabCount = () => {
   const splitLaidOut = useSplitLaidOut();
 
   useEffect(() => {
-    const drawn = () => setFirstDrawn(true);
-    const timer = setTimeout(drawn, FIRST_LIST_WAIT_MS);
-    const cancel = afterFirstListDrawn(drawn);
+    const markDrawn = () => setFirstDrawn(true);
+    const timer = setTimeout(markDrawn, FIRST_LIST_WAIT_MS);
+    const cancel = runAfterFirstListDrawn(markDrawn);
     return () => {
       clearTimeout(timer);
       cancel();
@@ -209,7 +209,7 @@ const MainTab = () => {
   useLaunchSheet();
   useMainCommands();
   const part = useDayPart();
-  const iconOf = (tab: Tab) => (tab.icon === 'dayPart' ? part : tab.icon);
+  const getIcon = (tab: Tab) => (tab.icon === 'dayPart' ? part : tab.icon);
   // Settings' badge is on its sidebar row on Mac and in the Electron app's
   // navigation pane, and on its button in Today's header elsewhere; the tab
   // bar shows none.
@@ -226,7 +226,7 @@ const MainTab = () => {
             options={{
               lazy: mountedTabCount <= index,
               title: tab.title,
-              sfSymbol: systemIcons[iconOf(tab)].ios,
+              sfSymbol: systemIcons[getIcon(tab)].ios,
               badge: tab.name === 'SettingStack' && settingsBadge,
               testID: tab.testID,
             }}
@@ -265,7 +265,7 @@ const MainTab = () => {
             lazy: mountedTabCount <= index,
             title: tab.title,
             tabBarButtonTestID: tab.testID,
-            tabBarIcon: ({ focused }) => getTabBarIcon(iconOf(tab), focused),
+            tabBarIcon: ({ focused }) => getTabBarIcon(getIcon(tab), focused),
             // Only the Electron app's pane has a Settings tab here.
             tabBarBadge:
               tab.name === 'SettingStack' && settingsBadge ? '' : undefined,

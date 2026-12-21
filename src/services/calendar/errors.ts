@@ -20,7 +20,7 @@ export class CalendarError extends Error {
  * which it throws when the permission is revoked between our check and the
  * write. Undefined for anything else.
  */
-export const calendarErrorCode = (
+export const getCalendarErrorCode = (
   error: unknown,
 ): CalendarErrorCode | undefined => {
   if (error instanceof CalendarError) {

@@ -25,7 +25,7 @@ const BUSY = new Set(['EPERM', 'EBUSY', 'EACCES']);
  * only in case don't share a file where names ignore case (NTFS, APFS); a
  * device name's first letter is escaped.
  */
-export const fileName = (key: string): string => {
+export const toFileName = (key: string): string => {
   const encoded = Array.from(key, c =>
     /[A-Z*.!'()~]/.test(c)
       ? `%${c.charCodeAt(0).toString(16).toUpperCase()}`
@@ -36,10 +36,10 @@ export const fileName = (key: string): string => {
     : encoded || '%';
 };
 
-const keyOf = (name: string) => (name === '%' ? '' : decodeURIComponent(name));
+const toKey = (name: string) => (name === '%' ? '' : decodeURIComponent(name));
 
 /** A database's name as a folder name, by the same rules as a key. */
-const folderName = fileName;
+const folderName = toFileName;
 
 /**
  * The databases under `root`. A write's rename that Windows refuses while
@@ -63,14 +63,14 @@ export const createFileStore = (
     log?: (message: string) => void;
   } = {},
 ) => {
-  const dir = (db: string) => path.join(root, folderName(db));
+  const getDir = (db: string) => path.join(root, folderName(db));
 
   /** Every key and value in a database. */
   const readAll = (db: string): Record<string, string> => {
     const items: Record<string, string> = {};
     let names;
     try {
-      names = fs.readdirSync(dir(db));
+      names = fs.readdirSync(getDir(db));
     } catch {
       return items;
     }
@@ -78,14 +78,14 @@ export const createFileStore = (
       if (name.endsWith('.tmp')) {
         continue;
       }
-      items[keyOf(name)] = fs.readFileSync(path.join(dir(db), name), 'utf8');
+      items[toKey(name)] = fs.readFileSync(path.join(getDir(db), name), 'utf8');
     }
     return items;
   };
 
   const getItem = (db: string, key: string): string | null => {
     try {
-      return fs.readFileSync(path.join(dir(db), fileName(key)), 'utf8');
+      return fs.readFileSync(path.join(getDir(db), toFileName(key)), 'utf8');
     } catch {
       return null;
     }
@@ -127,8 +127,8 @@ export const createFileStore = (
   };
 
   const setItem = (db: string, key: string, value: string | Buffer) => {
-    fs.mkdirSync(dir(db), { recursive: true });
-    const file = path.join(dir(db), fileName(key));
+    fs.mkdirSync(getDir(db), { recursive: true });
+    const file = path.join(getDir(db), toFileName(key));
     const temp = `${file}.tmp`;
     const fd = fs.openSync(temp, 'w');
     try {
@@ -144,7 +144,7 @@ export const createFileStore = (
   };
 
   const removeItem = (db: string, key: string) => {
-    const file = path.join(dir(db), fileName(key));
+    const file = path.join(getDir(db), toFileName(key));
     stopRetrying(file);
     fs.rmSync(`${file}.tmp`, { force: true });
     fs.rmSync(file, { force: true });
@@ -152,11 +152,11 @@ export const createFileStore = (
 
   const clear = (db: string) => {
     for (const file of retrying.keys()) {
-      if (path.dirname(file) === dir(db)) {
+      if (path.dirname(file) === getDir(db)) {
         stopRetrying(file);
       }
     }
-    fs.rmSync(dir(db), { recursive: true, force: true });
+    fs.rmSync(getDir(db), { recursive: true, force: true });
   };
 
   return { readAll, getItem, setItem, removeItem, clear };
@@ -168,11 +168,11 @@ export const createFileStore = (
  * would be an uncaught error in the main process (Electron's error dialog).
  * The page's copy keeps the value until the next launch reads the files.
  */
-export const loggedWrites = (
+export const withLoggedWrites = (
   store: FileStore,
   log: (message: string) => void,
 ) => {
-  const logged =
+  const withLog =
     <A extends unknown[]>(name: string, write: (...args: A) => void) =>
     (...args: A) => {
       try {
@@ -182,9 +182,9 @@ export const loggedWrites = (
       }
     };
   return {
-    setItem: logged('setItem', store.setItem),
-    removeItem: logged('removeItem', store.removeItem),
-    clear: logged('clear', store.clear),
+    setItem: withLog('setItem', store.setItem),
+    removeItem: withLog('removeItem', store.removeItem),
+    clear: withLog('clear', store.clear),
   };
 };
 

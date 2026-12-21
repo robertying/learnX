@@ -4,7 +4,7 @@ import path from 'node:path';
 import {
   applyLanguage,
   isAppLanguage,
-  languageSupported,
+  isLanguageSupported,
   readLanguage,
   saveLanguage,
 } from '../language.ts';
@@ -59,8 +59,8 @@ it('sets Chromium’s language for a chosen one only', () => {
 });
 
 it('is offered on Windows and Linux, and on a Mac only when asked', () => {
-  expect(languageSupported('win32')).toBe(true);
-  expect(languageSupported('linux')).toBe(true);
-  expect(languageSupported('darwin')).toBe(false);
-  expect(languageSupported('darwin', true)).toBe(true);
+  expect(isLanguageSupported('win32')).toBe(true);
+  expect(isLanguageSupported('linux')).toBe(true);
+  expect(isLanguageSupported('darwin')).toBe(false);
+  expect(isLanguageSupported('darwin', true)).toBe(true);
 });

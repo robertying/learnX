@@ -2,57 +2,64 @@ import dayjs from 'dayjs';
 import Spotlight, { SpotlightDomain, SpotlightItem } from 'modules/spotlight';
 import { Assignment, File, Notice } from 'data/types/state';
 import Storage from 'expo-sqlite/kv-store';
-import { displayFileSize } from 'helpers/filename';
+import { formatServerFileSize } from 'helpers/filename';
 import { hash, removeTags } from 'helpers/text';
 import { recordError } from 'services/crashReporting';
 
 /** Spotlight shows two or three lines; the rest is only searched. */
 const MAX_DETAILS_LENGTH = 500;
 
-const time = (date: string | number | Date | undefined) => {
+const toTimestamp = (date: string | number | Date | undefined) => {
   const value = date === undefined ? NaN : dayjs(date).valueOf();
   return Number.isNaN(value) ? undefined : value;
 };
 
-const details = (...parts: (string | undefined)[]) =>
+const joinDetails = (...parts: (string | undefined)[]) =>
   parts.filter(Boolean).join(' · ').slice(0, MAX_DETAILS_LENGTH);
 
-const keywords = (...words: (string | undefined)[]) =>
+const filterKeywords = (...words: (string | undefined)[]) =>
   words.filter((word): word is string => !!word);
 
-export const noticeSpotlightItem = (notice: Notice): SpotlightItem => ({
+export const toNoticeSpotlightItem = (notice: Notice): SpotlightItem => ({
   id: notice.id,
   title: notice.title,
-  details: details(notice.courseName, removeTags(notice.content)),
-  keywords: keywords(
+  details: joinDetails(notice.courseName, removeTags(notice.content)),
+  keywords: filterKeywords(
     notice.courseName,
     notice.courseTeacherName,
     notice.publisher,
   ),
-  date: time(notice.publishTime),
+  date: toTimestamp(notice.publishTime),
 });
 
-export const assignmentSpotlightItem = (
+export const toAssignmentSpotlightItem = (
   assignment: Assignment,
 ): SpotlightItem => ({
   id: assignment.id,
   title: assignment.title,
-  details: details(assignment.courseName, removeTags(assignment.description)),
-  keywords: keywords(assignment.courseName, assignment.courseTeacherName),
-  dueDate: time(assignment.deadline),
+  details: joinDetails(
+    assignment.courseName,
+    removeTags(assignment.description),
+  ),
+  keywords: filterKeywords(assignment.courseName, assignment.courseTeacherName),
+  dueDate: toTimestamp(assignment.deadline),
 });
 
-export const fileSpotlightItem = (file: File): SpotlightItem => ({
+export const toFileSpotlightItem = (file: File): SpotlightItem => ({
   id: file.id,
   title: file.title,
-  details: details(
+  details: joinDetails(
     file.courseName,
     file.fileType.toUpperCase(),
-    displayFileSize(file.size),
+    formatServerFileSize(file.size),
     removeTags(file.description),
   ),
-  keywords: keywords(file.courseName, file.courseTeacherName, file.fileType),
-  date: time(file.uploadTime),
+  keywords: filterKeywords(
+    file.courseName,
+    file.courseTeacherName,
+    file.fileType,
+  ),
+  date: toTimestamp(file.uploadTime),
 });
 
 /** A hash of each indexed item, by domain and item id. */
@@ -64,7 +71,7 @@ export const SPOTLIGHT_INDEXED_KEY = 'spotlightIndexed';
  * What the index stores with each change, so a new JS runtime can tell
  * whether it still holds what was saved.
  */
-const stateOf = (indexed: Indexed) => hash(JSON.stringify(indexed));
+const hashIndexed = (indexed: Indexed) => hash(JSON.stringify(indexed));
 
 const readSaved = (): Indexed => {
   try {
@@ -116,7 +123,7 @@ const removeAll = () => {
   enqueue(async () => {
     // After the writes queued before it, which saved what they indexed.
     forgetSaved();
-    await Spotlight!.removeAllItems(stateOf({}));
+    await Spotlight!.removeAllItems(hashIndexed({}));
   });
 };
 
@@ -129,7 +136,7 @@ const removeAll = () => {
 const load = async () => {
   const stored = readSaved();
   const state = await Spotlight!.indexState().catch(() => null);
-  if (state === stateOf(stored)) {
+  if (state === hashIndexed(stored)) {
     saved = stored;
     indexed = { ...stored };
   } else {
@@ -139,7 +146,7 @@ const load = async () => {
 
 let loaded: Promise<void> | undefined;
 
-const whenLoaded = () => (loaded ??= load());
+const ensureLoaded = () => (loaded ??= load());
 
 interface Entry {
   item: SpotlightItem;
@@ -154,7 +161,7 @@ interface Entry {
  */
 const entries = new WeakMap<object, Entry>();
 
-const entryOf = <T extends object>(
+const getEntry = <T extends object>(
   source: T,
   toItem: (source: T) => SpotlightItem,
 ) => {
@@ -183,7 +190,7 @@ const replaceItems = (domain: SpotlightDomain, list: Entry[]) => {
   indexed[domain] = after;
   enqueue(async () => {
     const next = { ...saved, [domain]: after };
-    const state = stateOf(next);
+    const state = hashIndexed(next);
     try {
       await (before
         ? Spotlight!.updateItems(domain, changed, removed, state)
@@ -217,24 +224,27 @@ export async function updateSpotlight(
   if (!Spotlight) {
     return;
   }
-  await whenLoaded();
+  await ensureLoaded();
   const hidden = new Set(hiddenCourses);
-  const shown = <T extends { courseId: string }>(
+  const getShownEntries = <T extends { courseId: string }>(
     items: T[],
     toItem: (source: T) => SpotlightItem,
   ) =>
     items
       .filter(item => !hidden.has(item.courseId))
-      .map(item => entryOf(item, toItem));
+      .map(item => getEntry(item, toItem));
 
   if (notices) {
-    replaceItems('notice', shown(notices, noticeSpotlightItem));
+    replaceItems('notice', getShownEntries(notices, toNoticeSpotlightItem));
   }
   if (assignments) {
-    replaceItems('assignment', shown(assignments, assignmentSpotlightItem));
+    replaceItems(
+      'assignment',
+      getShownEntries(assignments, toAssignmentSpotlightItem),
+    );
   }
   if (files) {
-    replaceItems('file', shown(files, fileSpotlightItem));
+    replaceItems('file', getShownEntries(files, toFileSpotlightItem));
   }
   await queue;
 }
@@ -245,5 +255,5 @@ export function clearSpotlight() {
     return;
   }
   // After the updates that started before it.
-  loaded = whenLoaded().then(removeAll);
+  loaded = ensureLoaded().then(removeAll);
 }

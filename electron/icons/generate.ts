@@ -48,7 +48,7 @@ type Image = { width: number; height: number; pixels: Buffer };
  * The shape's size on a canvas of `size`: about `fraction` of it, in whole
  * pixels, with the margin even so it sits exactly in the middle.
  */
-export const shapeSize = (size: number, fraction: number): number => {
+export const getShapeSize = (size: number, fraction: number): number => {
   const ideal = size * fraction;
   const below = Math.floor(ideal);
   const candidates = [below - 1, below, below + 1, below + 2].filter(
@@ -114,7 +114,7 @@ export const decodePng = (png: Buffer): Image => {
   return { width, height, pixels };
 };
 
-const chunk = (type: string, data: Buffer) => {
+const encodeChunk = (type: string, data: Buffer) => {
   const length = Buffer.alloc(4);
   length.writeUInt32BE(data.length);
   const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
@@ -168,9 +168,9 @@ export const encodePng = ({ width, height, pixels }: Image): Buffer => {
   }
   return Buffer.concat([
     PNG_SIGNATURE,
-    chunk('IHDR', header),
-    chunk('IDAT', zlib.deflateSync(raw, { level: 9 })),
-    chunk('IEND', Buffer.alloc(0)),
+    encodeChunk('IHDR', header),
+    encodeChunk('IDAT', zlib.deflateSync(raw, { level: 9 })),
+    encodeChunk('IEND', Buffer.alloc(0)),
   ]);
 };
 
@@ -191,19 +191,20 @@ export const flattenRim = (shape: Image): Image => {
   const { width, height, pixels } = shape;
   const out = Buffer.from(pixels);
   const depth = Math.max(1, Math.round(width * RIM_FRACTION));
-  const opaque = (x: number, y: number) => pixels[(y * width + x) * 4 + 3] > 0;
+  const isOpaque = (x: number, y: number) =>
+    pixels[(y * width + x) * 4 + 3] > 0;
   const tops: number[] = [];
   const bottoms: number[] = [];
   for (let x = 0; x < width; x += 1) {
     let top = 0;
-    while (top < height && !opaque(x, top)) top += 1;
+    while (top < height && !isOpaque(x, top)) top += 1;
     let bottom = height - 1;
-    while (bottom >= 0 && !opaque(x, bottom)) bottom -= 1;
+    while (bottom >= 0 && !isOpaque(x, bottom)) bottom -= 1;
     tops.push(top < height ? top : -1);
     bottoms.push(bottom);
   }
   /** Rows the rim covers in column `x` of an edge at `edges`. */
-  const band = (edges: number[], x: number) => {
+  const getBand = (edges: number[], x: number) => {
     const before = edges[x - 1] ?? -1;
     const after = edges[x + 1] ?? -1;
     const slope = before < 0 || after < 0 ? 0 : Math.abs(after - before) / 2;
@@ -224,8 +225,8 @@ export const flattenRim = (shape: Image): Image => {
     }
     // A column too short for both bands (only at the corners' very ends)
     // is left as it is.
-    const topBand = band(tops, x);
-    const bottomBand = band(bottoms, x);
+    const topBand = getBand(tops, x);
+    const bottomBand = getBand(bottoms, x);
     if (bottom - top < topBand + bottomBand + 1) {
       continue;
     }
@@ -259,7 +260,7 @@ export const centerOn = (shape: Image, size: number): Image => {
  * A 32-bit bitmap as an .ico stores one: the header with twice the height,
  * bottom-up BGRA rows, then an all-clear AND mask (alpha does the work).
  */
-const icoBitmap = ({ width, height, pixels }: Image) => {
+const encodeIcoBitmap = ({ width, height, pixels }: Image) => {
   const header = Buffer.alloc(40);
   header.writeUInt32LE(40, 0);
   header.writeInt32LE(width, 4);
@@ -284,7 +285,7 @@ const icoBitmap = ({ width, height, pixels }: Image) => {
 /** An .ico of square images, the 256 as a PNG and the rest as bitmaps. */
 export const encodeIco = (images: Image[]): Buffer => {
   const entries = images.map(image =>
-    image.width >= 256 ? encodePng(image) : icoBitmap(image),
+    image.width >= 256 ? encodePng(image) : encodeIcoBitmap(image),
   );
   const header = Buffer.alloc(6);
   header.writeUInt16LE(1, 2);
@@ -305,7 +306,9 @@ export const encodeIco = (images: Image[]): Buffer => {
 };
 
 /** The sizes and kinds an .ico holds, by its directory. */
-export const icoEntries = (ico: Buffer): { size: number; png: boolean }[] => {
+export const readIcoEntries = (
+  ico: Buffer,
+): { size: number; png: boolean }[] => {
   const count = ico.readUInt16LE(4);
   return Array.from({ length: count }, (_, index) => {
     const entry = ico.subarray(6 + index * 16, 6 + (index + 1) * 16);
@@ -318,7 +321,7 @@ export const icoEntries = (ico: Buffer): { size: number; png: boolean }[] => {
 };
 
 /** The images an .ico holds, as RGBA, from its PNGs and 32-bit bitmaps. */
-export const icoImages = (ico: Buffer): Image[] =>
+export const decodeIcoImages = (ico: Buffer): Image[] =>
   Array.from({ length: ico.readUInt16LE(4) }, (_, index) => {
     const entry = ico.subarray(6 + index * 16, 6 + (index + 1) * 16);
     const data = ico.subarray(
@@ -345,7 +348,7 @@ export const icoImages = (ico: Buffer): Image[] =>
   });
 
 /** `png` as lossless WebP at `webp`, its color profile kept. */
-const losslessWebp = (png: string, webp: string) => {
+const writeLosslessWebp = (png: string, webp: string) => {
   try {
     execFileSync('cwebp', [
       '-lossless',
@@ -370,7 +373,7 @@ const losslessWebp = (png: string, webp: string) => {
 const SRGB_PROFILE = '/System/Library/ColorSync/Profiles/sRGB Profile.icc';
 
 /** Xcode's Icon Composer CLI, or a clear error without Xcode. */
-const ictool = () => {
+const findIctool = () => {
   let developer;
   try {
     developer = execFileSync('xcode-select', ['-p'], {
@@ -400,7 +403,7 @@ const ictool = () => {
 const main = () => {
   const root = path.join(import.meta.dirname, '..', '..');
   const source = path.join(root, 'ios', 'learnX', 'AppIcon.icon');
-  const tool = ictool();
+  const tool = findIctool();
   if (process.platform !== 'darwin' || !fs.existsSync(SRGB_PROFILE)) {
     throw new Error('Making the icons needs a Mac (sips and its sRGB profile)');
   }
@@ -426,7 +429,7 @@ const main = () => {
   };
   /** The icon at `size`, its shape exported at `fraction` and centered. */
   const render = (size: number, fraction: number) => {
-    const shape = shapeSize(size, fraction);
+    const shape = getShapeSize(size, fraction);
     const file = path.join(work, `${shape}.png`);
     const srgb = path.join(work, `${shape}-srgb.png`);
     exportShape(shape, file);
@@ -448,7 +451,7 @@ const main = () => {
     const logo = path.join(root, 'docs', 'assets', 'logo.webp');
     const logoPng = path.join(work, 'logo.png');
     exportShape(LOGO_SIZE, logoPng);
-    losslessWebp(logoPng, logo);
+    writeLosslessWebp(logoPng, logo);
     console.log(`Wrote ${path.join(out, 'icon.ico')}, icon.png and ${logo}`);
   } finally {
     fs.rmSync(work, { recursive: true, force: true });

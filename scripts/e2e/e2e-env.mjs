@@ -55,91 +55,95 @@ const { toSentenceCase } = await import('../../src/helpers/sentenceCase.ts');
 const enMock = mockInEnglish();
 
 const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const either = (english, chinese) => `${escape(english)}|${escape(chinese)}`;
+const matchEither = (english, chinese) =>
+  `${escape(english)}|${escape(chinese)}`;
 
-const item = (list, id) => {
+const findItem = (list, id) => {
   const found = list.find(i => i.id === id);
   if (!found) {
     throw new Error(`No mock item ${id}`);
   }
   return found;
 };
-const both = (listName, id, field = i => i.title) =>
-  either(field(item(enMock[listName], id)), field(item(zhMock[listName], id)));
+const matchBoth = (listName, id, field = i => i.title) =>
+  matchEither(
+    field(findItem(enMock[listName], id)),
+    field(findItem(zhMock[listName], id)),
+  );
 
 // Notice 1 (read, Quantum and Statistical Physics), which flows open, favorite
 // and archive.
-const notice = item(zhMock.mockNotices, zhMock.noticeId(1));
-const course = item(zhMock.mockCourses, notice.courseId);
+const notice = findItem(zhMock.mockNotices, zhMock.getNoticeId(1));
+const course = findItem(zhMock.mockCourses, notice.courseId);
 // Assignment 1 (due tomorrow, with an attachment) and file 2, the newest file
 // with a Chinese title (file 1 belongs to the English-taught course).
-const assignment = zhMock.assignmentId(1);
-const file = zhMock.fileId(2);
+const assignment = zhMock.getAssignmentId(1);
+const file = zhMock.getFileId(2);
 // The Electron app's file tests (electron/e2e): file 3, a PNG it previews as
 // a picture, and file 1, a PPTX it can't preview.
-const imageFile = zhMock.fileId(3);
-const otherFile = zhMock.fileId(1);
+const imageFile = zhMock.getFileId(3);
+const otherFile = zhMock.getFileId(1);
 // Search: SEARCH_TERM is ASCII (Maestro can't type CJK on Android) and finds
 // notice 15 and assignment 13 in both languages.
 const searchTerm = 'AutoCAD';
-const searchNotice = zhMock.noticeId(15);
-const searchAssignment = zhMock.assignmentId(13);
+const searchNotice = zhMock.getNoticeId(15);
+const searchAssignment = zhMock.getAssignmentId(13);
 
 // The store screenshots (.maestro/store/): notice 3 and assignment 7 (both
 // "Project 1", with an attachment and a future deadline), file 2 (a PDF) and
 // notice 3's course, which split views open while notice 5 and notice 1's
 // course show their swipe actions.
-const storeNotice = item(zhMock.mockNotices, zhMock.noticeId(3));
-const storeCourse = item(zhMock.mockCourses, storeNotice.courseId);
-const storeAssignment = zhMock.assignmentId(7);
-const storeFile = zhMock.fileId(2);
-const storeSwipeNotice = zhMock.noticeId(5);
-const courseName = c =>
-  either(c.englishName || c.name, c.chineseName || c.name);
+const storeNotice = findItem(zhMock.mockNotices, zhMock.getNoticeId(3));
+const storeCourse = findItem(zhMock.mockCourses, storeNotice.courseId);
+const storeAssignment = zhMock.getAssignmentId(7);
+const storeFile = zhMock.getFileId(2);
+const storeSwipeNotice = zhMock.getNoticeId(5);
+const matchCourseName = c =>
+  matchEither(c.englishName || c.name, c.chineseName || c.name);
 
 const mock = {
-  MOCK_NOTICE: both('mockNotices', notice.id),
+  MOCK_NOTICE: matchBoth('mockNotices', notice.id),
   // The notice the mockNewNotice launch argument publishes, which a sync
   // notifies about (.maestro/15-background-sync.yaml).
-  MOCK_NEW_NOTICE: either(
+  MOCK_NEW_NOTICE: matchEither(
     enMock.mockNewNotice.title,
     zhMock.mockNewNotice.title,
   ),
   // As data/courseNames shows a course in each language.
-  MOCK_COURSE: courseName(course),
-  MOCK_ASSIGNMENT: both('mockAssignments', assignment),
-  MOCK_ASSIGNMENT_ATTACHMENT: both(
+  MOCK_COURSE: matchCourseName(course),
+  MOCK_ASSIGNMENT: matchBoth('mockAssignments', assignment),
+  MOCK_ASSIGNMENT_ATTACHMENT: matchBoth(
     'mockAssignments',
     assignment,
     a => a.attachment.name,
   ),
-  MOCK_FILE: both('mockFiles', file),
+  MOCK_FILE: matchBoth('mockFiles', file),
   // Its course's row in Settings › Downloads is downloads-course-<this>.
-  MOCK_FILE_COURSE_ID: escape(item(zhMock.mockFiles, file).courseId),
-  MOCK_IMAGE_FILE: both('mockFiles', imageFile),
-  MOCK_OTHER_FILE: both('mockFiles', otherFile),
+  MOCK_FILE_COURSE_ID: escape(findItem(zhMock.mockFiles, file).courseId),
+  MOCK_IMAGE_FILE: matchBoth('mockFiles', imageFile),
+  MOCK_OTHER_FILE: matchBoth('mockFiles', otherFile),
   MOCK_SEARCH_TERM: searchTerm,
-  MOCK_SEARCH_NOTICE: both('mockNotices', searchNotice),
-  MOCK_SEARCH_ASSIGNMENT: both('mockAssignments', searchAssignment),
-  MOCK_STORE_NOTICE: both('mockNotices', storeNotice.id),
+  MOCK_SEARCH_NOTICE: matchBoth('mockNotices', searchNotice),
+  MOCK_SEARCH_ASSIGNMENT: matchBoth('mockAssignments', searchAssignment),
+  MOCK_STORE_NOTICE: matchBoth('mockNotices', storeNotice.id),
   // The start of its body, to wait for its web view to render.
-  MOCK_STORE_NOTICE_BODY: both('mockNotices', storeNotice.id, n => {
+  MOCK_STORE_NOTICE_BODY: matchBoth('mockNotices', storeNotice.id, n => {
     const text = n.content.replace(/<[^>]+>/g, ' ').trim();
     return /\p{Script=Han}/u.test(text)
       ? text.slice(0, 8)
       : text.split(/\s+/).slice(0, 3).join(' ');
   }),
-  MOCK_STORE_COURSE: courseName(storeCourse),
-  MOCK_STORE_ASSIGNMENT: both('mockAssignments', storeAssignment),
-  MOCK_STORE_FILE: both('mockFiles', storeFile),
-  MOCK_STORE_SWIPE_NOTICE: both('mockNotices', storeSwipeNotice),
+  MOCK_STORE_COURSE: matchCourseName(storeCourse),
+  MOCK_STORE_ASSIGNMENT: matchBoth('mockAssignments', storeAssignment),
+  MOCK_STORE_FILE: matchBoth('mockFiles', storeFile),
+  MOCK_STORE_SWIPE_NOTICE: matchBoth('mockNotices', storeSwipeNotice),
 };
 for (const [listName, id] of [
   ['mockNotices', searchNotice],
   ['mockAssignments', searchAssignment],
 ]) {
   for (const list of [enMock[listName], zhMock[listName]]) {
-    if (!item(list, id).title.includes(searchTerm)) {
+    if (!findItem(list, id).title.includes(searchTerm)) {
       throw new Error(`Mock item ${id} doesn't contain "${searchTerm}"`);
     }
   }
@@ -150,7 +154,7 @@ for (const [listName, id] of [
 // Quantum; the results include notice 1, of that course.
 const storeSearchTerm = process.env.STORE_SEARCH_TERM || '量子';
 if (
-  !courseName(item(zhMock.mockCourses, notice.courseId)).includes(
+  !matchCourseName(findItem(zhMock.mockCourses, notice.courseId)).includes(
     storeSearchTerm,
   )
 ) {
@@ -196,7 +200,7 @@ for (const key of [...keys].sort()) {
   // (helpers/sentenceCase), Apple platforms in Title Case: either matches.
   const sentence = toSentenceCase(en[key]);
   lines.push(
-    `T_${key}=${sentence === en[key] ? '' : `${escape(sentence)}|`}${either(en[key], zh[key])}`,
+    `T_${key}=${sentence === en[key] ? '' : `${escape(sentence)}|`}${matchEither(en[key], zh[key])}`,
   );
 }
 console.log(lines.join('\n'));

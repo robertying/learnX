@@ -20,7 +20,7 @@ const SwipeActions: React.FC<Props> = () => {
   const choose = (direction: keyof SwipeSettings, choice: SwipeChoice) =>
     setSetting('swipeActions', { ...swipeActions, [direction]: choice });
 
-  const section = (direction: keyof SwipeSettings, last: boolean) => (
+  const renderSection = (direction: keyof SwipeSettings, last: boolean) => (
     <FormSection
       key={direction}
       title={direction === 'right' ? t('swipeRight') : t('swipeLeft')}
@@ -41,8 +41,8 @@ const SwipeActions: React.FC<Props> = () => {
   return (
     <FormScreen>
       <Form testID="swipe-actions">
-        {section('right', false)}
-        {section('left', true)}
+        {renderSection('right', false)}
+        {renderSection('left', true)}
       </Form>
     </FormScreen>
   );

@@ -1,4 +1,4 @@
-import { electronSystemColors } from 'theme/electron';
+import { getElectronSystemColors } from 'theme/electron';
 
 /**
  * Apple's system colors and dynamic colors in the Electron app, where React
@@ -11,7 +11,7 @@ let styleSheet: CSSStyleSheet | null = null;
 const declared = new Set<string>();
 
 /** The variables' style sheet, made on first use. */
-const sheet = () => {
+const getSheet = () => {
   if (!styleSheet) {
     const element = document.createElement('style');
     element.id = 'learnx-system-colors';
@@ -31,7 +31,7 @@ const declare = (name: string, light: string, dark: string) => {
   const variable = `--learnx-${name}`;
   if (!declared.has(variable)) {
     declared.add(variable);
-    const rules = sheet().cssRules;
+    const rules = getSheet().cssRules;
     (rules[0] as CSSStyleRule).style.setProperty(variable, light);
     ((rules[1] as CSSMediaRule).cssRules[0] as CSSStyleRule).style.setProperty(
       variable,
@@ -41,8 +41,8 @@ const declare = (name: string, light: string, dark: string) => {
   return `var(${variable})`;
 };
 
-const light = electronSystemColors(false);
-const dark = electronSystemColors(true);
+const light = getElectronSystemColors(false);
+const dark = getElectronSystemColors(true);
 
 /** An Apple system color by its UIKit name; unknown names are the label's. */
 export const PlatformColor = (...names: string[]) => {

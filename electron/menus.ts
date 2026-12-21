@@ -9,14 +9,14 @@ export type MenuItem = { id: string; label: string };
  * next letter's access key (a course "R&D" would show "RD", with D
  * underlined), so a typed `&` is doubled.
  */
-const menuLabel = (label: string) => label.replaceAll('&', '&&');
+const escapeMenuLabel = (label: string) => label.replaceAll('&', '&&');
 
 /**
  * The menu's template from what the page sent (a card's actions, each an id
  * and a label), and `onChoose` for each item's click. Anything else the page
  * might send is left out.
  */
-export const menuTemplate = (
+export const buildMenuTemplate = (
   items: unknown,
   onChoose: (id: string) => void,
 ): Electron.MenuItemConstructorOptions[] =>
@@ -29,12 +29,14 @@ export const menuTemplate = (
       if (typeof id !== 'string' || typeof label !== 'string') {
         return [];
       }
-      return [{ label: menuLabel(label), click: () => onChoose(id) }];
+      return [{ label: escapeMenuLabel(label), click: () => onChoose(id) }];
     },
   );
 
 /** A point the page sent, if it is one. */
-const pointOf = (position: unknown): { x: number; y: number } | undefined => {
+const parsePoint = (
+  position: unknown,
+): { x: number; y: number } | undefined => {
   if (!position || typeof position !== 'object') {
     return undefined;
   }
@@ -52,7 +54,7 @@ const pointOf = (position: unknown): { x: number; y: number } | undefined => {
  * pointer, and resolves with the chosen item's id, or null when it closes
  * without a choice.
  */
-export const popupMenu = (
+export const showPopupMenu = (
   Menu: Pick<typeof Electron.Menu, 'buildFromTemplate'>,
   win: Electron.BrowserWindow,
   items: unknown,
@@ -66,14 +68,14 @@ export const popupMenu = (
         resolve(value);
       }
     };
-    const template = menuTemplate(items, settle);
+    const template = buildMenuTemplate(items, settle);
     if (!template.length) {
       settle(null);
       return;
     }
     Menu.buildFromTemplate(template).popup({
       window: win,
-      ...pointOf(position),
+      ...parsePoint(position),
       // The menu closes before an item's click runs on some systems.
       callback: () => setTimeout(() => settle(null), 100),
     });

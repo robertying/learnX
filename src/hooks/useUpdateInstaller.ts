@@ -30,12 +30,12 @@ const failureMessages: Record<
  * `latest.json` again, not the copy kept for a few hours: after a failure, the
  * mirror may have been between a release's files.
  */
-const freshRelease = (current: Release) =>
+const fetchFreshRelease = (current: Release) =>
   queryClient
     .fetchQuery({ ...latestReleaseQuery, staleTime: 0 })
     .catch(() => current);
 
-const failureOf = (error: unknown): UpdateFailure =>
+const getFailure = (error: unknown): UpdateFailure =>
   (error as { code?: UpdateFailure } | null)?.code ?? 'ERR_UPDATE_FAILED';
 
 /**
@@ -62,7 +62,7 @@ const useUpdateInstaller = (
     setStep('downloading');
     installUpdate(target, { onStep: setStep, onProgress: setProgress })
       .catch((error: unknown) => {
-        const failure = failureOf(error);
+        const failure = getFailure(error);
         if (failure !== 'ERR_UPDATE_CANCELLED') {
           Alert.alert(t('updateFailed'), t(failureMessages[failure]), [
             { text: t('cancel'), style: 'cancel' },
@@ -70,7 +70,7 @@ const useUpdateInstaller = (
             {
               text: t('tryAgain'),
               onPress: () => {
-                void freshRelease(target).then(run);
+                void fetchFreshRelease(target).then(run);
               },
             },
           ]);

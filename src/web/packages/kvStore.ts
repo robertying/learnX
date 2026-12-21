@@ -1,4 +1,4 @@
-import { bridge } from 'web/bridge';
+import { getBridge } from 'web/bridge';
 
 /**
  * Stands in for expo-sqlite's kv-store in the Electron app: each database is
@@ -13,7 +13,7 @@ export class SQLiteStorage {
 
   private get loaded() {
     this.items ??= new Map(
-      Object.entries(bridge().storage.load(this.databaseName)),
+      Object.entries(getBridge().storage.load(this.databaseName)),
     );
     return this.items;
   }
@@ -24,12 +24,12 @@ export class SQLiteStorage {
 
   setItemSync(key: string, value: string) {
     this.loaded.set(key, value);
-    bridge().storage.set(this.databaseName, key, value);
+    getBridge().storage.set(this.databaseName, key, value);
   }
 
   removeItemSync(key: string) {
     const existed = this.loaded.delete(key);
-    bridge().storage.remove(this.databaseName, key);
+    getBridge().storage.remove(this.databaseName, key);
     return existed;
   }
 
@@ -39,7 +39,7 @@ export class SQLiteStorage {
 
   clearSync() {
     this.loaded.clear();
-    bridge().storage.clear(this.databaseName);
+    getBridge().storage.clear(this.databaseName);
     return true;
   }
 

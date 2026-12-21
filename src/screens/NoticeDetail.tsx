@@ -4,8 +4,8 @@ import dayjs from 'dayjs';
 import FormWebView from 'components/FormWebView';
 import { NoticeDetailParamList } from 'navigation/types';
 import { formatDate, t } from 'helpers/i18n';
-import { displayFileSize } from 'helpers/filename';
-import { attachmentFile } from 'helpers/attachments';
+import { formatServerFileSize } from 'helpers/filename';
+import { toAttachmentFile } from 'helpers/attachments';
 import { Notice } from 'data/types/state';
 import { useNotice } from 'data/content';
 import { openNotice } from 'data/serverActions';
@@ -87,11 +87,11 @@ const NoticeDetailContent: React.FC<{
           <FormSection title={t('attachment')}>
             <FormFile
               title={attachment.name}
-              detail={displayFileSize(attachment.size)}
+              detail={formatServerFileSize(attachment.size)}
               icon="file"
               onPress={() =>
                 navigation.push('FileDetail', {
-                  attachment: attachmentFile(notice, attachment),
+                  attachment: toAttachmentFile(notice, attachment),
                 })
               }
             />

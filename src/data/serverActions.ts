@@ -2,8 +2,8 @@ import { isServerRejection } from 'helpers/errors';
 import { getAuth } from 'data/auth';
 import { markNoticeRead, showFavorite } from 'data/content';
 import {
-  actionChange,
-  actionKey,
+  getActionChange,
+  getActionKey,
   clearSettled,
   favoriteContentTypes,
   recordSettled,
@@ -14,7 +14,7 @@ import {
 import {
   dataSource,
   ensureSession as openSession,
-  serverWritesBlocked,
+  areServerWritesBlocked,
 } from 'data/source';
 import {
   getServerWritesAllowed,
@@ -38,7 +38,7 @@ import {
  * says, so a change is never undone by a refresh before it's sent.
  *
  * Add a kind to `ServerAction` (`data/pendingActions`), with how the lists show
- * it in `actionChange`, and a handler here.
+ * it in `getActionChange`, and a handler here.
  */
 
 type Handler<K extends ServerActionKind> = {
@@ -69,7 +69,7 @@ const send = (action: ServerAction) =>
 /** Shows a dropped action's item as the server has it again. */
 const revert = (action: ServerAction) => {
   if (action.kind === 'favorite') {
-    showFavorite(actionChange(action).list, action.id, !action.flag);
+    showFavorite(getActionChange(action).list, action.id, !action.flag);
   }
 };
 
@@ -92,16 +92,16 @@ let again = false;
 const flushQueue = async () => {
   // Each action is tried once per flush; one that failed waits for the next.
   const tried = new Set<string>();
-  const id = (action: PendingAction) =>
-    `${actionKey(action)}@${action.queuedAt}`;
+  const getId = (action: PendingAction) =>
+    `${getActionKey(action)}@${action.queuedAt}`;
   do {
     again = false;
-    const blocked = serverWritesBlocked();
+    const blocked = areServerWritesBlocked();
     const actions = getUserData().pendingActions.filter(
       action =>
-        !tried.has(id(action)) && !(blocked && handlers[action.kind].write),
+        !tried.has(getId(action)) && !(blocked && handlers[action.kind].write),
     );
-    actions.forEach(action => tried.add(id(action)));
+    actions.forEach(action => tried.add(getId(action)));
     // thu-learn-lib sends at most 6 requests at once and queues the rest.
     await Promise.all(actions.map(sendOne));
   } while (again);
@@ -170,7 +170,7 @@ const run = (action: ServerAction) => {
  */
 export const setFavorite = (type: BookmarkType, id: string, flag: boolean) => {
   showFavorite(
-    actionChange({ kind: 'favorite', type, id, flag }).list,
+    getActionChange({ kind: 'favorite', type, id, flag }).list,
     id,
     flag,
   );

@@ -1,6 +1,10 @@
 import { ToastAndroid } from 'react-native';
 import { playHaptic } from 'services/haptics';
-import { toastHaptic, type ToastOptions, type ToastType } from './Toast.shared';
+import {
+  getToastHaptic,
+  type ToastOptions,
+  type ToastType,
+} from './Toast.shared';
 
 export type { ToastOptions, ToastType } from './Toast.shared';
 
@@ -21,7 +25,7 @@ export const toast = (
   const duration = options?.duration;
   const long = duration !== undefined ? duration > 3000 : type !== 'success';
   ToastAndroid.show(text, long ? ToastAndroid.LONG : ToastAndroid.SHORT);
-  const haptic = toastHaptic(type, options);
+  const haptic = getToastHaptic(type, options);
   if (haptic) {
     playHaptic(haptic);
   }

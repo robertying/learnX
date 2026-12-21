@@ -22,7 +22,7 @@ import { queryClient } from 'data/queryClient';
 import { clearAccountData } from 'data/accountData';
 import { userQuery } from 'data/queries';
 import type { UserData } from 'data/userData';
-import { errorReason, loginFailureOf } from 'helpers/errors';
+import { getErrorReason, getLoginFailure } from 'helpers/errors';
 import env from 'helpers/env';
 import { isMockUser } from 'helpers/mock';
 import { retry } from 'helpers/retry';
@@ -51,10 +51,10 @@ function claimData(
 }
 
 /** The mock account's sample user data, loaded only when it's used. */
-const mockUserData = () =>
+const createMockUserData = () =>
   (require('data/mock') as typeof import('data/mock')).mockUserData;
 
-const loggedIn = () =>
+const setLoggedIn = () =>
   useAuthStore.setState({
     loggingIn: false,
     loggedIn: true,
@@ -118,7 +118,7 @@ export async function login({
           : // Without a given login, signs in with the saved one.
             loginWithFingerPrint(given),
       {
-        shouldRetry: error => loginFailureOf(error) === 'serverError',
+        shouldRetry: error => getLoginFailure(error) === 'serverError',
       },
     );
 
@@ -132,26 +132,26 @@ export async function login({
       claimData(
         previousOwner,
         account,
-        username && isMockUser(username) ? mockUserData() : undefined,
+        username && isMockUser(username) ? createMockUserData() : undefined,
       );
     }
-    loggedIn();
+    setLoggedIn();
     void queryClient.prefetchQuery(userQuery);
   } catch (err) {
     noteLoginFailure(err, username ?? getCredentials()?.username);
     useAuthStore.setState({
       loggingIn: false,
       loggedIn: false,
-      error: errorReason(err),
+      error: getErrorReason(err),
       // What the SSO server answered (thu-learn-lib's `extra`), which the
       // login screen shows in debug and E2E builds.
-      errorDetail: __DEV__ || env.TEST_LOGIN ? errorDetail(err) : null,
-      failure: loginFailureOf(err),
+      errorDetail: __DEV__ || env.TEST_LOGIN ? getErrorDetail(err) : null,
+      failure: getLoginFailure(err),
     });
   }
 }
 
-const errorDetail = (err: unknown) => {
+const getErrorDetail = (err: unknown) => {
   const extra = (err as Partial<ApiError> | null)?.extra;
   if (extra === undefined || extra === null) {
     return null;

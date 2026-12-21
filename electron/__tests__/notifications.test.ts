@@ -2,8 +2,8 @@ import {
   CHECK_MS,
   STALE_MS,
   createNotifier,
-  dueAt,
-  shownContent,
+  getDueTime,
+  formatContent,
 } from '../notifications.ts';
 
 type Shown = {
@@ -44,36 +44,38 @@ const content = {
   data: { type: 'assignment', id: 'a1' },
 };
 
-describe('dueAt', () => {
+describe('getDueTime', () => {
   it('reads dates, intervals and right away', () => {
-    expect(dueAt(null, 1000)).toBeNull();
-    expect(dueAt({ channelId: 'content' }, 1000)).toBeNull();
-    expect(dueAt({ type: 'date', date: 5000 }, 1000)).toBe(5000);
-    expect(dueAt({ type: 'date', date: '2026-11-16T08:00:00Z' }, 0)).toBe(
+    expect(getDueTime(null, 1000)).toBeNull();
+    expect(getDueTime({ channelId: 'content' }, 1000)).toBeNull();
+    expect(getDueTime({ type: 'date', date: 5000 }, 1000)).toBe(5000);
+    expect(getDueTime({ type: 'date', date: '2026-11-16T08:00:00Z' }, 0)).toBe(
       Date.parse('2026-11-16T08:00:00Z'),
     );
-    expect(dueAt({ type: 'date', date: 'nonsense' }, 0)).toBeNull();
-    expect(dueAt({ type: 'timeInterval', seconds: 60 }, 1000)).toBe(61_000);
-    expect(dueAt({ type: 'daily' }, 1000)).toBeNull();
+    expect(getDueTime({ type: 'date', date: 'nonsense' }, 0)).toBeNull();
+    expect(getDueTime({ type: 'timeInterval', seconds: 60 }, 1000)).toBe(
+      61_000,
+    );
+    expect(getDueTime({ type: 'daily' }, 1000)).toBeNull();
   });
 });
 
-describe('shownContent', () => {
+describe('formatContent', () => {
   it('keeps the subtitle on macOS and puts the course first elsewhere', () => {
-    expect(shownContent(content, 'darwin')).toEqual({
+    expect(formatContent(content, 'darwin')).toEqual({
       title: 'Homework 6',
       subtitle: 'Probability',
       body: 'Due in 1 hour',
     });
-    expect(shownContent(content, 'win32')).toEqual({
+    expect(formatContent(content, 'win32')).toEqual({
       title: 'Homework 6',
       body: 'Probability\nDue in 1 hour',
     });
-    expect(shownContent(content, 'linux')).toEqual({
+    expect(formatContent(content, 'linux')).toEqual({
       title: 'Homework 6',
       body: 'Probability · Due in 1 hour',
     });
-    expect(shownContent({}, 'linux')).toEqual({ title: '', body: '' });
+    expect(formatContent({}, 'linux')).toEqual({ title: '', body: '' });
   });
 
   it("joins the body's lines on Linux, whose banner shows one", () => {
@@ -82,10 +84,10 @@ describe('shownContent', () => {
       subtitle: 'Probability',
       body: 'Homework 6\nDue today at 23:59',
     };
-    expect(shownContent(lines, 'win32').body).toBe(
+    expect(formatContent(lines, 'win32').body).toBe(
       'Probability\nHomework 6\nDue today at 23:59',
     );
-    expect(shownContent(lines, 'linux').body).toBe(
+    expect(formatContent(lines, 'linux').body).toBe(
       'Probability · Homework 6 · Due today at 23:59',
     );
   });

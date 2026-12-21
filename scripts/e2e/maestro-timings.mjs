@@ -24,11 +24,11 @@ if (!dir) {
 }
 const top = Number(topArg ?? 20);
 
-const kindOf = command => Object.keys(command)[0];
+const getKind = command => Object.keys(command)[0];
 
 /** The command as it ran: its subflow, or what it looked for. */
 const describe = (command, metadata) => {
-  const kind = kindOf(command);
+  const kind = getKind(command);
   const ran = metadata.evaluatedCommand?.[kind] ?? command[kind];
   const what = ran.condition ?? ran.selector;
   return [
@@ -91,7 +91,7 @@ for (const name of readdirSync(run).sort()) {
       const nextDepth = next.metadata.depth ?? 0;
       if (
         nextDepth === depth &&
-        kindOf(next.command) === 'defineVariablesCommand'
+        getKind(next.command) === 'defineVariablesCommand'
       ) {
         continue;
       }
@@ -103,7 +103,7 @@ for (const name of readdirSync(run).sort()) {
       }
     }
     const own = Math.max(0, (metadata.duration ?? 0) - inner);
-    const kind = `${kindOf(command)}${metadata.status === 'SKIPPED' ? ' (skipped)' : ''}`;
+    const kind = `${getKind(command)}${metadata.status === 'SKIPPED' ? ' (skipped)' : ''}`;
     add(byKind, kind, own);
     add(
       byCommand,
@@ -113,21 +113,21 @@ for (const name of readdirSync(run).sort()) {
   });
 }
 
-const seconds = ms => `${(ms / 1000).toFixed(1).padStart(7)} s`;
-const sorted = totals => [...totals].sort((a, b) => b[1].ms - a[1].ms);
+const formatSeconds = ms => `${(ms / 1000).toFixed(1).padStart(7)} s`;
+const sortByTime = totals => [...totals].sort((a, b) => b[1].ms - a[1].ms);
 
 console.log('Flows');
 for (const [name, ms] of flows) {
-  console.log(`${seconds(ms)}  ${name}`);
+  console.log(`${formatSeconds(ms)}  ${name}`);
 }
 console.log(
-  `${seconds(flows.reduce((sum, [, ms]) => sum + ms, 0))}  all flows`,
+  `${formatSeconds(flows.reduce((sum, [, ms]) => sum + ms, 0))}  all flows`,
 );
 console.log('\nOwn time by kind of command (time, count)');
-for (const [kind, { ms, count }] of sorted(byKind)) {
-  console.log(`${seconds(ms)} ${String(count).padStart(5)}  ${kind}`);
+for (const [kind, { ms, count }] of sortByTime(byKind)) {
+  console.log(`${formatSeconds(ms)} ${String(count).padStart(5)}  ${kind}`);
 }
 console.log(`\nThe ${top} commands that took longest (time, count)`);
-for (const [command, { ms, count }] of sorted(byCommand).slice(0, top)) {
-  console.log(`${seconds(ms)} ${String(count).padStart(5)}  ${command}`);
+for (const [command, { ms, count }] of sortByTime(byCommand).slice(0, top)) {
+  console.log(`${formatSeconds(ms)} ${String(count).padStart(5)}  ${command}`);
 }

@@ -5,7 +5,7 @@ import dayjs from 'dayjs';
  * weeks. Class sync on the phones and Export in the Windows and Linux app
  * both start here.
  */
-export const defaultCalendarRange = (now = dayjs()) => {
+export const getDefaultCalendarRange = (now = dayjs()) => {
   const start = now.startOf('day');
   return { start, end: start.add(28, 'day') };
 };

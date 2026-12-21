@@ -10,7 +10,7 @@ import useFileDownload from 'hooks/useFileDownload';
 import type { AppCommand } from 'modules/menus';
 import * as quickLook from 'modules/quicklook';
 import FileDetail from 'screens/FileDetail';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 let mockFile: File | undefined;
 jest.mock('data/content', () => ({
@@ -103,7 +103,9 @@ const zip = { ...pdf, id: 'zip', fileType: 'zip' };
 
 const navigation = { setOptions: jest.fn() };
 const renderScreen = (params: object) =>
-  render(<FileDetail {...screenProps({ navigation, route: { params } })} />);
+  render(
+    <FileDetail {...buildScreenProps({ navigation, route: { params } })} />,
+  );
 beforeEach(() => {
   mockFile = pdf;
   downloaded();

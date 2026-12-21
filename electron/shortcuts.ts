@@ -1,7 +1,7 @@
 // The app's keyboard commands pressed while focus is in a web view (a
 // notice's or an assignment's body, courseX). A web view's page has its own
 // renderer, so the keys never reach the window's page, which turns them into
-// the menu bar commands (modules/menus/index.web.tsx, `commandForKey`). The
+// the menu bar commands (modules/menus/index.web.tsx, `getCommandForKey`). The
 // main process sees them first (`before-input-event`) and hands them to the
 // window's page instead.
 
@@ -45,7 +45,7 @@ export const isAppShortcut = (input: Input): boolean => {
 };
 
 /** The key press as the page's keyboard events carry it. */
-export const forwardedKey = (input: Input): ForwardedKey => ({
+export const toForwardedKey = (input: Input): ForwardedKey => ({
   key: input.key,
   ctrlKey: input.control,
   metaKey: input.meta,

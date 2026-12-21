@@ -1,10 +1,10 @@
 import { mockLocale } from 'test-utils/locale';
 import {
-  checkedIds,
-  filterOptions,
-  filterSubtitle,
-  listForFilter,
-  selectedCountLabel,
+  getCheckedIds,
+  buildFilterOptions,
+  getFilterSubtitle,
+  getListForFilter,
+  formatSelectedCount,
   toggleAllSelection,
 } from 'helpers/filters';
 import { t } from 'helpers/i18n';
@@ -19,32 +19,32 @@ const lists = {
   hidden: ['hidden'],
 };
 
-describe('listForFilter', () => {
+describe('getListForFilter', () => {
   it('picks the list for each filter', () => {
     for (const key of Object.keys(lists) as (keyof typeof lists)[]) {
-      expect(listForFilter(key, lists)).toBe(lists[key]);
+      expect(getListForFilter(key, lists)).toBe(lists[key]);
     }
   });
 
   it('shows everything when the screen has no list for the filter', () => {
     const { all, hidden } = lists;
     const partial = { all, hidden };
-    expect(listForFilter('unread', partial)).toBe(all);
-    expect(listForFilter('unfinished', partial)).toBe(all);
-    expect(listForFilter('fav', partial)).toBe(all);
+    expect(getListForFilter('unread', partial)).toBe(all);
+    expect(getListForFilter('unfinished', partial)).toBe(all);
+    expect(getListForFilter('fav', partial)).toBe(all);
   });
 });
 
-describe('filterSubtitle', () => {
+describe('getFilterSubtitle', () => {
   it('uses the screen subtitle for all, else names the filter', () => {
-    expect(filterSubtitle('all', 'Spring 2026')).toBe('Spring 2026');
-    expect(filterSubtitle('all')).toBeUndefined();
-    expect(filterSubtitle('unread')).toBe(t('unread'));
-    expect(filterSubtitle('fav')).toBe(t('fav'));
-    expect(filterSubtitle('archived')).toBe(t('archived'));
-    expect(filterSubtitle('hidden')).toBe(t('hidden'));
-    expect(filterSubtitle('unfinished')).toBe(t('unfinished'));
-    expect(filterSubtitle('finished')).toBe(t('finished'));
+    expect(getFilterSubtitle('all', 'Spring 2026')).toBe('Spring 2026');
+    expect(getFilterSubtitle('all')).toBeUndefined();
+    expect(getFilterSubtitle('unread')).toBe(t('unread'));
+    expect(getFilterSubtitle('fav')).toBe(t('fav'));
+    expect(getFilterSubtitle('archived')).toBe(t('archived'));
+    expect(getFilterSubtitle('hidden')).toBe(t('hidden'));
+    expect(getFilterSubtitle('unfinished')).toBe(t('unfinished'));
+    expect(getFilterSubtitle('finished')).toBe(t('finished'));
   });
 });
 
@@ -52,11 +52,11 @@ describe('selection', () => {
   const items = [{ id: 'a' }, { id: 'b' }];
 
   it('lists checked ids of the items still shown, in list order', () => {
-    expect(checkedIds({ b: true, a: true, gone: true }, items)).toEqual([
+    expect(getCheckedIds({ b: true, a: true, gone: true }, items)).toEqual([
       'a',
       'b',
     ]);
-    expect(checkedIds({ a: false }, items)).toEqual([]);
+    expect(getCheckedIds({ a: false }, items)).toEqual([]);
   });
 
   it('checks all, or unchecks all when all are checked', () => {
@@ -74,28 +74,28 @@ describe('selection', () => {
   });
 
   it('labels the count by locale', () => {
-    expect(selectedCountLabel(3)).toBe('3 selected');
+    expect(formatSelectedCount(3)).toBe('3 selected');
     mockLocale.current = 'zh-CN';
     try {
-      expect(selectedCountLabel(3)).toBe('已选择3项');
+      expect(formatSelectedCount(3)).toBe('已选择3项');
     } finally {
       mockLocale.current = 'en-US';
     }
   });
 });
 
-describe('filterOptions', () => {
+describe('buildFilterOptions', () => {
   const names = (options: { name: string }[]) => options.map(o => o.name);
 
   it('offers only All and Hidden when a screen has no other filters', () => {
-    expect(filterOptions({ allCount: 5, hiddenCount: 1 })).toEqual([
+    expect(buildFilterOptions({ allCount: 5, hiddenCount: 1 })).toEqual([
       { name: 'all', label: t('all'), count: 5, icon: 'all' },
       { name: 'hidden', label: t('hidden'), count: 1, icon: 'hide' },
     ]);
   });
 
   it('offers a filter for each count given, in menu order', () => {
-    const options = filterOptions({
+    const options = buildFilterOptions({
       allCount: 10,
       unreadCount: 3,
       favCount: 2,
@@ -117,7 +117,9 @@ describe('filterOptions', () => {
 
   it('keeps a filter with a count of 0', () => {
     expect(
-      names(filterOptions({ allCount: 0, unreadCount: 0, hiddenCount: 0 })),
+      names(
+        buildFilterOptions({ allCount: 0, unreadCount: 0, hiddenCount: 0 }),
+      ),
     ).toEqual(['all', 'unread', 'hidden']);
   });
 });

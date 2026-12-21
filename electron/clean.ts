@@ -20,7 +20,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { devRunRegistrations, IDS, isDevRunName } from './devTraces.ts';
+import { findDevRunRegistrations, IDS, isDevRunName } from './devTraces.ts';
 import { APP_NAME } from './macDevApp.ts';
 
 const LIBRARY_FOLDERS = [
@@ -84,7 +84,7 @@ const main = () => {
     maxBuffer: 1024 * 1024 * 1024,
     stdio: ['ignore', 'pipe', 'ignore'],
   });
-  for (const registered of devRunRegistrations(dump, root)) {
+  for (const registered of findDevRunRegistrations(dump, root)) {
     spawnSync(LSREGISTER, ['-u', registered], { stdio: 'ignore' });
     removed.push(`LaunchServices entry ${registered}`);
   }

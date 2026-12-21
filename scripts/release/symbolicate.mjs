@@ -34,7 +34,7 @@ const PLATFORMS = ['ios', 'macos', 'android'];
  * code is 9,200,000 + build number.
  * @param {string} build
  */
-const androidMapBuild = build => {
+const toAndroidMapBuild = build => {
   const code = Number(build);
   return code >= 1_000_000_000
     ? String(9_200_000 + Math.floor((code - 1_000_000_000) / 10))
@@ -60,7 +60,7 @@ export const mapPath = ({ platform, bundle, version, build }, base = root) => {
     );
   }
   const v = version.replace(/^v/, '');
-  const mapBuild = platform === 'android' ? androidMapBuild(build) : build;
+  const mapBuild = platform === 'android' ? toAndroidMapBuild(build) : build;
   return join(
     base,
     `build/release/v${v}/sourcemaps/learnX-${platform}-v${v}-${mapBuild}.map`,

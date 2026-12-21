@@ -28,7 +28,10 @@ export const isDevRunName = (name: string): boolean => {
  * Paths in LaunchServices' dump (`lsregister -dump`) that a dev run from
  * `root` registered: its learnX.app, and Electron.app in its node_modules.
  */
-export const devRunRegistrations = (dump: string, root: string): string[] => {
+export const findDevRunRegistrations = (
+  dump: string,
+  root: string,
+): string[] => {
   const paths = new Set<string>();
 
   for (const line of dump.split('\n')) {

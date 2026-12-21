@@ -6,8 +6,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from './fixtures.ts';
-import { exact, text } from './maestroEnv.ts';
-import { byId, openSettings, openSettingsPage } from './steps.ts';
+import { matchExact, matchText } from './maestroEnv.ts';
+import { getById, openSettings, openSettingsPage } from './steps.ts';
 
 test('exports the classes and deadlines as an .ics file', async ({
   window,
@@ -24,9 +24,9 @@ test('exports the classes and deadlines as an .ics file', async ({
   // The dates come first, today and the next four weeks as on the phones;
   // cancelling them asks nothing more.
   const dates = window.getByRole('dialog');
-  await byId(window, 'calendar-export').click();
+  await getById(window, 'calendar-export').click();
   await expect(
-    dates.getByRole('heading', { name: exact('T_exportRangeTitle') }),
+    dates.getByRole('heading', { name: matchExact('T_exportRangeTitle') }),
   ).toBeVisible();
   const day = (offset: number) => {
     const date = new Date();
@@ -35,13 +35,13 @@ test('exports the classes and deadlines as an .ics file', async ({
   };
   await expect(dates.locator('input[type="date"]').first()).toHaveValue(day(0));
   await expect(dates.locator('input[type="date"]').last()).toHaveValue(day(28));
-  await dates.getByRole('button', { name: exact('T_cancel') }).click();
+  await dates.getByRole('button', { name: matchExact('T_cancel') }).click();
   await expect(dates).toHaveCount(0);
   expect((await main.record()).dialogs).toHaveLength(0);
   const exportDates = async () => {
-    await byId(window, 'calendar-export').click();
+    await getById(window, 'calendar-export').click();
     await dates
-      .getByRole('button', { name: exact('T_exportRangeSave') })
+      .getByRole('button', { name: matchExact('T_exportRangeSave') })
       .click();
   };
 
@@ -68,10 +68,11 @@ test('exports the classes and deadlines as an .ics file', async ({
   const unfold = (event: string) => event.replace(/\r?\n[ \t]/g, '');
   expect(
     events.some(
-      event => text('MOCK_COURSE').test(unfold(event)) && /6A118/.test(event),
+      event =>
+        matchText('MOCK_COURSE').test(unfold(event)) && /6A118/.test(event),
     ),
   ).toBe(true);
   expect(
-    events.some(event => text('MOCK_ASSIGNMENT').test(unfold(event))),
+    events.some(event => matchText('MOCK_ASSIGNMENT').test(unfold(event))),
   ).toBe(true);
 });

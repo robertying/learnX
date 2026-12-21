@@ -19,7 +19,7 @@ import {
   WhatsNewStack,
 } from 'navigation/stacks';
 import { stackScreenOptions } from 'navigation/options';
-import { navigatorConfig, optionsArgs } from 'test-utils/mocks/navigator';
+import { parseNavigatorConfig, optionsArgs } from 'test-utils/mocks/navigator';
 
 jest.mock('@react-navigation/native-stack', () => ({
   createNativeStackNavigator: require('test-utils/mocks/navigator')
@@ -60,7 +60,7 @@ jest.mock('screens/WhatsNew', () => () => null);
 
 const configOf = async (Stack: React.ComponentType) => {
   const { unmount } = await render(<Stack />);
-  const config = navigatorConfig(screen.getByTestId('navigator'));
+  const config = parseNavigatorConfig(screen.getByTestId('navigator'));
   await unmount();
   return config;
 };

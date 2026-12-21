@@ -1,4 +1,4 @@
-import { fromPickerDay, toPickerDay } from 'helpers/pickerDay';
+import { parsePickerDay, toPickerDay } from 'helpers/pickerDay';
 
 // Jest runs in Asia/Shanghai (UTC+8), where local midnight is the day before
 // in UTC: the case the conversion exists for.
@@ -14,7 +14,7 @@ describe('picker days', () => {
   });
 
   it('reads a picked day back as the local midnight of the same date', () => {
-    expect(fromPickerDay(new Date('2026-03-01T00:00:00Z'))).toEqual(
+    expect(parsePickerDay(new Date('2026-03-01T00:00:00Z'))).toEqual(
       new Date(2026, 2, 1),
     );
   });
@@ -22,7 +22,7 @@ describe('picker days', () => {
   it('round-trips every day of a year', () => {
     for (let day = 0; day < 366; day++) {
       const date = new Date(2026, 0, 1 + day);
-      expect(fromPickerDay(new Date(toPickerDay(date)!))).toEqual(date);
+      expect(parsePickerDay(new Date(toPickerDay(date)!))).toEqual(date);
     }
   });
 });

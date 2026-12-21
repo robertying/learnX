@@ -1,10 +1,10 @@
 import {
   matchRanges,
-  snippet,
+  extractSnippet,
   searchHits,
   hasHan,
   normalize,
-  queryWords,
+  splitQuery,
   SearchSpec,
   SearchTier,
   searchItems,
@@ -68,15 +68,15 @@ describe('normalize', () => {
   });
 });
 
-describe('queryWords', () => {
+describe('splitQuery', () => {
   it('splits at spaces and where Han text starts or ends', () => {
-    expect(queryWords('tcp拥塞 控制Lab2')).toEqual([
+    expect(splitQuery('tcp拥塞 控制Lab2')).toEqual([
       'tcp',
       '拥塞',
       '控制',
       'lab2',
     ]);
-    expect(queryWords('   ')).toEqual([]);
+    expect(splitQuery('   ')).toEqual([]);
   });
 });
 
@@ -235,15 +235,15 @@ describe('matchRanges', () => {
   });
 });
 
-describe('snippet', () => {
+describe('extractSnippet', () => {
   const text = `${'很长的开头'.repeat(10)}期中考试在三教`;
 
   it('starts a little before a match the preview would cut off', () => {
-    expect(snippet(text, ['三教'])).toBe('…很长的开头期中考试在三教');
+    expect(extractSnippet(text, ['三教'])).toBe('…很长的开头期中考试在三教');
   });
 
   it('starts before a match written in full-width letters', () => {
-    expect(snippet(`${'很长的开头'.repeat(10)}ＰＰＴ`, ['ppt'])).toBe(
+    expect(extractSnippet(`${'很长的开头'.repeat(10)}ＰＰＴ`, ['ppt'])).toBe(
       '…很长的开头很长的开头ＰＰＴ',
     );
   });
@@ -251,11 +251,11 @@ describe('snippet', () => {
   it('starts before an emoji rather than in the middle of it', () => {
     // Ten units back from 三教 is the middle of the first 📢.
     const emoji = `${'很长的开头'.repeat(10)}📢📢一二三四五六七三教`;
-    expect(snippet(emoji, ['三教'])).toBe('…📢📢一二三四五六七三教');
+    expect(extractSnippet(emoji, ['三教'])).toBe('…📢📢一二三四五六七三教');
   });
 
   it('keeps text whose first match is near its start, or that has none', () => {
-    expect(snippet(text, ['很长'])).toBe(text);
-    expect(snippet(text, ['物理'])).toBe(text);
+    expect(extractSnippet(text, ['很长'])).toBe(text);
+    expect(extractSnippet(text, ['物理'])).toBe(text);
   });
 });

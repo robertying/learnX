@@ -8,8 +8,8 @@ import Styles from 'constants/Styles';
 import DeviceInfo from 'constants/DeviceInfo';
 import {
   isPreviewLoad,
-  needWhiteBackground,
-  previewKind,
+  needsWhiteBackground,
+  getPreviewKind,
 } from 'helpers/filePreview';
 import {
   isQuickLookAvailable,
@@ -18,7 +18,7 @@ import {
 } from 'modules/quicklook';
 import { PdfView, type PdfFailure } from 'modules/pdf';
 import { formatDate, t } from 'helpers/i18n';
-import { displayFileSize } from 'helpers/filename';
+import { formatServerFileSize } from 'helpers/filename';
 import Spinner from 'components/Spinner';
 import SafeArea from 'components/SafeArea';
 import { FileDetailParamList } from 'navigation/types';
@@ -117,7 +117,7 @@ const FileDetailContent: React.FC<{
 
   const webViewRecovery = useWebViewRecovery();
 
-  const kind = previewKind(file.fileType);
+  const kind = getPreviewKind(file.fileType);
   const previewable = !!kind && !(kind === 'quickLook' && quickLookUnavailable);
   const canRender = !!path && previewable;
 
@@ -238,7 +238,7 @@ const FileDetailContent: React.FC<{
             key={webViewRecovery.key}
             {...webViewRecovery.handlers}
             style={{
-              backgroundColor: needWhiteBackground(file.fileType)
+              backgroundColor: needsWhiteBackground(file.fileType)
                 ? 'white'
                 : 'transparent',
             }}
@@ -328,7 +328,9 @@ const FileInfo: React.FC<{
       />
       <FormText
         title={t('fileSize')}
-        detail={file.size ? displayFileSize(file.size) : t('unknownFileSize')}
+        detail={
+          file.size ? formatServerFileSize(file.size) : t('unknownFileSize')
+        }
       />
       {file.courseTeacherName ? (
         <FormText title={t('fileTeacher')} detail={file.courseTeacherName} />

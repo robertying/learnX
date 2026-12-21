@@ -65,10 +65,10 @@ const useSubmissionDraftStore = create<{
   }),
 );
 
-const draftsDirectory = () =>
+const getDraftsDirectory = () =>
   new Directory(Paths.document, SUBMISSION_DRAFTS_DIR);
 
-const draftFile = (path: string) => new File(Paths.document, path);
+const getDraftFile = (path: string) => new File(Paths.document, path);
 
 const deleteQuietly = (item: File | Directory) => {
   try {
@@ -80,13 +80,13 @@ const deleteQuietly = (item: File | Directory) => {
 
 /** Whether `uri` is already a draft's own copy. */
 export const isDraftFile = (uri: string) =>
-  uri.startsWith(draftsDirectory().uri.replace(/\/?$/, '/'));
+  uri.startsWith(getDraftsDirectory().uri.replace(/\/?$/, '/'));
 
 /** Draft file names use only these, so a path and its URI read the same. */
-const safeName = (name: string) => name.replace(/[^\w-]/g, '_');
+const toSafeName = (name: string) => name.replace(/[^\w-]/g, '_');
 
-const relativePath = (uri: string) =>
-  `${SUBMISSION_DRAFTS_DIR}/${uri.slice(draftsDirectory().uri.replace(/\/?$/, '/').length)}`;
+const toRelativePath = (uri: string) =>
+  `${SUBMISSION_DRAFTS_DIR}/${uri.slice(getDraftsDirectory().uri.replace(/\/?$/, '/').length)}`;
 
 /** Keeps a copy of a picked file for the assignment's draft. */
 export const keepDraftFile = async (
@@ -96,11 +96,11 @@ export const keepDraftFile = async (
   if (isDraftFile(picked.uri)) {
     return picked;
   }
-  const dir = new Directory(draftsDirectory(), safeName(assignmentId));
+  const dir = new Directory(getDraftsDirectory(), toSafeName(assignmentId));
   dir.create({ intermediates: true, idempotent: true });
   const ext =
     getExtension(picked.name) || mime.getExtension(picked.type ?? '') || 'bin';
-  const to = new File(dir, `${Date.now()}.${safeName(ext)}`);
+  const to = new File(dir, `${Date.now()}.${toSafeName(ext)}`);
   await new File(picked.uri).copy(to);
   return { ...picked, uri: to.uri };
 };
@@ -110,19 +110,19 @@ export const discardDraftFile = (picked: PickedAttachment) => {
   if (!isDraftFile(picked.uri)) {
     return;
   }
-  const path = relativePath(picked.uri);
+  const path = toRelativePath(picked.uri);
   const used = Object.values(useSubmissionDraftStore.getState().drafts).some(
     draft => draft.attachment?.path === path,
   );
   if (!used) {
-    deleteQuietly(draftFile(path));
+    deleteQuietly(getDraftFile(path));
   }
 };
 
 const restore = (draft: SubmissionDraft): RestoredSubmissionDraft | null => {
   let picked: PickedAttachment | null = null;
   if (draft.attachment) {
-    const file = draftFile(draft.attachment.path);
+    const file = getDraftFile(draft.attachment.path);
     if (file.exists) {
       const { path: _, ...rest } = draft.attachment;
       picked = { ...rest, uri: file.uri };
@@ -159,7 +159,7 @@ const deleteUnusedFiles = (
   );
   Object.values(before).forEach(draft => {
     if (draft.attachment && !used.has(draft.attachment.path)) {
-      deleteQuietly(draftFile(draft.attachment.path));
+      deleteQuietly(getDraftFile(draft.attachment.path));
     }
   });
 };
@@ -186,7 +186,7 @@ export const saveSubmissionDraft = (
       attachment:
         picked && isDraftFile(picked.uri)
           ? {
-              path: relativePath(picked.uri),
+              path: toRelativePath(picked.uri),
               name: picked.name,
               type: picked.type,
               size: picked.size,
@@ -202,5 +202,5 @@ export const saveSubmissionDraft = (
 /** Forgets all drafts and their files, as on logging out. */
 export const clearSubmissionDrafts = () => {
   useSubmissionDraftStore.setState({ drafts: {} });
-  deleteQuietly(draftsDirectory());
+  deleteQuietly(getDraftsDirectory());
 };

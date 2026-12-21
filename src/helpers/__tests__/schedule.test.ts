@@ -1,13 +1,13 @@
 import dayjs from 'dayjs';
 import type { Course } from 'data/types/state';
-import { beijingTime } from 'helpers/serverTime';
+import { parseBeijingTime } from 'helpers/serverTime';
 import {
-  classDetails,
-  currentAndNext,
+  formatClassDetails,
+  findCurrentAndNext,
   matchCourse,
-  sessionsFromCalendar,
-  sessionsFromCourses,
-  sessionsOn,
+  buildSessionsFromCalendar,
+  buildSessionsFromCourses,
+  getSessionsOn,
   startOfWeek,
 } from 'helpers/schedule';
 
@@ -38,7 +38,7 @@ describe('startOfWeek', () => {
   });
 });
 
-describe('sessionsFromCourses', () => {
+describe('buildSessionsFromCourses', () => {
   const courses = [
     course('a', '微积分', ['星期一第2节(全周)，六教6A414']),
     course('b', '物理', [
@@ -49,7 +49,7 @@ describe('sessionsFromCourses', () => {
   ];
 
   it('places each meeting on its day and period', () => {
-    const sessions = sessionsFromCourses(courses, termStart, '2026-09-14');
+    const sessions = buildSessionsFromCourses(courses, termStart, '2026-09-14');
     expect(
       sessions.map(s => [s.courseId, dayjs(s.start).format('ddd HH:mm')]),
     ).toEqual([
@@ -64,13 +64,15 @@ describe('sessionsFromCourses', () => {
 
   it('follows the weeks', () => {
     // Week 10: past week 8, and an even week.
-    const sessions = sessionsFromCourses(courses, termStart, '2026-11-16');
+    const sessions = buildSessionsFromCourses(courses, termStart, '2026-11-16');
     expect(sessions.map(s => s.courseId)).toEqual(['a']);
   });
 
   it('has nothing before the term or without its first day', () => {
-    expect(sessionsFromCourses(courses, termStart, '2026-09-07')).toEqual([]);
-    expect(sessionsFromCourses(courses, '', '2026-09-14')).toEqual([]);
+    expect(buildSessionsFromCourses(courses, termStart, '2026-09-07')).toEqual(
+      [],
+    );
+    expect(buildSessionsFromCourses(courses, '', '2026-09-14')).toEqual([]);
   });
 });
 
@@ -83,7 +85,7 @@ describe('calendar entries', () => {
   });
 
   it('turns entries into sessions', () => {
-    const sessions = sessionsFromCalendar(
+    const sessions = buildSessionsFromCalendar(
       [
         {
           courseName: '线性代数',
@@ -108,7 +110,7 @@ describe('calendar entries', () => {
 });
 
 describe('today', () => {
-  const sessions = sessionsFromCourses(
+  const sessions = buildSessionsFromCourses(
     [course('a', 'A', ['星期一第1节(全周)，', '星期一第3节(全周)，'])],
     termStart,
     '2026-09-14',
@@ -116,24 +118,24 @@ describe('today', () => {
 
   it('picks a day', () => {
     expect(
-      sessionsOn(sessions, beijingTime('2026-09-14', '12:00')),
+      getSessionsOn(sessions, parseBeijingTime('2026-09-14', '12:00')),
     ).toHaveLength(2);
     expect(
-      sessionsOn(sessions, beijingTime('2026-09-15', '12:00')),
+      getSessionsOn(sessions, parseBeijingTime('2026-09-15', '12:00')),
     ).toHaveLength(0);
   });
 
   it('finds the class going on and the next one', () => {
     const at = (time: string) => dayjs(`2026-09-14 ${time}`).valueOf();
-    expect(currentAndNext(sessions, at('08:30'))).toEqual({
+    expect(findCurrentAndNext(sessions, at('08:30'))).toEqual({
       current: sessions[0],
       next: sessions[1],
     });
-    expect(currentAndNext(sessions, at('10:00'))).toEqual({
+    expect(findCurrentAndNext(sessions, at('10:00'))).toEqual({
       current: undefined,
       next: sessions[1],
     });
-    expect(currentAndNext(sessions, at('16:00'))).toEqual({
+    expect(findCurrentAndNext(sessions, at('16:00'))).toEqual({
       current: undefined,
       next: undefined,
     });
@@ -143,7 +145,7 @@ describe('today', () => {
 describe('a term that starts on a weekend', () => {
   // fall 2026 starts on Saturday Sep 12; teachers count Nov 4 as week 8
   it('puts week-limited classes in the right weeks', () => {
-    const sessions = sessionsFromCourses(
+    const sessions = buildSessionsFromCourses(
       [course('a', 'A', ['星期一第1节(1周)，'])],
       '2026-09-12',
       '2026-09-14',
@@ -154,7 +156,7 @@ describe('a term that starts on a weekend', () => {
 
 // jest runs in Asia/Shanghai, so these compare absolute instants (UTC)
 describe('on a phone outside UTC+8', () => {
-  const sessions = sessionsFromCourses(
+  const sessions = buildSessionsFromCourses(
     [course('a', 'A', ['星期一第1节(全周)，', '星期一第3节(全周)，'])],
     termStart,
     '2026-09-14',
@@ -169,11 +171,11 @@ describe('on a phone outside UTC+8', () => {
   it("shows Beijing's Monday classes on Sunday evening there", () => {
     // Sunday 21:30 in Los Angeles
     const sundayEvening = Date.parse('2026-09-14T04:30:00Z');
-    expect(sessionsOn(sessions, sundayEvening)).toHaveLength(2);
+    expect(getSessionsOn(sessions, sundayEvening)).toHaveLength(2);
   });
 
   it('reads registrar dates and times as Beijing times', () => {
-    const [session] = sessionsFromCalendar(
+    const [session] = buildSessionsFromCalendar(
       [
         {
           courseName: 'A',
@@ -192,11 +194,11 @@ describe('on a phone outside UTC+8', () => {
 
 describe('class details', () => {
   it('gives the Beijing time range and the room', () => {
-    const [session] = sessionsFromCourses(
+    const [session] = buildSessionsFromCourses(
       [course('a', 'A', ['星期一第1节(全周)，六教6A414'])],
       termStart,
       '2026-09-14',
     );
-    expect(classDetails(session)).toMatch(/8:00.*9:35 · 六教6A414$/);
+    expect(formatClassDetails(session)).toMatch(/8:00.*9:35 · 六教6A414$/);
   });
 });

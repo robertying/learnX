@@ -2,12 +2,12 @@ import { dataSource } from 'data/source';
 import type { PickedAttachment } from 'data/submissionDrafts';
 import {
   canSubmit,
-  defaultAttachmentName,
-  initialSubmissionContent,
-  pickedAsRemoteFile,
+  getDefaultAttachmentName,
+  getInitialSubmissionContent,
+  toRemoteFile,
   sanitizeCustomAttachmentName,
   sendSubmission,
-  submissionHtml,
+  toSubmissionHtml,
   uploadAttachment,
 } from 'services/submission';
 
@@ -22,12 +22,12 @@ const picked: PickedAttachment = {
   size: 2048,
 };
 
-describe('initialSubmissionContent', () => {
+describe('getInitialSubmissionContent', () => {
   it('keeps paragraphs and blank lines when an answer is edited and resubmitted', () => {
     const submitted = '<p>First</p><p>&nbsp;</p><p>Second</p>';
-    const text = initialSubmissionContent(submitted);
+    const text = getInitialSubmissionContent(submitted);
     expect(text).toBe('First\n\nSecond');
-    expect(submissionHtml(text + '!', submitted)).toBe(
+    expect(toSubmissionHtml(text + '!', submitted)).toBe(
       '<p>First</p><p>&nbsp;</p><p>Second!</p>',
     );
   });
@@ -35,31 +35,31 @@ describe('initialSubmissionContent', () => {
   it('keeps explicit breaks without splitting hidden text or changing unedited HTML', () => {
     const submitted =
       '<p>A<br />B</p>\n<p class="answer"><b>C</b> &amp; D</p><script>x<br>y</script><!-- hidden<br>comment -->';
-    const text = initialSubmissionContent(submitted);
+    const text = getInitialSubmissionContent(submitted);
     expect(text).toBe('A\nB\nC & D');
-    expect(submissionHtml(text, submitted)).toBe(submitted);
+    expect(toSubmissionHtml(text, submitted)).toBe(submitted);
   });
 
   it('strips tags and the stray comment end', () => {
-    expect(initialSubmissionContent('<p>My <b>answer</b></p>-->')).toBe(
+    expect(getInitialSubmissionContent('<p>My <b>answer</b></p>-->')).toBe(
       'My answer',
     );
-    expect(initialSubmissionContent(undefined)).toBe('');
+    expect(getInitialSubmissionContent(undefined)).toBe('');
   });
 });
 
-describe('defaultAttachmentName', () => {
+describe('getDefaultAttachmentName', () => {
   it('names the file after the assignment, by locale', () => {
-    expect(defaultAttachmentName('HW1', 'image/jpeg', false)).toBe(
+    expect(getDefaultAttachmentName('HW1', 'image/jpeg', false)).toBe(
       'HW1 Submission.jpg',
     );
-    expect(defaultAttachmentName('HW1', 'image/png', true)).toBe(
+    expect(getDefaultAttachmentName('HW1', 'image/png', true)).toBe(
       'HW1-提交.png',
     );
   });
 
   it('falls back to a binary extension', () => {
-    expect(defaultAttachmentName('HW1', null, false)).toBe(
+    expect(getDefaultAttachmentName('HW1', null, false)).toBe(
       'HW1 Submission.bin',
     );
   });
@@ -188,9 +188,9 @@ describe('sendSubmission', () => {
   });
 });
 
-describe('pickedAsRemoteFile', () => {
+describe('toRemoteFile', () => {
   it('shapes a picked file like a remote one', () => {
-    expect(pickedAsRemoteFile(picked)).toEqual({
+    expect(toRemoteFile(picked)).toEqual({
       id: '0000',
       name: 'scan.pdf',
       downloadUrl: picked.uri,
@@ -198,25 +198,27 @@ describe('pickedAsRemoteFile', () => {
       size: '2048B',
       type: 'application/pdf',
     });
-    expect(pickedAsRemoteFile({ ...picked, size: 0 }).size).toBe('');
+    expect(toRemoteFile({ ...picked, size: 0 }).size).toBe('');
   });
 });
 
-describe('submissionHtml', () => {
+describe('toSubmissionHtml', () => {
   it('sends an edited answer as HTML, one paragraph per line', () => {
-    expect(submissionHtml('first line\n\n<b> & "quotes"')).toBe(
+    expect(toSubmissionHtml('first line\n\n<b> & "quotes"')).toBe(
       '<p>first line</p><p>&nbsp;</p><p>&lt;b&gt; &amp; &quot;quotes&quot;</p>',
     );
   });
 
   it('sends the submitted HTML back as it is when the answer was not edited', () => {
     const submitted = '<p>Answer with <strong>bold</strong> text</p>';
-    expect(submissionHtml('Answer with bold text', submitted)).toBe(submitted);
-    expect(submissionHtml('Changed', submitted)).toBe('<p>Changed</p>');
+    expect(toSubmissionHtml('Answer with bold text', submitted)).toBe(
+      submitted,
+    );
+    expect(toSubmissionHtml('Changed', submitted)).toBe('<p>Changed</p>');
   });
 
   it('sends nothing for an empty answer', () => {
-    expect(submissionHtml('  ')).toBe('');
-    expect(submissionHtml('')).toBe('');
+    expect(toSubmissionHtml('  ')).toBe('');
+    expect(toSubmissionHtml('')).toBe('');
   });
 });

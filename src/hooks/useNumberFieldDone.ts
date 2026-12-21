@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { NavigationContext } from '@react-navigation/native';
 import { t } from 'helpers/i18n';
-import { headerButtons } from 'navigation/headerButtons';
+import { buildHeaderButtons } from 'navigation/headerButtons';
 import useAndroidKeyboard from 'hooks/useAndroidKeyboard';
 
 /**
@@ -49,7 +49,7 @@ const useNumberFieldDone = () => {
     }
     shown.current = focused;
     navigation?.setOptions(
-      headerButtons(
+      buildHeaderButtons(
         'right',
         focused
           ? [

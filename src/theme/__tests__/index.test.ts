@@ -86,11 +86,11 @@ describe('on iOS and Mac', () => {
   });
 
   it('gives web content CSS colors: WebKit text and the brand links', () => {
-    expect(theme.webContentColors(theme.BrandDarkTheme)).toEqual({
+    expect(theme.getWebContentColors(theme.BrandDarkTheme)).toEqual({
       textColor: 'CanvasText',
       linkColor: theme.brandColors.dark,
     });
-    expect(theme.webContentColors(theme.BrandLightTheme).linkColor).toBe(
+    expect(theme.getWebContentColors(theme.BrandLightTheme).linkColor).toBe(
       theme.brandColors.light,
     );
   });

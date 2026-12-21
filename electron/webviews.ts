@@ -5,7 +5,7 @@
 // (webviewPreload.cts). The page decides which loads go ahead, as a React
 // Native web view's `onShouldStartLoadWithRequest` does, and this process
 // keeps every page on the sites below whatever it decides.
-import { allowedHost, httpsUrl } from './net.ts';
+import { isAllowedHost, toHttpsUrl } from './net.ts';
 import { readShared } from './shared.ts';
 
 /**
@@ -25,7 +25,7 @@ export const HTML_LOAD_TIMEOUT_MS = 30_000;
  * app's requests (net.ts), and learnX's GitHub pages for the changelog, all
  * over https.
  */
-export const webviewAllowedUrl = (url: string): boolean => {
+export const isWebviewAllowedUrl = (url: string): boolean => {
   let parsed;
   try {
     parsed = new URL(url);
@@ -36,7 +36,7 @@ export const webviewAllowedUrl = (url: string): boolean => {
     return false;
   }
   return (
-    allowedHost(parsed.hostname) ||
+    isAllowedHost(parsed.hostname) ||
     (parsed.hostname === 'github.com' &&
       /^\/robertying\/learnX(\/|$)/i.test(parsed.pathname))
   );
@@ -50,7 +50,7 @@ export const webviewAllowedUrl = (url: string): boolean => {
  * @param contents the page asking
  * @param url the page's URL
  */
-export const webviewPermission = (
+export const isWebviewPermissionAllowed = (
   contents: Electron.WebContents | null,
   permission: string,
   url: string,
@@ -59,10 +59,10 @@ export const webviewPermission = (
   !contents.isDestroyed() &&
   contents.getType() === 'webview' &&
   ['fullscreen', 'clipboard-sanitized-write'].includes(permission) &&
-  webviewAllowedUrl(url);
+  isWebviewAllowedUrl(url);
 
 /** Links a web view may hand to the system's browser or mail app. */
-export const externalUrl = (url: string): boolean =>
+export const isExternalUrl = (url: string): boolean =>
   /^(https?|mailto):/i.test(url);
 
 /**
@@ -226,7 +226,7 @@ export const createWebviews = ({
       if (
         !isGuestOf(guest, host) ||
         typeof html !== 'string' ||
-        !webviewAllowedUrl(baseUrl)
+        !isWebviewAllowedUrl(baseUrl)
       ) {
         return false;
       }
@@ -357,7 +357,7 @@ export const createWebviews = ({
         return;
       }
       // Asked again about the https load it becomes.
-      const upgraded = httpsUrl(details.url);
+      const upgraded = toHttpsUrl(details.url);
       if (upgraded) {
         callback({ redirectURL: upgraded });
         return;
@@ -367,11 +367,11 @@ export const createWebviews = ({
         method: details.method,
         isTopFrame: true,
       }).then(allow => {
-        if (allow && webviewAllowedUrl(details.url)) {
+        if (allow && isWebviewAllowedUrl(details.url)) {
           callback({});
           return;
         }
-        if (allow && details.method === 'GET' && externalUrl(details.url)) {
+        if (allow && details.method === 'GET' && isExternalUrl(details.url)) {
           openExternal(details.url);
         }
         callback({ cancel: true });
@@ -385,7 +385,7 @@ export const createWebviews = ({
      */
     guard: (guest: Electron.WebContents): void => {
       guest.setWindowOpenHandler(({ url }) => {
-        if (externalUrl(url)) {
+        if (isExternalUrl(url)) {
           openExternal(url);
         }
         return { action: 'deny' };

@@ -13,7 +13,7 @@ import {
   mockSource,
   setMockNetworkConfig,
 } from 'data/mockSource';
-import { coursesQuery } from 'data/queries';
+import { buildCoursesQuery } from 'data/queries';
 import { clearQueryCache, queryClient, queryPersister } from 'data/queryClient';
 import { ensureSession } from 'data/source';
 import * as serverActions from 'data/serverActions';
@@ -31,9 +31,9 @@ import {
   syncContent,
   watchAssignmentChanges,
 } from 'services/background';
-import { calendarWeekQuery } from 'data/schedule';
+import { buildCalendarWeekQuery } from 'data/schedule';
 import { startOfWeek } from 'helpers/schedule';
-import { beijingDate } from 'helpers/serverTime';
+import { formatBeijingDate } from 'helpers/serverTime';
 import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
 import { AppState } from 'react-native';
@@ -104,7 +104,7 @@ const sync = async () => {
 };
 
 const seed = async () => {
-  await queryClient.fetchQuery(coursesQuery(semesterId));
+  await queryClient.fetchQuery(buildCoursesQuery(semesterId));
   await queryClient.fetchQuery(noticesQuery(semesterId));
   await queryClient.fetchQuery(assignmentsQuery(semesterId));
   await queryClient.fetchQuery(filesQuery(semesterId));
@@ -160,7 +160,7 @@ it('logs in with the saved credentials and refetches every list', async () => {
 });
 
 it('reports nothing new on the first sync', async () => {
-  await queryClient.fetchQuery(coursesQuery(semesterId));
+  await queryClient.fetchQuery(buildCoursesQuery(semesterId));
   const result = await syncContent();
   expect(result).toEqual({
     status: 'synced',
@@ -299,7 +299,7 @@ it('fails when every list fails', async () => {
 });
 
 it('skips without saved credentials, a semester, or cached courses', async () => {
-  await queryClient.fetchQuery(coursesQuery(semesterId));
+  await queryClient.fetchQuery(buildCoursesQuery(semesterId));
   mockSavedCredentials = null;
   expect(await syncContent()).toEqual({ status: 'skipped' });
 
@@ -482,7 +482,7 @@ it("moves to the school's new semester when a term starts", async () => {
     currentSemester: previous,
     latestSemester: previous,
   });
-  queryClient.setQueryData(coursesQuery(previous).queryKey, [
+  queryClient.setQueryData(buildCoursesQuery(previous).queryKey, [
     { ...mockCourses[0], semesterId: previous },
   ]);
 
@@ -490,7 +490,9 @@ it("moves to the school's new semester when a term starts", async () => {
 
   expect(getUserData().currentSemester).toBe(semesterId);
   // Tests run in English, so courses come with their English names.
-  expect(queryClient.getQueryData(coursesQuery(semesterId).queryKey)).toEqual(
+  expect(
+    queryClient.getQueryData(buildCoursesQuery(semesterId).queryKey),
+  ).toEqual(
     mockInEnglish()
       .mockCourses.filter(c => c.semesterId === semesterId)
       .map(c => ({ ...c, name: c.englishName })),
@@ -508,7 +510,7 @@ it('stays on a semester the user picked', async () => {
     currentSemester: picked,
     latestSemester: semesterId,
   });
-  queryClient.setQueryData(coursesQuery(picked).queryKey, [
+  queryClient.setQueryData(buildCoursesQuery(picked).queryKey, [
     { ...mockCourses[0], semesterId: picked },
   ]);
   await syncContent();
@@ -627,8 +629,8 @@ describe('notifyContent', () => {
 describe('the timetable', () => {
   const graduate = defaultSettings.graduate;
   const weekKey = (offset: number) =>
-    calendarWeekQuery(
-      startOfWeek(beijingDate(Date.now()))
+    buildCalendarWeekQuery(
+      startOfWeek(formatBeijingDate(Date.now()))
         .add(offset, 'day')
         .format('YYYY-MM-DD'),
       graduate,

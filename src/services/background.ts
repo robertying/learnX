@@ -3,7 +3,7 @@ import * as TaskManager from 'expo-task-manager';
 import { AppState } from 'react-native';
 import { ensureSession } from 'data/source';
 import { hasSavedLogin, loadCredentials } from 'data/credentials';
-import { coursesQuery, schoolSemesterQuery } from 'data/queries';
+import { buildCoursesQuery, schoolSemesterQuery } from 'data/queries';
 import { queryClient, restoreQueryCache } from 'data/queryClient';
 import { applyLatestSemester, getUserData } from 'data/userData';
 import { contentLists } from 'data/content';
@@ -13,7 +13,7 @@ import {
   type SyncTrigger,
   addSyncRun,
   describeSyncRun,
-  syncRunEvent,
+  buildSyncRunEvent,
 } from 'data/syncLog';
 import type { Assignment, ContentListName } from 'data/types/state';
 import { ContentDiff, ContentLists, diffContent } from 'data/contentDiff';
@@ -33,12 +33,12 @@ import {
   postNotification,
 } from 'services/notifications';
 import { refreshSurfaces } from 'services/surfaces';
-import { calendarWeekQuery } from 'data/schedule';
+import { buildCalendarWeekQuery } from 'data/schedule';
 import { startOfWeek } from 'helpers/schedule';
-import { untilAborted, waitAtMost } from 'helpers/waitAtMost';
+import { waitUntilAborted, waitAtMost } from 'helpers/waitAtMost';
 import { watchStalls } from 'helpers/stalls';
 import { isElectron } from 'helpers/platform';
-import { beijingDate } from 'helpers/serverTime';
+import { formatBeijingDate } from 'helpers/serverTime';
 import DeviceInfo from 'constants/DeviceInfo';
 import { t } from 'helpers/i18n';
 import { MenuBar } from 'modules/menubar';
@@ -62,7 +62,7 @@ const followLatestSemester = async (shownSemester: string) => {
     const { id: latest } = await queryClient.fetchQuery(schoolSemesterQuery);
     const semesterId = applyLatestSemester(latest);
     if (semesterId !== shownSemester) {
-      await queryClient.ensureQueryData(coursesQuery(semesterId));
+      await queryClient.ensureQueryData(buildCoursesQuery(semesterId));
     }
     return semesterId;
   } catch {
@@ -104,16 +104,16 @@ const TIMETABLE_MIN_MS = 3_000;
  * closed. A week that fails keeps its saved copy.
  */
 const refreshTimetable = async (deadline: number, signal: AbortSignal) => {
-  const thisWeek = startOfWeek(beijingDate(Date.now()));
+  const thisWeek = startOfWeek(formatBeijingDate(Date.now()));
   const { graduate } = getSettings();
   for (const week of [thisWeek, thisWeek.add(7, 'day')]) {
     if (signal.aborted || deadline - Date.now() < TIMETABLE_MIN_MS) {
       return;
     }
     try {
-      await untilAborted(
+      await waitUntilAborted(
         queryClient.fetchQuery(
-          calendarWeekQuery(week.format('YYYY-MM-DD'), graduate),
+          buildCalendarWeekQuery(week.format('YYYY-MM-DD'), graduate),
         ),
         signal,
       );
@@ -179,7 +179,7 @@ export const syncContent = async ({
     addSyncRun(run);
     setCustomKey('last_sync', describeSyncRun(run));
     if (trigger !== 'manual') {
-      logEvent('background_sync', syncRunEvent(run, trigger));
+      logEvent('background_sync', buildSyncRunEvent(run, trigger));
     }
     return result;
   };
@@ -198,7 +198,7 @@ export const syncContent = async ({
     const shownSemester = getUserData().currentSemester;
     const courses =
       shownSemester &&
-      queryClient.getQueryData(coursesQuery(shownSemester).queryKey);
+      queryClient.getQueryData(buildCoursesQuery(shownSemester).queryKey);
 
     if (!shownSemester || !hasSavedLogin(credentials) || !courses?.length) {
       return record({ status: 'skipped' });
@@ -209,7 +209,7 @@ export const syncContent = async ({
     // login is a few requests, each allowed a minute, so it counts against the
     // budget like the fetches.
     const loginStartedAt = Date.now();
-    const session = await untilAborted(
+    const session = await waitUntilAborted(
       ensureSession().then(
         () => 'open' as const,
         () => 'failed' as const,
@@ -228,12 +228,14 @@ export const syncContent = async ({
     });
 
     const semesterId =
-      (await untilAborted(followLatestSemester(shownSemester), stop.signal)) ??
-      shownSemester;
+      (await waitUntilAborted(
+        followLatestSemester(shownSemester),
+        stop.signal,
+      )) ?? shownSemester;
     // Nothing is shown or notified for hidden courses, so they aren't fetched.
     const hidden = new Set(getUserData().hiddenCourses);
     const courseIds = (
-      queryClient.getQueryData(coursesQuery(semesterId).queryKey) ?? []
+      queryClient.getQueryData(buildCoursesQuery(semesterId).queryKey) ?? []
     )
       .map(course => course.id)
       .filter(id => !hidden.has(id));

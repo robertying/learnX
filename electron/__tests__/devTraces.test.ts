@@ -1,4 +1,4 @@
-import { devRunRegistrations, isDevRunName } from '../devTraces.ts';
+import { findDevRunRegistrations, isDevRunName } from '../devTraces.ts';
 
 describe('isDevRunName', () => {
   it.each([
@@ -29,7 +29,7 @@ describe('isDevRunName', () => {
   });
 });
 
-describe('devRunRegistrations', () => {
+describe('findDevRunRegistrations', () => {
   const root = '/repo/learnX';
   const dump = [
     'bundle id:                  1234',
@@ -43,7 +43,7 @@ describe('devRunRegistrations', () => {
   ].join('\n');
 
   it("finds this checkout's learnX.app and Electron.app, once each", () => {
-    expect(devRunRegistrations(dump, root)).toEqual([
+    expect(findDevRunRegistrations(dump, root)).toEqual([
       `${root}/build/electron/learnX.app`,
       `${root}/node_modules/.pnpm/electron@45.3.2/node_modules/electron/dist/Electron.app`,
       `${root}/electron/node_modules/electron/dist/Electron.app`,

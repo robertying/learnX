@@ -22,7 +22,7 @@ import {
   SIGNATURE_SUFFIX,
   isPlaceholderKey,
   signUpdateFile,
-  signatureProblem,
+  checkSignature,
 } from '../../electron/updateSignature.ts';
 
 /** The update files electron-builder writes into a folder. */
@@ -68,7 +68,7 @@ export const signUpdateFiles = (dir, privateKey, publicKey, version) => {
   const signed = files.map(name => {
     const data = readFileSync(path.join(dir, name));
     const text = signUpdateFile(data, privateKey);
-    const problem = signatureProblem(data, text, publicKey);
+    const problem = checkSignature(data, text, publicKey);
     if (problem) {
       throw new Error(`${name}: ${problem} (not the committed key's pair?)`);
     }

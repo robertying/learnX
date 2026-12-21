@@ -5,13 +5,13 @@
 // (system.ts), which the test reads back and clicks through the same path.
 import type { Page } from '@playwright/test';
 import { expect, packagedApp, test } from './fixtures.ts';
-import { exact, text } from './maestroEnv.ts';
+import { matchExact, matchText } from './maestroEnv.ts';
 import {
-  byId,
+  getById,
   openSettings,
   openSettingsPage,
   openTab,
-  shown,
+  getShown,
   toggle,
 } from './steps.ts';
 
@@ -71,7 +71,7 @@ test('reminds of a deadline and opens the assignment from it', async ({
     .toBeGreaterThan(0);
   const reminders = await scheduled(window);
   const reminder = reminders.find(r =>
-    text('MOCK_ASSIGNMENT').test(r.content.body ?? ''),
+    matchText('MOCK_ASSIGNMENT').test(r.content.body ?? ''),
   );
   expect(reminder, JSON.stringify(reminders)).toBeDefined();
   expect(reminder!.trigger.value).toBeGreaterThan(Date.now());
@@ -86,15 +86,15 @@ test('reminds of a deadline and opens the assignment from it', async ({
     .poll(async () => (await main.shownNotifications()).length)
     .toBe(1);
   const [shownReminder] = await main.shownNotifications();
-  expect(shownReminder.title).toMatch(exact('T_notifyDeadlineReminder'));
-  expect(shownReminder.body).toMatch(text('MOCK_ASSIGNMENT'));
+  expect(shownReminder.title).toMatch(matchExact('T_notifyDeadlineReminder'));
+  expect(shownReminder.body).toMatch(matchText('MOCK_ASSIGNMENT'));
 
   await main.clickNotification();
   await expect.poll(() => main.windowVisible()).toBe(true);
-  await expect(byId(window, 'assignment-detail')).toBeVisible();
+  await expect(getById(window, 'assignment-detail')).toBeVisible();
   await expect(
-    byId(window, 'assignment-detail').getByRole('heading', {
-      name: text('MOCK_ASSIGNMENT'),
+    getById(window, 'assignment-detail').getByRole('heading', {
+      name: matchText('MOCK_ASSIGNMENT'),
     }),
   ).toBeVisible();
 
@@ -117,6 +117,6 @@ test('shows a dev run’s notification as a toast', async ({ window, login }) =>
     trigger: { type: 'date', value: 0 },
   });
   await expect(
-    shown(window.getByTestId('toast').getByText(/learnX E2E/)),
+    getShown(window.getByTestId('toast').getByText(/learnX E2E/)),
   ).toBeVisible();
 });

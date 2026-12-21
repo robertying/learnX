@@ -4,15 +4,15 @@ import path from 'node:path';
 import updateMirror from '../../src/constants/updateMirror.json';
 import electronPackage from '../package.json';
 import {
-  mainProcessFiles,
-  packageConfig,
-  placeholderKeyProblem,
-  testKeyProblem,
+  listMainProcessFiles,
+  buildPackageConfig,
+  checkPlaceholderKey,
+  checkTestKey,
 } from '../packageConfig.ts';
 import { SHARED_FILES, readShared } from '../shared.ts';
 
 it('updates from the TUNA mirror, as the Android app does', () => {
-  expect(packageConfig().publish).toEqual({
+  expect(buildPackageConfig().publish).toEqual({
     provider: 'generic',
     url: `${updateMirror.latestRelease}/`,
   });
@@ -20,7 +20,7 @@ it('updates from the TUNA mirror, as the Android app does', () => {
     'https://mirrors.tuna.tsinghua.edu.cn/github-release/robertying/learnX/LatestRelease',
   );
   expect(
-    packageConfig({ updateUrl: 'http://localhost:8299/' }).publish,
+    buildPackageConfig({ updateUrl: 'http://localhost:8299/' }).publish,
   ).toEqual({ provider: 'generic', url: 'http://localhost:8299/' });
 });
 
@@ -28,7 +28,7 @@ it('updates from the TUNA mirror, as the Android app does', () => {
 // the links in latest.yml; electron-builder's defaults have spaces
 // ("learnX Setup 19.0.0.exe").
 it('names every file it uploads without spaces', () => {
-  const config = packageConfig({ version: '19.0.0', build: '4544' });
+  const config = buildPackageConfig({ version: '19.0.0', build: '4544' });
   const names = [
     config.nsis?.artifactName,
     config.linux?.artifactName,
@@ -43,7 +43,7 @@ it('names every file it uploads without spaces', () => {
 
 // The packaged E2E tests launch the app with --inspect (Playwright).
 it('turns off the fuses the app has no use for, and keeps --inspect', () => {
-  expect(packageConfig().electronFuses).toEqual({
+  expect(buildPackageConfig().electronFuses).toEqual({
     runAsNode: false,
     enableNodeOptionsEnvironmentVariable: false,
     grantFileProtocolExtraPrivileges: false,
@@ -52,28 +52,28 @@ it('turns off the fuses the app has no use for, and keeps --inspect', () => {
 
 it('writes the update files under their default names', () => {
   // A channel or detectUpdateChannel would rename latest*.yml.
-  const config = packageConfig();
+  const config = buildPackageConfig();
   expect(config.detectUpdateChannel).toBeUndefined();
   expect(config.generateUpdatesFilesForAllChannels).toBeUndefined();
   expect(config.publish).not.toHaveProperty('channel');
 });
 
 it('ships the update key’s public half, and where updates come from', () => {
-  expect(packageConfig().files).toContainEqual({
+  expect(buildPackageConfig().files).toContainEqual({
     from: '../certs',
     to: '.',
     filter: ['electron-public-key.pem'],
   });
-  expect(packageConfig().extraMetadata).toMatchObject({
+  expect(buildPackageConfig().extraMetadata).toMatchObject({
     updateUrl: `${updateMirror.latestRelease}/`,
   });
   expect(
-    packageConfig({ updateUrl: 'http://localhost:8299/' }).extraMetadata,
+    buildPackageConfig({ updateUrl: 'http://localhost:8299/' }).extraMetadata,
   ).toMatchObject({ updateUrl: 'http://localhost:8299/' });
 });
 
 it('ships a test build’s own update key in place of the committed one', () => {
-  const config = packageConfig({
+  const config = buildPackageConfig({
     updateUrl: 'http://127.0.0.1:8299/',
     updateKeyDir: '/tmp/test-update-key',
   });
@@ -88,18 +88,18 @@ it('ships a test build’s own update key in place of the committed one', () => 
 });
 
 it('builds both CPU architectures, or the one asked for', () => {
-  const targets = (config: ReturnType<typeof packageConfig>) => [
+  const targets = (config: ReturnType<typeof buildPackageConfig>) => [
     config.win?.target,
     config.linux?.target,
   ];
-  expect(targets(packageConfig())).toEqual([
+  expect(targets(buildPackageConfig())).toEqual([
     [{ target: 'nsis', arch: ['x64', 'arm64'] }],
     [
       { target: 'AppImage', arch: ['x64', 'arm64'] },
       { target: 'deb', arch: ['x64', 'arm64'] },
     ],
   ]);
-  expect(targets(packageConfig({ arch: 'arm64' }))).toEqual([
+  expect(targets(buildPackageConfig({ arch: 'arm64' }))).toEqual([
     [{ target: 'nsis', arch: ['arm64'] }],
     [
       { target: 'AppImage', arch: ['arm64'] },
@@ -109,23 +109,25 @@ it('builds both CPU architectures, or the one asked for', () => {
 });
 
 it('builds into build/electron/dist, or where asked', () => {
-  expect(packageConfig().directories?.output).toBe('../build/electron/dist');
-  expect(packageConfig({ output: '/tmp/out' }).directories?.output).toBe(
+  expect(buildPackageConfig().directories?.output).toBe(
+    '../build/electron/dist',
+  );
+  expect(buildPackageConfig({ output: '/tmp/out' }).directories?.output).toBe(
     '/tmp/out',
   );
 });
 
-describe('testKeyProblem', () => {
+describe('checkTestKey', () => {
   it('lets a test build for a local server trust its own key', () => {
     for (const updateUrl of [
       'http://localhost:8299/',
       'http://127.0.0.1:8299/',
     ]) {
       expect(
-        testKeyProblem({ updateUrl, updatePublicKey: 'key.pem' }),
+        checkTestKey({ updateUrl, updatePublicKey: 'key.pem' }),
       ).toBeNull();
     }
-    expect(testKeyProblem({})).toBeNull();
+    expect(checkTestKey({})).toBeNull();
   });
 
   it.each([
@@ -135,7 +137,7 @@ describe('testKeyProblem', () => {
   ])(
     'refuses another key for %s, which could pass for a release',
     updateUrl => {
-      expect(testKeyProblem({ updateUrl, updatePublicKey: 'key.pem' })).toMatch(
+      expect(checkTestKey({ updateUrl, updatePublicKey: 'key.pem' })).toMatch(
         /test build only/,
       );
     },
@@ -143,13 +145,13 @@ describe('testKeyProblem', () => {
 });
 
 it('gives the .deb the homepage it requires', () => {
-  expect(packageConfig().extraMetadata).toMatchObject({
+  expect(buildPackageConfig().extraMetadata).toMatchObject({
     homepage: 'https://github.com/robertying/learnX',
   });
 });
 
 it("carries the checkout's version and build number", () => {
-  const config = packageConfig({ version: '19.0.1', build: '4550' });
+  const config = buildPackageConfig({ version: '19.0.1', build: '4550' });
   expect(config.extraMetadata).toMatchObject({
     version: '19.0.1',
     buildNumber: '4550',
@@ -158,7 +160,7 @@ it("carries the checkout's version and build number", () => {
 });
 
 it('installs for the current user, and uninstalling removes learnX’s data', () => {
-  const { nsis } = packageConfig();
+  const { nsis } = buildPackageConfig();
   expect(nsis).toMatchObject({
     oneClick: false,
     perMachine: false,
@@ -172,7 +174,7 @@ it('installs for the current user, and uninstalling removes learnX’s data', ()
   expect(script).toContain('StrCpy $isForceCurrentInstall "1"');
   // Start at login's Run entry is named after the app id (main.ts), and
   // electron-updater's cache after the package's name.
-  const appId = packageConfig().appId!;
+  const appId = buildPackageConfig().appId!;
   expect(script).toContain(
     `DeleteRegValue HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Run" "${appId}"`,
   );
@@ -186,7 +188,7 @@ it('installs for the current user, and uninstalling removes learnX’s data', ()
 });
 
 it("keeps Chromium's strings for the app's languages only", () => {
-  expect(packageConfig().electronLanguages).toEqual([
+  expect(buildPackageConfig().electronLanguages).toEqual([
     'en-US',
     'zh-CN',
     'zh-TW',
@@ -194,11 +196,11 @@ it("keeps Chromium's strings for the app's languages only", () => {
 });
 
 it("leaves the packages' source maps out", () => {
-  expect(packageConfig().files).toContain('!**/node_modules/**/*.map');
+  expect(buildPackageConfig().files).toContain('!**/node_modules/**/*.map');
 });
 
 it('packages what the main process shares with the page', () => {
-  expect(packageConfig().files).toContainEqual({
+  expect(buildPackageConfig().files).toContainEqual({
     from: '../src/constants',
     to: 'constants',
     filter: SHARED_FILES,
@@ -217,7 +219,7 @@ it('packages what the main process shares with the page', () => {
     'Not a shared file',
   );
   // Nothing in the main process reads src/ any other way.
-  const readingSrc = mainProcessFiles().filter(name =>
+  const readingSrc = listMainProcessFiles().filter(name =>
     /from '\.\.\/src\//.test(
       fs.readFileSync(path.join(__dirname, '..', name), 'utf8'),
     ),
@@ -226,7 +228,7 @@ it('packages what the main process shares with the page', () => {
 });
 
 it('packages the main process: main.ts and what it imports, nothing else', () => {
-  const files = mainProcessFiles();
+  const files = listMainProcessFiles();
   expect(files).toEqual(
     expect.arrayContaining(['main.ts', 'preloads.ts', 'system.ts', 'net.ts']),
   );
@@ -243,22 +245,22 @@ it('packages the main process: main.ts and what it imports, nothing else', () =>
   ]) {
     expect(files).not.toContain(name);
   }
-  expect(packageConfig().files).toEqual(expect.arrayContaining(files));
+  expect(buildPackageConfig().files).toEqual(expect.arrayContaining(files));
   // The preloads go as JavaScript (preloads.ts).
-  expect(packageConfig().files).toContainEqual({
+  expect(buildPackageConfig().files).toContainEqual({
     from: '../build/electron/preloads',
     to: '.',
     filter: ['preload.cjs', 'webviewPreload.cjs'],
   });
 });
 
-describe('placeholderKeyProblem', () => {
+describe('checkPlaceholderKey', () => {
   const placeholder = `PLACEHOLDER: not learnX's key.\n-----BEGIN PUBLIC KEY-----\n`;
   const real = '-----BEGIN PUBLIC KEY-----\n';
 
   it('refuses installers while the update key is the placeholder', () => {
-    expect(placeholderKeyProblem({}, placeholder)).toMatch(/is a placeholder/);
-    expect(placeholderKeyProblem({}, real)).toBeNull();
+    expect(checkPlaceholderKey({}, placeholder)).toMatch(/is a placeholder/);
+    expect(checkPlaceholderKey({}, real)).toBeNull();
   });
 
   it.each([
@@ -267,7 +269,7 @@ describe('placeholderKeyProblem', () => {
     { updateUrl: 'http://127.0.0.1:8299/' },
     { allowPlaceholderKey: true },
   ])('lets %j through, as no release', options => {
-    expect(placeholderKeyProblem(options, placeholder)).toBeNull();
+    expect(checkPlaceholderKey(options, placeholder)).toBeNull();
   });
 
   it.each([
@@ -275,7 +277,7 @@ describe('placeholderKeyProblem', () => {
     'http://localhost.example.com/',
     'not a url',
   ])('refuses a test build for %s, which could pass for a release', url => {
-    expect(placeholderKeyProblem({ updateUrl: url }, placeholder)).toMatch(
+    expect(checkPlaceholderKey({ updateUrl: url }, placeholder)).toMatch(
       /is a placeholder/,
     );
   });
@@ -285,7 +287,7 @@ describe('placeholderKeyProblem', () => {
       path.join(__dirname, '../../certs/electron-public-key.pem'),
       'utf8',
     );
-    expect(placeholderKeyProblem({}, committed)).toBeNull();
+    expect(checkPlaceholderKey({}, committed)).toBeNull();
     expect(createPublicKey(committed).asymmetricKeyType).toBe('ed25519');
   });
 });
@@ -298,7 +300,7 @@ it('pins an AppImage runtime electron-builder still knows', () => {
       paths: [path.join(__dirname, '..')],
     }),
   ) as { appimageChecksums: Record<string, unknown> };
-  const version = packageConfig().toolsets?.appimage;
+  const version = buildPackageConfig().toolsets?.appimage;
   expect(version).toBeDefined();
   expect(Object.keys(appimageChecksums)).toContain(version);
 });
@@ -311,7 +313,7 @@ it('pins an NSIS toolset electron-builder still knows', () => {
       paths: [path.join(__dirname, '..')],
     }),
   ) as { nsisChecksums: Record<string, unknown> };
-  const version = packageConfig().toolsets?.nsis;
+  const version = buildPackageConfig().toolsets?.nsis;
   expect(version).toBeDefined();
   expect(version).not.toBe('0.0.0');
   expect(Object.keys(nsisChecksums)).toContain(version);

@@ -10,7 +10,7 @@ import { Button, Tooltip } from '@fluentui/react-components';
 import SystemIcon from 'components/SystemIcon';
 import { systemIcons, type SystemIconName } from 'helpers/systemIcons';
 import { useTheme } from 'theme';
-import { bridge, type Bridge, type BridgeMenuItem } from 'web/bridge';
+import { getBridge, type Bridge, type BridgeMenuItem } from 'web/bridge';
 import type { AppCommand, ContextMenuViewProps } from './index';
 
 export type {
@@ -30,7 +30,7 @@ export type MenuItem = BridgeMenuItem;
  * Windows drops a menu from its button. `anchor` is a DOM element (a React
  * Native Web view's ref) or nothing, for the pointer.
  */
-export const menuPosition = (anchor?: unknown) => {
+export const getMenuPosition = (anchor?: unknown) => {
   if (
     !anchor ||
     typeof (anchor as Element).getBoundingClientRect !== 'function'
@@ -50,7 +50,7 @@ export const showMenu = async (
   onChoose: (id: string) => void,
   anchor?: unknown,
 ) => {
-  const id = await bridge().menu(items, menuPosition(anchor));
+  const id = await getBridge().menu(items, getMenuPosition(anchor));
   if (id !== null) {
     onChoose(id);
   }
@@ -64,7 +64,7 @@ const listeners = new Set<CommandListener>();
  * The shortcut's command: F5 or Ctrl+R, Ctrl+F, Ctrl+, Alt+↑/↓, Alt+← (back)
  * and Esc (close).
  */
-export const commandForKey = (
+export const getCommandForKey = (
   event: Pick<
     KeyboardEvent,
     'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'
@@ -107,7 +107,7 @@ const send = (command: AppCommand, event: Event) => {
 };
 
 const handleKeyDown = (event: KeyboardEvent) => {
-  const command = commandForKey(event);
+  const command = getCommandForKey(event);
   // Not a key something on the page took already, as a menu takes Esc.
   if (command && listeners.size && !event.defaultPrevented) {
     send(command, event);
@@ -131,7 +131,7 @@ const listenToWebViews = () => {
   }
   forwarding.add(found);
   found.onShortcut(key => {
-    const command = commandForKey(key);
+    const command = getCommandForKey(key);
     if (command) {
       listeners.forEach(listener => listener({ command }));
     }

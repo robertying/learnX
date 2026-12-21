@@ -39,7 +39,7 @@ export interface IconButtonProps {
 export const PADDING = 8;
 
 /** What a screen reader says for the button: its label, then the badge's dot. */
-export const spokenLabel = ({
+export const getSpokenLabel = ({
   accessibilityLabel,
   badge,
 }: Pick<IconButtonProps, 'accessibilityLabel' | 'badge'>) =>

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  aboutPanelOptions,
+  buildAboutPanelOptions,
   buildNumberOf,
   readBuildInfo,
 } from '../buildInfo.ts';
@@ -37,7 +37,7 @@ it("reads the checkout's version and build number", () => {
 
 it('shows the version and build number in the About panel', () => {
   expect(
-    aboutPanelOptions(
+    buildAboutPanelOptions(
       { version: '19.0.0', build: '4544' },
       '/icon.png',
       'linux',
@@ -53,7 +53,7 @@ it('shows the version and build number in the About panel', () => {
 
 it("leaves the build number to the About panel's version on macOS", () => {
   expect(
-    aboutPanelOptions(
+    buildAboutPanelOptions(
       { version: '19.0.0', build: '4544' },
       '/icon.png',
       'darwin',

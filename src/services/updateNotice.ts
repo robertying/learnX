@@ -6,7 +6,7 @@ import { getSettings } from 'data/settings';
 import { t } from 'helpers/i18n';
 import { recordError } from 'services/crashReporting';
 import { notificationChannels } from 'services/notifications';
-import { immediateTrigger } from 'services/scheduledNotifications';
+import { buildImmediateTrigger } from 'services/scheduledNotifications';
 
 /**
  * Says a new version is out, once a version, where learnX updates itself
@@ -41,7 +41,7 @@ export const notifyUpdate = async ({
         // Opens Settings, with the update on top.
         data: { type: 'update' },
       },
-      trigger: immediateTrigger(notificationChannels.updates),
+      trigger: buildImmediateTrigger(notificationChannels.updates),
     });
   } catch (error) {
     recordError(error, 'Posting the new version notification');

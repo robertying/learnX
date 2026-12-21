@@ -13,15 +13,15 @@ import { getCachedCourses } from 'data/queries';
 import { queryClient } from 'data/queryClient';
 import { queryKeys } from 'data/queryKeys';
 import {
-  calendarWeekQuery,
-  currentWeekStart,
+  buildCalendarWeekQuery,
+  getCurrentWeekStart,
   type FailedRange,
 } from 'data/schedule';
 import { getSettings } from 'data/settings';
 import { SettingsState } from 'data/types/state';
 import { buildCourseEventDetails } from 'helpers/calendar/details';
 import { type CalendarClass, startOfWeek } from 'helpers/schedule';
-import { beijingDate } from 'helpers/serverTime';
+import { formatBeijingDate } from 'helpers/serverTime';
 import { hash } from 'helpers/text';
 import {
   findCourseCalendar,
@@ -30,15 +30,16 @@ import {
   requirePermission,
 } from 'services/calendar/calendars';
 
-const dayStart = (day: string) => new Date(`${day}T00:00:00+08:00`);
+const toDayStart = (day: string) => new Date(`${day}T00:00:00+08:00`);
 const addDays = (day: string, days: number) =>
   dayjs(day).add(days, 'day').format('YYYY-MM-DD');
-const classDay = (c: CalendarClass) => beijingDate(Date.parse(c.start));
-const later = (a: string, b: string) => (a > b ? a : b);
+const getClassDay = (c: CalendarClass) =>
+  formatBeijingDate(Date.parse(c.start));
+const pickLater = (a: string, b: string) => (a > b ? a : b);
 
 /** Class writes run one at a time, so two never delete each other's events. */
 let queue: Promise<unknown> = Promise.resolve();
-const serially = <T>(task: () => Promise<T>) => {
+const runSerially = <T>(task: () => Promise<T>) => {
   const result = queue.then(task);
   queue = result.catch(() => {});
   return result;
@@ -59,17 +60,17 @@ const replaceDays = async (
   const replaces = (day: string) => first <= day && day <= last && !keep(day);
   const courses = getCachedCourses();
   const old = await calendar.listEvents(
-    dayStart(first),
-    dayStart(addDays(last, 1)),
+    toDayStart(first),
+    toDayStart(addDays(last, 1)),
   );
   await Promise.all(
     old
-      .filter(e => replaces(beijingDate(new Date(e.startDate))))
+      .filter(e => replaces(formatBeijingDate(new Date(e.startDate))))
       .map(e => e.delete()),
   );
   await Promise.all(
     classes
-      .filter(c => replaces(classDay(c)))
+      .filter(c => replaces(getClassDay(c)))
       .map(c =>
         calendar.createEvent(buildCourseEventDetails(c, settings, courses)),
       ),
@@ -77,7 +78,7 @@ const replaceDays = async (
 };
 
 /** What a week's events are written from: its classes and the settings. */
-const weekKey = (classes: CalendarClass[], settings: SettingsState) =>
+const hashWeek = (classes: CalendarClass[], settings: SettingsState) =>
   hash(
     JSON.stringify([
       settings.alarms.courseAlarm,
@@ -88,7 +89,7 @@ const weekKey = (classes: CalendarClass[], settings: SettingsState) =>
   );
 
 /** The Mondays of the weeks from `first` to `last`. */
-const weeksOf = (first: string, last: string) => {
+const listWeeks = (first: string, last: string) => {
   const weeks: string[] = [];
   for (
     let week = startOfWeek(first).format('YYYY-MM-DD');
@@ -100,8 +101,8 @@ const weeksOf = (first: string, last: string) => {
   return weeks;
 };
 
-const cachedWeek = (week: string, graduate: boolean) =>
-  queryClient.getQueryData(calendarWeekQuery(week, graduate).queryKey);
+const getCachedWeek = (week: string, graduate: boolean) =>
+  queryClient.getQueryData(buildCalendarWeekQuery(week, graduate).queryKey);
 
 /** Beijing days (YYYY-MM-DD) to write, and which timetable they're from. */
 export interface ClassRange {
@@ -121,11 +122,11 @@ export const saveClassesToCalendar = (
   range: ClassRange,
   failedRanges: FailedRange[] = [],
 ) =>
-  serially(async () => {
+  runSerially(async () => {
     const settings = getSettings();
     await requirePermission('calendar', { ask: true });
     const calendar = await getCourseCalendar();
-    const failed = (day: string) => {
+    const hasFailed = (day: string) => {
       const compact = day.replaceAll('-', '');
       return failedRanges.some(
         r => r.startDate <= compact && compact <= r.endDate,
@@ -137,13 +138,16 @@ export const saveClassesToCalendar = (
       range.first,
       range.last,
       settings,
-      failed,
+      hasFailed,
     );
-    const thisWeek = currentWeekStart();
-    for (const week of weeksOf(later(range.first, thisWeek), range.last)) {
-      const weekClasses = cachedWeek(week, range.graduate);
-      if (weekClasses && !failed(later(week, range.first))) {
-        setClassWeekWritten(week, weekKey(weekClasses, settings), thisWeek);
+    const thisWeek = getCurrentWeekStart();
+    for (const week of listWeeks(
+      pickLater(range.first, thisWeek),
+      range.last,
+    )) {
+      const weekClasses = getCachedWeek(week, range.graduate);
+      if (weekClasses && !hasFailed(pickLater(week, range.first))) {
+        setClassWeekWritten(week, hashWeek(weekClasses, settings), thisWeek);
       }
     }
   });
@@ -152,12 +156,12 @@ export const saveClassesToCalendar = (
  * The saved timetable weeks still under way or ahead (by Monday), of the
  * timetable the settings pick.
  */
-const followedWeeks = (now: number) => {
+const getFollowedWeeks = (now: number) => {
   const { courseCalendarSync, graduate } = getSettings();
   if (!courseCalendarSync) {
     return [];
   }
-  const thisWeek = currentWeekStart(now);
+  const thisWeek = getCurrentWeekStart(now);
   const kind = graduate ? 'graduate' : 'undergraduate';
   return queryClient
     .getQueriesData<CalendarClass[]>({ queryKey: queryKeys.calendarAll })
@@ -176,31 +180,31 @@ const followedWeeks = (now: number) => {
  * Calendar app. One listing of the calendar at most. Never asks for the
  * permission: none without it.
  */
-const weeksToWrite = async (now: number) => {
-  const weeks = followedWeeks(now);
+const findWeeksToWrite = async (now: number) => {
+  const weeks = getFollowedWeeks(now);
   if (weeks.length === 0 || !(await hasPermission('calendar'))) {
     return [];
   }
   const { writtenClassWeeks } = getCalendarSync();
-  const today = beijingDate(now);
+  const today = formatBeijingDate(now);
   const settings = getSettings();
   const calendar = await findCourseCalendar();
   const events = new Map<string, number>();
   if (calendar) {
     const listed = await calendar.listEvents(
-      dayStart(later(today, weeks[0].week)),
-      dayStart(addDays(weeks[weeks.length - 1].week, 7)),
+      toDayStart(pickLater(today, weeks[0].week)),
+      toDayStart(addDays(weeks[weeks.length - 1].week, 7)),
     );
     for (const e of listed) {
-      const week = startOfWeek(beijingDate(new Date(e.startDate))).format(
+      const week = startOfWeek(formatBeijingDate(new Date(e.startDate))).format(
         'YYYY-MM-DD',
       );
       events.set(week, (events.get(week) ?? 0) + 1);
     }
   }
   return weeks.flatMap(({ week, classes }) => {
-    const key = weekKey(classes, settings);
-    const ahead = classes.filter(c => classDay(c) >= today).length;
+    const key = hashWeek(classes, settings);
+    const ahead = classes.filter(c => getClassDay(c) >= today).length;
     return writtenClassWeeks[week] !== key || (events.get(week) ?? 0) < ahead
       ? [{ week, classes, key }]
       : [];
@@ -212,8 +216,8 @@ const weeksToWrite = async (now: number) => {
  * or classes from today on are missing from it. For the surfaces to check on
  * each refresh (`services/surfaces`).
  */
-export const syncedClassesMissing = async (now = Date.now()) =>
-  (await weeksToWrite(now)).length > 0;
+export const hasMissingSyncedClasses = async (now = Date.now()) =>
+  (await findWeeksToWrite(now)).length > 0;
 
 /**
  * With course calendar sync on, writes the saved timetable's classes from
@@ -222,20 +226,20 @@ export const syncedClassesMissing = async (now = Date.now()) =>
  * the permission and does nothing without it.
  */
 export const updateSyncedClasses = (now = Date.now()) =>
-  serially(async () => {
-    const weeks = await weeksToWrite(now);
+  runSerially(async () => {
+    const weeks = await findWeeksToWrite(now);
     if (weeks.length === 0) {
       return;
     }
-    const today = beijingDate(now);
-    const thisWeek = currentWeekStart(now);
+    const today = formatBeijingDate(now);
+    const thisWeek = getCurrentWeekStart(now);
     const settings = getSettings();
     const calendar = await getCourseCalendar();
     for (const { week, classes, key } of weeks) {
       await replaceDays(
         calendar,
         classes,
-        later(today, week),
+        pickLater(today, week),
         addDays(week, 6),
         settings,
       );
@@ -248,5 +252,5 @@ export const updateSyncedClasses = (now = Date.now()) =>
  * The saved timetable weeks the calendar follows, for the surfaces to notice
  * when one is fetched (`services/surfaces`).
  */
-export const syncedClassWeeks = (now = Date.now()) =>
-  followedWeeks(now).map(({ classes }) => classes);
+export const getSyncedClassWeeks = (now = Date.now()) =>
+  getFollowedWeeks(now).map(({ classes }) => classes);

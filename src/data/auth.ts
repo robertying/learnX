@@ -1,6 +1,10 @@
 import { FailReason, isRefusedLogin } from '@robertying/thu-learn-lib';
 import { create } from 'zustand';
-import { errorReason, loginFailureOf, type LoginFailure } from 'helpers/errors';
+import {
+  getErrorReason,
+  getLoginFailure,
+  type LoginFailure,
+} from 'helpers/errors';
 
 /**
  * Login progress. Not persisted: it only means something while the app runs.
@@ -82,14 +86,14 @@ export const noteSession = (sessionToken: string) => {
  */
 export const noteRequestError = (error: unknown) => {
   if (
-    (isRefusedLogin(error) || loginFailureOf(error) === 'unrecognized') &&
+    (isRefusedLogin(error) || getLoginFailure(error) === 'unrecognized') &&
     getAuth().loggedIn
   ) {
     useAuthStore.setState({
       loggedIn: false,
       loggingIn: false,
-      error: errorReason(error),
-      failure: loginFailureOf(error),
+      error: getErrorReason(error),
+      failure: getLoginFailure(error),
     });
   }
 };

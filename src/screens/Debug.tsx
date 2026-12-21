@@ -31,7 +31,7 @@ import { postNotification } from 'services/notifications';
 import {
   postNotificationSamples,
   previewScheduledReminder,
-  sampleNoticeNotification,
+  buildSampleNoticeNotification,
 } from 'services/notificationSamples';
 import {
   getServerWritesAllowed,
@@ -125,7 +125,7 @@ const Debug: React.FC<Props> = ({ navigation }) => {
     const notice = notices[0];
     await postNotification(
       notice
-        ? sampleNoticeNotification(notice)
+        ? buildSampleNoticeNotification(notice)
         : {
             title: 'learnX',
             body: t('notifications'),

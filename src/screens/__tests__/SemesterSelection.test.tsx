@@ -15,7 +15,7 @@ import {
 import { t } from 'helpers/i18n';
 import { getSemesterTextFromId } from 'helpers/semester';
 import SemesterSelection from 'screens/SemesterSelection';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
@@ -36,7 +36,7 @@ const renderScreen = (params?: { closeOnSelect?: boolean }) =>
   render(
     <QueryClientProvider client={queryClient}>
       <SemesterSelection
-        {...screenProps({
+        {...buildScreenProps({
           navigation: { setOptions: jest.fn(), goBack },
           route: { params },
         })}

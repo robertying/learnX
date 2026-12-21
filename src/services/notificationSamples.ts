@@ -17,11 +17,11 @@ import {
 import * as Notifications from 'expo-notifications';
 import {
   CLASS_REMINDER_PREFIX,
-  classReminderContent,
+  buildClassReminderContent,
 } from 'services/classReminders';
 import {
   DEADLINE_REMINDER_PREFIX,
-  reminderContent,
+  buildReminderContent,
   ReminderKind,
 } from 'services/deadlineReminders';
 import { t } from 'helpers/i18n';
@@ -29,8 +29,8 @@ import { isItemType } from 'helpers/openTarget';
 import { notificationChannels, postNotification } from 'services/notifications';
 import {
   getScheduled,
-  immediateTrigger,
-  intervalTrigger,
+  buildImmediateTrigger,
+  buildIntervalTrigger,
 } from 'services/scheduledNotifications';
 
 /** How many items of each kind: one opens itself, two make a list. */
@@ -40,7 +40,7 @@ const counts = [1, 2];
  * A sync result with every kind of change, once for a single item and once
  * for two, each in a course of its own so they stay separate notifications.
  */
-export const sampleDiff = (
+export const buildSampleDiff = (
   lists: {
     notices: readonly Notice[];
     assignments: readonly Assignment[];
@@ -63,7 +63,7 @@ export const sampleDiff = (
       })),
     );
   // The items keep their ids, so a tap opens them as a real one would.
-  const assignments = (kind: string) =>
+  const takeAssignments = (kind: string) =>
     take(lists.assignments, kind).map(a => ({
       ...a,
       submitted: false,
@@ -81,8 +81,8 @@ export const sampleDiff = (
       added: take(lists.files, 'file').map(f => ({ ...f, uploadTime: recent })),
     },
     assignments: {
-      added: assignments('new'),
-      graded: assignments('graded').map(a => ({
+      added: takeAssignments('new'),
+      graded: takeAssignments('graded').map(a => ({
         before: a,
         after: {
           ...a,
@@ -92,18 +92,18 @@ export const sampleDiff = (
           gradeContent: t('sampleGradeComment'),
         },
       })),
-      commented: assignments('comment').map(a => {
+      commented: takeAssignments('comment').map(a => {
         const before = { ...a, graded: true, grade: 95, gradeLevel: undefined };
         return {
           before,
           after: { ...before, gradeContent: t('sampleGradeComment') },
         };
       }),
-      deadlineChanged: assignments('deadline').map(a => ({
+      deadlineChanged: takeAssignments('deadline').map(a => ({
         before: a,
         after: { ...a, deadline: later },
       })),
-      groupSubmitted: assignments('group').map(a => ({
+      groupSubmitted: takeAssignments('group').map(a => ({
         before: { ...a, completionType: HomeworkCompletionType.GROUP },
         after: {
           ...a,
@@ -116,10 +116,10 @@ export const sampleDiff = (
 };
 
 /**
- * The content notifications for `sampleDiff`: each kind's, then the summary
+ * The content notifications for `buildSampleDiff`: each kind's, then the summary
  * a sync posts in place of the ones past its limit.
  */
-export const sampleContentNotifications = (
+export const buildSampleContentNotifications = (
   diff: ContentDiff,
   now = dayjs(),
 ): ContentNotification[] => {
@@ -158,7 +158,7 @@ export const sampleContentNotifications = (
  * they were all in the first one's course: one names its item, several are
  * counted in one notification.
  */
-export const sampleNewContentNotifications = (
+export const buildSampleNewContentNotifications = (
   items:
     | { type: 'notice'; items: readonly Notice[] }
     | { type: 'assignment'; items: readonly Assignment[] }
@@ -166,19 +166,19 @@ export const sampleNewContentNotifications = (
   now = dayjs(),
 ) => {
   const time = now.toISOString();
-  const course = (item: Notice | Assignment | File) => ({
+  const buildItem = (item: Notice | Assignment | File) => ({
     courseId: items.items[0].courseId,
     courseName: items.items[0].courseName,
     id: item.id,
   });
-  return sampleContentNotifications(
+  return buildSampleContentNotifications(
     {
       notices: {
         added:
           items.type === 'notice'
             ? items.items.map(n => ({
                 ...n,
-                ...course(n),
+                ...buildItem(n),
                 hasRead: false,
                 publishTime: time,
               }))
@@ -187,7 +187,11 @@ export const sampleNewContentNotifications = (
       files: {
         added:
           items.type === 'file'
-            ? items.items.map(f => ({ ...f, ...course(f), uploadTime: time }))
+            ? items.items.map(f => ({
+                ...f,
+                ...buildItem(f),
+                uploadTime: time,
+              }))
             : [],
       },
       assignments: {
@@ -195,7 +199,7 @@ export const sampleNewContentNotifications = (
           items.type === 'assignment'
             ? items.items.map(a => ({
                 ...a,
-                ...course(a),
+                ...buildItem(a),
                 submitted: false,
                 deadline: now.add(3, 'day').toISOString(),
               }))
@@ -211,8 +215,11 @@ export const sampleNewContentNotifications = (
 };
 
 /** The notification a sync posts for `notice` alone, as if it were new. */
-export const sampleNoticeNotification = (notice: Notice, now = dayjs()) =>
-  sampleNewContentNotifications({ type: 'notice', items: [notice] }, now)[0];
+export const buildSampleNoticeNotification = (notice: Notice, now = dayjs()) =>
+  buildSampleNewContentNotifications(
+    { type: 'notice', items: [notice] },
+    now,
+  )[0];
 
 /**
  * A deadline reminder for `assignment`, as it shows an hour before the
@@ -220,13 +227,13 @@ export const sampleNoticeNotification = (notice: Notice, now = dayjs()) =>
  * submission open for two more days) and an hour before late submission
  * closes.
  */
-export const sampleReminder = (
+export const buildSampleReminder = (
   assignment: Assignment,
   now = dayjs(),
   kind: ReminderKind = 'due',
 ) => {
   const deadline = kind === 'lateOpen' ? now.add(2, 'day') : now.add(1, 'hour');
-  return reminderContent(
+  return buildReminderContent(
     {
       id: assignment.id,
       title: assignment.title,
@@ -241,11 +248,11 @@ export const sampleReminder = (
 const reminderKinds: ReminderKind[] = ['due', 'lateOpen', 'lateDue'];
 
 /** A class reminder for `assignment`'s course, as it shows 15 minutes ahead. */
-export const sampleClassReminder = (
+export const buildSampleClassReminder = (
   assignment: Pick<Assignment, 'courseId' | 'courseName'>,
   now = dayjs(),
 ) =>
-  classReminderContent({
+  buildClassReminderContent({
     key: 'sample',
     courseName: assignment.courseName,
     courseId: assignment.courseId,
@@ -259,9 +266,9 @@ export const sampleClassReminder = (
  * each kind and a class reminder. Resolves to how many were posted.
  */
 export const postNotificationSamples = async (
-  lists: Parameters<typeof sampleDiff>[0],
+  lists: Parameters<typeof buildSampleDiff>[0],
 ) => {
-  const notifications = sampleContentNotifications(sampleDiff(lists));
+  const notifications = buildSampleContentNotifications(buildSampleDiff(lists));
   for (const notification of notifications) {
     await postNotification(notification);
   }
@@ -271,13 +278,13 @@ export const postNotificationSamples = async (
   }
   for (const kind of reminderKinds) {
     await Notifications.scheduleNotificationAsync({
-      content: sampleReminder(assignment, dayjs(), kind),
-      trigger: immediateTrigger(notificationChannels.deadlines),
+      content: buildSampleReminder(assignment, dayjs(), kind),
+      trigger: buildImmediateTrigger(notificationChannels.deadlines),
     });
   }
   await Notifications.scheduleNotificationAsync({
-    content: sampleClassReminder(assignment),
-    trigger: immediateTrigger(notificationChannels.classes),
+    content: buildSampleClassReminder(assignment),
+    trigger: buildImmediateTrigger(notificationChannels.classes),
   });
   return notifications.length + reminderKinds.length + 1;
 };
@@ -304,7 +311,7 @@ export const previewScheduledReminder = async (kind: 'deadline' | 'class') => {
         categoryIdentifier: categoryIdentifier ?? undefined,
         threadIdentifier: channel,
       },
-      trigger: intervalTrigger(10, channel),
+      trigger: buildIntervalTrigger(10, channel),
     });
   }
   return scheduled.length;
@@ -314,7 +321,7 @@ export const previewScheduledReminder = async (kind: 'deadline' | 'class') => {
  * Resolves to what `find` returns once the cached lists have it (they load
  * after the login), or to undefined after `timeout` ms.
  */
-const whenCached = <T>(find: () => T | undefined, timeout = 60_000) =>
+const waitUntilCached = <T>(find: () => T | undefined, timeout = 60_000) =>
   new Promise<T | undefined>(resolve => {
     const found = find();
     if (found !== undefined) {
@@ -336,8 +343,11 @@ const whenCached = <T>(find: () => T | undefined, timeout = 60_000) =>
   });
 
 /** Every item of `ids`, once all are cached. */
-const cachedItems = <T>(ids: string[], get: (id: string) => T | undefined) =>
-  whenCached(() => {
+const waitForCachedItems = <T>(
+  ids: string[],
+  get: (id: string) => T | undefined,
+) =>
+  waitUntilCached(() => {
     const items = ids.map(get);
     return items.every(item => item !== undefined) ? (items as T[]) : undefined;
   });
@@ -356,13 +366,13 @@ export const postLaunchNotification = async (spec: string) => {
   }
   if (kind === 'reminder') {
     const [assignment] =
-      (await cachedItems(ids.slice(0, 1), getAssignment)) ?? [];
+      (await waitForCachedItems(ids.slice(0, 1), getAssignment)) ?? [];
     if (!assignment) {
       return false;
     }
     await Notifications.scheduleNotificationAsync({
-      content: sampleReminder(assignment),
-      trigger: immediateTrigger(notificationChannels.deadlines),
+      content: buildSampleReminder(assignment),
+      trigger: buildImmediateTrigger(notificationChannels.deadlines),
     });
     return true;
   }
@@ -371,19 +381,19 @@ export const postLaunchNotification = async (spec: string) => {
   }
   let notifications: ContentNotification[] = [];
   if (kind === 'notice') {
-    const items = await cachedItems(ids, getNotice);
+    const items = await waitForCachedItems(ids, getNotice);
     notifications = items
-      ? sampleNewContentNotifications({ type: kind, items })
+      ? buildSampleNewContentNotifications({ type: kind, items })
       : [];
   } else if (kind === 'assignment') {
-    const items = await cachedItems(ids, getAssignment);
+    const items = await waitForCachedItems(ids, getAssignment);
     notifications = items
-      ? sampleNewContentNotifications({ type: kind, items })
+      ? buildSampleNewContentNotifications({ type: kind, items })
       : [];
   } else {
-    const items = await cachedItems(ids, getFile);
+    const items = await waitForCachedItems(ids, getFile);
     notifications = items
-      ? sampleNewContentNotifications({ type: kind, items })
+      ? buildSampleNewContentNotifications({ type: kind, items })
       : [];
   }
   for (const notification of notifications) {

@@ -33,7 +33,7 @@ jest.mock('data/source', () => ({
   loginWithFingerPrint: jest.fn(async () => {}),
   clearSessionCookies: jest.fn(async () => {}),
   endSession: jest.fn(),
-  serverWritesBlocked: () => false,
+  areServerWritesBlocked: () => false,
 }));
 // One attempt, without the backoff.
 jest.mock('services/surfaces', () => ({

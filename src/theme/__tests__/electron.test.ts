@@ -1,4 +1,4 @@
-import { buildElectronColors, electronSystemColors } from 'theme/electron';
+import { buildElectronColors, getElectronSystemColors } from 'theme/electron';
 
 it.each([false, true])('has every color role (dark: %s)', dark => {
   const colors = buildElectronColors(dark);
@@ -20,7 +20,7 @@ it('puts dark text on the light status hues of dark mode', () => {
 
 it('names a color for every system color the components use', () => {
   for (const dark of [false, true]) {
-    const colors = electronSystemColors(dark);
+    const colors = getElectronSystemColors(dark);
     for (const name of [
       'label',
       'secondaryLabel',

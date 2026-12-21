@@ -14,7 +14,7 @@ import { formatDate, t } from 'helpers/i18n';
 import { isApple } from 'helpers/platform';
 
 /** Settings › Calendar's name: Reminders sync is only on iOS, iPadOS and Mac. */
-export const calendarSettingsTitle = () =>
+export const getCalendarSettingsTitle = () =>
   isApple() ? t('calendarsAndReminders') : t('setupCalendarSection');
 
 // Calendars are found by name, so translating these would orphan the ones
@@ -26,7 +26,7 @@ export const assignmentCalendarReminderName = 'learnX 作业';
 export const exportCalendarName = 'learnX';
 export const TZ = 'Asia/Shanghai';
 
-const deviceTimeZone = () =>
+const getDeviceTimeZone = () =>
   Intl.DateTimeFormat().resolvedOptions().timeZone || TZ;
 
 type EventDetails = Omit<
@@ -155,7 +155,7 @@ export const buildAssignmentReminderDetails = (
         ]
       : [],
     // The device's zone: Reminders labels any other zone (e.g. "GMT+8").
-    timeZone: deviceTimeZone(),
+    timeZone: getDeviceTimeZone(),
     completed,
     completionDate: completionDate?.toDate(),
     // Reminders shows the earliest alert's time, not the due date, so the
@@ -174,7 +174,7 @@ export const buildAssignmentReminderDetails = (
  * has no alerts after the start, so one closer to the deadline than the
  * event is long goes off at the start.
  */
-export const alertBeforeDeadline = (minutes: number, eventLength: number) => ({
+export const buildDeadlineAlert = (minutes: number, eventLength: number) => ({
   relativeOffset: isApple()
     ? eventLength - minutes
     : Math.min(eventLength - minutes, 0),
@@ -198,7 +198,7 @@ export const buildAssignmentEventDetails = (
   const alerts =
     shouldHaveAlarm && alarms.assignmentCalendarAlarm
       ? [
-          alertBeforeDeadline(
+          buildDeadlineAlert(
             alarms.assignmentCalendarAlarmOffset ??
               calendarDefaults.assignmentCalendarAlarmOffset,
             eventLength,
@@ -211,7 +211,7 @@ export const buildAssignmentEventDetails = (
     alarms.assignmentCalendarSecondAlarm
   ) {
     alerts.push(
-      alertBeforeDeadline(
+      buildDeadlineAlert(
         alarms.assignmentCalendarSecondAlarmOffset ??
           calendarDefaults.assignmentCalendarSecondAlarmOffset,
         eventLength,
@@ -231,7 +231,7 @@ export const buildAssignmentEventDetails = (
 };
 
 /** A date's milliseconds, NaN for none. */
-export const time = (date: Date | string | undefined) =>
+export const toTimestamp = (date: Date | string | undefined) =>
   date === undefined ? NaN : new Date(date).getTime();
 
 /**
@@ -251,8 +251,8 @@ export const findWrittenEvent = (
   const matches = events.filter(
     event =>
       event.title === details.title &&
-      time(event.startDate) === time(details.startDate) &&
-      time(event.endDate) === time(details.endDate),
+      toTimestamp(event.startDate) === toTimestamp(details.startDate) &&
+      toTimestamp(event.endDate) === toTimestamp(details.endDate),
   );
   return (
     matches.find(event => event.id === id) ??
@@ -304,7 +304,7 @@ export const buildAssignmentEventInputs = (
  * named iCloud. The iCloud and device accounts follow, for a device with no
  * calendars or lists of the kind yet.
  */
-export const calendarSourceOrder = (
+export const sortCalendarSources = (
   sources: Calendar.Source[],
   {
     defaultSource,

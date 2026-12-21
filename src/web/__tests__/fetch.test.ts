@@ -1,4 +1,4 @@
-import { electronFetch, installElectronFetch } from 'web/fetch';
+import { fetchInElectron, installElectronFetch } from 'web/fetch';
 import type { Bridge, BridgeResponse } from 'web/bridge';
 import {
   installBridge,
@@ -28,9 +28,9 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-describe('electronFetch', () => {
+describe('fetchInElectron', () => {
   it('sends a GET through the bridge without a body', async () => {
-    const res = await electronFetch('https://learn.tsinghua.edu.cn/f/login', {
+    const res = await fetchInElectron('https://learn.tsinghua.edu.cn/f/login', {
       headers: { Cookie: 'a=1' },
     });
     expect(bridge.fetch).toHaveBeenCalledWith(expect.any(Number), {
@@ -48,7 +48,7 @@ describe('electronFetch', () => {
   });
 
   it('sends a form body as bytes with its content type', async () => {
-    await electronFetch(
+    await fetchInElectron(
       'https://id.tsinghua.edu.cn/do/off/ui/auth/login/check',
       {
         method: 'POST',
@@ -64,7 +64,7 @@ describe('electronFetch', () => {
   });
 
   it('asks for no cookies when the caller omits them', async () => {
-    await electronFetch('https://tsinghua.app/api/learnx/courses', {
+    await fetchInElectron('https://tsinghua.app/api/learnx/courses', {
       method: 'POST',
       credentials: 'omit',
     });
@@ -73,7 +73,7 @@ describe('electronFetch', () => {
   });
 
   it('keeps a content type the caller set', async () => {
-    await electronFetch('https://learn.tsinghua.edu.cn/x', {
+    await fetchInElectron('https://learn.tsinghua.edu.cn/x', {
       method: 'POST',
       body: '{}',
       headers: { 'Content-Type': 'application/json' },
@@ -85,7 +85,7 @@ describe('electronFetch', () => {
   });
 
   it('takes the headers of a Request given as input', async () => {
-    await electronFetch(
+    await fetchInElectron(
       new Request('https://learn.tsinghua.edu.cn/x', {
         headers: { Accept: 'text/html' },
       }),
@@ -98,7 +98,7 @@ describe('electronFetch', () => {
     jest
       .mocked(bridge.fetch)
       .mockResolvedValue(response({ status: 204, statusText: 'No Content' }));
-    const res = await electronFetch('https://learn.tsinghua.edu.cn/x');
+    const res = await fetchInElectron('https://learn.tsinghua.edu.cn/x');
     expect(res.status).toBe(204);
     expect(await res.text()).toBe('');
   });
@@ -107,7 +107,7 @@ describe('electronFetch', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     jest.mocked(bridge.fetch).mockRejectedValue(new Error('net::ERR_FAILED'));
     await expect(
-      electronFetch('https://learn.tsinghua.edu.cn/x'),
+      fetchInElectron('https://learn.tsinghua.edu.cn/x'),
     ).rejects.toThrow(new TypeError('Network request failed'));
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('net::ERR_FAILED'),
@@ -118,7 +118,7 @@ describe('electronFetch', () => {
     const controller = new AbortController();
     controller.abort();
     await expect(
-      electronFetch('https://learn.tsinghua.edu.cn/x', {
+      fetchInElectron('https://learn.tsinghua.edu.cn/x', {
         signal: controller.signal,
       }),
     ).rejects.toMatchObject({ name: 'AbortError' });
@@ -128,7 +128,7 @@ describe('electronFetch', () => {
   it('aborts the request in the main process', async () => {
     jest.mocked(bridge.fetch).mockReturnValue(new Promise(() => {}));
     const controller = new AbortController();
-    const pending = electronFetch('https://learn.tsinghua.edu.cn/x', {
+    const pending = fetchInElectron('https://learn.tsinghua.edu.cn/x', {
       signal: controller.signal,
     });
     await Promise.resolve();
@@ -141,7 +141,7 @@ describe('electronFetch', () => {
   it('resolves when a signal is never aborted, and lets go of the signal', async () => {
     const { signal } = new AbortController();
     const remove = jest.spyOn(signal, 'removeEventListener');
-    const res = await electronFetch('https://learn.tsinghua.edu.cn/x', {
+    const res = await fetchInElectron('https://learn.tsinghua.edu.cn/x', {
       signal,
     });
     expect(res.status).toBe(200);
@@ -149,8 +149,8 @@ describe('electronFetch', () => {
   });
 
   it('gives each request its own id', async () => {
-    await electronFetch('https://learn.tsinghua.edu.cn/a');
-    await electronFetch('https://learn.tsinghua.edu.cn/b');
+    await fetchInElectron('https://learn.tsinghua.edu.cn/a');
+    await fetchInElectron('https://learn.tsinghua.edu.cn/b');
     const [[first], [second]] = jest.mocked(bridge.fetch).mock.calls;
     expect(second).toBeGreaterThan(first);
   });

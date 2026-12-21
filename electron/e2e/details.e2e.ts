@@ -2,8 +2,8 @@
 // beside its list, and names the window after the one open.
 import type { ElectronApplication } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
-import { text } from './maestroEnv.ts';
-import { byId, openCard, openTab } from './steps.ts';
+import { matchText } from './maestroEnv.ts';
+import { getById, openCard, openTab } from './steps.ts';
 
 /** The window's title, as Alt+Tab, the taskbar and screen readers say it. */
 const windowTitle = (app: ElectronApplication) =>
@@ -19,19 +19,19 @@ test('opens a notice, an assignment and a file', async ({
   await openTab(window, 'notices');
   await openCard(window, 'MOCK_NOTICE', 'notice-detail');
   await expect(
-    byId(window, 'notice-detail').getByRole('heading', {
-      name: text('MOCK_NOTICE'),
+    getById(window, 'notice-detail').getByRole('heading', {
+      name: matchText('MOCK_NOTICE'),
     }),
   ).toBeVisible();
   await expect
     .poll(() => windowTitle(app))
-    .toMatch(new RegExp(`^(${text('MOCK_NOTICE').source}) - learnX$`));
+    .toMatch(new RegExp(`^(${matchText('MOCK_NOTICE').source}) - learnX$`));
 
   await openTab(window, 'assignments');
   await openCard(window, 'MOCK_ASSIGNMENT', 'assignment-detail');
   await expect(
-    byId(window, 'assignment-detail').getByText(
-      text('MOCK_ASSIGNMENT_ATTACHMENT'),
+    getById(window, 'assignment-detail').getByText(
+      matchText('MOCK_ASSIGNMENT_ATTACHMENT'),
     ),
   ).toBeVisible();
 

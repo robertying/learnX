@@ -1,4 +1,4 @@
-import { bridge } from 'web/bridge';
+import { getBridge } from 'web/bridge';
 
 /**
  * Stands in for expo-image-picker in the Electron app: the system's open
@@ -26,7 +26,7 @@ export const launchImageLibraryAsync = async ({
   mediaTypes?: unknown;
   quality?: number;
 } = {}): Promise<ImagePickerResult> => {
-  const picked = await bridge().shell.pickFiles({
+  const picked = await getBridge().shell.pickFiles({
     images: true,
     multiple: allowsMultipleSelection,
   });

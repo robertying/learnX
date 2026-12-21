@@ -7,7 +7,7 @@
  * The only sites the app talks to: Tsinghua's (Web Learning, the SSO login,
  * the registrar, the mirror the updater reads) and courseX (tsinghua.app).
  */
-export const allowedHost = (host: string): boolean =>
+export const isAllowedHost = (host: string): boolean =>
   host === 'tsinghua.edu.cn' ||
   host.endsWith('.tsinghua.edu.cn') ||
   host === 'tsinghua.app';
@@ -16,28 +16,28 @@ export const allowedHost = (host: string): boolean =>
  * Whether the main process may fetch `url`: https to an allowed host. Never
  * plain http, which would send the login cookies in the clear.
  */
-export const allowedUrl = (url: string): boolean => {
+export const isAllowedUrl = (url: string): boolean => {
   let parsed;
   try {
     parsed = new URL(url);
   } catch {
     return false;
   }
-  return parsed.protocol === 'https:' && allowedHost(parsed.hostname);
+  return parsed.protocol === 'https:' && isAllowedHost(parsed.hostname);
 };
 
 /**
  * `url` over https when it's plain http to an allowed host, which all serve
  * https; null for anything else.
  */
-export const httpsUrl = (url: string): string | null => {
+export const toHttpsUrl = (url: string): string | null => {
   let parsed;
   try {
     parsed = new URL(url);
   } catch {
     return null;
   }
-  if (parsed.protocol !== 'http:' || !allowedHost(parsed.hostname)) {
+  if (parsed.protocol !== 'http:' || !isAllowedHost(parsed.hostname)) {
     return null;
   }
   parsed.protocol = 'https:';
@@ -85,7 +85,7 @@ const MAX_UPGRADES = 20;
  * session ends on login_timeout). An http URL on the allowed sites, given or
  * redirected to, is sent over https; a redirect off them is refused.
  */
-export const mainFetch = (
+export const fetchFromMain = (
   net: Pick<typeof Electron.net, 'request'>,
   session: Electron.Session,
   req: FetchRequest,
@@ -95,8 +95,8 @@ export const mainFetch = (
   upgrades = 0,
 ): Promise<FetchResponse> =>
   new Promise((resolve, reject) => {
-    const target = httpsUrl(req.url) ?? req.url;
-    if (!allowedUrl(target)) {
+    const target = toHttpsUrl(req.url) ?? req.url;
+    if (!isAllowedUrl(target)) {
       reject(new Error(`Not an allowed URL: ${req.url}`));
       return;
     }
@@ -140,7 +140,7 @@ export const mainFetch = (
       request.setHeader(name, value);
     }
     request.on('redirect', (status, method, redirectUrl) => {
-      const upgraded = httpsUrl(redirectUrl);
+      const upgraded = toHttpsUrl(redirectUrl);
       if (upgraded && upgrades < MAX_UPGRADES) {
         // net.request can't be pointed elsewhere, so this one stops and the
         // redirect continues over https as a new request, with the method
@@ -148,7 +148,7 @@ export const mainFetch = (
         if (settle()) {
           request.abort();
           const sameMethod = method === req.method;
-          mainFetch(
+          fetchFromMain(
             net,
             session,
             {
@@ -167,7 +167,7 @@ export const mainFetch = (
         }
         return;
       }
-      if (!allowedUrl(redirectUrl)) {
+      if (!isAllowedUrl(redirectUrl)) {
         fail(new Error(`Redirected off the allowed sites: ${redirectUrl}`));
         return;
       }

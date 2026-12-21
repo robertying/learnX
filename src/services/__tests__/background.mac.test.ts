@@ -7,7 +7,7 @@ import {
   defaultMockNetworkConfig,
   setMockNetworkConfig,
 } from 'data/mockSource';
-import { coursesQuery } from 'data/queries';
+import { buildCoursesQuery } from 'data/queries';
 import { queryClient } from 'data/queryClient';
 import { ensureSession } from 'data/source';
 import { useSyncLogStore } from 'data/syncLog';
@@ -64,7 +64,7 @@ it('syncs on its own timer on the Mac, with more time than a system task', async
   jest.spyOn(DeviceInfo, 'isMac').mockReturnValue(true);
   setMockNetworkConfig({ ...defaultMockNetworkConfig, latency: 'none' });
   setCurrentSemester(mockCurrentSemester);
-  await queryClient.fetchQuery(coursesQuery(mockCurrentSemester));
+  await queryClient.fetchQuery(buildCoursesQuery(mockCurrentSemester));
   await queryClient.fetchQuery(noticesQuery(mockCurrentSemester));
   await queryClient.fetchQuery(assignmentsQuery(mockCurrentSemester));
   await queryClient.fetchQuery(filesQuery(mockCurrentSemester));

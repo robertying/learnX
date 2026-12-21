@@ -21,7 +21,7 @@ import {
   courseCalendarName,
 } from 'helpers/calendar/details';
 import { hasPermission } from 'services/calendar/calendars';
-import { whatsNewContext, whatsNewSince } from 'helpers/whatsNew';
+import { getWhatsNewContext, findWhatsNewSince } from 'helpers/whatsNew';
 import { isApple } from 'helpers/platform';
 
 /** A synced calendar as the phone has it. */
@@ -36,7 +36,7 @@ interface CalendarReport {
 
 const RANGE_YEARS = 2;
 
-const calendarReport = async (
+const buildCalendarReport = async (
   id: string | undefined,
   title: string,
   entityType: Calendar.EntityTypes,
@@ -69,7 +69,7 @@ const calendarReport = async (
   };
 };
 
-const exists = (base: Directory) => {
+const hasLegacyDownloads = (base: Directory) => {
   try {
     return new Directory(base, LEGACY_DOWNLOADS_DIR).exists;
   } catch {
@@ -107,8 +107,8 @@ export const buildStoreReport = async () => {
       root: !!legacyRoot,
       settings: !!legacySettings,
       auth: !!legacyAuth,
-      downloads: exists(Paths.cache),
-      documentDownloads: exists(Paths.document),
+      downloads: hasLegacyDownloads(Paths.cache),
+      documentDownloads: hasLegacyDownloads(Paths.document),
     },
     settings: getSettings(),
     userData: {
@@ -122,21 +122,21 @@ export const buildStoreReport = async () => {
     appState: useAppStateStore.getState(),
     /** The What's New the next launch of the app would show, if any. */
     whatsNew:
-      whatsNewSince(
+      findWhatsNewSince(
         useAppStateStore.getState().whatsNewSeenVersion,
-        whatsNewContext(),
+        getWhatsNewContext(),
       )?.version ?? null,
     calendarSync: {
       ...calendarSync,
       lastSynced: Object.keys(calendarSync.lastSynced ?? {}).sort(),
     },
     calendars: {
-      course: await calendarReport(
+      course: await buildCalendarReport(
         calendarSync.courseCalendarId,
         courseCalendarName,
         Calendar.EntityTypes.EVENT,
       ),
-      assignment: await calendarReport(
+      assignment: await buildCalendarReport(
         calendarSync.assignmentCalendarId,
         assignmentCalendarReminderName,
         Calendar.EntityTypes.EVENT,
@@ -144,7 +144,7 @@ export const buildStoreReport = async () => {
       // Android has no Reminders: its reminder sync writes to the
       // assignment calendar.
       reminder: isApple()
-        ? await calendarReport(
+        ? await buildCalendarReport(
             calendarSync.assignmentReminderId,
             assignmentCalendarReminderName,
             Calendar.EntityTypes.REMINDER,

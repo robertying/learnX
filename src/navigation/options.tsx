@@ -10,7 +10,7 @@ import { brandColor } from 'theme';
 import DeviceInfo from 'constants/DeviceInfo';
 import { getAssignment, getFile, getNotice } from 'data/content';
 import { getCachedCourses } from 'data/queries';
-import { headerButtons } from './headerButtons';
+import { buildHeaderButtons } from './headerButtons';
 import type { ItemDetailParams } from './types';
 import { isApple, isElectron } from 'helpers/platform';
 
@@ -54,7 +54,7 @@ export const getModalScreenOptions =
   }: {
     navigation: Pick<NativeStackNavigationProp<ParamListBase>, 'goBack'>;
   }): NativeStackNavigationOptions => ({
-    ...headerButtons('left', [
+    ...buildHeaderButtons('left', [
       {
         id: 'close',
         label: t('close'),
@@ -79,7 +79,7 @@ export const tabRootOptions: NativeStackNavigationOptions = hasGlassHeader
  * Styles for the containers of React Navigation's JS header, the one the
  * Electron app draws: native-stack hands them on to it without typing them.
  */
-export const jsHeaderContainers = (styles: {
+export const toJsHeaderOptions = (styles: {
   headerTitleContainerStyle?: ViewStyle;
   headerRightContainerStyle?: ViewStyle;
 }) => styles as NativeStackNavigationOptions;
@@ -119,7 +119,7 @@ export const stackScreenOptions: NativeStackNavigationOptions = hasGlassHeader
         // React Navigation's header guesses the buttons are 52 wide and lets
         // their row shrink to nothing, so more buttons than that drew over
         // the title.
-        ...jsHeaderContainers({
+        ...toJsHeaderOptions({
           headerTitleContainerStyle: {
             flexShrink: 1,
             minWidth: 0,

@@ -1,10 +1,10 @@
 // The line coverage table of scripts/checks/android-coverage.mjs and
 // scripts/checks/native-coverage.mjs.
-import { coverageTable } from '../checks/coverage-table.mjs';
+import { formatCoverageTable } from '../checks/coverage-table.mjs';
 
 it('lists each file, then the total', () => {
   expect(
-    coverageTable([
+    formatCoverageTable([
       { path: 'ios/A.swift', covered: 6, executable: 8 },
       { path: 'modules/B.swift', covered: 0, executable: 0 },
     ]),
@@ -16,12 +16,12 @@ it('lists each file, then the total', () => {
 });
 
 it('counts nothing as fully covered', () => {
-  expect(coverageTable([])).toEqual([' 100.0%     0/0     total']);
+  expect(formatCoverageTable([])).toEqual([' 100.0%     0/0     total']);
 });
 
 it('names the untested files, which the total leaves out', () => {
   expect(
-    coverageTable(
+    formatCoverageTable(
       [{ path: 'ios/A.swift', covered: 6, executable: 8 }],
       ['ios/B.swift'],
     ),

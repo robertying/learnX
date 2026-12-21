@@ -21,5 +21,5 @@ export const toastHaptics: Partial<Record<ToastType, Haptic>> = {
 };
 
 /** The haptic a toast plays, if any. */
-export const toastHaptic = (type: ToastType, options?: ToastOptions) =>
+export const getToastHaptic = (type: ToastType, options?: ToastOptions) =>
   options?.haptic === false ? undefined : toastHaptics[type];

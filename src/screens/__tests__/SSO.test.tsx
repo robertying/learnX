@@ -8,7 +8,7 @@ import { toast } from 'components/Toast';
 import SSO, { TRUSTED_BROWSERS_URL } from 'screens/SSO';
 import { OTA_AWAY_MS, updateOnReturn } from 'services/ota';
 import { resetReloadHolds } from 'services/reload';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 let mockProps: Record<string, any> = {};
 jest.mock('react-native-webview', () => {
@@ -34,7 +34,7 @@ const navigation = { goBack: jest.fn() };
 const renderScreen = () =>
   render(
     <SSO
-      {...screenProps({
+      {...buildScreenProps({
         navigation,
         route: { params: { username: 'u"1', password: 'p\\w' } },
       })}

@@ -2,7 +2,7 @@ import { Alert } from 'react-native';
 import type { Release } from 'services/updateFeed';
 import { t } from 'helpers/i18n';
 import type { UpdateStep } from 'services/update';
-import { installUpdate, pendingUpdate } from 'services/electronUpdates';
+import { installUpdate, getPendingUpdate } from 'services/electronUpdates';
 
 /**
  * Installs the Electron app's update from the update row in Settings: it has
@@ -23,7 +23,7 @@ const useUpdateInstaller = (
     const changelog = onViewChangelog
       ? [{ text: t('viewChangelog'), onPress: onViewChangelog }]
       : [];
-    if (pendingUpdate()?.opensInstaller) {
+    if (getPendingUpdate()?.opensInstaller) {
       Alert.alert(
         t('updateTitle', { version: release.version }),
         t('updateDebMessage'),

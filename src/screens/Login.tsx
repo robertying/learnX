@@ -33,7 +33,7 @@ import { getLiveLogin } from 'services/launchOptions';
 import { isMockUser, MOCK_FINGER_PRINT } from 'helpers/mock';
 import { t } from 'helpers/i18n';
 import { isRefusal } from 'helpers/errors';
-import { loginFailedMessage } from 'helpers/loginFailureText';
+import { getLoginFailedMessage } from 'helpers/loginFailureText';
 import { mockNetworkTitle } from 'navigation/options';
 import { noteLoginShown } from 'hooks/useLaunchSheet';
 import useKeepAboveKeyboard from 'hooks/useKeepAboveKeyboard';
@@ -88,7 +88,7 @@ const Login: React.FC<Props> = ({ navigation }) => {
     () =>
       useAuthStore.subscribe((state, previous) => {
         if (previous.loggingIn && !state.loggingIn && state.error) {
-          const message = loginFailedMessage(state.failure);
+          const message = getLoginFailedMessage(state.failure);
           toast(
             // Debug and E2E builds say first why it failed and what the
             // server answered: the toast shows three lines, which the

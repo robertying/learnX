@@ -11,9 +11,13 @@
 // startup code, which no test runs.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { checkMinimum, coverageTable, minArg } from './coverage-table.mjs';
+import {
+  checkMinimum,
+  formatCoverageTable,
+  parseMinArg,
+} from './coverage-table.mjs';
 
-const { min, rest: reports } = minArg(process.argv.slice(2));
+const { min, rest: reports } = parseMinArg(process.argv.slice(2));
 
 const files = [];
 for (const arg of reports) {
@@ -47,5 +51,5 @@ const untested = execFileSync(
   .split('\n')
   .filter(path => path && !files.some(file => path.endsWith(`/${file.path}`)));
 
-console.log(coverageTable(files, untested).join('\n'));
+console.log(formatCoverageTable(files, untested).join('\n'));
 checkMinimum(files, min);

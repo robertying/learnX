@@ -34,7 +34,7 @@ const dotSize = Math.round(((textStyles[metaVariant].fontSize ?? 15) * 2) / 3);
 // Where it sits: on iOS and Mac where a 10 pt dot 6 pt down is centered; on
 // Android centered on the row's first line, below the content's 2 dp of
 // padding, whose line is taller there when it is the title.
-const dotTop = (firstLine: TextVariant) =>
+const getDotTop = (firstLine: TextVariant) =>
   android
     ? 2 + ((textStyles[firstLine].lineHeight ?? 0) - dotSize) / 2
     : 6 + (10 - dotSize) / 2;
@@ -167,7 +167,7 @@ const previewLength = 120;
  * when, then the states and glyphs it shows only visually (the unread dot, a
  * flag, a paperclip), then the preview.
  */
-export const cardAccessibilityLabel = ({
+export const buildCardAccessibilityLabel = ({
   unread,
   title,
   overline,
@@ -207,7 +207,7 @@ export const CardGutter: React.FC<{
 }> = ({ unread, firstLine = metaVariant }) => {
   const theme = useTheme();
   return (
-    <View style={[styles.gutter, { paddingTop: dotTop(firstLine) }]}>
+    <View style={[styles.gutter, { paddingTop: getDotTop(firstLine) }]}>
       {unread ? (
         <View
           testID="unread-dot"

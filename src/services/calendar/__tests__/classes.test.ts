@@ -5,13 +5,13 @@ import {
   useCalendarSyncStore,
 } from 'data/calendarSync';
 import { clearQueryCache, queryClient } from 'data/queryClient';
-import { calendarWeekQuery } from 'data/schedule';
+import { buildCalendarWeekQuery } from 'data/schedule';
 import { resetSettings, setSetting } from 'data/settings';
 import type { CalendarClass } from 'helpers/schedule';
 import {
   saveClassesToCalendar,
-  syncedClassesMissing,
-  syncedClassWeeks,
+  hasMissingSyncedClasses,
+  getSyncedClassWeeks,
   updateSyncedClasses,
 } from 'services/calendar/classes';
 import { CalendarError } from 'services/calendar/errors';
@@ -79,7 +79,10 @@ const grant = (status = 'granted') => {
 const week1 = '2026-03-09';
 const week2 = '2026-03-16';
 const setWeek = (week: string, classes: CalendarClass[], graduate = false) =>
-  queryClient.setQueryData(calendarWeekQuery(week, graduate).queryKey, classes);
+  queryClient.setQueryData(
+    buildCalendarWeekQuery(week, graduate).queryKey,
+    classes,
+  );
 
 beforeEach(() => {
   // During week1, unless a test passes its own time.
@@ -288,7 +291,7 @@ describe('updateSyncedClasses', () => {
   it('writes a week again when its events were deleted in Calendar', async () => {
     setWeek(week2, [cls('2026-03-17T08:00:00+08:00')]);
     await updateSyncedClasses(now);
-    await expect(syncedClassesMissing(now)).resolves.toBe(false);
+    await expect(hasMissingSyncedClasses(now)).resolves.toBe(false);
     const written = calendar.createEvent.mock.calls.length;
 
     // The user deletes next week's class; this week's stay.
@@ -296,7 +299,7 @@ describe('updateSyncedClasses', () => {
       e => new Date(e.startDate) >= new Date('2026-03-16T00:00:00+08:00'),
     )!;
     calendar.events.splice(calendar.events.indexOf(deleted), 1);
-    await expect(syncedClassesMissing(now)).resolves.toBe(true);
+    await expect(hasMissingSyncedClasses(now)).resolves.toBe(true);
 
     await updateSyncedClasses(now);
     expect(calendar.createEvent).toHaveBeenCalledTimes(written + 1);
@@ -305,7 +308,7 @@ describe('updateSyncedClasses', () => {
         startDate: new Date('2026-03-17T08:00:00+08:00'),
       }),
     );
-    await expect(syncedClassesMissing(now)).resolves.toBe(false);
+    await expect(hasMissingSyncedClasses(now)).resolves.toBe(false);
   });
 
   it('makes the calendar again with every week when it was deleted', async () => {
@@ -322,7 +325,7 @@ describe('updateSyncedClasses', () => {
       mocked.getCalendars.mockResolvedValue([remade]);
       return remade;
     });
-    await expect(syncedClassesMissing(now)).resolves.toBe(true);
+    await expect(hasMissingSyncedClasses(now)).resolves.toBe(true);
 
     await updateSyncedClasses(now);
     expect(mocked.createCalendar).toHaveBeenCalledTimes(1);
@@ -331,14 +334,14 @@ describe('updateSyncedClasses', () => {
       week1,
       week2,
     ]);
-    await expect(syncedClassesMissing(now)).resolves.toBe(false);
+    await expect(hasMissingSyncedClasses(now)).resolves.toBe(false);
   });
 
   it("doesn't count classes already over today", async () => {
     await updateSyncedClasses(now);
     // The class on Tuesday, before today, is gone; Thursday's is there.
     calendar.events.splice(0, 1);
-    await expect(syncedClassesMissing(now)).resolves.toBe(false);
+    await expect(hasMissingSyncedClasses(now)).resolves.toBe(false);
   });
 
   it('follows the timetable the settings pick', async () => {
@@ -354,12 +357,12 @@ describe('updateSyncedClasses', () => {
     setSetting('courseCalendarSync', false);
     await updateSyncedClasses(now);
     expect(mocked.getCalendars).not.toHaveBeenCalled();
-    expect(syncedClassWeeks(now)).toEqual([]);
+    expect(getSyncedClassWeeks(now)).toEqual([]);
   });
 
   it('never asks for the permission, and skips without it', async () => {
     grant('denied');
-    await expect(syncedClassesMissing(now)).resolves.toBe(false);
+    await expect(hasMissingSyncedClasses(now)).resolves.toBe(false);
     await updateSyncedClasses(now);
     expect(mocked.requestCalendarPermissions).not.toHaveBeenCalled();
     expect(calendar.listEvents).not.toHaveBeenCalled();
@@ -378,17 +381,17 @@ describe('updateSyncedClasses', () => {
   });
 
   it('lists the saved weeks it follows, earliest first, however they were saved', () => {
-    const first = calendarWeekQuery(week1, false).queryKey;
+    const first = buildCalendarWeekQuery(week1, false).queryKey;
     const classes = queryClient.getQueryData(first);
     // The later week saved first
     queryClient.removeQueries({ queryKey: first });
     setWeek(week2, []);
     queryClient.setQueryData(first, classes);
-    expect(syncedClassWeeks(now)).toEqual([classes, []]);
+    expect(getSyncedClassWeeks(now)).toEqual([classes, []]);
   });
 
   it('checks against the time it is called at by default', async () => {
     setSetting('courseCalendarSync', false);
-    await expect(syncedClassesMissing()).resolves.toBe(false);
+    await expect(hasMissingSyncedClasses()).resolves.toBe(false);
   });
 });

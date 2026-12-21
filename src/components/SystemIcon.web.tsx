@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { View } from 'react-native';
 import { systemIcons } from 'helpers/systemIcons';
-import { fluentIcon } from 'web/fluentIcons';
+import { getFluentIcon } from 'web/fluentIcons';
 import type { SystemIconProps } from './SystemIcon.shared';
 
 /**
@@ -24,7 +24,7 @@ const SystemIcon: React.FC<SystemIconProps> = ({
       aria-hidden
       style={[{ width: size, height: size }, style]}
     >
-      {createElement(fluentIcon(systemIcons[name].windows, filled), {
+      {createElement(getFluentIcon(systemIcons[name].windows, filled), {
         fontSize: size,
         // A color the theme gives as a CSS variable or rgb() string
         color: color as string,

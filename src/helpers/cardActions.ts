@@ -19,7 +19,7 @@ export interface CardAction {
  * Courses can only be hidden or shown. Other cards can be favorited and
  * archived; archived ones only restored.
  */
-export const cardActions = ({
+export const buildCardActions = ({
   fav,
   archived,
   hidden,
@@ -81,7 +81,7 @@ export const defaultSwipeSettings: SwipeSettings = {
  * Archive's place; an archived card can't be favorited, so that way it
  * doesn't swipe.
  */
-export const swipeAction = (
+export const findSwipeAction = (
   actions: CardAction[],
   choice: SwipeChoice,
 ): CardAction | undefined =>

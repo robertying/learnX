@@ -22,6 +22,11 @@ learnX is a React Native app (iOS, iPadOS, Mac Catalyst, Android, and an Electro
 - Scripts, Maestro flows, mock files and patches are kebab-case. Swift and Kotlin files are PascalCase.
 - Names set by something else stay as they are: Android resources and the icons in `src/assets/icons` are snake_case, `ios/ExpoWidgetsTarget/index.swift` matches what the expo-widgets config plugin generates, and `docs/PRIVACY_POLICY_*.md` are linked from the store listings.
 
+## Function names
+
+- A function's name starts with a verb that says what it does: `getX` reads or picks a value, `buildX` puts one together, `toX` converts, `formatX` makes text for people, `parseX` reads text, `findX` may find nothing, and `renderX` returns elements. A yes/no question reads as one: `isX`, `hasX`, `needsX`.
+- Names someone else sets, or that a whole field shares, stay as they are: components, `useX` hooks, `withX` wrappers, `onX` callbacks, `xToY` conversions, `t`, and what stands in for a package's own export. Members of an object read with its name (`queryKeys.courses()`, `DeviceInfo.model()`), so they can be nouns, and so can a test file's own helpers.
+
 ## React Compiler
 
 - `babel-plugin-react-compiler` memoizes every component and hook under `src/`, so don't add `useMemo`, `useCallback` or `React.memo` for performance.
@@ -47,7 +52,7 @@ learnX is a React Native app (iOS, iPadOS, Mac Catalyst, Android, and an Electro
 - Mock native modules and the data layer per test file; use the real Zustand stores (`setSetting`, `resetUserData`, …) instead of mocking them. Global mocks and native view stand-ins are set up in `jest/setup.ts` for the phones and `jest/web/setup.ts` for the Electron app, both on `jest/common.ts`, and in `jest/mocks/`: read them before testing something that renders a native view. Jest clears mocks and restores spies after each test, and `jest/setupAfterEnv.ts` resets timers, the language and the clock format, so switch platforms with `jest.replaceProperty(Platform, 'OS', 'android')`, timers with `jest.useFakeTimers()` and the language with `mockLocale.current` (`test-utils/locale`), and don't restore by hand.
 - A test fails on any `console.error` or `console.warn` it doesn't expect (`jest/setupAfterEnv.ts`), Testing Library's own warnings included: change a store that a rendered component reads inside `await act(...)`, in `afterEach` too, and lay views out with `fireLayout` from `test-utils/layout`. A test that expects a log spies on it.
 - Test hooks that hold real logic (state, ordering, error paths), not thin wrappers around one call.
-- Components and screens are tested with `render` and `screen`, one file per component or screen named after it; shared test data goes in `jest/fixtures/`. Tests import from `jest/` as `test-utils/…`, never by a relative path. Query what the user sees (text, role, `testID`); press through `userEvent`, since `fireEvent.press` can bubble to the test element's own `onPress` prop. Screens get their props from `screenProps` (`test-utils/screenProps`) and mock their data hooks.
+- Components and screens are tested with `render` and `screen`, one file per component or screen named after it; shared test data goes in `jest/fixtures/`. Tests import from `jest/` as `test-utils/…`, never by a relative path. Query what the user sees (text, role, `testID`); press through `userEvent`, since `fireEvent.press` can bubble to the test element's own `onPress` prop. Screens get their props from `buildScreenProps` (`test-utils/screenProps`) and mock their data hooks.
 - `jest.config.js` has a project per platform, each loading that platform's files, so an Android or Electron variant is tested in an `__tests__/android/` or `__tests__/web/` folder; the tooling project runs `scripts/__tests__` and the Electron main process's tests.
 - CI fails when coverage drops below `coverageThreshold` in `jest.config.js` (kept just under the current numbers). Cover new code with tests, and raise the thresholds when coverage grows.
 

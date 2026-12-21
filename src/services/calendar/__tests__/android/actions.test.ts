@@ -1,11 +1,11 @@
 import { CalendarError } from 'services/calendar/errors';
 import {
-  assignmentSyncErrorToast,
-  calendarDeleteErrorToast,
-  calendarExportErrorToast,
-  courseSyncErrorToast,
+  buildAssignmentSyncErrorToast,
+  buildCalendarDeleteErrorToast,
+  buildCalendarExportErrorToast,
+  buildCourseSyncErrorToast,
 } from 'services/calendar/actions';
-import { calendarSettingsTitle } from 'helpers/calendar/details';
+import { getCalendarSettingsTitle } from 'helpers/calendar/details';
 import { t } from 'helpers/i18n';
 
 jest.mock('data/source', () => ({
@@ -18,20 +18,20 @@ jest.mock('services/crashReporting', () => ({ recordError: jest.fn() }));
 const noCalendar = new CalendarError('calendarPermission');
 
 it('asks for calendar access without iOS full access or a restart', () => {
-  expect(courseSyncErrorToast(noCalendar).text).toBe(
+  expect(buildCourseSyncErrorToast(noCalendar).text).toBe(
     t('scheduleSyncNoCalendarPermissionAndroid'),
   );
-  expect(assignmentSyncErrorToast(noCalendar).text).toBe(
+  expect(buildAssignmentSyncErrorToast(noCalendar).text).toBe(
     t('assignmentSyncNoCalendarPermissionAndroid'),
   );
-  expect(calendarExportErrorToast(noCalendar).text).toBe(
+  expect(buildCalendarExportErrorToast(noCalendar).text).toBe(
     t('calendarExportNoCalendarPermissionAndroid'),
   );
-  expect(calendarDeleteErrorToast(noCalendar).text).toBe(
+  expect(buildCalendarDeleteErrorToast(noCalendar).text).toBe(
     t('deleteFailedNoCalendarPermissionAndroid'),
   );
 });
 
 it('names the settings screen Calendar, without Reminders', () => {
-  expect(calendarSettingsTitle()).toBe(t('setupCalendarSection'));
+  expect(getCalendarSettingsTitle()).toBe(t('setupCalendarSection'));
 });

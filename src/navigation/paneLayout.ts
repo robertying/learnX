@@ -8,7 +8,7 @@ const MASTER_WIDTH_KEY = 'splitMasterWidth';
 const PANE_EXPANDED_KEY = 'navigationPaneExpanded';
 
 /** The list column's width the user dragged it to, if they did. */
-export const savedMasterWidth = (): number | null => {
+export const getSavedMasterWidth = (): number | null => {
   const width = Number(kvStorage.getItem(MASTER_WIDTH_KEY));
   return Number.isFinite(width) && width > 0 ? width : null;
 };
@@ -22,7 +22,7 @@ export const saveMasterWidth = (width: number) => {
  * with its menu button, or null when they never did and the window's width
  * decides.
  */
-export const savedPaneExpanded = (): boolean | null => {
+export const getSavedPaneExpanded = (): boolean | null => {
   const value = kvStorage.getItem(PANE_EXPANDED_KEY);
   return value === 'true' ? true : value === 'false' ? false : null;
 };

@@ -12,8 +12,8 @@ const problems = (code: string, env: Record<string, string>): string[] =>
       [
         '--input-type=module',
         '-e',
-        `const { bundleProblems } = await import(${JSON.stringify(script)});
-process.stdout.write(JSON.stringify(bundleProblems(Buffer.from(${JSON.stringify(code)}), ${JSON.stringify(env)})));`,
+        `const { findBundleProblems } = await import(${JSON.stringify(script)});
+process.stdout.write(JSON.stringify(findBundleProblems(Buffer.from(${JSON.stringify(code)}), ${JSON.stringify(env)})));`,
       ],
       { encoding: 'utf8' },
     ),

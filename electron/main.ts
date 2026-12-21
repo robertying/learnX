@@ -28,22 +28,26 @@ import electron, {
   shell,
   webContents,
 } from 'electron';
-import { ORIGIN, createServeApp, fromApp } from './appOrigin.ts';
-import { aboutPanelOptions, readBuildInfo } from './buildInfo.ts';
-import { createFileStore, loggedWrites } from './fileStore.ts';
+import { ORIGIN, createServeApp, assertFromApp } from './appOrigin.ts';
+import { buildAboutPanelOptions, readBuildInfo } from './buildInfo.ts';
+import { createFileStore, withLoggedWrites } from './fileStore.ts';
 import { createFiles, runFileOperation } from './files.ts';
 import {
   applyLanguage,
-  languageSupported,
+  isLanguageSupported,
   readLanguage,
   saveLanguage,
 } from './language.ts';
-import { popupMenu } from './menus.ts';
-import { mainFetch } from './net.ts';
+import { showPopupMenu } from './menus.ts';
+import { fetchFromMain } from './net.ts';
 import { themePdfViewers } from './pdfViewer.ts';
 import { PRELOADS_DIR, stripPreloads } from './preloads.ts';
 import { createSecrets } from './secrets.ts';
-import { claimSingleInstance, relaunchOptions, setUpSystem } from './system.ts';
+import {
+  claimSingleInstance,
+  getRelaunchOptions,
+  setUpSystem,
+} from './system.ts';
 import type { System } from './system.ts';
 import {
   createUpdater,
@@ -51,21 +55,21 @@ import {
   updateMode,
 } from './updater.ts';
 import type { UpdateMode } from './updater.ts';
-import { signedProvider } from './updateSignature.ts';
+import { createSignedProvider } from './updateSignature.ts';
 import {
   PARTITION,
   createWebviews,
-  externalUrl,
+  isExternalUrl,
   hardenWebview,
-  webviewPermission,
+  isWebviewPermissionAllowed,
 } from './webviews.ts';
-import { forwardedKey, isAppShortcut } from './shortcuts.ts';
+import { toForwardedKey, isAppShortcut } from './shortcuts.ts';
 import {
   MIN_SIZE,
   loadWindowState,
   saveWindowState,
-  zoomForKey,
-  zoomForWheel,
+  getZoomForKey,
+  getZoomForWheel,
 } from './windowState.ts';
 import packaged from './package.json' with { type: 'json' };
 
@@ -163,7 +167,7 @@ if (devDataDir) {
 // The language chosen in Settings (language.ts), where the app offers one,
 // for this launch: Chromium reads `--lang` once the app is ready.
 const languageFile = path.join(app.getPath('userData'), 'language.json');
-const offersLanguage = languageSupported(
+const offersLanguage = isLanguageSupported(
   process.platform,
   dev && process.env.LEARNX_LANGUAGE_SETTING === '1',
 );
@@ -226,7 +230,7 @@ protocol.registerSchemesAsPrivileged([
  * up) does nothing, as a link in the system's own apps does.
  */
 const openExternal = (url: string) => {
-  if (externalUrl(url)) {
+  if (isExternalUrl(url)) {
     shell.openExternal(url).catch(() => {});
   }
 };
@@ -247,63 +251,63 @@ const handleIpc = (ses: Electron.Session) => {
   // Key-value storage. A database is read once, synchronously, when the
   // renderer first opens it; writes are sent in order without waiting.
   ipcMain.on('storage:load', (event, db) => {
-    fromApp(event);
+    assertFromApp(event);
     event.returnValue = store.readAll(db);
   });
-  const writes = loggedWrites(store, logStorage);
+  const writes = withLoggedWrites(store, logStorage);
   ipcMain.on('storage:set', (event, db, key, value) => {
-    fromApp(event);
+    assertFromApp(event);
     writes.setItem(db, key, value);
   });
   ipcMain.on('storage:remove', (event, db, key) => {
-    fromApp(event);
+    assertFromApp(event);
     writes.removeItem(db, key);
   });
   ipcMain.on('storage:clear', (event, db) => {
-    fromApp(event);
+    assertFromApp(event);
     writes.clear(db);
   });
 
   ipcMain.handle('secrets:get', (event, key) => {
-    fromApp(event);
+    assertFromApp(event);
     return secrets.get(key);
   });
   ipcMain.handle('secrets:set', (event, key, value) => {
-    fromApp(event);
+    assertFromApp(event);
     return secrets.set(key, value);
   });
   ipcMain.handle('secrets:remove', (event, key) => {
-    fromApp(event);
+    assertFromApp(event);
     return secrets.remove(key);
   });
 
   /** Requests in flight, by the renderer's id, so it can abort them. */
   const inFlight = new Map<unknown, AbortController>();
   ipcMain.handle('fetch', async (event, id, req) => {
-    fromApp(event);
+    assertFromApp(event);
     const controller = new AbortController();
     inFlight.set(id, controller);
     try {
-      return await mainFetch(net, ses, req, controller.signal);
+      return await fetchFromMain(net, ses, req, controller.signal);
     } finally {
       inFlight.delete(id);
     }
   });
   ipcMain.on('fetch:abort', (event, id) => {
-    fromApp(event);
+    assertFromApp(event);
     inFlight.get(id)?.abort();
   });
 
   ipcMain.handle('cookies:get', (event, url) => {
-    fromApp(event);
+    assertFromApp(event);
     return ses.cookies.get({ url });
   });
   ipcMain.handle('cookies:set', (event, details) => {
-    fromApp(event);
+    assertFromApp(event);
     return ses.cookies.set(details);
   });
   ipcMain.handle('cookies:remove', (event, url, name) => {
-    fromApp(event);
+    assertFromApp(event);
     return ses.cookies.remove(url, name);
   });
   // Logout (CookieManager.clearAllStores): everything the web views' session
@@ -312,16 +316,16 @@ const handleIpc = (ses: Electron.Session) => {
   // cache of Web Learning's replies, which the next person on a shared
   // computer could read. The app's own data is in APP_PARTITION.
   ipcMain.handle('cookies:clearAll', async event => {
-    fromApp(event);
+    assertFromApp(event);
     await Promise.all([ses.clearStorageData(), ses.clearCache()]);
   });
 
   // A native menu (a card's context menu, a header's menu), resolving with
   // the id of the item chosen, or null.
   ipcMain.handle('menu:popup', (event, items, position) => {
-    fromApp(event);
+    assertFromApp(event);
     const win = BrowserWindow.fromWebContents(event.sender);
-    return win ? popupMenu(Menu, win, items, position) : null;
+    return win ? showPopupMenu(Menu, win, items, position) : null;
   });
 
   // The app's own files, synchronous as expo-file-system's are.
@@ -332,7 +336,7 @@ const handleIpc = (ses: Electron.Session) => {
   });
   system = setUpSystem({
     electron,
-    fromApp,
+    assertFromApp,
     files,
     cacheDir,
     iconFile,
@@ -340,17 +344,17 @@ const handleIpc = (ses: Electron.Session) => {
     background,
   });
   ipcMain.on('files', (event, op, ...args) => {
-    fromApp(event);
+    assertFromApp(event);
     event.returnValue = runFileOperation(files, op, args);
   });
   /** Downloads in flight, by the renderer's id, so it can abort them. */
   const downloads = new Map<unknown, AbortController>();
   ipcMain.handle('files:append', (event, uri, content) => {
-    fromApp(event);
+    assertFromApp(event);
     files.append(uri, content);
   });
   ipcMain.handle('files:download', async (event, id, req) => {
-    fromApp(event);
+    assertFromApp(event);
     const controller = new AbortController();
     downloads.set(id, controller);
     try {
@@ -367,12 +371,12 @@ const handleIpc = (ses: Electron.Session) => {
     }
   });
   ipcMain.on('files:abortDownload', (event, id) => {
-    fromApp(event);
+    assertFromApp(event);
     downloads.get(id)?.abort();
   });
 
   ipcMain.handle('webview:configure', (event, guestId, scripts) => {
-    fromApp(event);
+    assertFromApp(event);
     return webviews.configure(
       event.sender,
       webContents.fromId(guestId),
@@ -380,7 +384,7 @@ const handleIpc = (ses: Electron.Session) => {
     );
   });
   ipcMain.handle('webview:loadHtml', (event, guestId, html, baseUrl) => {
-    fromApp(event);
+    assertFromApp(event);
     return webviews.loadHtml(
       event.sender,
       webContents.fromId(guestId),
@@ -389,7 +393,7 @@ const handleIpc = (ses: Electron.Session) => {
     );
   });
   ipcMain.on('webview:answer', (event, requestId, allow) => {
-    fromApp(event);
+    assertFromApp(event);
     webviews.answer(event.sender, requestId, allow);
   });
   // From a web view's own preload (webviewPreload.cts).
@@ -398,12 +402,12 @@ const handleIpc = (ses: Electron.Session) => {
   });
 
   ipcMain.on('launchOptions', event => {
-    fromApp(event);
+    assertFromApp(event);
     event.returnValue = launchOptions;
   });
 
   ipcMain.handle('capture', async (event, name) => {
-    fromApp(event);
+    assertFromApp(event);
     const win = BrowserWindow.fromWebContents(event.sender);
     if (!captureDir || !win || !/^[\w-]+$/.test(name)) {
       return null;
@@ -509,7 +513,7 @@ const createWindow = (ses: Electron.Session) => {
   };
   const zoomOnInput = (contents: Electron.WebContents) => {
     contents.on('before-input-event', (event, input) => {
-      const level = zoomForKey(
+      const level = getZoomForKey(
         input,
         win.webContents.getZoomLevel(),
         process.platform,
@@ -520,7 +524,7 @@ const createWindow = (ses: Electron.Session) => {
       }
     });
     contents.on('zoom-changed', (_event, direction) => {
-      setZoom(zoomForWheel(direction, win.webContents.getZoomLevel()));
+      setZoom(getZoomForWheel(direction, win.webContents.getZoomLevel()));
     });
   };
   zoomOnInput(win.webContents);
@@ -604,7 +608,7 @@ const createWindow = (ses: Electron.Session) => {
     guest.on('before-input-event', (event, input) => {
       if (isAppShortcut(input)) {
         event.preventDefault();
-        win.webContents.send('keys:shortcut', forwardedKey(input));
+        win.webContents.send('keys:shortcut', toForwardedKey(input));
       }
     });
     themePdfViewers(guest, nativeTheme);
@@ -748,7 +752,7 @@ const loadUpdater = async (updaterMode: UpdateMode) => {
     },
     feed: {
       url: feedUrl,
-      provider: signedProvider({
+      provider: createSignedProvider({
         GenericProvider,
         parseUpdateInfo,
         getChannelFilename,
@@ -800,25 +804,25 @@ const unsandboxed =
   process.platform === 'linux' &&
   app.commandLine.hasSwitch('no-sandbox');
 ipcMain.on('app:info', event => {
-  fromApp(event);
+  assertFromApp(event);
   event.returnValue = { ...buildInfo, unsandboxed };
 });
 ipcMain.handle('language:get', event => {
-  fromApp(event);
+  assertFromApp(event);
   return {
     supported: offersLanguage,
     language: offersLanguage ? readLanguage(languageFile) : 'system',
   };
 });
 ipcMain.handle('language:set', (event, language) => {
-  fromApp(event);
+  assertFromApp(event);
   return offersLanguage && saveLanguage(languageFile, language);
 });
 // Quits and starts learnX again, with its arguments, for a new language.
 ipcMain.on('app:relaunch', event => {
-  fromApp(event);
+  assertFromApp(event);
   app.relaunch(
-    relaunchOptions({
+    getRelaunchOptions({
       platform: process.platform,
       env: process.env,
       execPath: process.execPath,
@@ -828,15 +832,15 @@ ipcMain.on('app:relaunch', event => {
   app.quit();
 });
 ipcMain.on('updates:checks', event => {
-  fromApp(event);
+  assertFromApp(event);
   event.returnValue = updaterRunning;
 });
 ipcMain.on('updates:pending', event => {
-  fromApp(event);
+  assertFromApp(event);
   event.returnValue = updater?.ready() ?? null;
 });
 ipcMain.on('updates:install', event => {
-  fromApp(event);
+  assertFromApp(event);
   updater?.install();
 });
 // No application menu in a packaged build: Electron's default one (shown with
@@ -849,7 +853,7 @@ if (!dev) {
 }
 
 void app.whenReady().then(async () => {
-  app.setAboutPanelOptions(aboutPanelOptions(buildInfo, iconFile));
+  app.setAboutPanelOptions(buildAboutPanelOptions(buildInfo, iconFile));
   (await updaterLoaded)?.start();
 });
 
@@ -875,11 +879,15 @@ void app.whenReady().then(() => {
   // a web view's page may only go full screen and copy (webviews.ts).
   ses.setPermissionRequestHandler((contents, permission, callback, details) =>
     callback(
-      webviewPermission(contents, permission, details.requestingUrl ?? ''),
+      isWebviewPermissionAllowed(
+        contents,
+        permission,
+        details.requestingUrl ?? '',
+      ),
     ),
   );
   ses.setPermissionCheckHandler((contents, permission, requestingOrigin) =>
-    webviewPermission(contents, permission, requestingOrigin),
+    isWebviewPermissionAllowed(contents, permission, requestingOrigin),
   );
   appSession.setPermissionRequestHandler((_contents, _permission, callback) =>
     callback(false),

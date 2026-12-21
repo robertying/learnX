@@ -1,6 +1,6 @@
 import { HomeworkCompletionType } from '@robertying/thu-learn-lib';
 import { Assignment, File, Notice } from 'data/types/state';
-import { sameServerTime } from 'helpers/serverTime';
+import { isSameServerTime } from 'helpers/serverTime';
 
 /** An item that is in both lists, as it was and as it is now. */
 export interface Change<T> {
@@ -43,10 +43,13 @@ const isNewlyGraded = (before: Assignment, after: Assignment) =>
     before.grade !== after.grade);
 
 const isDeadlineChanged = (before: Assignment, after: Assignment) =>
-  !sameServerTime(before.deadline, after.deadline) ||
-  !sameServerTime(before.lateSubmissionDeadline, after.lateSubmissionDeadline);
+  !isSameServerTime(before.deadline, after.deadline) ||
+  !isSameServerTime(
+    before.lateSubmissionDeadline,
+    after.lateSubmissionDeadline,
+  );
 
-const commentOf = (a: Assignment) => a.gradeContent?.trim() ?? '';
+const getComment = (a: Assignment) => a.gradeContent?.trim() ?? '';
 
 /**
  * The grader's comment came or changed on an assignment graded before, with
@@ -55,8 +58,8 @@ const commentOf = (a: Assignment) => a.gradeContent?.trim() ?? '';
 const isNewlyCommented = (before: Assignment, after: Assignment) =>
   after.graded &&
   before.graded &&
-  !!commentOf(after) &&
-  commentOf(before) !== commentOf(after) &&
+  !!getComment(after) &&
+  getComment(before) !== getComment(after) &&
   !isNewlyGraded(before, after);
 
 /**

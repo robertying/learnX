@@ -15,7 +15,7 @@ import {
   setWindowTitle,
   resetLaunchLinks,
   takeLaunchLink,
-  targetWindow,
+  getTargetWindow,
 } from 'services/windows';
 
 jest.mock('modules/menubar', () => ({
@@ -33,7 +33,7 @@ afterEach(() => {
 
 describe('windows', () => {
   it('treats the app as one window when roots have no id', () => {
-    expect(targetWindow()).toBeUndefined();
+    expect(getTargetWindow()).toBeUndefined();
     expect(isTargetWindow(undefined)).toBe(true);
   });
 
@@ -41,7 +41,7 @@ describe('windows', () => {
     open('a');
     open('b');
     jest.mocked(Windows!.targetWindowId).mockReturnValue('b');
-    expect(targetWindow()).toBe('b');
+    expect(getTargetWindow()).toBe('b');
     expect(isTargetWindow('a')).toBe(false);
     expect(isTargetWindow('b')).toBe(true);
   });
@@ -50,9 +50,9 @@ describe('windows', () => {
     open('a');
     open('b');
     jest.mocked(Windows!.targetWindowId).mockReturnValue('closed');
-    expect(targetWindow()).toBe('a');
+    expect(getTargetWindow()).toBe('a');
     jest.mocked(Windows!.targetWindowId).mockReturnValue(null);
-    expect(targetWindow()).toBe('a');
+    expect(getTargetWindow()).toBe('a');
   });
 
   it('forgets a window once its root unmounts', () => {
@@ -60,7 +60,7 @@ describe('windows', () => {
     const removeB = registerWindow('b');
     jest.mocked(Windows!.targetWindowId).mockReturnValue('b');
     removeB();
-    expect(targetWindow()).toBe('a');
+    expect(getTargetWindow()).toBe('a');
   });
 
   it('passes opening and restoring windows to the native module', () => {
@@ -78,7 +78,7 @@ describe('windows', () => {
     open('a');
     open('b');
     open('a');
-    expect(targetWindow()).toBe('a');
+    expect(getTargetWindow()).toBe('a');
   });
 
   it('ignores a window that fails to be named', async () => {

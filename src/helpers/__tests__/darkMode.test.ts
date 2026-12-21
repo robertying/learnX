@@ -7,7 +7,7 @@ const {
   darkenForeground,
   darkenBackground,
   darkenBorder,
-  luminance,
+  getLuminance,
   hslToString,
   applyDarkMode,
 } = require('helpers/preval/darkMode.js');
@@ -67,8 +67,8 @@ describe('dark mode colors', () => {
     const text = rgbToHsl(parseColor('rgb(233, 224, 228)'));
     // WCAG contrast of the page text on the adjusted highlight
     const contrast =
-      (luminance(text) + 0.05) /
-      (luminance({ ...background, l: lightness(yellow) }) + 0.05);
+      (getLuminance(text) + 0.05) /
+      (getLuminance({ ...background, l: lightness(yellow) }) + 0.05);
     expect(contrast).toBeGreaterThanOrEqual(4.5);
     // Still yellow, just dark
     expect(yellow).toMatch(/^hsla\(60, 100%/);

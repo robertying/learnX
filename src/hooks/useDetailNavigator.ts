@@ -63,7 +63,7 @@ export interface DetailRoot {
 }
 
 /** Whether two detail roots are the same screen and item (or both none). */
-export const sameDetailRoot = (a?: DetailRoot, b?: DetailRoot) =>
+export const isSameDetailRoot = (a?: DetailRoot, b?: DetailRoot) =>
   a?.name === b?.name && a?.id === b?.id;
 
 // What each detail container shows at the bottom of its stack, as its
@@ -85,7 +85,7 @@ export const reportDetailState = (
         id: typeof id === 'string' ? id : undefined,
       }
     : undefined;
-  if (sameDetailRoot(previous, root)) {
+  if (isSameDetailRoot(previous, root)) {
     return;
   }
   if (root) {

@@ -35,7 +35,7 @@ export interface WebViewTemplateColors {
  * The language screen readers read the content in: Chinese when it has any
  * Chinese characters, English otherwise (an English course's notices).
  */
-const contentLanguage = (content: string) =>
+const detectContentLanguage = (content: string) =>
   /\p{Script=Han}/u.test(content) ? 'zh-Hans' : 'en';
 
 /**
@@ -57,7 +57,7 @@ export const getWebViewTemplate = (
   const nonce = getScriptNonce();
   return `
   <!DOCTYPE html>
-  <html lang="${contentLanguage(content)}">
+  <html lang="${detectContentLanguage(content)}">
     <head>
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />

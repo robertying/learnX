@@ -35,7 +35,7 @@ import WhatsNew from 'screens/WhatsNew';
 import SemesterSelection from 'screens/SemesterSelection';
 import LanguageSettings from 'screens/LanguageSettings';
 import CalendarSettings from 'screens/CalendarSettings';
-import { calendarSettingsTitle } from 'helpers/calendar/details';
+import { getCalendarSettingsTitle } from 'helpers/calendar/details';
 import Downloads from 'screens/Downloads';
 import SwipeActions from 'screens/SwipeActions';
 import NotificationSettings from 'screens/NotificationSettings';
@@ -61,7 +61,7 @@ import {
   stackScreenOptions,
   tabRootOptions,
 } from './options';
-import { screenLayout } from './screenLayout';
+import { renderScreenLayout } from './screenLayout';
 import { isApple } from 'helpers/platform';
 
 const TodayStackNavigator = createNativeStackNavigator<TodayStackParams>();
@@ -137,7 +137,7 @@ const settingDetailScreens: {
     CourseInformationSharing,
     () => t('courseInformationSharing'),
   ],
-  CalendarSettings: [CalendarSettings, calendarSettingsTitle],
+  CalendarSettings: [CalendarSettings, getCalendarSettingsTitle],
   SemesterSelection: [SemesterSelection, () => t('semester')],
   Downloads: [Downloads, () => t('downloads')],
   NotificationSettings: [NotificationSettings, () => t('notifications')],
@@ -172,7 +172,7 @@ export const renderSettingDetails = () => (
 
 export const NoticeStack = () => (
   <NoticeStackNavigator.Navigator
-    screenLayout={screenLayout}
+    screenLayout={renderScreenLayout}
     screenOptions={stackScreenOptions}
   >
     <NoticeStackNavigator.Screen
@@ -186,7 +186,7 @@ export const NoticeStack = () => (
 
 export const AssignmentStack = () => (
   <AssignmentStackNavigator.Navigator
-    screenLayout={screenLayout}
+    screenLayout={renderScreenLayout}
     screenOptions={stackScreenOptions}
   >
     <AssignmentStackNavigator.Screen
@@ -200,7 +200,7 @@ export const AssignmentStack = () => (
 
 export const FileStack = () => (
   <FileStackNavigator.Navigator
-    screenLayout={screenLayout}
+    screenLayout={renderScreenLayout}
     screenOptions={stackScreenOptions}
   >
     <FileStackNavigator.Screen
@@ -214,7 +214,7 @@ export const FileStack = () => (
 
 export const CourseStack = () => (
   <CourseStackNavigator.Navigator
-    screenLayout={screenLayout}
+    screenLayout={renderScreenLayout}
     screenOptions={stackScreenOptions}
   >
     <CourseStackNavigator.Screen
@@ -228,7 +228,7 @@ export const CourseStack = () => (
 
 export const SettingStack = () => (
   <SettingStackNavigator.Navigator
-    screenLayout={screenLayout}
+    screenLayout={renderScreenLayout}
     screenOptions={stackScreenOptions}
   >
     <SettingStackNavigator.Screen
@@ -243,7 +243,7 @@ export const SettingStack = () => (
 // Settings open from Today's header where there's no Settings tab.
 export const TodayStack = () => (
   <TodayStackNavigator.Navigator
-    screenLayout={screenLayout}
+    screenLayout={renderScreenLayout}
     screenOptions={stackScreenOptions}
   >
     <TodayStackNavigator.Screen
@@ -269,7 +269,7 @@ export const LoginStack = () => {
 
   return (
     <LoginNavigator.Navigator
-      screenLayout={screenLayout}
+      screenLayout={renderScreenLayout}
       screenOptions={stackScreenOptions}
       initialRouteName={welcomeSeen || hasCredentials ? 'Login' : 'Welcome'}
     >
@@ -305,7 +305,7 @@ export const LoginStack = () => {
 /** What's New in a sheet, with the full changelog a push away. */
 export const WhatsNewStack = () => (
   <WhatsNewNavigator.Navigator
-    screenLayout={screenLayout}
+    screenLayout={renderScreenLayout}
     // The sheet starts below the status bar, so Changelog's bar leaves no
     // room for it (Android; Apple's headers know they're in a sheet).
     screenOptions={{
@@ -338,7 +338,7 @@ export const WhatsNewStack = () => (
 
 export const CourseXStack = () => (
   <CourseXNavigator.Navigator
-    screenLayout={screenLayout}
+    screenLayout={renderScreenLayout}
     screenOptions={stackScreenOptions}
   >
     <CourseXNavigator.Screen
@@ -351,7 +351,7 @@ export const CourseXStack = () => (
 
 export const SearchStack = () => (
   <SearchNavigator.Navigator
-    screenLayout={screenLayout}
+    screenLayout={renderScreenLayout}
     screenOptions={stackScreenOptions}
   >
     <SearchNavigator.Screen
@@ -366,7 +366,7 @@ export const SearchStack = () => (
 /** The semesters, from an item that isn't in the semester shown (NotFound). */
 export const SemesterSelectionStack = () => (
   <SemesterSelectionNavigator.Navigator
-    screenLayout={screenLayout}
+    screenLayout={renderScreenLayout}
     screenOptions={stackScreenOptions}
   >
     <SemesterSelectionNavigator.Screen
@@ -380,7 +380,7 @@ export const SemesterSelectionStack = () => (
 
 export const AssignmentSubmissionStack = () => (
   <AssignmentSubmissionNavigator.Navigator
-    screenLayout={screenLayout}
+    screenLayout={renderScreenLayout}
     screenOptions={stackScreenOptions}
   >
     <AssignmentSubmissionNavigator.Screen

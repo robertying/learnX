@@ -49,7 +49,7 @@ import useNumberFieldDone, {
 import {
   parseNumberInput,
   positionRows,
-  stackedDetail,
+  stackDetail,
   type FormButtonProps,
   type FormChoiceButtonProps,
   type FormFileProps,
@@ -88,7 +88,7 @@ const radii: Record<FormRowPosition, number[]> = {
   middle: [SMALL, SMALL, SMALL, SMALL],
   last: [SMALL, SMALL, FULL, FULL],
 };
-const rowShape = (position: FormRowPosition = 'only') => {
+const getRowShape = (position: FormRowPosition = 'only') => {
   const [topStart, topEnd, bottomStart, bottomEnd] = radii[position];
   return clip(
     Shapes.RoundedCorner({ topStart, topEnd, bottomStart, bottomEnd }),
@@ -117,7 +117,7 @@ const SectionItem: React.FC<{
       colors={{ containerColor: colors.surfaceContainer }}
       modifiers={[
         fillMaxWidth(),
-        rowShape(position),
+        getRowShape(position),
         ...(heading ? headingModifiers : []),
         ...withTestID(testID),
       ]}
@@ -303,7 +303,7 @@ const FormRow: React.FC<
     ? colors.secondaryContainer
     : colors.surfaceContainer;
   const theme = useMaterialTheme();
-  const { subtitle: supporting, detail: endDetail } = stackedDetail(
+  const { subtitle: supporting, detail: endDetail } = stackDetail(
     { subtitle, detail },
     useFontScale(),
   );
@@ -348,7 +348,7 @@ const FormRow: React.FC<
     ) : (
       ends[0]
     );
-  const item = (rowModifiers: ModifierConfig[]) => (
+  const renderItem = (rowModifiers: ModifierConfig[]) => (
     <ListItem
       colors={{ containerColor }}
       modifiers={[fillMaxWidth(), ...rowModifiers]}
@@ -397,13 +397,13 @@ const FormRow: React.FC<
     </ListItem>
   );
   const rowModifiers = [
-    rowShape(position),
+    getRowShape(position),
     ...(action ? [action] : []),
     ...withTestID(testID),
   ];
 
   if (progress === undefined) {
-    return item(rowModifiers);
+    return renderItem(rowModifiers);
   }
   // The bar goes under the whole item, across the row: in the supporting
   // slot it would stop where the trailing content starts.
@@ -411,13 +411,13 @@ const FormRow: React.FC<
     <Column
       modifiers={[
         fillMaxWidth(),
-        rowShape(position),
+        getRowShape(position),
         background(containerColor),
         ...(action ? [action] : []),
         ...withTestID(testID),
       ]}
     >
-      {item([])}
+      {renderItem([])}
       <LinearProgressIndicator
         progress={progress}
         modifiers={[fillMaxWidth(), padding(16, 0, 16, 16)]}
@@ -565,7 +565,7 @@ export const FormTextField: React.FC<FormTextFieldProps> = props => {
       }}
       modifiers={[
         fillMaxWidth(),
-        rowShape(position),
+        getRowShape(position),
         ...withTestID(testID),
         ...(label ? [semantics({ contentDescription: label })] : []),
       ]}
@@ -710,7 +710,7 @@ export const FormView: React.FC<FormViewProps> = ({
       horizontalAlignment="center"
       modifiers={[
         fillMaxWidth(),
-        rowShape(position),
+        getRowShape(position),
         background(colors.surfaceContainer),
         padding(16, 12, 16, 12),
       ]}

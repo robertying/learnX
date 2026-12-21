@@ -21,8 +21,8 @@ import type { DetailStackParams, RootStackParams } from 'navigation/types';
 import Styles from 'constants/Styles';
 import DeviceInfo from 'constants/DeviceInfo';
 import {
-  filterOptions,
-  listForFilter,
+  buildFilterOptions,
+  getListForFilter,
   type FilterSelection,
 } from 'helpers/filters';
 import {
@@ -132,7 +132,7 @@ const FilterList = <T extends Notice | Assignment | File | Course>({
     settings => settings.tabFilterSelections[type] ?? defaultSelected ?? 'all',
   );
 
-  const data = listForFilter(filterSelected, {
+  const data = getListForFilter(filterSelected, {
     all,
     unread,
     unfinished,
@@ -147,7 +147,7 @@ const FilterList = <T extends Notice | Assignment | File | Course>({
     { underHeader: hasGlassHeader },
   );
 
-  const options = filterOptions({
+  const options = buildFilterOptions({
     unfinishedCount: unfinished?.length,
     allCount: all.length,
     unreadCount: unread?.length,
@@ -182,15 +182,15 @@ const FilterList = <T extends Notice | Assignment | File | Course>({
     setReorderMode(v => !v);
   };
 
-  const courseIds = () => data.map(i => i.id);
+  const getCourseIds = () => data.map(i => i.id);
 
   const handleReorderDone = ({ from, to }: ReorderableListReorderEvent) =>
-    moveCourse(courseIds(), from, to);
+    moveCourse(getCourseIds(), from, to);
 
   const handleMove = (id: string, offset: -1 | 1) => {
     const from = data.findIndex(i => i.id === id);
     if (from !== -1) {
-      moveCourse(courseIds(), from, from + offset);
+      moveCourse(getCourseIds(), from, from + offset);
     }
   };
 

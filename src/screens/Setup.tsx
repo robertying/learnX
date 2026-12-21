@@ -9,7 +9,7 @@ import DeviceInfo from 'constants/DeviceInfo';
 import PageColumn from 'constants/PageColumn';
 import { setSetupSeen, setWhatsNewSeen } from 'data/appState';
 import { setSetting, useSettings } from 'data/settings';
-import { calendarSettingsTitle } from 'helpers/calendar/details';
+import { getCalendarSettingsTitle } from 'helpers/calendar/details';
 import { t } from 'helpers/i18n';
 import {
   newContentToggles,
@@ -176,7 +176,7 @@ const Setup: React.FC<Props> = ({ navigation, route }) => {
             Settings › Calendar. */}
         {!isElectron() && (
           <FormSection
-            title={calendarSettingsTitle()}
+            title={getCalendarSettingsTitle()}
             footer={t('setupCaption')}
           >
             <FormToggle

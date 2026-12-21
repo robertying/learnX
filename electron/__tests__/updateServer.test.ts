@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { byteRanges, createUpdateServer } from '../updateServer.ts';
+import { parseByteRanges, createUpdateServer } from '../updateServer.ts';
 
 let dir: string;
 let base: string;
@@ -78,7 +78,7 @@ it('serves nothing else', async () => {
   }
 });
 
-describe('byteRanges', () => {
+describe('parseByteRanges', () => {
   it.each([
     [undefined, null],
     ['bytes=0-9', [{ start: 0, end: 9 }]],
@@ -97,6 +97,6 @@ describe('byteRanges', () => {
     ['bytes=0-9, 9-5', 'invalid'],
     ['items=0-1', 'invalid'],
   ])('%s', (header, expected) => {
-    expect(byteRanges(header, 100)).toEqual(expected);
+    expect(parseByteRanges(header, 100)).toEqual(expected);
   });
 });

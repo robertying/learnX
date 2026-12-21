@@ -1,4 +1,4 @@
-import { bridge, type FileOps } from 'web/bridge';
+import { getBridge, type FileOps } from 'web/bridge';
 
 /**
  * Stands in for expo-file-system in the Electron app: files live in learnX's
@@ -10,7 +10,7 @@ import { bridge, type FileOps } from 'web/bridge';
  * as a handle isn't offered.
  */
 
-const unavailable = (): never => {
+const throwUnavailable = (): never => {
   throw new Error('Not available in the Electron app');
 };
 
@@ -19,7 +19,7 @@ const run = <Op extends keyof FileOps>(
   op: Op,
   ...args: Parameters<FileOps[Op]>
 ): ReturnType<FileOps[Op]> => {
-  const answer = bridge().files.sync(op, ...args);
+  const answer = getBridge().files.sync(op, ...args);
   if ('error' in answer) {
     throw new Error(answer.error);
   }
@@ -46,14 +46,14 @@ const joinPath = (parts: PathPart[]) =>
       path ? `${path.replace(/\/+$/, '')}/${part.replace(/^\/+/, '')}` : part,
     );
 
-const nameOf = (uri: string) =>
+const getName = (uri: string) =>
   decodeURIComponent(uri.replace(/\/+$/, '').split('/').pop() ?? '');
 
-const parentOf = (uri: string) =>
+const getParent = (uri: string) =>
   `${uri.replace(/\/+$/, '').split('/').slice(0, -1).join('/')}/`;
 
 /** Where `entry` goes when copied or moved to `to`: into it if a folder. */
-const targetOf = (entry: Entry, to: Directory | File) =>
+const getTarget = (entry: Entry, to: Directory | File) =>
   to instanceof Directory ? joinPath([to, entry.name]) : to.uri;
 
 class Entry {
@@ -64,7 +64,7 @@ class Entry {
   }
 
   get name() {
-    return nameOf(this.uri);
+    return getName(this.uri);
   }
 
   get exists() {
@@ -76,7 +76,7 @@ class Entry {
   }
 
   get parentDirectory(): Directory {
-    return new Directory(parentOf(this.uri));
+    return new Directory(getParent(this.uri));
   }
 
   info() {
@@ -89,11 +89,11 @@ class Entry {
   }
 
   copy(to: Directory | File, { overwrite = false } = {}) {
-    run('copy', this.uri, targetOf(this, to), overwrite);
+    run('copy', this.uri, getTarget(this, to), overwrite);
   }
 
   move(to: Directory | File, { overwrite = false } = {}) {
-    const target = targetOf(this, to);
+    const target = getTarget(this, to);
     run('move', this.uri, target, overwrite);
     this.uri = target;
   }
@@ -147,7 +147,7 @@ export class File extends Entry {
   }
 
   open(): never {
-    return unavailable();
+    return throwUnavailable();
   }
 }
 
@@ -186,7 +186,7 @@ export class Directory extends Entry {
 
   /** Asks for a folder; rejects with "cancelled" when none is picked. */
   static async pickDirectoryAsync(): Promise<Directory> {
-    const uri = await bridge().shell.pickDirectory();
+    const uri = await getBridge().shell.pickDirectory();
     if (!uri) {
       throw new Error('Picking a folder was cancelled');
     }
@@ -205,7 +205,7 @@ let listening = false;
 const listenForProgress = () => {
   if (!listening) {
     listening = true;
-    bridge().files.onProgress((id, written, total) =>
+    getBridge().files.onProgress((id, written, total) =>
       progressListeners.get(id)?.({ bytesWritten: written, totalBytes: total }),
     );
   }
@@ -242,10 +242,10 @@ export class DownloadTask {
     if (onProgress) {
       progressListeners.set(this.id, onProgress);
     }
-    const abort = () => bridge().files.abortDownload(this.id);
+    const abort = () => getBridge().files.abortDownload(this.id);
     signal?.addEventListener('abort', abort, { once: true });
     try {
-      await bridge().files.download(this.id, {
+      await getBridge().files.download(this.id, {
         url: this.url,
         uri: this.file.uri,
         headers,
@@ -270,13 +270,13 @@ export class DownloadTask {
 }
 
 let roots: { cache: string; document: string } | undefined;
-const rootsOf = () => (roots ??= run('roots'));
+const getRoots = () => (roots ??= run('roots'));
 
 export const Paths = {
   get cache() {
-    return new Directory(rootsOf().cache);
+    return new Directory(getRoots().cache);
   },
   get document() {
-    return new Directory(rootsOf().document);
+    return new Directory(getRoots().document);
   },
 };

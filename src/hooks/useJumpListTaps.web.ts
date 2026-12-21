@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent } from 'react';
 import { t } from 'helpers/i18n';
 import useOpenTarget from 'hooks/useOpenTarget';
-import { bridge, type LaunchTarget } from 'web/bridge';
-import { systemTexts } from 'web/systemText';
+import { getBridge, type LaunchTarget } from 'web/bridge';
+import { toSystemTexts } from 'web/systemText';
 
 type Listener = (target: LaunchTarget) => void;
 const listeners = new Set<Listener>();
@@ -12,7 +12,7 @@ let listening = false;
 const listen = () => {
   if (!listening) {
     listening = true;
-    bridge().system.onOpen(target =>
+    getBridge().system.onOpen(target =>
       listeners.forEach(listener => listener(target)),
     );
   }
@@ -28,8 +28,8 @@ const useJumpListTaps = () => {
   const open = useEffectEvent(useOpenTarget());
 
   useEffect(() => {
-    void bridge().system.setLabels(
-      systemTexts({
+    void getBridge().system.setLabels(
+      toSystemTexts({
         open: t('trayOpen'),
         checkForNewContent: t('trayCheckForNewContent'),
         quit: t('trayQuit'),
@@ -41,7 +41,7 @@ const useJumpListTaps = () => {
     listen();
     const listener: Listener = target => open({ type: target });
     listeners.add(listener);
-    void bridge()
+    void getBridge()
       .system.takeOpen()
       .then(target => {
         if (target) {

@@ -4,7 +4,7 @@ import {
   saveUpcomingClasses,
   saveUpcomingDeadlines,
 } from 'services/shortcuts';
-import { upcomingDeadlines } from 'helpers/widgetDeadlines';
+import { getUpcomingDeadlines } from 'helpers/widgetDeadlines';
 
 jest.mock('../../../modules/shortcuts', () => ({
   __esModule: true,
@@ -14,7 +14,7 @@ jest.mock('../../../modules/shortcuts', () => ({
   },
 }));
 jest.mock('helpers/widgetDeadlines', () => ({
-  upcomingDeadlines: jest.fn(),
+  getUpcomingDeadlines: jest.fn(),
 }));
 
 const Shortcuts = jest.requireMock('../../../modules/shortcuts').default as {
@@ -29,7 +29,7 @@ const deadline = (title: string) => ({
 });
 const deadlinesAre = (...titles: string[]) =>
   jest
-    .mocked(upcomingDeadlines)
+    .mocked(getUpcomingDeadlines)
     .mockReturnValue({ deadlines: titles.map(deadline) } as never);
 
 const cls = (courseName: string) => ({
@@ -56,7 +56,7 @@ it('saves up to 20 open deadlines, without hidden or archived ones', () => {
   deadlinesAre('A');
   saveUpcomingDeadlines(assignments, filters);
 
-  expect(upcomingDeadlines).toHaveBeenLastCalledWith(assignments, {
+  expect(getUpcomingDeadlines).toHaveBeenLastCalledWith(assignments, {
     ...filters,
     limit: 20,
   });

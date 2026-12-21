@@ -4,19 +4,19 @@
 // picks. The main process asks the system (electron/fileShell.ts); only
 // called in the Electron app.
 import { DownloadableFile } from 'data/types/state';
-import { fileNameOf, sanitizeFileName } from 'helpers/filename';
+import { getFileName, sanitizeFileName } from 'helpers/filename';
 import { t } from 'helpers/i18n';
-import { bridge } from 'web/bridge';
-import { systemTexts } from 'web/systemText';
+import { getBridge } from 'web/bridge';
+import { toSystemTexts } from 'web/systemText';
 
 /**
  * Opens a downloaded file in its default app; throws if it couldn't. One
  * that would run a program asks first, in a dialog of the system's.
  */
 export const openInDefaultApp = async (uri: string) => {
-  const error = await bridge().shell.open(
+  const error = await getBridge().shell.open(
     uri,
-    systemTexts({
+    toSystemTexts({
       // The main process fills in the file's name.
       message: t('openRunnableTitle', { name: '{name}' }),
       detail: t('openRunnableMessage'),
@@ -29,7 +29,8 @@ export const openInDefaultApp = async (uri: string) => {
   }
 };
 
-export const showInFolder = (uri: string) => bridge().shell.showInFolder(uri);
+export const showInFolder = (uri: string) =>
+  getBridge().shell.showInFolder(uri);
 
 /**
  * Asks where to save a copy of a downloaded file, under its title. Resolves
@@ -38,11 +39,12 @@ export const showInFolder = (uri: string) => bridge().shell.showInFolder(uri);
 export const saveFileAs = async (
   file: Pick<DownloadableFile, 'title' | 'fileType'>,
   uri: string,
-) => (await bridge().shell.saveAs(uri, fileNameOf(file))) !== null;
+) => (await getBridge().shell.saveAs(uri, getFileName(file))) !== null;
 
 /**
  * Asks where to save text as a file named `filename`. Resolves to false when
  * cancelled.
  */
 export const saveTextAs = async (filename: string, content: string) =>
-  (await bridge().shell.saveText(sanitizeFileName(filename), content)) !== null;
+  (await getBridge().shell.saveText(sanitizeFileName(filename), content)) !==
+  null;

@@ -18,8 +18,8 @@ import net from 'node:net';
 import path from 'node:path';
 import { SIGNATURE_SUFFIX, signUpdateFile } from '../updateSignature.ts';
 import { expect, packagedApp, test } from './fixtures.ts';
-import { exact, text } from './maestroEnv.ts';
-import { byId, openSettings, openTab, shown } from './steps.ts';
+import { matchExact, matchText } from './maestroEnv.ts';
+import { getById, openSettings, openTab, getShown } from './steps.ts';
 
 const VERSION = '99.0.0';
 
@@ -193,9 +193,9 @@ test('downloads an update and restarts into it', async ({
   await openSettings(window);
 
   // The first check comes a second after launch.
-  const row = byId(window, 'settings-update');
+  const row = getById(window, 'settings-update');
   await expect(row).toBeVisible({ timeout: 60_000 });
-  await expect(row).toContainText(text('T_updateAvailable'));
+  await expect(row).toContainText(matchText('T_updateAvailable'));
   await expect(row).toContainText(VERSION);
   expect(log.some(line => line.startsWith(`GET /${release().yml}`))).toBe(true);
   expect(log.some(line => line.startsWith(`GET /${installer}`))).toBe(true);
@@ -203,7 +203,7 @@ test('downloads an update and restarts into it', async ({
   await row.click();
   const dialog = window.getByRole('dialog');
   await expect(dialog).toContainText(VERSION);
-  await dialog.getByRole('button', { name: exact('T_restart') }).click();
+  await dialog.getByRole('button', { name: matchExact('T_restart') }).click();
   await expect.poll(async () => (await main.record()).installs).toBe(1);
 });
 
@@ -212,7 +212,7 @@ const updateNotifications = async (main: {
   shownNotifications: () => Promise<{ title?: string; body?: string }[]>;
 }) =>
   (await main.shownNotifications()).filter(({ title }) =>
-    exact('T_notifyNewVersion').test(title ?? ''),
+    matchExact('T_notifyNewVersion').test(title ?? ''),
   );
 
 test('says a downloaded update in a notification that opens Settings', async ({
@@ -236,10 +236,10 @@ test('says a downloaded update in a notification that opens Settings', async ({
     .toBe(1);
   const [notification] = await updateNotifications(main);
   expect(notification.body).toContain(`v${VERSION}`);
-  expect(notification.body).toMatch(text('T_updateNotificationReadyBody'));
+  expect(notification.body).toMatch(matchText('T_updateNotificationReadyBody'));
 
   await main.clickNotification();
-  await expect(byId(window, 'settings-update')).toBeVisible();
+  await expect(getById(window, 'settings-update')).toBeVisible();
 });
 
 test('holds the notification until someone logs in', async ({
@@ -284,7 +284,7 @@ test('opens a .deb’s verified download in the system’s installer', async ({
   });
   await openSettings(window);
 
-  const row = byId(window, 'settings-update');
+  const row = getById(window, 'settings-update');
   await expect(row).toBeVisible({ timeout: 60_000 });
   await expect(row).toContainText(VERSION);
   // Checked against its signature, and downloaded.
@@ -295,11 +295,11 @@ test('opens a .deb’s verified download in the system’s installer', async ({
 
   await row.click();
   const dialog = window.getByRole('dialog');
-  await expect(dialog).toContainText(text('T_updateDebMessage'));
+  await expect(dialog).toContainText(matchText('T_updateDebMessage'));
   await expect(
-    dialog.getByRole('button', { name: exact('T_restart') }),
+    dialog.getByRole('button', { name: matchExact('T_restart') }),
   ).toHaveCount(0);
-  await dialog.getByRole('button', { name: exact('T_open') }).click();
+  await dialog.getByRole('button', { name: matchExact('T_open') }).click();
   await expect
     .poll(async () => (await main.record()).openedPaths)
     .toHaveLength(1);
@@ -339,7 +339,7 @@ for (const deb of [false, true]) {
         timeout: 60_000,
       })
       .toBe(true);
-    await expect(shown(window.getByTestId('settings-list'))).toBeVisible();
+    await expect(getShown(window.getByTestId('settings-list'))).toBeVisible();
     await expect(window.getByTestId('settings-update')).toHaveCount(0);
   });
 }

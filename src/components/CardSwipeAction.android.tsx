@@ -3,7 +3,7 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useTheme } from 'theme';
 import {
   CardSwipeActionProps,
-  swipedShare,
+  getSwipedShare,
   useArmedProgress,
 } from './CardSwipeAction.shared';
 import CardActionIcon from './CardActionIcon';
@@ -39,7 +39,8 @@ const CardSwipeAction: React.FC<CardSwipeActionProps> = ({
   // Both sides' panels fill the card, the trailing one over the leading one,
   // so only the side the card is moving away from shows.
   const rootStyle = useAnimatedStyle(() => ({
-    opacity: swipedShare(side, translation.get(), rowWidth.get()) > 0 ? 1 : 0,
+    opacity:
+      getSwipedShare(side, translation.get(), rowWidth.get()) > 0 ? 1 : 0,
   }));
 
   return (

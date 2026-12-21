@@ -7,9 +7,9 @@ import {
   cancelDeadlineRemindersOf,
   isReminderKind,
   planDeadlineReminders,
-  reminderContent,
+  buildReminderContent,
   remindLater,
-  remindLaterDate,
+  getRemindLaterDate,
   syncDeadlineReminders,
 } from 'services/deadlineReminders';
 
@@ -298,21 +298,21 @@ it('cancels the reminders of given assignments, put off or not', async () => {
   ]);
 });
 
-describe('remindLaterDate', () => {
+describe('getRemindLaterDate', () => {
   const minute = 60 * 1000;
 
   it('reminds again in an hour when the deadline is far', () => {
-    expect(remindLaterDate(now + 5 * hour, now)).toBe(now + hour);
+    expect(getRemindLaterDate(now + 5 * hour, now)).toBe(now + hour);
   });
 
   it('reminds a few minutes before a deadline within the hour', () => {
-    expect(remindLaterDate(now + 30 * minute, now)).toBe(now + 25 * minute);
+    expect(getRemindLaterDate(now + 30 * minute, now)).toBe(now + 25 * minute);
   });
 
   it('gives up when the deadline is too close or past', () => {
-    expect(remindLaterDate(now + 5 * minute, now)).toBeNull();
-    expect(remindLaterDate(now + 3 * minute, now)).toBeNull();
-    expect(remindLaterDate(now - hour, now)).toBeNull();
+    expect(getRemindLaterDate(now + 5 * minute, now)).toBeNull();
+    expect(getRemindLaterDate(now + 3 * minute, now)).toBeNull();
+    expect(getRemindLaterDate(now - hour, now)).toBeNull();
   });
 });
 
@@ -342,7 +342,7 @@ describe('remindLater', () => {
     });
     expect(schedule).toHaveBeenCalledWith({
       identifier: 'deadline-later:a',
-      content: reminderContent(
+      content: buildReminderContent(
         { id: 'a', title: 'Essay', courseName: 'Calculus', deadline },
         now + hour,
         'lateDue',

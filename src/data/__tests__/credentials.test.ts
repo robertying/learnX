@@ -218,15 +218,15 @@ describe('an unrecognized answer to the saved login', () => {
   it('makes a login nobody asked for wait 30 minutes, 1, 2, then 4 hours', async () => {
     jest.useFakeTimers({ now: 0 });
     await m.saveCredentials(credentials);
-    expect(m.unrecognizedLoginRetryDue()).toBe(true);
+    expect(m.isUnrecognizedLoginRetryDue()).toBe(true);
     let now = 0;
     for (const wait of [HOUR / 2, HOUR, 2 * HOUR, 4 * HOUR, 4 * HOUR]) {
       await m.noteSavedLoginUnrecognized();
       jest.setSystemTime(now + wait - 1);
-      expect(m.unrecognizedLoginRetryDue()).toBe(false);
+      expect(m.isUnrecognizedLoginRetryDue()).toBe(false);
       now += wait;
       jest.setSystemTime(now);
-      expect(m.unrecognizedLoginRetryDue()).toBe(true);
+      expect(m.isUnrecognizedLoginRetryDue()).toBe(true);
     }
   });
 
@@ -236,7 +236,7 @@ describe('an unrecognized answer to the saved login', () => {
     await m.saveCredentials(credentials);
     await m.noteSavedLoginUnrecognized();
     await m.saveCredentials({ ...credentials, password: 'new' });
-    expect(m.unrecognizedLoginRetryDue()).toBe(true);
+    expect(m.isUnrecognizedLoginRetryDue()).toBe(true);
   });
 });
 
@@ -245,11 +245,11 @@ describe('a refused saved login', () => {
     jest.useFakeTimers({ now: 1_000 });
     await m.saveCredentials(credentials);
     await m.noteSavedLoginAccepted();
-    expect(m.savedLoginRefusal()).toBeUndefined();
+    expect(m.getSavedLoginRefusal()).toBeUndefined();
 
     await m.noteSavedLoginRefused('untrustedDevice');
     const refused = { failure: 'untrustedDevice', at: 1_000 };
-    expect(m.savedLoginRefusal()).toEqual(refused);
+    expect(m.getSavedLoginRefusal()).toEqual(refused);
     expect(JSON.parse(keychain.get(m.CREDENTIALS_KEY)!)).toEqual({
       ...credentials,
       refused,
@@ -263,13 +263,13 @@ describe('a refused saved login', () => {
   it('may be tried again by itself a day after it was refused', async () => {
     jest.useFakeTimers({ now: 1_000 });
     await m.saveCredentials(credentials);
-    expect(m.refusedLoginRetryDue()).toBe(false);
+    expect(m.isRefusedLoginRetryDue()).toBe(false);
     await m.noteSavedLoginRefused('badCredential');
-    expect(m.refusedLoginRetryDue()).toBe(false);
+    expect(m.isRefusedLoginRetryDue()).toBe(false);
     jest.setSystemTime(1_000 + m.REFUSED_LOGIN_RETRY_MS - 1);
-    expect(m.refusedLoginRetryDue()).toBe(false);
+    expect(m.isRefusedLoginRetryDue()).toBe(false);
     jest.setSystemTime(1_000 + m.REFUSED_LOGIN_RETRY_MS);
-    expect(m.refusedLoginRetryDue()).toBe(true);
+    expect(m.isRefusedLoginRetryDue()).toBe(true);
   });
 
   it('is gone with a new login saved, and needs a saved login', async () => {
@@ -278,7 +278,7 @@ describe('a refused saved login', () => {
     await m.saveCredentials(credentials);
     await m.noteSavedLoginRefused('badCredential');
     await m.saveCredentials({ ...credentials, password: 'new' });
-    expect(m.savedLoginRefusal()).toBeUndefined();
+    expect(m.getSavedLoginRefusal()).toBeUndefined();
   });
 
   it('is read back from the keychain', async () => {
@@ -288,7 +288,7 @@ describe('a refused saved login', () => {
       JSON.stringify({ ...credentials, refused }),
     );
     await m.loadCredentials();
-    expect(m.savedLoginRefusal()).toEqual(refused);
+    expect(m.getSavedLoginRefusal()).toEqual(refused);
   });
 });
 

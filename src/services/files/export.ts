@@ -5,14 +5,14 @@ import {
   stripExtension,
   withExtension,
 } from 'helpers/filename';
-import { semesterFolderName } from 'helpers/semester';
+import { getSemesterFolderName } from 'helpers/semester';
 import {
-  courseNameOf,
+  getCourseName,
   deleteDirectory,
-  downloadsOf,
+  listCourseDownloads,
   getDownloadsDirectory,
   readCourseInfo,
-  subdirectories,
+  listSubdirectories,
 } from 'services/files/downloads';
 
 /** The folder Export makes in the folder people pick. */
@@ -25,7 +25,7 @@ const STAGING_DIR = 'export';
  * since a folder picked on Android is a content URI that can't be joined
  * with a name like a path.
  */
-const childDirectory = (dir: Directory, name: string) =>
+const findChildDirectory = (dir: Directory, name: string) =>
   dir
     .list()
     .find(
@@ -38,31 +38,31 @@ const childDirectory = (dir: Directory, name: string) =>
  * course already took it. Compare without case or Unicode composition
  * differences, which the destination file system may ignore.
  */
-const uniqueName = (name: string, taken: Set<string>) => {
+const makeUniqueName = (name: string, taken: Set<string>) => {
   const base = stripExtension(name);
   const extension = getExtension(name);
-  const key = (value: string) => value.toLowerCase().normalize();
+  const toKey = (value: string) => value.toLowerCase().normalize();
   let candidate = name;
-  for (let n = 2; taken.has(key(candidate)); n++) {
+  for (let n = 2; taken.has(toKey(candidate)); n++) {
     candidate = sanitizeFileName(base, withExtension(` (${n})`, extension));
   }
-  taken.add(key(candidate));
+  taken.add(toKey(candidate));
   return candidate;
 };
 
 /** Names in one folder are unique, so they never tie. */
-const byName = (a: { name: string }, b: { name: string }) =>
+const compareByName = (a: { name: string }, b: { name: string }) =>
   a.name < b.name ? -1 : 1;
 
 /** A course folder's files, in an order that stays the same between exports. */
-const filesOf = (course: Directory) =>
-  downloadsOf(course)
-    .sort(byName)
+const listFiles = (course: Directory) =>
+  listCourseDownloads(course)
+    .sort(compareByName)
     .flatMap(dir =>
       dir
         .list()
         .filter((entry): entry is File => entry instanceof File)
-        .sort(byName),
+        .sort(compareByName),
     );
 
 export interface ExportResult {
@@ -89,35 +89,35 @@ export const exportDownloads = async (
     throw e;
   }
 
-  const root = childDirectory(picked, EXPORT_DIR);
+  const root = findChildDirectory(picked, EXPORT_DIR);
   const result: ExportResult = { exported: 0, failed: 0 };
   // Names taken in each folder, since two courses can share a name.
   const takenByFolder = new Map<string, Set<string>>();
 
-  const courses = subdirectories(getDownloadsDirectory())
+  const courses = listSubdirectories(getDownloadsDirectory())
     .filter(course => !courseId || course.name === courseId)
-    .sort(byName);
+    .sort(compareByName);
   for (const course of courses) {
-    const files = filesOf(course);
+    const files = listFiles(course);
     if (files.length === 0) {
       continue;
     }
     const info = readCourseInfo(course);
     const folders = [
-      ...(info.semesterId ? [semesterFolderName(info.semesterId)] : []),
-      courseNameOf(course, info),
+      ...(info.semesterId ? [getSemesterFolderName(info.semesterId)] : []),
+      getCourseName(course, info),
     ].map(name => sanitizeFileName(name));
 
     let dir = root;
     for (const folder of folders) {
-      dir = childDirectory(dir, folder);
+      dir = findChildDirectory(dir, folder);
     }
     const key = folders.join('/');
     const taken = takenByFolder.get(key) ?? new Set<string>();
     takenByFolder.set(key, taken);
 
     for (const file of files) {
-      const name = uniqueName(file.name, taken);
+      const name = makeUniqueName(file.name, taken);
       try {
         await copyInto(file, dir, name);
         result.exported++;

@@ -43,7 +43,7 @@ export interface FeatureListProps {
 const apple = isApple();
 
 /** A web address as people read it: "tsinghua.app/learnX". */
-const linkText = (text: string) => text.replace(/^https?:\/\//, '');
+const formatLink = (text: string) => text.replace(/^https?:\/\//, '');
 
 /**
  * A page of features under a title, with a button at the bottom: Apple's
@@ -143,7 +143,7 @@ const FeatureList: React.FC<FeatureListProps> = ({
                 accessibilityLabel={[
                   feature.title,
                   feature.body,
-                  ...(link ? [linkText(link)] : []),
+                  ...(link ? [formatLink(link)] : []),
                 ].join(', ')}
                 // The row is one element to VoiceOver and TalkBack, so it
                 // opens its link itself.
@@ -192,7 +192,7 @@ const FeatureList: React.FC<FeatureListProps> = ({
                       style={{ color: theme.colors.primary }}
                       onPress={() => openLink(link)}
                     >
-                      {linkText(link)}
+                      {formatLink(link)}
                     </Caption>
                   )}
                 </View>

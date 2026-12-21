@@ -3,7 +3,7 @@ import { initialAuth, useAuthStore } from 'data/auth';
 import { useCredentialsStore } from 'data/credentials';
 import { resetNotified } from 'data/notified';
 import type { Bridge, BridgeUpdate } from 'web/bridge';
-import { pendingUpdate } from 'services/electronUpdates';
+import { getPendingUpdate } from 'services/electronUpdates';
 import {
   checkForUpdate,
   checksForUpdates,
@@ -24,7 +24,7 @@ let bridge: Bridge;
 
 /** The main process reports an update (electron/updater.ts). */
 const ready = async (update: BridgeUpdate) => {
-  pendingUpdate();
+  getPendingUpdate();
   jest.mocked(bridge.updates.pending).mockReturnValue(update);
   jest.mocked(bridge.updates.onReady).mock.calls[0]?.[0](update);
   await new Promise(resolve => setTimeout(resolve));

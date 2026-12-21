@@ -3,15 +3,15 @@ import dayjs from 'dayjs';
 import { resetCalendarSync, useCalendarSyncStore } from 'data/calendarSync';
 import { ensureSession } from 'data/source';
 import { fetchCalendarRange } from 'data/schedule';
-import { defaultCalendarRange } from 'helpers/calendar/range';
+import { getDefaultCalendarRange } from 'helpers/calendar/range';
 import { Assignment } from 'data/types/state';
 import {
   allowAssignmentSync,
   allowCourseCalendarSync,
-  assignmentSyncErrorToast,
-  calendarDeleteErrorToast,
-  calendarExportErrorToast,
-  courseSyncErrorToast,
+  buildAssignmentSyncErrorToast,
+  buildCalendarDeleteErrorToast,
+  buildCalendarExportErrorToast,
+  buildCourseSyncErrorToast,
   deleteCalendars,
   exportCalendars,
   syncAssignments,
@@ -61,15 +61,15 @@ describe('error toasts', () => {
   const error = (code: CalendarErrorCode) => new CalendarError(code);
 
   it('maps course sync errors', () => {
-    expect(courseSyncErrorToast(error('calendarPermission'))).toEqual({
+    expect(buildCourseSyncErrorToast(error('calendarPermission'))).toEqual({
       text: t('scheduleSyncNoCalendarPermission'),
       type: 'error',
     });
-    expect(courseSyncErrorToast(error('noSource'))).toEqual({
+    expect(buildCourseSyncErrorToast(error('noSource'))).toEqual({
       text: t('missingCalendarSource'),
       type: 'error',
     });
-    expect(courseSyncErrorToast(new Error('Network'))).toEqual({
+    expect(buildCourseSyncErrorToast(new Error('Network'))).toEqual({
       text: t('scheduleSyncRepetitiveError'),
       type: 'error',
     });
@@ -80,54 +80,56 @@ describe('error toasts', () => {
       text: t('assignmentSyncNoCalendarPermission'),
       type: 'error',
     };
-    expect(assignmentSyncErrorToast(error('calendarPermission'))).toEqual(
+    expect(buildAssignmentSyncErrorToast(error('calendarPermission'))).toEqual(
       noCalendar,
     );
     // expo-calendar's own, when the permission goes between check and write
     for (const code of ['E_MISSING_PERMISSIONS', 'ERR_MISSING_PERMISSIONS']) {
       expect(
-        assignmentSyncErrorToast(Object.assign(new Error('Denied'), { code })),
+        buildAssignmentSyncErrorToast(
+          Object.assign(new Error('Denied'), { code }),
+        ),
       ).toEqual(noCalendar);
     }
-    expect(assignmentSyncErrorToast(error('reminderPermission'))).toEqual({
+    expect(buildAssignmentSyncErrorToast(error('reminderPermission'))).toEqual({
       text: t('assignmentSyncNoReminderPermission'),
       type: 'error',
     });
-    expect(assignmentSyncErrorToast(error('noSource'))).toEqual({
+    expect(buildAssignmentSyncErrorToast(error('noSource'))).toEqual({
       text: t('missingCalendarSource'),
       type: 'error',
     });
-    expect(assignmentSyncErrorToast(new Error('Boom'))).toEqual({
+    expect(buildAssignmentSyncErrorToast(new Error('Boom'))).toEqual({
       text: t('assignmentSyncFailed'),
       type: 'error',
     });
   });
 
   it('maps export errors', () => {
-    expect(calendarExportErrorToast(error('calendarPermission'))).toEqual({
+    expect(buildCalendarExportErrorToast(error('calendarPermission'))).toEqual({
       text: t('calendarExportNoCalendarPermission'),
       type: 'error',
     });
-    expect(calendarExportErrorToast(error('noEvents'))).toEqual({
+    expect(buildCalendarExportErrorToast(error('noEvents'))).toEqual({
       text: t('calendarExportNoEvent'),
       type: 'warning',
     });
-    expect(calendarExportErrorToast(new Error('Boom'))).toEqual({
+    expect(buildCalendarExportErrorToast(new Error('Boom'))).toEqual({
       text: t('calendarExportFailed'),
       type: 'error',
     });
   });
 
   it('maps delete errors', () => {
-    expect(calendarDeleteErrorToast(error('calendarPermission'))).toEqual({
+    expect(buildCalendarDeleteErrorToast(error('calendarPermission'))).toEqual({
       text: t('deleteFailedNoCalendarPermission'),
       type: 'error',
     });
-    expect(calendarDeleteErrorToast(error('reminderPermission'))).toEqual({
+    expect(buildCalendarDeleteErrorToast(error('reminderPermission'))).toEqual({
       text: t('deleteFailedNoReminderPermission'),
       type: 'error',
     });
-    expect(calendarDeleteErrorToast(new Error('Boom'))).toEqual({
+    expect(buildCalendarDeleteErrorToast(new Error('Boom'))).toEqual({
       text: t('deleteFailed'),
       type: 'error',
     });
@@ -136,10 +138,10 @@ describe('error toasts', () => {
   it('says a device has no calendar provider, without a report', () => {
     const noProvider = { text: t('noCalendarProvider'), type: 'error' };
     for (const toast of [
-      courseSyncErrorToast,
-      assignmentSyncErrorToast,
-      calendarExportErrorToast,
-      calendarDeleteErrorToast,
+      buildCourseSyncErrorToast,
+      buildAssignmentSyncErrorToast,
+      buildCalendarExportErrorToast,
+      buildCalendarDeleteErrorToast,
     ]) {
       expect(toast(error('noProvider'))).toEqual(noProvider);
     }
@@ -147,7 +149,7 @@ describe('error toasts', () => {
   });
 
   it('says only what failed when what was thrown is not an Error', () => {
-    expect(assignmentSyncErrorToast('Boom')).toEqual({
+    expect(buildAssignmentSyncErrorToast('Boom')).toEqual({
       text: t('assignmentSyncFailed'),
       type: 'error',
     });
@@ -314,7 +316,7 @@ describe('allowCourseCalendarSync', () => {
       .mocked(requirePermission)
       .mockImplementationOnce(fail('calendarPermission'));
     await expect(allowCourseCalendarSync()).resolves.toEqual(
-      courseSyncErrorToast(new CalendarError('calendarPermission')),
+      buildCourseSyncErrorToast(new CalendarError('calendarPermission')),
     );
   });
 });
@@ -337,7 +339,9 @@ describe('exportCalendars', () => {
       'services/calendar/electronExport',
     );
     // Today and the next four weeks, unless dates were picked.
-    expect(buildElectronICS).toHaveBeenLastCalledWith(defaultCalendarRange());
+    expect(buildElectronICS).toHaveBeenLastCalledWith(
+      getDefaultCalendarRange(),
+    );
     const range = { start: dayjs('2026-11-18'), end: dayjs('2026-11-30') };
     await exportCalendars(range);
     expect(buildElectronICS).toHaveBeenLastCalledWith(range);
@@ -366,7 +370,9 @@ describe('exportCalendars', () => {
 
   it('says what the Electron app had nothing to export', () => {
     jest.replaceProperty(Platform, 'OS', 'web');
-    expect(calendarExportErrorToast(new CalendarError('noEvents'))).toEqual({
+    expect(
+      buildCalendarExportErrorToast(new CalendarError('noEvents')),
+    ).toEqual({
       text: t('calendarExportNoEventElectron'),
       type: 'warning',
     });

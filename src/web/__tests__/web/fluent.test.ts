@@ -1,9 +1,9 @@
 import { brandRamp } from 'theme/electron';
-import { fluentIcon, fluentIcons } from 'web/fluentIcons';
+import { getFluentIcon, fluentIcons } from 'web/fluentIcons';
 import {
   fluentDarkTheme,
   fluentLightTheme,
-  fluentTheme,
+  getFluentTheme,
 } from 'web/fluentTheme';
 import { systemIcons } from 'helpers/systemIcons';
 
@@ -25,20 +25,22 @@ it('draws every icon the app names', () => {
   for (const { windows } of Object.values(systemIcons)) {
     expect([windows, typeof fluentIcons[windows]]).toEqual([windows, 'object']);
   }
-  expect(fluentIcon('AlertRegular', true)).not.toBe(fluentIcon('AlertRegular'));
+  expect(getFluentIcon('AlertRegular', true)).not.toBe(
+    getFluentIcon('AlertRegular'),
+  );
   // No filled variant: the regular one
-  expect(fluentIcon('KeyRegular', true)).toBe(fluentIcons.KeyRegular);
+  expect(getFluentIcon('KeyRegular', true)).toBe(fluentIcons.KeyRegular);
 });
 
 it('fills and writes with the brand color in light mode', () => {
-  expect(fluentTheme(false)).toBe(fluentLightTheme);
+  expect(getFluentTheme(false)).toBe(fluentLightTheme);
   expect(fluentLightTheme.colorBrandBackground).toBe(brandRamp[80]);
   expect(fluentLightTheme.colorBrandForeground1).toBe(brandRamp[80]);
   expect(contrast('#FFFFFF', brandRamp[80])).toBeGreaterThanOrEqual(4.5);
 });
 
 it('keeps brand text readable on the dark surfaces', () => {
-  expect(fluentTheme(true)).toBe(fluentDarkTheme);
+  expect(getFluentTheme(true)).toBe(fluentDarkTheme);
   for (const surface of ['#292929', '#1F1F1F', '#141414']) {
     expect(
       contrast(fluentDarkTheme.colorBrandForeground1, surface),

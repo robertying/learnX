@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import {
-  bridge,
+  getBridge,
   type BridgeNotificationRequest,
   type BridgeScheduledNotification,
 } from 'web/bridge';
-import { systemText } from 'web/systemText';
+import { toSystemText } from 'web/systemText';
 
 /**
  * Stands in for expo-notifications in the Electron app: the main process
@@ -47,7 +47,7 @@ export enum SchedulableTriggerInputTypes {
   TIME_INTERVAL = 'timeInterval',
 }
 
-const permission = (granted: boolean) =>
+const buildPermission = (granted: boolean) =>
   ({
     status: granted ? 'granted' : 'denied',
     granted,
@@ -56,10 +56,10 @@ const permission = (granted: boolean) =>
   }) as const;
 
 export const getPermissionsAsync = async () =>
-  permission(await bridge().notifications.supported());
+  buildPermission(await getBridge().notifications.supported());
 export const requestPermissionsAsync = getPermissionsAsync;
 /** Reminders go off on time, from the main process's timers. */
-export const getExactAlarmPermissionsAsync = async () => permission(true);
+export const getExactAlarmPermissionsAsync = async () => buildPermission(true);
 export const requestExactAlarmPermissionsAsync = getExactAlarmPermissionsAsync;
 
 type TriggerInput = null | {
@@ -90,17 +90,17 @@ const toBridgeTrigger = (
   };
 };
 
-/** A notification's texts with the gaps Windows and Linux don't draw (`systemText`). */
-const systemContent = ({
+/** A notification's texts with the gaps Windows and Linux don't draw (`toSystemText`). */
+const toSystemContent = ({
   title,
   subtitle,
   body,
   ...rest
 }: RequestInput['content']): RequestInput['content'] => ({
   ...rest,
-  ...(title !== undefined ? { title: systemText(title) } : {}),
-  ...(subtitle !== undefined ? { subtitle: systemText(subtitle) } : {}),
-  ...(body !== undefined ? { body: systemText(body) } : {}),
+  ...(title !== undefined ? { title: toSystemText(title) } : {}),
+  ...(subtitle !== undefined ? { subtitle: toSystemText(subtitle) } : {}),
+  ...(body !== undefined ? { body: toSystemText(body) } : {}),
 });
 
 let nextId = 1;
@@ -110,10 +110,10 @@ export const scheduleNotificationAsync = async ({
   content,
   trigger,
 }: RequestInput) =>
-  bridge().notifications.schedule({
+  getBridge().notifications.schedule({
     identifier: identifier ?? `learnx-${Date.now()}-${nextId++}`,
     // Only what can cross to the main process, its text as the system shows it.
-    content: systemContent(
+    content: toSystemContent(
       JSON.parse(JSON.stringify(content)) as RequestInput['content'],
     ),
     trigger: toBridgeTrigger(trigger),
@@ -121,10 +121,10 @@ export const scheduleNotificationAsync = async ({
 
 export const getAllScheduledNotificationsAsync = async (): Promise<
   BridgeScheduledNotification[]
-> => bridge().notifications.list();
+> => getBridge().notifications.list();
 
 export const cancelScheduledNotificationAsync = async (identifier: string) =>
-  bridge().notifications.cancel(identifier);
+  getBridge().notifications.cancel(identifier);
 
 export const dismissNotificationAsync = async () => {};
 export const setNotificationChannelAsync = async () => null;
@@ -211,7 +211,8 @@ let listening = false;
 
 /** Starts hearing the main process's clicks, once, in the Electron app. */
 export const listenForResponses = () => {
-  const learnx = (globalThis as { learnx?: ReturnType<typeof bridge> }).learnx;
+  const learnx = (globalThis as { learnx?: ReturnType<typeof getBridge> })
+    .learnx;
   if (listening || !learnx) {
     return;
   }

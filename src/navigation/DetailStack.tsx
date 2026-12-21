@@ -20,7 +20,7 @@ import StatusView from 'components/StatusView';
 import SafeArea from 'components/SafeArea';
 import NativeSplitViewProvider from './NativeSplitView';
 import { SplitViewContext } from './SplitView';
-import { headerButtons } from './headerButtons';
+import { buildHeaderButtons } from './headerButtons';
 import DeviceInfo from 'constants/DeviceInfo';
 import { useNavigationTheme } from 'theme';
 import { nativeSplit } from './layout';
@@ -29,7 +29,7 @@ import {
   getTitleOptions,
   stackScreenOptions,
 } from './options';
-import { screenLayout } from './screenLayout';
+import { renderScreenLayout } from './screenLayout';
 import {
   allItemDetails,
   renderItemDetails,
@@ -52,7 +52,7 @@ export const DetailStack = () => {
 
   return (
     <DetailNavigator.Navigator
-      screenLayout={screenLayout}
+      screenLayout={renderScreenLayout}
       // Has to be in place when the screen mounts; set from the screen itself, it
       // races the native transition.
       screenOptions={({ route, navigation }) => ({
@@ -65,7 +65,7 @@ export const DetailStack = () => {
         // there.
         ...(showList &&
           navigation.getState().routes[0]?.key === route.key &&
-          headerButtons('left', [
+          buildHeaderButtons('left', [
             {
               id: 'showList',
               label: t('showSidebar'),

@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { APP_ID, hashFolder, renames } from '../macDevApp.ts';
+import { APP_ID, hashFolder, getRenames } from '../macDevApp.ts';
 
-describe('renames', () => {
+describe('getRenames', () => {
   it('names the app, its executable and its helpers learnX', () => {
-    const plan = renames();
+    const plan = getRenames();
     expect(plan.executable).toEqual({
       from: 'MacOS/Electron',
       to: 'MacOS/learnX',

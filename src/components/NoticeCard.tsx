@@ -1,8 +1,11 @@
 import { Notice } from 'data/types/state';
-import { listTime } from 'helpers/listTime';
+import { formatListTime } from 'helpers/listTime';
 import { useToday } from 'hooks/useClock';
 import { getTargetUrl } from 'helpers/openTarget';
-import ContentCard, { cardPreview, type ContentCardProps } from './ContentCard';
+import ContentCard, {
+  getCardPreview,
+  type ContentCardProps,
+} from './ContentCard';
 
 export interface NoticeCardProps extends ContentCardProps {
   data: Notice;
@@ -26,7 +29,7 @@ const NoticeCard: React.FC<NoticeCardProps> = ({
 }) => {
   // Re-renders the row at midnight, past the list's row memoization.
   const today = useToday();
-  const time = listTime(publishTime, today);
+  const time = formatListTime(publishTime, today);
 
   return (
     <ContentCard
@@ -36,7 +39,7 @@ const NoticeCard: React.FC<NoticeCardProps> = ({
       overline={hideCourseName ? publisher : courseName}
       unread={!hasRead}
       title={title}
-      preview={cardPreview(content, highlight)}
+      preview={getCardPreview(content, highlight)}
       highlight={highlight}
       flags={[attachment && 'attachment', markedImportant && 'important']}
       trailing={time}

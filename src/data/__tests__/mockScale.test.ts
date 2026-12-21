@@ -2,13 +2,13 @@ import { Language } from '@robertying/thu-learn-lib';
 import dayjs from 'dayjs';
 import * as written from 'data/mock';
 import { mockInEnglish } from 'data/mockEnglish';
-import { largeMock, largeMockSize } from 'data/mockScale';
+import { enlargeMock, largeMockSize } from 'data/mockScale';
 
-const large = largeMock(written, Language.ZH);
+const large = enlargeMock(written, Language.ZH);
 
 const ids = (items: { id: string }[]) => items.map(item => item.id);
 
-describe('largeMock', () => {
+describe('enlargeMock', () => {
   it('grows the written mock data to the large semester', () => {
     expect(large.mockNotices).toHaveLength(largeMockSize.notices);
     expect(large.mockAssignments).toHaveLength(largeMockSize.assignments);
@@ -59,12 +59,12 @@ describe('largeMock', () => {
   });
 
   it('is the same every time, in both languages', () => {
-    const again = largeMock(written, Language.ZH);
+    const again = enlargeMock(written, Language.ZH);
     expect(ids(again.mockNotices)).toEqual(ids(large.mockNotices));
     expect(again.mockFiles.map(f => f.courseId)).toEqual(
       large.mockFiles.map(f => f.courseId),
     );
-    const english = largeMock(mockInEnglish(), Language.EN);
+    const english = enlargeMock(mockInEnglish(), Language.EN);
     expect(ids(english.mockAssignments)).toEqual(ids(large.mockAssignments));
     expect(english.mockNotices.at(-1)?.title).toMatch(/ \(\d+\)$/);
     expect(large.mockNotices.at(-1)?.title).toMatch(/（\d+）$/);

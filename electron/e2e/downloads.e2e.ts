@@ -4,14 +4,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, mockFilesDir, test } from './fixtures.ts';
-import { exact, text } from './maestroEnv.ts';
+import { matchExact, matchText } from './maestroEnv.ts';
 import {
-  byId,
+  getById,
   openCard,
   openSettings,
   openSettingsPage,
   openTab,
-  shown,
+  getShown,
 } from './steps.ts';
 
 // The mock account's files come from this checkout, not GitHub.
@@ -28,7 +28,7 @@ test('downloads a file, exports it, then deletes it', async ({
   await login();
   await openTab(window, 'files');
   await openCard(window, 'MOCK_FILE', 'file-detail');
-  await expect(byId(window, 'file-loading')).toBeHidden({ timeout: 60_000 });
+  await expect(getById(window, 'file-loading')).toBeHidden({ timeout: 60_000 });
   await expect(
     window
       .getByTestId('file-error')
@@ -37,29 +37,31 @@ test('downloads a file, exports it, then deletes it', async ({
 
   await openSettings(window);
   await openSettingsPage(window, 'settings-downloads', 'downloads');
-  const course = byId(window, 'downloads').locator(
+  const course = getById(window, 'downloads').locator(
     '[data-testid^="downloads-course-"]',
   );
   await expect(course).toHaveCount(1);
 
   // Cancelled: nothing is written.
-  await byId(window, 'downloads-export').click();
+  await getById(window, 'downloads-export').click();
   await expect.poll(async () => (await main.record()).dialogs.length).toBe(1);
 
   // A folder picked: learnX/<semester>/<course>/<title>.pdf in it.
   const exportDir = path.join(dataDir, 'exported');
   fs.mkdirSync(exportDir);
   await main.stub({ open: [exportDir] });
-  await byId(window, 'downloads-export').click();
+  await getById(window, 'downloads-export').click();
   await expect(
-    shown(window.getByTestId('toast').getByText(text('T_downloadsExported'))),
+    getShown(
+      window.getByTestId('toast').getByText(matchText('T_downloadsExported')),
+    ),
   ).toBeVisible();
   const exported = fs
     .readdirSync(path.join(exportDir, 'learnX'), { recursive: true })
     .map(String);
   expect(
     exported.some(file =>
-      new RegExp(`(${text('MOCK_FILE').source})\\.pdf$`).test(
+      new RegExp(`(${matchText('MOCK_FILE').source})\\.pdf$`).test(
         path.basename(file),
       ),
     ),
@@ -67,9 +69,9 @@ test('downloads a file, exports it, then deletes it', async ({
 
   await course.click();
   await window
-    .getByRole('menuitem', { name: exact('T_deleteEllipsis') })
+    .getByRole('menuitem', { name: matchExact('T_deleteEllipsis') })
     .click();
-  await window.getByRole('button', { name: exact('T_delete') }).click();
+  await window.getByRole('button', { name: matchExact('T_delete') }).click();
   await expect(course).toHaveCount(0);
   // Exported copies stay.
   expect(fs.readdirSync(path.join(exportDir, 'learnX'))).not.toEqual([]);

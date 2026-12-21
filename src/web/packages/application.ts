@@ -1,4 +1,4 @@
-import { bridge } from 'web/bridge';
+import { getBridge } from 'web/bridge';
 
 /**
  * Stands in for expo-application in the Electron app: the version and build
@@ -7,7 +7,7 @@ import { bridge } from 'web/bridge';
  */
 const info = (() => {
   try {
-    return bridge().appInfo();
+    return getBridge().appInfo();
   } catch {
     return null;
   }

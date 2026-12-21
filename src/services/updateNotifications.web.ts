@@ -1,13 +1,13 @@
 import { t } from 'helpers/i18n';
-import { bridge } from 'web/bridge';
-import { pendingUpdate, subscribeToUpdates } from 'services/electronUpdates';
+import { getBridge } from 'web/bridge';
+import { getPendingUpdate, subscribeToUpdates } from 'services/electronUpdates';
 import { notifyOnLogin, notifyUpdate } from 'services/updateNotice';
 
 /**
  * Whether this run of the Electron app takes updates (electron/updater.ts):
  * a packaged Windows or Linux build.
  */
-export const checksForUpdates = () => bridge().updates.checks();
+export const checksForUpdates = () => getBridge().updates.checks();
 
 let watching = false;
 
@@ -24,7 +24,7 @@ export const watchUpdates = () => {
   }
   watching = true;
   const notifyPending = () => {
-    const update = pendingUpdate();
+    const update = getPendingUpdate();
     if (update) {
       void notifyUpdate({
         version: update.version,

@@ -3,7 +3,7 @@
  * only what the screen uses: `jest.fn()`s for the navigation calls it makes,
  * and the route's `params`.
  */
-export const screenProps = ({
+export const buildScreenProps = ({
   navigation = {},
   route = {},
 }: { navigation?: object; route?: object } = {}) => ({

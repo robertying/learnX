@@ -39,11 +39,11 @@ import {
 } from 'services/surfaces';
 import { updateDeadlineWidget, updateUpNextWidget } from 'widgets';
 import {
-  syncedClassesMissing,
-  syncedClassWeeks,
+  hasMissingSyncedClasses,
+  getSyncedClassWeeks,
   updateSyncedClasses,
 } from 'services/calendar/classes';
-import { assignmentEntriesMissing } from 'services/calendar/calendars';
+import { hasMissingAssignmentEntries } from 'services/calendar/calendars';
 import { CalendarError } from 'services/calendar/errors';
 
 jest.mock('data/source', () => ({
@@ -76,11 +76,11 @@ jest.mock('services/calendar/actions', () => ({
 }));
 jest.mock('services/calendar/classes', () => ({
   updateSyncedClasses: jest.fn(async () => {}),
-  syncedClassesMissing: jest.fn(async () => false),
-  syncedClassWeeks: jest.fn(() => []),
+  hasMissingSyncedClasses: jest.fn(async () => false),
+  getSyncedClassWeeks: jest.fn(() => []),
 }));
 jest.mock('services/calendar/calendars', () => ({
-  assignmentEntriesMissing: jest.fn(async () => false),
+  hasMissingAssignmentEntries: jest.fn(async () => false),
 }));
 jest.mock('services/coursex', () => ({
   uploadCourses: jest.fn(async () => {}),
@@ -232,14 +232,14 @@ it('writes the calendar and Reminders again when their entries went missing', as
   // Nothing changed and nothing is missing: only the check runs.
   aMinuteLater();
   await refreshSurfaces();
-  expect(assignmentEntriesMissing).toHaveBeenLastCalledWith(
+  expect(hasMissingAssignmentEntries).toHaveBeenLastCalledWith(
     'calendar',
     assignments,
   );
   expect(syncAssignments).toHaveBeenCalledTimes(1);
 
   // The user deleted events in Calendar.
-  jest.mocked(assignmentEntriesMissing).mockResolvedValueOnce(true);
+  jest.mocked(hasMissingAssignmentEntries).mockResolvedValueOnce(true);
   aMinuteLater();
   await refreshSurfaces();
   expect(syncAssignments).toHaveBeenCalledTimes(2);
@@ -255,7 +255,7 @@ it("doesn't check the calendar or Reminders while their sync is off", async () =
   cacheAssignments();
   await refreshSurfaces();
   await refreshSurfaces();
-  expect(assignmentEntriesMissing).not.toHaveBeenCalled();
+  expect(hasMissingAssignmentEntries).not.toHaveBeenCalled();
 });
 
 it('checks for lost entries at most once a minute', async () => {
@@ -263,17 +263,17 @@ it('checks for lost entries at most once a minute', async () => {
   setSetting('assignmentCalendarSync', true);
   // Everything is written on the first run, so nothing is checked.
   await refreshSurfaces();
-  expect(syncedClassesMissing).not.toHaveBeenCalled();
+  expect(hasMissingSyncedClasses).not.toHaveBeenCalled();
 
   // An item marked read a moment later refreshes without listing calendars.
   await refreshSurfaces();
-  expect(syncedClassesMissing).not.toHaveBeenCalled();
-  expect(assignmentEntriesMissing).not.toHaveBeenCalled();
+  expect(hasMissingSyncedClasses).not.toHaveBeenCalled();
+  expect(hasMissingAssignmentEntries).not.toHaveBeenCalled();
 
   aMinuteLater();
   await refreshSurfaces();
-  expect(syncedClassesMissing).toHaveBeenCalledTimes(1);
-  expect(assignmentEntriesMissing).toHaveBeenCalledTimes(1);
+  expect(hasMissingSyncedClasses).toHaveBeenCalledTimes(1);
+  expect(hasMissingAssignmentEntries).toHaveBeenCalledTimes(1);
   // Nothing is lost, and the outputs with no such check stay as they are.
   expect(syncAssignments).toHaveBeenCalledTimes(1);
   expect(updateDeadlineWidget).toHaveBeenCalledTimes(1);
@@ -286,7 +286,7 @@ it('writes the classes again when their events went missing', async () => {
   aMinuteLater();
   await refreshSurfaces();
   expect(updateSyncedClasses).toHaveBeenCalledTimes(1);
-  jest.mocked(syncedClassesMissing).mockResolvedValueOnce(true);
+  jest.mocked(hasMissingSyncedClasses).mockResolvedValueOnce(true);
   aMinuteLater();
   await refreshSurfaces();
   expect(updateSyncedClasses).toHaveBeenCalledTimes(2);
@@ -295,7 +295,7 @@ it('writes the classes again when their events went missing', async () => {
 it('records a failed check and leaves the output as it is', async () => {
   await refreshSurfaces();
   jest
-    .mocked(syncedClassesMissing)
+    .mocked(hasMissingSyncedClasses)
     .mockRejectedValueOnce(new Error('no calendar'));
   aMinuteLater();
   await refreshSurfaces();
@@ -309,7 +309,7 @@ it('records a failed check and leaves the output as it is', async () => {
 it("doesn't report a device with no calendar provider", async () => {
   await refreshSurfaces();
   jest
-    .mocked(syncedClassesMissing)
+    .mocked(hasMissingSyncedClasses)
     .mockRejectedValueOnce(new CalendarError('noProvider'));
   aMinuteLater();
   await refreshSurfaces();
@@ -438,8 +438,8 @@ it("doesn't record an output that couldn't reach its server, and tries it again"
   const { uploadCourses } = jest.requireMock('services/coursex') as {
     uploadCourses: jest.Mock;
   };
-  const { coursesQuery } = jest.requireActual('data/queries');
-  queryClient.setQueryData(coursesQuery(semester).queryKey, [
+  const { buildCoursesQuery } = jest.requireActual('data/queries');
+  queryClient.setQueryData(buildCoursesQuery(semester).queryKey, [
     { id: 'c1', name: '微积分', semesterId: semester },
   ]);
   setSetting('courseInformationSharing', true);
@@ -576,11 +576,11 @@ describe('watchSurfaces', () => {
   it('checks for lost entries again when the app comes back', async () => {
     await refreshSurfaces();
     await refreshSurfaces();
-    expect(syncedClassesMissing).not.toHaveBeenCalled();
+    expect(hasMissingSyncedClasses).not.toHaveBeenCalled();
 
     onChange('active');
     await settle();
-    expect(syncedClassesMissing).toHaveBeenCalledTimes(1);
+    expect(hasMissingSyncedClasses).toHaveBeenCalledTimes(1);
   });
 
   it("doesn't refresh for user data the surfaces don't read", async () => {
@@ -614,7 +614,7 @@ it('writes the synced classes when their weeks or settings change', async () => 
   await refreshSurfaces();
   expect(updateSyncedClasses).toHaveBeenCalledTimes(2);
 
-  jest.mocked(syncedClassWeeks).mockReturnValue([[]]);
+  jest.mocked(getSyncedClassWeeks).mockReturnValue([[]]);
   await refreshSurfaces();
   expect(updateSyncedClasses).toHaveBeenCalledTimes(3);
 });
@@ -650,9 +650,9 @@ it('shares the courses with courseX while sharing is on, once per change', async
   const { uploadCourses } = jest.requireMock('services/coursex') as {
     uploadCourses: jest.Mock;
   };
-  const { coursesQuery } = jest.requireActual('data/queries');
+  const { buildCoursesQuery } = jest.requireActual('data/queries');
   const courses = [{ id: 'c1', name: '微积分', semesterId: semester }];
-  queryClient.setQueryData(coursesQuery(semester).queryKey, courses);
+  queryClient.setQueryData(buildCoursesQuery(semester).queryKey, courses);
 
   await refreshSurfaces();
   expect(uploadCourses).not.toHaveBeenCalled();
@@ -663,7 +663,7 @@ it('shares the courses with courseX while sharing is on, once per change', async
   expect(uploadCourses).toHaveBeenCalledTimes(1);
   expect(uploadCourses).toHaveBeenCalledWith(courses);
 
-  queryClient.setQueryData(coursesQuery(semester).queryKey, [
+  queryClient.setQueryData(buildCoursesQuery(semester).queryKey, [
     ...courses,
     { id: 'c2', name: '物理', semesterId: semester },
   ]);

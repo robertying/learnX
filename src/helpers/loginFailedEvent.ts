@@ -4,7 +4,7 @@ import {
   ROAMING_ENTRY_URL,
 } from '@robertying/thu-learn-lib';
 import Urls from 'constants/Urls';
-import { apiReason, isNetworkError } from 'helpers/errors';
+import { getApiReason, isNetworkError } from 'helpers/errors';
 
 /** Where in the login a failure happened, as far as the error tells. */
 type LoginStep = 'sso' | 'roaming' | 'homepage' | 'unknown';
@@ -24,7 +24,7 @@ const STEPS: Partial<Record<FailReason, LoginStep>> = {
  * entry that trades the ticket for a Web Learning session, or the homepage
  * the CSRF token is read from. thu-learn-lib leaves the query out.
  */
-const stepOfUrl = (url: string): LoginStep => {
+const getStepOfUrl = (url: string): LoginStep => {
   if (url.startsWith(`${Urls.id}/`)) {
     return 'sso';
   }
@@ -41,11 +41,11 @@ const stepOfUrl = (url: string): LoginStep => {
  * Where in the login `err` happened: by its reason, or for a request that got
  * no answer in time, by the address thu-learn-lib puts in its `extra`.
  */
-const stepOf = (err: unknown, reason: FailReason | undefined): LoginStep => {
+const getStep = (err: unknown, reason: FailReason | undefined): LoginStep => {
   if (reason === FailReason.REQUEST_TIMEOUT) {
     const url = ((err as Partial<ApiError>).extra as { url?: unknown } | null)
       ?.url;
-    return typeof url === 'string' ? stepOfUrl(url) : 'unknown';
+    return typeof url === 'string' ? getStepOfUrl(url) : 'unknown';
   }
   return (reason && STEPS[reason]) ?? 'unknown';
 };
@@ -55,7 +55,7 @@ const REASON_NAMES = new Map<string, string>(
 );
 
 /** The HTTP status thu-learn-lib puts in a login error's `extra`, if any. */
-const httpStatus = (err: unknown) => {
+const getHttpStatus = (err: unknown) => {
   const extra = (err as Partial<ApiError> | null)?.extra as
     | { code?: unknown; status?: unknown }
     | null
@@ -72,10 +72,10 @@ const httpStatus = (err: unknown) => {
  * for what says nothing about the servers: no connection, or no login to
  * send.
  */
-export const loginFailedEvent = (
+export const buildLoginFailedEvent = (
   err: unknown,
 ): Record<'reason' | 'step' | 'http_status', string> | null => {
-  const reason = apiReason(err);
+  const reason = getApiReason(err);
   if (
     reason === FailReason.NO_CREDENTIAL ||
     (reason !== FailReason.REQUEST_TIMEOUT && isNetworkError(err))
@@ -84,7 +84,7 @@ export const loginFailedEvent = (
   }
   return {
     reason: (reason && REASON_NAMES.get(reason)) ?? 'UNKNOWN',
-    step: stepOf(err, reason),
-    http_status: httpStatus(err),
+    step: getStep(err, reason),
+    http_status: getHttpStatus(err),
   };
 };

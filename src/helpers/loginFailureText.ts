@@ -2,7 +2,7 @@ import type { LoginFailure } from 'helpers/errors';
 import { t } from 'helpers/i18n';
 
 /** The toast for a login that failed: what went wrong and what to do. */
-export const loginFailedMessage = (failure: LoginFailure | null) => {
+export const getLoginFailedMessage = (failure: LoginFailure | null) => {
   switch (failure) {
     case 'offline':
       return t('loginFailedOffline');
@@ -19,7 +19,7 @@ export const loginFailedMessage = (failure: LoginFailure | null) => {
 };
 
 /** The lists' status row for a saved login that failed (`SyncStatus`). */
-export const loginFailedStatus = (failure: LoginFailure) => {
+export const getLoginFailedStatus = (failure: LoginFailure) => {
   switch (failure) {
     case 'offline':
       return t('syncStatusOffline');

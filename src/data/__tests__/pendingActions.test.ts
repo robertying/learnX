@@ -1,8 +1,8 @@
 import {
-  actionChange,
-  actionKey,
+  getActionChange,
+  getActionKey,
   clearSettled,
-  localChanges,
+  getLocalChanges,
   type PendingAction,
   recordSettled,
 } from 'data/pendingActions';
@@ -34,26 +34,28 @@ beforeEach(() => {
   jest.useFakeTimers({ now: 1000 });
 });
 
-describe('actionKey', () => {
+describe('getActionKey', () => {
   it('lets a later favorite of an item replace an earlier one', () => {
-    expect(actionKey(favorite('n1', true))).toBe(
-      actionKey(favorite('n1', false)),
+    expect(getActionKey(favorite('n1', true))).toBe(
+      getActionKey(favorite('n1', false)),
     );
-    expect(actionKey(favorite('n1', true))).not.toBe(
-      actionKey(favorite('n1', true, 'file')),
+    expect(getActionKey(favorite('n1', true))).not.toBe(
+      getActionKey(favorite('n1', true, 'file')),
     );
-    expect(actionKey(read('n1'))).not.toBe(actionKey(favorite('n1', true)));
+    expect(getActionKey(read('n1'))).not.toBe(
+      getActionKey(favorite('n1', true)),
+    );
   });
 });
 
-describe('actionChange', () => {
+describe('getActionChange', () => {
   it('names the list and how the item looks once done', () => {
-    expect(actionChange(favorite('a1', true, 'assignment'))).toEqual({
+    expect(getActionChange(favorite('a1', true, 'assignment'))).toEqual({
       list: 'assignments',
       id: 'a1',
       change: { isFavorite: true },
     });
-    expect(actionChange(read('n1'))).toEqual({
+    expect(getActionChange(read('n1'))).toEqual({
       list: 'notices',
       id: 'n1',
       change: { hasRead: true },
@@ -61,9 +63,9 @@ describe('actionChange', () => {
   });
 });
 
-describe('localChanges', () => {
+describe('getLocalChanges', () => {
   it("merges an item's waiting actions, in the list asked for only", () => {
-    const changes = localChanges(
+    const changes = getLocalChanges(
       'notices',
       [favorite('n1', true), read('n1'), favorite('f1', true, 'file')],
       0,
@@ -73,23 +75,23 @@ describe('localChanges', () => {
 
   it('keeps actions the server took after the fetch started', () => {
     recordSettled(favorite('n1', true));
-    expect([...localChanges('notices', [], 1000)]).toEqual([
+    expect([...getLocalChanges('notices', [], 1000)]).toEqual([
       ['n1', { isFavorite: true }],
     ]);
     // A fetch that started later already shows it.
-    expect([...localChanges('notices', [], 1001)]).toEqual([]);
+    expect([...getLocalChanges('notices', [], 1001)]).toEqual([]);
   });
 
   it('lets waiting actions win over settled ones', () => {
     recordSettled(favorite('n1', true));
     expect(
-      localChanges('notices', [favorite('n1', false)], 0).get('n1'),
+      getLocalChanges('notices', [favorite('n1', false)], 0).get('n1'),
     ).toEqual({ isFavorite: false });
   });
 
   it('forgets settled actions when cleared', () => {
     recordSettled(read('n1'));
     clearSettled();
-    expect(localChanges('notices', [], 0).size).toBe(0);
+    expect(getLocalChanges('notices', [], 0).size).toBe(0);
   });
 });

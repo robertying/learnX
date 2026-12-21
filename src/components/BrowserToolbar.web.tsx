@@ -4,7 +4,7 @@ import IconButton from 'components/IconButton';
 import Spacing from 'constants/Spacing';
 import { useTheme } from 'theme';
 import {
-  browserToolbarItems,
+  buildBrowserToolbarItems,
   type BrowserToolbarProps,
 } from './BrowserToolbar.shared';
 
@@ -26,7 +26,7 @@ const BrowserToolbar: React.FC<BrowserToolbarProps> = props => {
         role="toolbar"
         style={[styles.bar, { backgroundColor: theme.colors.surfaceContainer }]}
       >
-        {browserToolbarItems(props).map(item => (
+        {buildBrowserToolbarItems(props).map(item => (
           <IconButton
             key={item.icon}
             icon={item.icon}

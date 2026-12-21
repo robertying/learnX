@@ -1,14 +1,14 @@
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-screens/experimental';
 import ProgressBar from 'components/ProgressBar';
-import { underHeader } from 'constants/scrollInsetBehavior';
+import { isUnderHeader } from 'constants/scrollInsetBehavior';
 import { isApple } from 'helpers/platform';
 
 /**
  * A web page's loading progress (or an upload's), over the top of the screen
  * and right below the header: on iPhone and iPad, where the page is under the
  * header, it keeps clear of the top safe area, which includes the header
- * (`underHeader`).
+ * (`isUnderHeader`).
  */
 const PageProgressBar: React.FC<{
   progress: number;
@@ -16,7 +16,7 @@ const PageProgressBar: React.FC<{
   accessibilityLabel: string;
   testID?: string;
 }> = ({ progress, accessibilityLabel, testID }) =>
-  isApple() && underHeader() ? (
+  isApple() && isUnderHeader() ? (
     <SafeAreaView
       edges={{ top: true }}
       style={styles.overlay}

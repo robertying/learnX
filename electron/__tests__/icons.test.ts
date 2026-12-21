@@ -10,9 +10,9 @@ import {
   decodePng,
   encodeIco,
   flattenRim,
-  icoEntries,
-  icoImages,
-  shapeSize,
+  readIcoEntries,
+  decodeIcoImages,
+  getShapeSize,
 } from '../icons/generate.ts';
 
 const icons = path.join(__dirname, '..', 'icons');
@@ -43,10 +43,10 @@ const expectShapeOnClear = (image: Image) => {
 
 it('holds every Windows size in icon.ico, the 256 as a PNG', () => {
   const ico = fs.readFileSync(path.join(icons, 'icon.ico'));
-  expect(icoEntries(ico)).toEqual(
+  expect(readIcoEntries(ico)).toEqual(
     ICO_SIZES.map(size => ({ size, png: size === 256 })),
   );
-  const images = icoImages(ico);
+  const images = decodeIcoImages(ico);
   expect(images.map(image => [image.width, image.height])).toEqual(
     ICO_SIZES.map(size => [size, size]),
   );
@@ -90,14 +90,14 @@ it('centers the shape at its share of the canvas, on whole pixels', () => {
     [[PNG_SIZE], PNG_SHAPE_FRACTION],
   ] as const) {
     for (const size of sizes) {
-      const shape = shapeSize(size, fraction);
+      const shape = getShapeSize(size, fraction);
       expect((size - shape) % 2).toBe(0);
       expect(Math.abs(shape / size - fraction)).toBeLessThan(0.07);
     }
   }
-  expect(shapeSize(256, ICO_SHAPE_FRACTION)).toBe(256);
-  expect(shapeSize(16, ICO_SHAPE_FRACTION)).toBe(16);
-  expect(shapeSize(512, PNG_SHAPE_FRACTION)).toBe(432);
+  expect(getShapeSize(256, ICO_SHAPE_FRACTION)).toBe(256);
+  expect(getShapeSize(16, ICO_SHAPE_FRACTION)).toBe(16);
+  expect(getShapeSize(512, PNG_SHAPE_FRACTION)).toBe(432);
 });
 
 /** The shape's width in the middle row: where alpha starts and ends. */
@@ -110,14 +110,14 @@ const shapeWidth = (image: Image) => {
 };
 
 it('draws the committed icons at their share of the canvas', () => {
-  const ico = icoImages(fs.readFileSync(path.join(icons, 'icon.ico')));
+  const ico = decodeIcoImages(fs.readFileSync(path.join(icons, 'icon.ico')));
   const largest = ico[ico.length - 1];
   expect(
-    Math.abs(shapeWidth(largest) - shapeSize(256, ICO_SHAPE_FRACTION)),
+    Math.abs(shapeWidth(largest) - getShapeSize(256, ICO_SHAPE_FRACTION)),
   ).toBeLessThanOrEqual(2);
   const png = decodePng(fs.readFileSync(path.join(icons, 'icon.png')));
   expect(
-    Math.abs(shapeWidth(png) - shapeSize(PNG_SIZE, PNG_SHAPE_FRACTION)),
+    Math.abs(shapeWidth(png) - getShapeSize(PNG_SIZE, PNG_SHAPE_FRACTION)),
   ).toBeLessThanOrEqual(2);
 });
 
@@ -130,7 +130,7 @@ it('reads back the .ico it writes', () => {
     ),
   });
   const written = [image(16), image(256)];
-  expect(icoImages(encodeIco(written))).toEqual(written);
+  expect(decodeIcoImages(encodeIco(written))).toEqual(written);
 });
 
 /** The mean of a pixel's red, green and blue. */
@@ -190,7 +190,7 @@ it('reaches further down a slanted edge, and leaves short columns', () => {
 });
 
 it('draws the committed icons without a light rim at the top and bottom', () => {
-  const ico = icoImages(fs.readFileSync(path.join(icons, 'icon.ico')));
+  const ico = decodeIcoImages(fs.readFileSync(path.join(icons, 'icon.ico')));
   const png = decodePng(fs.readFileSync(path.join(icons, 'icon.png')));
   for (const image of [png, ...ico.filter(i => i.width >= 32)]) {
     const x = Math.floor(image.width / 2);

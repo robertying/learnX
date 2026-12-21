@@ -5,22 +5,25 @@ import { RemoteFile, homeworkContentHtml } from '@robertying/thu-learn-lib';
 import { dataSource } from 'data/source';
 import type { PickedAttachment } from 'data/submissionDrafts';
 import { getExtension, withExtension } from 'helpers/filename';
-import { interpolate, translationsFor } from 'helpers/i18n';
-import { editorText } from 'helpers/text';
+import { interpolate, getTranslations } from 'helpers/i18n';
+import { toEditorText } from 'helpers/text';
 
 /** What the content input starts with: the submitted answer as text. */
-export const initialSubmissionContent = (submittedContent?: string) =>
-  editorText(submittedContent ?? '');
+export const getInitialSubmissionContent = (submittedContent?: string) =>
+  toEditorText(submittedContent ?? '');
 
 /**
  * The answer as the website's editor sends it: HTML, one paragraph per line.
- * Unchanged from the submitted answer (`initialSubmissionContent` of it), the
+ * Unchanged from the submitted answer (`getInitialSubmissionContent` of it), the
  * submitted HTML goes back as it is, so resending keeps its formatting.
  */
-export const submissionHtml = (content: string, submittedContent?: string) => {
+export const toSubmissionHtml = (
+  content: string,
+  submittedContent?: string,
+) => {
   if (
     submittedContent &&
-    content === initialSubmissionContent(submittedContent)
+    content === getInitialSubmissionContent(submittedContent)
   ) {
     return submittedContent;
   }
@@ -28,13 +31,13 @@ export const submissionHtml = (content: string, submittedContent?: string) => {
 };
 
 /** "<title> Submission.<ext>" in the given language, ext from the MIME type */
-export const defaultAttachmentName = (
+export const getDefaultAttachmentName = (
   title: string,
   mimeType: string | null | undefined,
   chinese: boolean,
 ) => {
   const ext = mime.getExtension(mimeType ?? 'application/octet-stream');
-  return interpolate(translationsFor(chinese).submissionAttachmentName, {
+  return interpolate(getTranslations(chinese).submissionAttachmentName, {
     title,
     ext: String(ext),
   });
@@ -102,7 +105,7 @@ export const sendSubmission = async ({
     return;
   }
   await dataSource.submitAssignment(studentHomeworkId, {
-    content: submissionHtml(content, submittedContent),
+    content: toSubmissionHtml(content, submittedContent),
     // Removing the uploaded file hides any replacement until Undo.
     attachment: removeAttachment ? undefined : attachment,
     onProgress,
@@ -111,7 +114,7 @@ export const sendSubmission = async ({
 };
 
 /** A picked file shaped like a remote one, so it opens in file detail */
-export const pickedAsRemoteFile = (
+export const toRemoteFile = (
   picked: PickedAttachment,
 ): RemoteFile & { type?: string | null } => ({
   id: '0000',

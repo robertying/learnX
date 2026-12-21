@@ -1,7 +1,7 @@
 import { isShownBy } from 'helpers/shown';
 import dayjs from 'dayjs';
 import { Assignment } from 'data/types/state';
-import { deadlineUrgencyTimes } from 'helpers/assignments';
+import { getDeadlineUrgencyTimes } from 'helpers/assignments';
 
 export interface WidgetDeadline {
   id: string;
@@ -22,7 +22,7 @@ export interface UpcomingDeadlines {
  * first, without hidden courses and archived assignments. This is what the
  * deadline widget shows, as plain values it can store.
  */
-export function upcomingDeadlines(
+export function getUpcomingDeadlines(
   assignments: Assignment[],
   {
     hiddenCourses,
@@ -53,12 +53,12 @@ export function upcomingDeadlines(
 /**
  * The times after `now` at which a widget showing these deadlines changes:
  * each deadline, when it drops off, and when it turns orange and red
- * (`deadlineUrgencyTimes`), earliest first.
+ * (`getDeadlineUrgencyTimes`), earliest first.
  */
-export function deadlineChangeTimes(deadlines: number[], now: number) {
+export function getDeadlineChangeTimes(deadlines: number[], now: number) {
   const times = new Set<number>();
   for (const deadline of deadlines) {
-    const { soonFrom, urgentFrom } = deadlineUrgencyTimes(deadline);
+    const { soonFrom, urgentFrom } = getDeadlineUrgencyTimes(deadline);
     times.add(soonFrom).add(urgentFrom).add(deadline);
   }
   return [...times].filter(time => time > now).sort((a, b) => a - b);
@@ -69,7 +69,7 @@ export function deadlineChangeTimes(deadlines: number[], now: number) {
  * colors a deadline as it nears and drops it once it's due without the app
  * running.
  */
-export function deadlineTimeline(
+export function buildDeadlineTimeline(
   assignments: Assignment[],
   options: {
     hiddenCourses: string[];
@@ -81,11 +81,11 @@ export function deadlineTimeline(
   },
 ): { date: number; deadlines: UpcomingDeadlines }[] {
   const { now = Date.now(), entries = 24 } = options;
-  const first = upcomingDeadlines(assignments, { ...options, now });
+  const first = getUpcomingDeadlines(assignments, { ...options, now });
   const times = [
     now,
-    ...deadlineChangeTimes(
-      upcomingDeadlines(assignments, {
+    ...getDeadlineChangeTimes(
+      getUpcomingDeadlines(assignments, {
         ...options,
         now,
         limit: entries - 1,
@@ -98,6 +98,6 @@ export function deadlineTimeline(
     deadlines:
       i === 0
         ? first
-        : upcomingDeadlines(assignments, { ...options, now: date }),
+        : getUpcomingDeadlines(assignments, { ...options, now: date }),
   }));
 }

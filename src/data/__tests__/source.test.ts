@@ -8,7 +8,7 @@ import {
   getCredentials,
   noteSavedLoginRefused,
   noteSavedLoginUnrecognized,
-  savedLoginRefusal,
+  getSavedLoginRefusal,
   useCredentialsStore,
 } from 'data/credentials';
 import {
@@ -23,7 +23,7 @@ import {
   endSession,
   ensureSession,
   loginWithFingerPrint,
-  serverWritesBlocked,
+  areServerWritesBlocked,
 } from 'data/source';
 import { setServerWritesAllowed } from 'helpers/serverWrites';
 
@@ -217,7 +217,7 @@ describe('picking the server', () => {
     expect(login).toHaveBeenCalled();
     // The mock login isn't saved yet; the session is still the mock one's.
     expect(dataSource.getCSRFToken()).toBe(mockSource.getCSRFToken());
-    expect(serverWritesBlocked()).toBe(false);
+    expect(areServerWritesBlocked()).toBe(false);
 
     // After logout, the saved login decides again.
     endSession();
@@ -229,7 +229,7 @@ describe('picking the server', () => {
     credentials('mock-user');
     const login = jest.spyOn(mockSource, 'login');
     expect(dataSource.getCSRFToken()).toBe(mockSource.getCSRFToken());
-    expect(serverWritesBlocked()).toBe(false);
+    expect(areServerWritesBlocked()).toBe(false);
 
     await loginWithFingerPrint();
     expect(login).toHaveBeenCalled();
@@ -241,9 +241,9 @@ describe('picking the server', () => {
   it('talks to Web Learning otherwise, keeping writes back in debug builds', () => {
     credentials('2020000000');
     expect(dataSource.getCSRFToken()).toBe('token');
-    expect(serverWritesBlocked()).toBe(true);
+    expect(areServerWritesBlocked()).toBe(true);
     setServerWritesAllowed(true);
-    expect(serverWritesBlocked()).toBe(false);
+    expect(areServerWritesBlocked()).toBe(false);
     setServerWritesAllowed(false);
   });
 
@@ -523,7 +523,7 @@ describe('a refused saved login', () => {
     mockLogin.mockRejectedValueOnce(badCredential);
     await expect(loginWithFingerPrint()).rejects.toBe(badCredential);
     await settle();
-    expect(savedLoginRefusal()).toEqual({
+    expect(getSavedLoginRefusal()).toEqual({
       failure: 'badCredential',
       at: 1_000,
     });
@@ -534,7 +534,7 @@ describe('a refused saved login', () => {
     });
     await expect(dataSource.ensureSession()).rejects.toBeDefined();
     await settle();
-    expect(savedLoginRefusal()?.failure).toBe('untrustedDevice');
+    expect(getSavedLoginRefusal()?.failure).toBe('untrustedDevice');
   });
 
   it("keeps its time while thu-learn-lib rejects with the server's answer again", async () => {
@@ -547,13 +547,13 @@ describe('a refused saved login', () => {
     jest.setSystemTime(5_000);
     await expect(dataSource.ensureSession()).rejects.toBe(refusal);
     await settle();
-    expect(savedLoginRefusal()?.at).toBe(1_000);
+    expect(getSavedLoginRefusal()?.at).toBe(1_000);
 
     // What the server answers to a later login counts from then.
     mockEnsureSession.mockRejectedValue({ ...refusal });
     await expect(dataSource.ensureSession()).rejects.toBeDefined();
     await settle();
-    expect(savedLoginRefusal()?.at).toBe(5_000);
+    expect(getSavedLoginRefusal()?.at).toBe(5_000);
     mockEnsureSession.mockImplementation(() => Promise.resolve());
   });
 
@@ -574,7 +574,7 @@ describe('a refused saved login', () => {
       .mockRejectedValueOnce(badCredential);
     await expect(dataSource.ensureSession()).rejects.toBe(badCredential);
     await settle();
-    expect(savedLoginRefusal()).toBeUndefined();
+    expect(getSavedLoginRefusal()).toBeUndefined();
   });
 
   it('is what every login with it rejects with, without asking the server', async () => {
@@ -587,7 +587,7 @@ describe('a refused saved login', () => {
     mockEnsureSession.mockRejectedValueOnce(error as never);
     await expect(dataSource.ensureSession()).rejects.toBe(error);
     await settle();
-    expect(savedLoginRefusal()?.at).toBe(1_000);
+    expect(getSavedLoginRefusal()?.at).toBe(1_000);
   });
 
   it('is tried once more a day later, in the foreground only', async () => {
@@ -608,20 +608,20 @@ describe('a refused saved login', () => {
     });
     await loginWithFingerPrint();
     await settle();
-    expect(savedLoginRefusal()).toBeUndefined();
+    expect(getSavedLoginRefusal()).toBeUndefined();
 
     // A call whose session was still good says nothing about the password.
     await noteSavedLoginRefused('badCredential');
     await dataSource.ensureSession();
     await settle();
-    expect(savedLoginRefusal()).toBeDefined();
+    expect(getSavedLoginRefusal()).toBeDefined();
 
     mockEnsureSession.mockImplementationOnce(async () => {
       mockToken.current = 'newer token';
     });
     await dataSource.ensureSession();
     await settle();
-    expect(savedLoginRefusal()).toBeUndefined();
+    expect(getSavedLoginRefusal()).toBeUndefined();
   });
 
   it('is left for the caller to replace when a typed login goes through', async () => {
@@ -635,7 +635,7 @@ describe('a refused saved login', () => {
     // The saved login isn't written again, so it can't land after the save
     // of the typed one.
     expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
-    expect(savedLoginRefusal()).toBeDefined();
+    expect(getSavedLoginRefusal()).toBeDefined();
   });
 });
 

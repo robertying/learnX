@@ -41,7 +41,7 @@ const flatten = info =>
       : [];
 
 /** A platform's native fingerprint: its hash and each source's. */
-const fingerprint = platform => {
+const computeFingerprint = platform => {
   const { hash, sources } = JSON.parse(
     execFileSync(
       process.execPath,
@@ -83,13 +83,13 @@ const fingerprint = platform => {
 };
 
 /** The sources that differ between two fingerprints. */
-const changedSources = (recorded = {}, current = {}) =>
+const listChangedSources = (recorded = {}, current = {}) =>
   [...new Set([...Object.keys(recorded), ...Object.keys(current)])].filter(
     key => recorded[key] !== current[key],
   );
 
 /** Whether x.y.z version `a` is below `b`. */
-const below = (a, b) => {
+const isBelow = (a, b) => {
   const [x, y] = [a, b].map(v => v.split('.').map(Number));
   const i = x.findIndex((part, index) => part !== y[index]);
   return i !== -1 && x[i] < y[i];
@@ -101,7 +101,7 @@ const describeChanges = (from, to) =>
     .filter(p => from[p] !== to[p])
     .map(
       p =>
-        `${p}: ${changedSources(from.sources?.[p], to.sources?.[p]).join(', ') || 'see the fingerprint'}`,
+        `${p}: ${listChangedSources(from.sources?.[p], to.sources?.[p]).join(', ') || 'see the fingerprint'}`,
     )
     .join('; ');
 
@@ -112,18 +112,18 @@ const describeChanges = (from, to) =>
  * package.json's.
  * @param {(version: string) => any} shippedRecord
  */
-export const verdict = (
+export const checkRecord = (
   recorded,
   current,
   released,
   appVersion,
   shippedRecord,
 ) => {
-  if (below(appVersion, current.runtimeVersion)) {
+  if (isBelow(appVersion, current.runtimeVersion)) {
     return `The app version ${appVersion} is behind the over-the-air runtime version ${current.runtimeVersion}, which is always the app version of a release: move the app version to ${current.runtimeVersion} (\`pnpm bump ${current.runtimeVersion}\`).`;
   }
   const record = `Record it in ota-fingerprint.json:\n${JSON.stringify(current, null, 2)}`;
-  const nextRuntime = () =>
+  const describeNextRuntime = () =>
     appVersion !== current.runtimeVersion && !released(appVersion)
       ? `set runtimeVersion in app.json to ${appVersion}, the app version of the coming release`
       : `move the app version to the coming release's (\`pnpm bump minor\`, or patch or major), since ${appVersion} has shipped too, and set runtimeVersion in app.json to the same version`;
@@ -134,7 +134,7 @@ export const verdict = (
     shipped?.runtimeVersion === current.runtimeVersion &&
     (shipped.ios !== current.ios || shipped.android !== current.android)
   ) {
-    return `Native code changed (${describeChanges(shipped, current)}) since ${current.runtimeVersion} shipped (its v${current.runtimeVersion} tag records other fingerprints), but the over-the-air runtime version is still ${current.runtimeVersion}: ${nextRuntime()} ("Over-the-air updates" in AGENTS.md). ${record}`;
+    return `Native code changed (${describeChanges(shipped, current)}) since ${current.runtimeVersion} shipped (its v${current.runtimeVersion} tag records other fingerprints), but the over-the-air runtime version is still ${current.runtimeVersion}: ${describeNextRuntime()} ("Over-the-air updates" in AGENTS.md). ${record}`;
   }
   const nativeChanged =
     recorded.ios !== current.ios || recorded.android !== current.android;
@@ -147,7 +147,7 @@ export const verdict = (
     if (!released(current.runtimeVersion)) {
       return `Native code changed (${changes}) before ${current.runtimeVersion} shipped, so the runtime version can stay. ${record}`;
     }
-    return `Native code changed (${changes}) but the over-the-air runtime version is still ${current.runtimeVersion}, which has shipped: ${nextRuntime()} ("Over-the-air updates" in AGENTS.md). ${record}`;
+    return `Native code changed (${changes}) but the over-the-air runtime version is still ${current.runtimeVersion}, which has shipped: ${describeNextRuntime()} ("Over-the-air updates" in AGENTS.md). ${record}`;
   }
   if (runtimeChanged && !nativeChanged) {
     return `The over-the-air runtime version changed from ${recorded.runtimeVersion} to ${current.runtimeVersion} with no native change, so older builds would stop getting updates: put it back to ${recorded.runtimeVersion}.`;
@@ -166,7 +166,7 @@ export const verdict = (
  * may. `released` says whether a version has shipped.
  * @param {(version: string) => boolean} released
  */
-export const publishBlock = (runtimeVersion, released) =>
+export const checkPublish = (runtimeVersion, released) =>
   released(runtimeVersion)
     ? null
     : `Runtime version ${runtimeVersion} hasn't shipped (no v${runtimeVersion} tag on origin), so native code can still change under it and an update published now could reach test builds with older native code. Publish from the commit of a shipped runtime version, or after ${runtimeVersion} ships.`;
@@ -233,8 +233,8 @@ const main = () => {
   const { version: appVersion } = JSON.parse(
     readFileSync(join(root, 'package.json'), 'utf8'),
   );
-  const ios = fingerprint('ios');
-  const android = fingerprint('android');
+  const ios = computeFingerprint('ios');
+  const android = computeFingerprint('android');
   const current = {
     runtimeVersion,
     ios: ios.hash,
@@ -248,14 +248,18 @@ const main = () => {
     return;
   }
   const recorded = JSON.parse(readFileSync(recordPath, 'utf8'));
-  const message = verdict(recorded, current, isReleased, appVersion, version =>
-    recordAtTag(root, version),
+  const message = checkRecord(
+    recorded,
+    current,
+    isReleased,
+    appVersion,
+    version => recordAtTag(root, version),
   );
   if (message) {
     console.error(message);
     const prints = { ios, android };
     for (const platform of /** @type {const} */ (['ios', 'android'])) {
-      for (const key of changedSources(
+      for (const key of listChangedSources(
         recorded.sources?.[platform],
         current.sources[platform],
       )) {
@@ -267,7 +271,7 @@ const main = () => {
     process.exit(1);
   }
   if (process.argv.includes('--publish')) {
-    const block = publishBlock(runtimeVersion, isReleased);
+    const block = checkPublish(runtimeVersion, isReleased);
     if (block) {
       console.error(block);
       process.exit(1);

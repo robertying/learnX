@@ -32,18 +32,18 @@ const ABIS = ['arm64-v8a', 'armeabi-v7a', 'x86_64', 'universal'];
 const SLOW_MS = 5000;
 const SLOW_PIECES = 20;
 
-export const apkName = (abi, version) => `learnX-${abi}-v${version}.apk`;
+export const getApkName = (abi, version) => `learnX-${abi}-v${version}.apk`;
 
 /**
  * `latest.json` as fastlane writes it, for `apk` as `version` under every
  * ABI's name.
  */
-export const latestJson = (apk, version) => {
+export const buildLatestJson = (apk, version) => {
   const sha256 = createHash('sha256').update(apk).digest('hex');
   return {
     version,
     files: ABIS.map(abi => ({
-      name: apkName(abi, version),
+      name: getApkName(abi, version),
       size: apk.length,
       sha256,
     })),
@@ -51,7 +51,7 @@ export const latestJson = (apk, version) => {
 };
 
 /** `apk` with its last byte changed: the same size, another SHA-256. */
-const damaged = apk => {
+const damageApk = apk => {
   const copy = Buffer.from(apk);
   if (copy.length > 0) {
     copy[copy.length - 1] = 0xff - copy[copy.length - 1];
@@ -72,14 +72,14 @@ export const respond = (path, mode, apk, version = DEFAULT_VERSION) => {
       : {
           status: 200,
           type: 'application/json',
-          body: JSON.stringify(latestJson(apk, version)),
+          body: JSON.stringify(buildLatestJson(apk, version)),
         };
   }
-  if (ABIS.some(abi => path === `/${apkName(abi, version)}`)) {
+  if (ABIS.some(abi => path === `/${getApkName(abi, version)}`)) {
     return {
       status: 200,
       type: 'application/vnd.android.package-archive',
-      body: mode === 'badsum' ? damaged(apk) : apk,
+      body: mode === 'badsum' ? damageApk(apk) : apk,
       apk: true,
       ...(mode === 'slow' && { slow: true }),
     };
@@ -95,18 +95,18 @@ const main = () => {
     );
     process.exit(1);
   }
-  const option = (name, fallback) => {
+  const readOption = (name, fallback) => {
     const index = args.indexOf(name);
     return index >= 0 ? args[index + 1] : fallback;
   };
-  const port = Number(option('--port', DEFAULT_PORT));
-  const version = option('--version', DEFAULT_VERSION);
+  const port = Number(readOption('--port', DEFAULT_PORT));
+  const version = readOption('--version', DEFAULT_VERSION);
   const apk = readFileSync(apkPath);
   let mode = 'update';
   let checks = 0;
   let downloads = 0;
   let sent = 0;
-  const status = () =>
+  const formatStatus = () =>
     JSON.stringify({
       mode,
       latestChecks: checks,
@@ -124,7 +124,7 @@ const main = () => {
     }
     if (pathname.startsWith('/mode/') || pathname === '/status') {
       res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(status());
+      res.end(formatStatus());
       return;
     }
     const answer = respond(pathname, mode, apk, version);

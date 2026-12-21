@@ -79,7 +79,7 @@ function DeadlinesWidget(
   // with this tight a gap: at 6 pt the third came up about 4 pt short.
   const spacing = large ? 12 : 4;
 
-  const header = (more: number) => (
+  const renderHeader = (more: number) => (
     <HStack key="header">
       {kit.label(title, accent)}
       <Spacer />
@@ -93,7 +93,7 @@ function DeadlinesWidget(
 
   if (deadlines.length === 0) {
     return kit.empty({
-      header: header(0),
+      header: renderHeader(0),
       text: empty,
       modifiers: [
         kit.background,
@@ -109,7 +109,7 @@ function DeadlinesWidget(
       weight: large ? 'semibold' : 'medium',
     }),
   ];
-  const row = (item: (typeof deadlines)[number]) => {
+  const renderRow = (item: (typeof deadlines)[number]) => {
     const content = (
       <VStack
         key={item.id}
@@ -185,8 +185,8 @@ function DeadlinesWidget(
       const count = most - i;
       return {
         key: String(count),
-        top: header(total - count),
-        rows: deadlines.slice(0, count).map(row),
+        top: renderHeader(total - count),
+        rows: deadlines.slice(0, count).map(renderRow),
         cut: total > count,
       };
     }),

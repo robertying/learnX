@@ -19,7 +19,7 @@ interface State {
  * `appVersion`: package.json's, the current runtime version unless given.
  * `shipped`: the record at each shipped version's tag.
  */
-const verdict = (
+const checkRecord = (
   recorded: State,
   current: State,
   released: boolean | string[] = true,
@@ -32,10 +32,10 @@ const verdict = (
       [
         '--input-type=module',
         '-e',
-        `const { verdict } = await import(${JSON.stringify(script)});
+        `const { checkRecord } = await import(${JSON.stringify(script)});
 const released = ${JSON.stringify(released)};
 const shipped = ${JSON.stringify(shipped)};
-process.stdout.write(JSON.stringify(verdict(${JSON.stringify(recorded)}, ${JSON.stringify(current)}, v => Array.isArray(released) ? released.includes(v) : released, ${JSON.stringify(appVersion)}, v => shipped[v] ?? null)));`,
+process.stdout.write(JSON.stringify(checkRecord(${JSON.stringify(recorded)}, ${JSON.stringify(current)}, v => Array.isArray(released) ? released.includes(v) : released, ${JSON.stringify(appVersion)}, v => shipped[v] ?? null)));`,
       ],
       { encoding: 'utf8' },
     ),
@@ -44,7 +44,7 @@ process.stdout.write(JSON.stringify(verdict(${JSON.stringify(recorded)}, ${JSON.
 const recorded = { runtimeVersion: '19.0.0', ios: 'a', android: 'b' };
 
 test('passes when nothing native changed', () => {
-  expect(verdict(recorded, recorded)).toBeNull();
+  expect(checkRecord(recorded, recorded)).toBeNull();
 });
 
 test('compares with the record at the release tag once the version shipped', () => {
@@ -52,18 +52,18 @@ test('compares with the record at the release tag once the version shipped', () 
   // builds out there have.
   const current = { ...recorded, android: 'c' };
   expect(
-    verdict(current, current, ['19.0.0'], '19.1.0', { '19.0.0': recorded }),
+    checkRecord(current, current, ['19.0.0'], '19.1.0', { '19.0.0': recorded }),
   ).toMatch(
     /^Native code changed \(android: see the fingerprint\) since 19\.0\.0 shipped .*: set runtimeVersion in app\.json to 19\.1\.0/,
   );
   expect(
-    verdict(current, current, true, '19.0.0', { '19.0.0': recorded }),
+    checkRecord(current, current, true, '19.0.0', { '19.0.0': recorded }),
   ).toMatch(/move the app version to the coming release's/);
 });
 
 test("passes when the native code is the release tag's", () => {
   expect(
-    verdict(recorded, recorded, true, '19.0.1', { '19.0.0': recorded }),
+    checkRecord(recorded, recorded, true, '19.0.1', { '19.0.0': recorded }),
   ).toBeNull();
 });
 
@@ -71,60 +71,60 @@ test("ignores a tag's record of another runtime version", () => {
   // A tag from before the record moved with the version.
   const current = { ...recorded, ios: 'c' };
   expect(
-    verdict(current, current, true, '19.0.0', {
+    checkRecord(current, current, true, '19.0.0', {
       '19.0.0': { ...recorded, runtimeVersion: '18.0.0' },
     }),
   ).toBeNull();
 });
 
 test('asks for a new runtime version when native code changed', () => {
-  expect(verdict(recorded, { ...recorded, android: 'c' })).toMatch(
+  expect(checkRecord(recorded, { ...recorded, android: 'c' })).toMatch(
     /^Native code changed \(android: see the fingerprint\) but the over-the-air runtime version is still 19\.0\.0, which has shipped: move the app version to the coming release's \(`pnpm bump minor`/,
   );
 });
 
 test("names main's app version as the new runtime version when it hasn't shipped", () => {
   expect(
-    verdict(recorded, { ...recorded, ios: 'c' }, ['19.0.0'], '19.1.0'),
+    checkRecord(recorded, { ...recorded, ios: 'c' }, ['19.0.0'], '19.1.0'),
   ).toMatch(/set runtimeVersion in app\.json to 19\.1\.0, the app version/);
 });
 
 test('compares versions by number, not as text', () => {
   const current = { runtimeVersion: '19.10.0', ios: 'a', android: 'b' };
-  expect(verdict(current, current, ['19.0.0'], '19.9.0')).toMatch(
+  expect(checkRecord(current, current, ['19.0.0'], '19.9.0')).toMatch(
     /app version 19\.9\.0 is behind the over-the-air runtime version 19\.10\.0/,
   );
-  expect(verdict(current, current, ['19.0.0'], '19.10.0')).toBeNull();
+  expect(checkRecord(current, current, ['19.0.0'], '19.10.0')).toBeNull();
 });
 
 test('moves the runtime version only together with the app version', () => {
   const current = { runtimeVersion: '19.1.0', ios: 'c', android: 'd' };
-  expect(verdict(recorded, current, ['19.0.0'], '19.0.0')).toMatch(
+  expect(checkRecord(recorded, current, ['19.0.0'], '19.0.0')).toMatch(
     /app version 19\.0\.0 is behind the over-the-air runtime version 19\.1\.0/,
   );
   expect(
-    verdict(
+    checkRecord(
       recorded,
       { ...current, runtimeVersion: '19.0.5' },
       ['19.0.0'],
       '19.1.0',
     ),
   ).toMatch(/moved to 19\.0\.5, but the app version is 19\.1\.0/);
-  expect(verdict(recorded, current, ['19.0.0', '19.1.0'])).toMatch(
+  expect(checkRecord(recorded, current, ['19.0.0', '19.1.0'])).toMatch(
     /moved to 19\.1\.0, which has already shipped/,
   );
-  expect(verdict(recorded, current, ['19.0.0'])).toContain(
+  expect(checkRecord(recorded, current, ['19.0.0'])).toContain(
     JSON.stringify(current, null, 2),
   );
 });
 
 test('passes a JS-only version ahead of the runtime version', () => {
-  expect(verdict(recorded, recorded, true, '19.0.1')).toBeNull();
+  expect(checkRecord(recorded, recorded, true, '19.0.1')).toBeNull();
 });
 
 test('only asks to record native changes before the version shipped', () => {
   const current = { ...recorded, ios: 'c' };
-  const message = verdict(recorded, current, false);
+  const message = checkRecord(recorded, current, false);
   expect(message).toMatch(
     /^Native code changed \(ios: see the fingerprint\) before 19\.0\.0 shipped/,
   );
@@ -137,7 +137,7 @@ test('names the native sources that changed', () => {
     android: {},
   });
   expect(
-    verdict(
+    checkRecord(
       { ...recorded, sources: sources('2') },
       { ...recorded, ios: 'c', sources: sources('3') },
     ),
@@ -147,40 +147,40 @@ test('names the native sources that changed', () => {
 });
 
 test('refuses a new runtime version without a native change', () => {
-  expect(verdict(recorded, { ...recorded, runtimeVersion: '19.1.0' })).toMatch(
-    /changed from 19\.0\.0 to 19\.1\.0 with no native change/,
-  );
+  expect(
+    checkRecord(recorded, { ...recorded, runtimeVersion: '19.1.0' }),
+  ).toMatch(/changed from 19\.0\.0 to 19\.1\.0 with no native change/);
 });
 
 test('asks to record a new runtime version that comes with native changes', () => {
   const current = { runtimeVersion: '19.1.0', ios: 'c', android: 'd' };
-  expect(verdict(recorded, current, ['19.0.0'])).toContain(
+  expect(checkRecord(recorded, current, ['19.0.0'])).toContain(
     JSON.stringify(current, null, 2),
   );
 });
 
-describe('publishBlock', () => {
-  const publishBlock = (runtimeVersion: string, released: string[]) =>
+describe('checkPublish', () => {
+  const checkPublish = (runtimeVersion: string, released: string[]) =>
     JSON.parse(
       execFileSync(
         'node',
         [
           '--input-type=module',
           '-e',
-          `const { publishBlock } = await import(${JSON.stringify(script)});
+          `const { checkPublish } = await import(${JSON.stringify(script)});
 const released = ${JSON.stringify(released)};
-process.stdout.write(JSON.stringify(publishBlock(${JSON.stringify(runtimeVersion)}, v => released.includes(v))));`,
+process.stdout.write(JSON.stringify(checkPublish(${JSON.stringify(runtimeVersion)}, v => released.includes(v))));`,
         ],
         { encoding: 'utf8' },
       ),
     ) as string | null;
 
   it('lets an update be published for a runtime version that has shipped', () => {
-    expect(publishBlock('19.3.0', ['19.2.0', '19.3.0'])).toBeNull();
+    expect(checkPublish('19.3.0', ['19.2.0', '19.3.0'])).toBeNull();
   });
 
   it("refuses one for a runtime version that hasn't shipped", () => {
-    expect(publishBlock('19.4.0', ['19.2.0', '19.3.0'])).toMatch(
+    expect(checkPublish('19.4.0', ['19.2.0', '19.3.0'])).toMatch(
       /19\.4\.0 hasn't shipped \(no v19\.4\.0 tag on origin\)/,
     );
   });

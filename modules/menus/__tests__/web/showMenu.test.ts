@@ -2,16 +2,16 @@ import {
   installBridge,
   uninstallBridge,
 } from 'test-utils/mocks/electronBridge';
-import { menuPosition, showMenu } from 'modules/menus/index.web';
+import { getMenuPosition, showMenu } from 'modules/menus/index.web';
 
 afterEach(uninstallBridge);
 
 it('drops a menu from under its anchor, or opens it at the pointer', () => {
   const anchor = document.createElement('div');
   anchor.getBoundingClientRect = () => ({ left: 10, bottom: 40 }) as DOMRect;
-  expect(menuPosition(anchor)).toEqual({ x: 10, y: 40 });
-  expect(menuPosition(undefined)).toBeUndefined();
-  expect(menuPosition({})).toBeUndefined();
+  expect(getMenuPosition(anchor)).toEqual({ x: 10, y: 40 });
+  expect(getMenuPosition(undefined)).toBeUndefined();
+  expect(getMenuPosition({})).toBeUndefined();
 });
 
 it("calls back with the chosen item's id, and not when dismissed", async () => {

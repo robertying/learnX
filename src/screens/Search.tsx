@@ -34,8 +34,8 @@ import TextButton from 'components/TextButton';
 import ToggleMenu from 'components/ToggleMenu';
 import type { ToggleMenuOption } from 'components/ToggleMenu.shared';
 import { systemIcons } from 'helpers/systemIcons';
-import { headerButtons } from 'navigation/headerButtons';
-import { hasGlassHeader, jsHeaderContainers } from 'navigation/options';
+import { buildHeaderButtons } from 'navigation/headerButtons';
+import { hasGlassHeader, toJsHeaderOptions } from 'navigation/options';
 import { scrollInsetBehavior } from 'constants/scrollInsetBehavior';
 import { t } from 'helpers/i18n';
 import { SearchStackParams } from 'navigation/types';
@@ -65,7 +65,7 @@ const Search: React.FC<Props> = ({ navigation, route }) => {
     assignment: new Set(archived.assignment),
     file: new Set(archived.file),
   };
-  const shown = <T extends { id: string; courseId: string }>(
+  const filterShown = <T extends { id: string; courseId: string }>(
     kind: SearchKind,
     items: T[],
   ) =>
@@ -74,9 +74,9 @@ const Search: React.FC<Props> = ({ navigation, route }) => {
         (includeHidden || !hiddenCourses.has(item.courseId)) &&
         (includeArchived || !archivedIds[kind].has(item.id)),
     );
-  const notices = shown('notice', useNotices().notices);
-  const assignments = shown('assignment', useAssignments().assignments);
-  const files = shown('file', useFiles().files);
+  const notices = filterShown('notice', useNotices().notices);
+  const assignments = filterShown('assignment', useAssignments().assignments);
+  const files = filterShown('file', useFiles().files);
 
   // All shows the best few of each kind; a kind's tab shows all of it.
   const [scope, setScope] = useState<SearchKind | 'all'>('all');
@@ -94,7 +94,7 @@ const Search: React.FC<Props> = ({ navigation, route }) => {
       navigation.setOptions({
         // The box takes the room between Close and Filter (up to its own
         // width), as a Windows search page's does.
-        ...jsHeaderContainers({
+        ...toJsHeaderOptions({
           headerTitleContainerStyle: {
             flexGrow: 1,
             flexShrink: 1,
@@ -153,7 +153,10 @@ const Search: React.FC<Props> = ({ navigation, route }) => {
     name === 'archived'
       ? setIncludeArchived(on => !on)
       : setIncludeHidden(on => !on);
-  const filterOptions = searchFilterOptions(includeArchived, includeHidden);
+  const filterOptions = buildSearchFilterOptions(
+    includeArchived,
+    includeHidden,
+  );
   const filtered = !includeArchived || includeHidden;
   // iOS and Mac: a native menu of toggles across from Close (the Electron
   // app's too, from a header button). Android's open search bar takes the
@@ -162,9 +165,9 @@ const Search: React.FC<Props> = ({ navigation, route }) => {
     if (isAndroid()) {
       return;
     }
-    const options = searchFilterOptions(includeArchived, includeHidden);
+    const options = buildSearchFilterOptions(includeArchived, includeHidden);
     navigation.setOptions(
-      headerButtons('right', [
+      buildHeaderButtons('right', [
         {
           id: 'filter',
           item: {
@@ -254,9 +257,9 @@ const Search: React.FC<Props> = ({ navigation, route }) => {
   const settledQuery = useDebouncedQuery(searchQuery, 600);
   const typed = useSearch(notices, assignments, files, typedQuery);
   const settled = useSearch(notices, assignments, files, settledQuery);
-  const found = (r: typeof typed) =>
+  const hasHits = (r: typeof typed) =>
     r.notices.length + r.assignments.length + r.files.length > 0;
-  const results = found(typed) ? typed : settled;
+  const results = hasHits(typed) ? typed : settled;
   const byKind = {
     notice: results.notices.map(item => ({ kind: 'notice', item }) as TopHit),
     assignment: results.assignments.map(
@@ -501,7 +504,7 @@ const Search: React.FC<Props> = ({ navigation, route }) => {
 };
 
 /** The filter menu's toggles. */
-const searchFilterOptions = (
+const buildSearchFilterOptions = (
   includeArchived: boolean,
   includeHidden: boolean,
 ) =>

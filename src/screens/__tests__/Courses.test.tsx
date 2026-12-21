@@ -14,7 +14,7 @@ import { getSemesterTextFromId } from 'helpers/semester';
 import { useShowDetail } from 'hooks/useDetailNavigator';
 import { setPendingTarget } from 'hooks/usePendingTarget';
 import Courses from 'screens/Courses';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 let mockList: Record<string, any> = {};
 jest.mock('components/FilterList', () => (props: object) => {
@@ -53,7 +53,8 @@ const coursesResult = (overrides: object = {}) =>
   } as never);
 
 const navigation = { dispatch: jest.fn() };
-const renderScreen = () => render(<Courses {...screenProps({ navigation })} />);
+const renderScreen = () =>
+  render(<Courses {...buildScreenProps({ navigation })} />);
 
 const future = dayjs().add(1, 'day').toISOString();
 const past = dayjs().subtract(1, 'day').toISOString();

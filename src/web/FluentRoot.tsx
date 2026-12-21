@@ -7,7 +7,7 @@ import {
 } from '@fluentui/react-components';
 import { useTheme } from 'theme';
 import { AlertHost } from './alert';
-import { fluentTheme } from './fluentTheme';
+import { getFluentTheme } from './fluentTheme';
 
 // Fills the window as React Native Web's root does, so the app's flex layout
 // reaches the window's edges. A style, not a class: Fluent copies the
@@ -58,7 +58,7 @@ const FluentRoot = ({ children }: PropsWithChildren) => {
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
   }, [dark]);
   return (
-    <FluentProvider theme={fluentTheme(dark)} style={rootStyle}>
+    <FluentProvider theme={getFluentTheme(dark)} style={rootStyle}>
       <KeepTabster />
       {children}
       <AlertHost />

@@ -29,7 +29,7 @@ export interface FilterOption {
   icon: SystemIconName;
 }
 
-export const filterOptions = ({
+export const buildFilterOptions = ({
   allCount,
   unreadCount,
   favCount,
@@ -98,7 +98,7 @@ export interface FilterLists<T> {
  * The list a filter selection shows. A filter the screen has no list for (a
  * saved Unread on a screen without one) shows everything.
  */
-export const listForFilter = <T>(
+export const getListForFilter = <T>(
   selected: FilterSelection,
   lists: FilterLists<T>,
 ): T[] => {
@@ -119,7 +119,7 @@ export const listForFilter = <T>(
 };
 
 /** Header subtitle naming the filter; the screen's own subtitle for "all" */
-export const filterSubtitle = (
+export const getFilterSubtitle = (
   selected: FilterSelection,
   defaultSubtitle?: string,
 ) => (selected === 'all' ? defaultSubtitle : t(selected));
@@ -128,7 +128,7 @@ export const filterSubtitle = (
  * The ids checked in selection mode among `items`, in list order. Ids of items
  * no longer in the list (archived or refreshed away) don't count.
  */
-export const checkedIds = (
+export const getCheckedIds = (
   selection: Record<string, boolean>,
   items: { id: string }[],
 ) => items.filter(item => selection[item.id]).map(item => item.id);
@@ -148,5 +148,5 @@ export const toggleAllSelection = (
     : Object.fromEntries(items.map(item => [item.id, true]));
 };
 
-export const selectedCountLabel = (count: number) =>
+export const formatSelectedCount = (count: number) =>
   t('selectedCount', { count });

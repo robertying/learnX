@@ -5,10 +5,10 @@ import DeviceInfo from 'constants/DeviceInfo';
 import { t } from 'helpers/i18n';
 import About from 'screens/About';
 import packageJson from '../../../package.json';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 it('shows the version with its build, and every dependency', async () => {
-  await render(<About {...screenProps()} />);
+  await render(<About {...buildScreenProps()} />);
   expect(
     screen.getByText(`${packageJson.version} (${DeviceInfo.buildNo()})`),
   ).toBeTruthy();
@@ -25,7 +25,7 @@ it('adds the over-the-air update it runs to the version', async () => {
     '0f3c9a12-5b7e-4c1d-9e2f-1234567890ab',
   );
   jest.replaceProperty(Updates, 'isEmbeddedLaunch', false);
-  await render(<About {...screenProps()} />);
+  await render(<About {...buildScreenProps()} />);
   expect(
     screen.getByText(
       `${packageJson.version} (${DeviceInfo.buildNo()}) · 0f3c9a12`,
@@ -36,7 +36,7 @@ it('adds the over-the-air update it runs to the version', async () => {
 it('opens the website, source, privacy policy, contributors, thanks and filing pages', async () => {
   const user = userEvent.setup();
   const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue();
-  await render(<About {...screenProps()} />);
+  await render(<About {...buildScreenProps()} />);
   const links = {
     [t('website')]: 'https://tsinghua.app/learnX',
     [t('sourceCode')]: 'https://github.com/robertying/learnX',

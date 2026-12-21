@@ -3,7 +3,7 @@ import type { SearchBarProps } from 'react-native-screens';
 import { Notice } from 'data/types/state';
 import { resetUserData, setArchived } from 'data/userData';
 import Search from 'screens/Search';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 const mockNotices: Notice[] = [
   {
@@ -45,7 +45,7 @@ const setup = async () => {
   };
   await render(
     <Search
-      {...screenProps({
+      {...buildScreenProps({
         navigation,
         route: { key: 'Search', name: 'Search', params: undefined },
       })}

@@ -48,7 +48,7 @@ export interface CalendarSyncState {
 /** The syncs Settings › Calendar & Reminders shows a time for. */
 export type SyncKind = 'courseSchedule' | AssignmentEventType;
 
-export const emptyCalendarSync = (): CalendarSyncState => ({
+export const createEmptyCalendarSync = (): CalendarSyncState => ({
   syncedCalendarAssignments: {},
   syncedReminderAssignments: {},
   writtenCalendarAssignments: {},
@@ -57,7 +57,7 @@ export const emptyCalendarSync = (): CalendarSyncState => ({
 });
 
 export const useCalendarSyncStore = create<CalendarSyncState>()(
-  persist(emptyCalendarSync, {
+  persist(createEmptyCalendarSync, {
     name: CALENDAR_SYNC_KEY,
     version: storeVersions[CALENDAR_SYNC_KEY],
     storage: persistStorage,
@@ -73,19 +73,19 @@ export const setSyncedCalendarId = (
   useCalendarSyncStore.setState({ [calendar]: id });
 };
 
-const syncedKey = (type: AssignmentEventType) =>
+const getSyncedKey = (type: AssignmentEventType) =>
   type === 'calendar'
     ? 'syncedCalendarAssignments'
     : 'syncedReminderAssignments';
 
-const writtenKey = (type: AssignmentEventType) =>
+const getWrittenKey = (type: AssignmentEventType) =>
   type === 'calendar'
     ? 'writtenCalendarAssignments'
     : 'writtenReminderAssignments';
 
 /** The events or reminders made for assignments, by assignment id. */
 export const getAssignmentEventIds = (type: AssignmentEventType) =>
-  getCalendarSync()[syncedKey(type)];
+  getCalendarSync()[getSyncedKey(type)];
 
 /** Remembers the calendar event or reminder made for an assignment. */
 export const setEventIdForAssignment = (
@@ -93,7 +93,7 @@ export const setEventIdForAssignment = (
   assignmentId: string,
   eventId: string,
 ) => {
-  const key = syncedKey(type);
+  const key = getSyncedKey(type);
   useCalendarSyncStore.setState(state => ({
     [key]: { ...state[key], [assignmentId]: eventId },
   }));
@@ -103,8 +103,8 @@ export const removeEventIdForAssignment = (
   type: AssignmentEventType,
   assignmentId: string,
 ) => {
-  const key = syncedKey(type);
-  const written = writtenKey(type);
+  const key = getSyncedKey(type);
+  const written = getWrittenKey(type);
   useCalendarSyncStore.setState(state => {
     const { [assignmentId]: _removed, ...synced } = state[key];
     const { [assignmentId]: _written, ...rest } = state[written];
@@ -114,7 +114,7 @@ export const removeEventIdForAssignment = (
 
 /** What the assignments' events or reminders were last written from. */
 export const getAssignmentsWritten = (type: AssignmentEventType) =>
-  getCalendarSync()[writtenKey(type)];
+  getCalendarSync()[getWrittenKey(type)];
 
 /**
  * Notes what these assignments' events or reminders were just written from
@@ -127,7 +127,7 @@ export const setAssignmentsWritten = (
   if (Object.keys(written).length === 0) {
     return;
   }
-  const key = writtenKey(type);
+  const key = getWrittenKey(type);
   useCalendarSyncStore.setState(state => ({
     [key]: { ...state[key], ...written },
   }));
@@ -167,12 +167,12 @@ export const clearClassWeeksWritten = () => {
 
 export const clearEventIds = (type: AssignmentEventType) => {
   useCalendarSyncStore.setState({
-    [syncedKey(type)]: {},
-    [writtenKey(type)]: {},
+    [getSyncedKey(type)]: {},
+    [getWrittenKey(type)]: {},
   });
 };
 
 /** Forgets the synced calendars and events, as when sync is turned off. */
 export const resetCalendarSync = () => {
-  useCalendarSyncStore.setState(emptyCalendarSync(), true);
+  useCalendarSyncStore.setState(createEmptyCalendarSync(), true);
 };

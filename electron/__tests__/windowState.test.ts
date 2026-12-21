@@ -6,8 +6,8 @@ import {
   ZOOM_LIMITS,
   loadWindowState,
   saveWindowState,
-  zoomForKey,
-  zoomForWheel,
+  getZoomForKey,
+  getZoomForWheel,
 } from '../windowState.ts';
 
 let file: string;
@@ -80,9 +80,9 @@ it('saves nothing where it can’t write', () => {
   ).not.toThrow();
 });
 
-describe('zoomForKey', () => {
+describe('getZoomForKey', () => {
   const press = (key: string, extra: object = {}, platform = 'win32') =>
-    zoomForKey(
+    getZoomForKey(
       {
         type: 'keyDown',
         key,
@@ -115,7 +115,7 @@ describe('zoomForKey', () => {
 
   it('stays within the zoom levels', () => {
     expect(
-      zoomForKey(
+      getZoomForKey(
         { type: 'keyDown', key: '=', control: true, meta: false, alt: false },
         ZOOM_LIMITS.max,
         'linux',
@@ -124,11 +124,11 @@ describe('zoomForKey', () => {
   });
 });
 
-describe('zoomForWheel', () => {
+describe('getZoomForWheel', () => {
   it('steps in and out as the keys do, within the zoom levels', () => {
-    expect(zoomForWheel('in', 1)).toBe(1.5);
-    expect(zoomForWheel('out', 1)).toBe(0.5);
-    expect(zoomForWheel('in', ZOOM_LIMITS.max)).toBe(ZOOM_LIMITS.max);
-    expect(zoomForWheel('out', ZOOM_LIMITS.min)).toBe(ZOOM_LIMITS.min);
+    expect(getZoomForWheel('in', 1)).toBe(1.5);
+    expect(getZoomForWheel('out', 1)).toBe(0.5);
+    expect(getZoomForWheel('in', ZOOM_LIMITS.max)).toBe(ZOOM_LIMITS.max);
+    expect(getZoomForWheel('out', ZOOM_LIMITS.min)).toBe(ZOOM_LIMITS.min);
   });
 });

@@ -29,7 +29,7 @@ import SystemIcon from 'components/SystemIcon';
 import { Text } from 'components/Text';
 import { t } from 'helpers/i18n';
 import { systemIcons, type SystemIconName } from 'helpers/systemIcons';
-import { savePaneExpanded, savedPaneExpanded } from 'navigation/paneLayout';
+import { savePaneExpanded, getSavedPaneExpanded } from 'navigation/paneLayout';
 import { useNavigationPaneSlot } from 'navigation/WindowFrame';
 import { useTheme } from 'theme';
 
@@ -51,7 +51,7 @@ for (const [name, icon] of Object.entries(systemIcons)) {
     iconByDrawable.set(icon.android, name as SystemIconName);
   }
 }
-export const tabIcon = (drawable: { uri?: string } | undefined) =>
+export const getTabIcon = (drawable: { uri?: string } | undefined) =>
   iconByDrawable.get(
     drawable?.uri?.replace(/^tab_/, '').replace(/_filled$/, '') ?? '',
   );
@@ -92,7 +92,7 @@ const PaneItem = ({
   const theme = useTheme();
   const title = options.title ?? route.name;
   const badge = options.tabBarBadge !== undefined;
-  const icon = tabIcon(options.tabBarIcon?.({ focused: selected }));
+  const icon = getTabIcon(options.tabBarIcon?.({ focused: selected }));
   const item = (
     <Pressable
       role="tab"
@@ -169,7 +169,7 @@ function TabNavigator({
   const { width } = useWindowDimensions();
   // The user's choice of the menu button, kept across launches, or the
   // window's width until they make one.
-  const [expandedChoice, setExpandedChoice] = useState(savedPaneExpanded);
+  const [expandedChoice, setExpandedChoice] = useState(getSavedPaneExpanded);
   const expanded = expandedChoice ?? width >= EXPANDED_FROM;
   const { state, descriptors, navigation, NavigationContent } =
     useNavigationBuilder<

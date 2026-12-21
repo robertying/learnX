@@ -5,7 +5,7 @@ import { getWebViewTemplate } from 'helpers/html';
 import { loadsFromWebLearning } from 'helpers/learnUrl';
 import { isElectron } from 'helpers/platform';
 import useWebSession from 'hooks/useWebSession';
-import { useTheme, webContentColors } from 'theme';
+import { useTheme, getWebContentColors } from 'theme';
 
 /**
  * Course-site HTML (a notice's body, an assignment's description) in a form
@@ -39,7 +39,7 @@ const FormWebView: React.FC<{
                 dark: theme.dark,
                 // The form row's own color shows through.
                 backgroundColor: 'transparent',
-                ...webContentColors(theme),
+                ...getWebContentColors(theme),
               }),
             }}
             onReady={() => setReady(true)}

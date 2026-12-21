@@ -116,7 +116,7 @@ const SyncCalendarSettings: React.FC<Props> = () => {
    * The footer of a sync that's on: its captions, one per line, then when it
    * last finished.
    */
-  const footer = (captions: (string | false)[], kind: SyncKind) => {
+  const getFooter = (captions: (string | false)[], kind: SyncKind) => {
     const time = lastSynced?.[kind];
     return (
       [
@@ -140,14 +140,14 @@ const SyncCalendarSettings: React.FC<Props> = () => {
   // A sync that's on but can't write is said first, with a way to fix it:
   // asking while the system still lets the app, else its settings.
   const access = useCalendarAccess();
-  const blocked = (on: boolean, state: CalendarAccess | null) =>
+  const isBlocked = (on: boolean, state: CalendarAccess | null) =>
     on && state !== null && state !== 'granted';
-  const calendarBlocked = blocked(
+  const calendarBlocked = isBlocked(
     assignmentCalendarSync || courseCalendarSync,
     access.calendar,
   );
   const remindersBlocked =
-    isApple() && blocked(assignmentReminderSync, access.reminders);
+    isApple() && isBlocked(assignmentReminderSync, access.reminders);
   const allow = (type: 'calendar' | 'reminder', state: CalendarAccess | null) =>
     state === 'denied' ? openSystemSettings('security') : access.request(type);
 
@@ -186,7 +186,7 @@ const SyncCalendarSettings: React.FC<Props> = () => {
           title={t('schedule')}
           footer={
             courseCalendarSync
-              ? footer(
+              ? getFooter(
                   [
                     t('scheduleSyncOnCaption', { type: scheduleType }),
                     // Picked days are Beijing days, as the timetable's.
@@ -252,7 +252,7 @@ const SyncCalendarSettings: React.FC<Props> = () => {
           }
           footer={
             assignmentCalendarSync
-              ? footer([t('assignmentSyncDescription')], 'calendar')
+              ? getFooter([t('assignmentSyncDescription')], 'calendar')
               : t('assignmentCalendarSyncOffCaption')
           }
         >
@@ -338,7 +338,7 @@ const SyncCalendarSettings: React.FC<Props> = () => {
             title={t('assignmentsInRemindersSection')}
             footer={
               assignmentReminderSync
-                ? footer(
+                ? getFooter(
                     [
                       t('assignmentSyncDescription'),
                       alarms.assignmentReminderAlarm &&

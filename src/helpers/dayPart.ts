@@ -5,7 +5,7 @@ export type DayPart = 'morning' | 'afternoon' | 'evening' | 'night';
  * The part of the day at `time` on the device's clock: morning from 5:00,
  * afternoon from 11:00, evening from 17:00 and night from 20:00.
  */
-export const dayPart = (time: number): DayPart => {
+export const getDayPart = (time: number): DayPart => {
   const hour = new Date(time).getHours();
   if (hour >= 5 && hour < 11) {
     return 'morning';

@@ -6,33 +6,43 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
-import { exact } from './maestroEnv.ts';
-import { byId, drawn, openCard, openTab, shown } from './steps.ts';
+import { matchExact } from './maestroEnv.ts';
+import {
+  getById,
+  waitUntilDrawn,
+  openCard,
+  openTab,
+  getShown,
+} from './steps.ts';
 
 const openSubmission = async (window: Page) => {
   await openTab(window, 'assignments');
   await openCard(window, 'MOCK_ASSIGNMENT', 'assignment-detail');
-  await shown(window.getByRole('button', { name: exact('T_submit') })).click();
-  await expect(byId(window, 'assignmentSubmission')).toBeVisible();
+  await getShown(
+    window.getByRole('button', { name: matchExact('T_submit') }),
+  ).click();
+  await expect(getById(window, 'assignmentSubmission')).toBeVisible();
   // Over the assignment's description, a web view.
-  await drawn(window);
+  await waitUntilDrawn(window);
 };
 
 /** Submits, confirmed in the dialog, and waits for it to go through. */
 const submit = async (window: Page) => {
-  await shown(window.getByRole('button', { name: exact('T_submit') })).click();
+  await getShown(
+    window.getByRole('button', { name: matchExact('T_submit') }),
+  ).click();
   await window
     .getByRole('dialog')
-    .getByRole('button', { name: exact('T_submit') })
+    .getByRole('button', { name: matchExact('T_submit') })
     .click();
   await expect(
-    shown(
+    getShown(
       window
         .getByTestId('toast')
-        .getByText(exact('T_assignmentSubmissionSucceeded')),
+        .getByText(matchExact('T_assignmentSubmissionSucceeded')),
     ),
   ).toBeVisible();
-  await expect(byId(window, 'assignmentSubmission')).toBeHidden();
+  await expect(getById(window, 'assignmentSubmission')).toBeHidden();
 };
 
 test('submits a file chosen in the open dialog', async ({
@@ -49,11 +59,13 @@ test('submits a file chosen in the open dialog', async ({
   // No choice of where from: Windows and Linux keep photos in files, so
   // Choose Attachment goes straight to the open dialog.
   await main.stub({ open: [report] });
-  await byId(window, 'pickAttachment').click();
-  await expect(byId(window, 'submissionFilename')).toBeVisible();
+  await getById(window, 'pickAttachment').click();
+  await expect(getById(window, 'submissionFilename')).toBeVisible();
   await expect(window.getByRole('dialog')).toHaveCount(0);
-  const pickAgain = shown(
-    window.getByRole('button', { name: exact('T_chooseAnotherAttachment') }),
+  const pickAgain = getShown(
+    window.getByRole('button', {
+      name: matchExact('T_chooseAnotherAttachment'),
+    }),
   );
   await expect(pickAgain).toBeVisible();
 
@@ -70,7 +82,7 @@ test('submits a file chosen in the open dialog', async ({
       (await main.record()).dialogs.filter(d => d.type === 'open'),
     )
     .toHaveLength(2);
-  await expect(byId(window, 'submissionFilename')).toBeVisible();
+  await expect(getById(window, 'submissionFilename')).toBeVisible();
 
   await submit(window);
 });
@@ -87,14 +99,16 @@ test('submits a file dropped onto the page', async ({ window, login }) => {
     );
     return transfer;
   });
-  const target = byId(window, 'pickAttachment');
+  const target = getById(window, 'pickAttachment');
   await target.dispatchEvent('dragenter', { dataTransfer: files });
   await target.dispatchEvent('dragover', { dataTransfer: files });
-  await expect(byId(window, 'file-drop-overlay')).toBeVisible();
-  await expect(shown(window.getByText(exact('T_dropToAttach')))).toBeVisible();
+  await expect(getById(window, 'file-drop-overlay')).toBeVisible();
+  await expect(
+    getShown(window.getByText(matchExact('T_dropToAttach'))),
+  ).toBeVisible();
   await target.dispatchEvent('drop', { dataTransfer: files });
-  await expect(byId(window, 'file-drop-overlay')).toBeHidden();
-  await expect(byId(window, 'submissionFilename')).toBeVisible();
+  await expect(getById(window, 'file-drop-overlay')).toBeHidden();
+  await expect(getById(window, 'submissionFilename')).toBeVisible();
 
   await submit(window);
 });
@@ -107,10 +121,10 @@ test('ignores a drag that carries no file', async ({ window, login }) => {
     transfer.setData('text/uri-list', 'https://learn.tsinghua.edu.cn/');
     return transfer;
   });
-  const target = byId(window, 'pickAttachment');
+  const target = getById(window, 'pickAttachment');
   await target.dispatchEvent('dragenter', { dataTransfer: link });
   await target.dispatchEvent('drop', { dataTransfer: link });
-  await expect(byId(window, 'file-drop-overlay')).toHaveCount(0);
+  await expect(getById(window, 'file-drop-overlay')).toHaveCount(0);
   await expect(window.getByTestId('submissionFilename')).toHaveCount(0);
 });
 
@@ -121,17 +135,19 @@ test('keeps the submission, in its sheet, when the window narrows', async ({
 }) => {
   await login();
   await openSubmission(window);
-  await byId(window, 'submissionContent').fill('My answer');
+  await getById(window, 'submissionContent').fill('My answer');
 
   // Too narrow for the detail pane: the assignment goes onto the list and
   // the submission into its sheet, with what was typed.
   await app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0].setSize(600, 800),
   );
-  const close = shown(window.getByRole('button', { name: exact('T_close') }));
+  const close = getShown(
+    window.getByRole('button', { name: matchExact('T_close') }),
+  );
   await expect(close).toBeVisible();
-  await expect(byId(window, 'submissionContent')).toHaveValue('My answer');
+  await expect(getById(window, 'submissionContent')).toHaveValue('My answer');
   await close.click();
-  await expect(byId(window, 'assignmentSubmission')).toBeHidden();
-  await expect(byId(window, 'assignment-detail')).toBeVisible();
+  await expect(getById(window, 'assignmentSubmission')).toBeHidden();
+  await expect(getById(window, 'assignment-detail')).toBeVisible();
 });

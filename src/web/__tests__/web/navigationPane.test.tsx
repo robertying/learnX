@@ -8,7 +8,7 @@ import FluentRoot from 'web/FluentRoot';
 import {
   createNativeBottomTabNavigator,
   EXPANDED_FROM,
-  tabIcon,
+  getTabIcon,
 } from 'web/packages/navigationPane';
 
 // The in-memory store the phones' tests use, for the Electron app's.
@@ -164,8 +164,8 @@ it('lists every tab, Settings too, and says its badge', () => {
 });
 
 it("finds a tab's icon from its Android drawable name", () => {
-  expect(tabIcon({ uri: 'tab_notifications_filled' })).toBe('notices');
-  expect(tabIcon({ uri: 'tab_folder' })).toBe('files');
-  expect(tabIcon({ uri: 'tab_unknown' })).toBeUndefined();
-  expect(tabIcon(undefined)).toBeUndefined();
+  expect(getTabIcon({ uri: 'tab_notifications_filled' })).toBe('notices');
+  expect(getTabIcon({ uri: 'tab_folder' })).toBe('files');
+  expect(getTabIcon({ uri: 'tab_unknown' })).toBeUndefined();
+  expect(getTabIcon(undefined)).toBeUndefined();
 });

@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
-import { loginRetryDelay } from 'helpers/loginRetry';
+import { getLoginRetryDelay } from 'helpers/loginRetry';
 
 /**
  * The SSO server turned the saved login down: a wrong password (as after a
@@ -121,7 +121,7 @@ export const parseLegacyAuth = (raw: string | null): Credentials | null => {
     if (!outer || typeof outer !== 'object') {
       return null;
     }
-    const field = (key: string) => {
+    const readField = (key: string) => {
       const value = (outer as Record<string, unknown>)[key];
       if (typeof value !== 'string') {
         return '';
@@ -130,11 +130,11 @@ export const parseLegacyAuth = (raw: string | null): Credentials | null => {
       return typeof inner === 'string' ? inner : '';
     };
     const credentials: Credentials = {
-      username: field('username'),
-      password: field('password'),
-      fingerPrint: field('fingerPrint'),
-      fingerGenPrint: field('fingerGenPrint'),
-      fingerGenPrint3: field('fingerGenPrint3'),
+      username: readField('username'),
+      password: readField('password'),
+      fingerPrint: readField('fingerPrint'),
+      fingerGenPrint: readField('fingerGenPrint'),
+      fingerGenPrint3: readField('fingerGenPrint3'),
     };
     return isCredentials(credentials) ? credentials : null;
   } catch {
@@ -239,11 +239,11 @@ export const clearCredentials = async () => {
 export const REFUSED_LOGIN_RETRY_MS = 24 * 60 * 60 * 1000;
 
 /** Why the server turned the saved login down, if it did. */
-export const savedLoginRefusal = () => getCredentials()?.refused;
+export const getSavedLoginRefusal = () => getCredentials()?.refused;
 
 /** Whether a refused saved login may be tried again by itself now. */
-export const refusedLoginRetryDue = (now = Date.now()) => {
-  const refused = savedLoginRefusal();
+export const isRefusedLoginRetryDue = (now = Date.now()) => {
+  const refused = getSavedLoginRefusal();
   return !!refused && now - refused.at >= REFUSED_LOGIN_RETRY_MS;
 };
 
@@ -267,12 +267,12 @@ export const noteSavedLoginRefused = async (
  * A login the app asks for, as when it opens or a list is refreshed, doesn't
  * wait.
  */
-export const unrecognizedLoginRetryDue = (now = Date.now()) => {
+export const isUnrecognizedLoginRetryDue = (now = Date.now()) => {
   const unrecognized = getCredentials()?.unrecognized;
   return (
     !unrecognized ||
     now - unrecognized.at >=
-      loginRetryDelay(unrecognized.count - 1, 'unrecognized')
+      getLoginRetryDelay(unrecognized.count - 1, 'unrecognized')
   );
 };
 

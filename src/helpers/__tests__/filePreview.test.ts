@@ -4,8 +4,8 @@ import * as quickLook from 'modules/quicklook';
 import {
   canRenderInElectron,
   isPreviewLoad,
-  needWhiteBackground,
-  previewKind,
+  needsWhiteBackground,
+  getPreviewKind,
 } from 'helpers/filePreview';
 
 jest.mock('constants/DeviceInfo', () => ({
@@ -28,36 +28,36 @@ const documents = [
   'numbers',
 ];
 
-describe('needWhiteBackground', () => {
+describe('needsWhiteBackground', () => {
   it('is on for Word and Excel files only', () => {
-    expect(needWhiteBackground('docx')).toBe(true);
-    expect(needWhiteBackground('xls')).toBe(true);
-    expect(needWhiteBackground('pptx')).toBe(false);
-    expect(needWhiteBackground('pdf')).toBe(false);
-    expect(needWhiteBackground(null)).toBe(false);
+    expect(needsWhiteBackground('docx')).toBe(true);
+    expect(needsWhiteBackground('xls')).toBe(true);
+    expect(needsWhiteBackground('pptx')).toBe(false);
+    expect(needsWhiteBackground('pdf')).toBe(false);
+    expect(needsWhiteBackground(null)).toBe(false);
   });
 });
 
-describe('previewKind', () => {
+describe('getPreviewKind', () => {
   it('shows PDFs with the PDF viewer everywhere', () => {
-    expect(previewKind('pdf')).toBe('pdf');
+    expect(getPreviewKind('pdf')).toBe('pdf');
     jest.mocked(DeviceInfo.isMac).mockReturnValue(true);
-    expect(previewKind('pdf')).toBe('pdf');
+    expect(getPreviewKind('pdf')).toBe('pdf');
     jest.replaceProperty(Platform, 'OS', 'android');
-    expect(previewKind('pdf')).toBe('pdf');
+    expect(getPreviewKind('pdf')).toBe('pdf');
   });
 
   it('shows what WebKit draws in the web view on iOS and Mac', () => {
     for (const ext of ['png', 'jpg', 'mp4', 'mp3', 'txt', 'html', 'svg']) {
-      expect(previewKind(ext)).toBe('web');
+      expect(getPreviewKind(ext)).toBe('web');
     }
     jest.mocked(DeviceInfo.isMac).mockReturnValue(true);
-    expect(previewKind('png')).toBe('web');
+    expect(getPreviewKind('png')).toBe('web');
   });
 
   it("shows Office and iWork documents in iOS's web view", () => {
     for (const ext of documents) {
-      expect(previewKind(ext)).toBe('web');
+      expect(getPreviewKind(ext)).toBe('web');
     }
   });
 
@@ -69,18 +69,18 @@ describe('previewKind', () => {
       true,
     );
     for (const ext of documents) {
-      expect(previewKind(ext)).toBe('quickLook');
+      expect(getPreviewKind(ext)).toBe('quickLook');
     }
   });
 
   it('shows PDFs and pictures in the Electron app', () => {
     jest.replaceProperty(Platform, 'OS', 'web');
-    expect(previewKind('pdf')).toBe('pdf');
-    expect(previewKind('png')).toBe('web');
-    expect(previewKind('JPG')).toBe('web');
-    expect(previewKind('svg')).toBeNull();
-    expect(previewKind('docx')).toBeNull();
-    expect(previewKind(null)).toBeNull();
+    expect(getPreviewKind('pdf')).toBe('pdf');
+    expect(getPreviewKind('png')).toBe('web');
+    expect(getPreviewKind('JPG')).toBe('web');
+    expect(getPreviewKind('svg')).toBeNull();
+    expect(getPreviewKind('docx')).toBeNull();
+    expect(getPreviewKind(null)).toBeNull();
     expect(canRenderInElectron('pdf')).toBe(true);
     expect(canRenderInElectron(undefined)).toBe(false);
   });
@@ -88,25 +88,25 @@ describe('previewKind', () => {
   it("shows the info of Office and iWork documents on a Mac without Quick Look's plugin", () => {
     jest.mocked(DeviceInfo.isMac).mockReturnValue(true);
     for (const ext of documents) {
-      expect(previewKind(ext)).toBeNull();
+      expect(getPreviewKind(ext)).toBeNull();
     }
-    expect(previewKind('png')).toBe('web');
+    expect(getPreviewKind('png')).toBe('web');
   });
 
   it('shows the info of anything else', () => {
-    expect(previewKind('zip')).toBeNull();
-    expect(previewKind('nope')).toBeNull();
-    expect(previewKind('')).toBeNull();
-    expect(previewKind(null)).toBeNull();
-    expect(previewKind(undefined)).toBeNull();
+    expect(getPreviewKind('zip')).toBeNull();
+    expect(getPreviewKind('nope')).toBeNull();
+    expect(getPreviewKind('')).toBeNull();
+    expect(getPreviewKind(null)).toBeNull();
+    expect(getPreviewKind(undefined)).toBeNull();
     jest.mocked(DeviceInfo.isMac).mockReturnValue(true);
-    expect(previewKind('zip')).toBeNull();
+    expect(getPreviewKind('zip')).toBeNull();
   });
 
   it('previews only PDFs on Android', () => {
     jest.replaceProperty(Platform, 'OS', 'android');
-    expect(previewKind('png')).toBeNull();
-    expect(previewKind('docx')).toBeNull();
+    expect(getPreviewKind('png')).toBeNull();
+    expect(getPreviewKind('docx')).toBeNull();
   });
 });
 

@@ -3,13 +3,13 @@
 // the split views, so a detail opens beside its list instead of over it.
 import type { Locator, Page } from '@playwright/test';
 import { expect } from './fixtures.ts';
-import { exact, text } from './maestroEnv.ts';
+import { matchExact, matchText } from './maestroEnv.ts';
 
 /**
  * The first of these that shows: tabs and split panes stay mounted when
  * hidden, so only what's on screen counts.
  */
-export const shown = (locator: Locator) =>
+export const getShown = (locator: Locator) =>
   locator.filter({ visible: true }).first();
 
 /**
@@ -20,12 +20,13 @@ export const shown = (locator: Locator) =>
  * submission page pushed over an assignment's description) could reach the
  * web view, a frame late. A screenshot waits for a new frame.
  */
-export const drawn = async (window: Page) => {
+export const waitUntilDrawn = async (window: Page) => {
   await window.screenshot();
 };
 
 /** An element by its testID, where it shows. */
-export const byId = (window: Page, id: string) => shown(window.getByTestId(id));
+export const getById = (window: Page, id: string) =>
+  getShown(window.getByTestId(id));
 
 export type Tab =
   | 'today'
@@ -45,15 +46,15 @@ export const openTab = async (window: Page, tab: Tab) => {
 };
 
 /** A card by a mock item's text (`MOCK_NOTICE`), where it shows. */
-export const card = (window: Page, mock: string) =>
-  shown(window.getByRole('button', { name: text(mock) }));
+export const getCard = (window: Page, mock: string) =>
+  getShown(window.getByRole('button', { name: matchText(mock) }));
 
 /** subflows/open.yaml: opens a card and waits for its detail. */
 export const openCard = async (window: Page, mock: string, detail: string) => {
-  await card(window, mock).click();
-  await expect(byId(window, detail)).toBeVisible();
+  await getCard(window, mock).click();
+  await expect(getById(window, detail)).toBeVisible();
   // It may have replaced a page with a web view.
-  await drawn(window);
+  await waitUntilDrawn(window);
 };
 
 /**
@@ -61,7 +62,7 @@ export const openCard = async (window: Page, mock: string, detail: string) => {
  * the native menu a right-click shows (recorded by the main process's
  * stand-in, which clicks the item).
  */
-export const cardAction = async (
+export const chooseCardAction = async (
   window: Page,
   main: {
     record: () => Promise<{ menus: { labels: string[] }[] }>;
@@ -71,11 +72,11 @@ export const cardAction = async (
   action: string,
 ) => {
   const shownMenus = (await main.record()).menus.length;
-  await card(window, mock).click({ button: 'right' });
+  await getCard(window, mock).click({ button: 'right' });
   await expect
     .poll(async () => (await main.record()).menus.length)
     .toBeGreaterThan(shownMenus);
-  await main.chooseMenuItem(exact(action));
+  await main.chooseMenuItem(matchExact(action));
 };
 
 /**
@@ -93,17 +94,17 @@ export const openMenu = async (window: Page, button: Locator) => {
 export const filter = async (window: Page, choice: string) => {
   await openMenu(
     window,
-    shown(window.getByRole('button', { name: exact('T_filter') })),
+    getShown(window.getByRole('button', { name: matchExact('T_filter') })),
   );
   await window
-    .getByRole('menuitemradio', { name: new RegExp(text(choice).source) })
+    .getByRole('menuitemradio', { name: new RegExp(matchText(choice).source) })
     .click();
 };
 
 /** subflows/settings.yaml: the Settings tab. */
 export const openSettings = async (window: Page) => {
   await openTab(window, 'settings');
-  await expect(byId(window, 'settings-list')).toBeVisible();
+  await expect(getById(window, 'settings-list')).toBeVisible();
 };
 
 /** subflows/settings-page.yaml: a Settings row and the page it opens. */
@@ -112,8 +113,8 @@ export const openSettingsPage = async (
   row: string,
   page: string,
 ) => {
-  await byId(window, row).click();
-  await expect(byId(window, page)).toBeVisible();
+  await getById(window, row).click();
+  await expect(getById(window, page)).toBeVisible();
 };
 
 /**
@@ -122,7 +123,7 @@ export const openSettingsPage = async (
  * what opens as a sheet on the phone (the submission page, courseX).
  */
 export const goBack = async (window: Page) => {
-  await shown(window.getByRole('link', { name: /, back$/ })).click();
+  await getShown(window.getByRole('link', { name: /, back$/ })).click();
 };
 
 /**
@@ -130,15 +131,15 @@ export const goBack = async (window: Page) => {
  * covers it (a narrow window); a wide one shows pages beside it.
  */
 export const backToSettings = async (window: Page) => {
-  if (!(await byId(window, 'settings-list').isVisible())) {
+  if (!(await getById(window, 'settings-list').isVisible())) {
     await goBack(window);
   }
-  await expect(byId(window, 'settings-list')).toBeVisible();
+  await expect(getById(window, 'settings-list')).toBeVisible();
 };
 
 /** The switch of a toggle row by its testID. */
-export const toggleOf = (window: Page, id: string) =>
-  byId(window, id)
+export const getToggle = (window: Page, id: string) =>
+  getById(window, id)
     .getByRole('switch')
     .or(window.locator(`[data-testid="${id}"][role="switch"]`))
     .first();
@@ -153,11 +154,11 @@ export const toggle = async (
   on: boolean,
   confirm?: string,
 ) => {
-  const control = toggleOf(window, id);
+  const control = getToggle(window, id);
   await control.scrollIntoViewIfNeeded();
   await control.click();
   if (confirm) {
-    await window.getByRole('button', { name: exact(confirm) }).click();
+    await window.getByRole('button', { name: matchExact(confirm) }).click();
   }
   if (on) {
     await expect(control).toBeChecked();
@@ -168,8 +169,10 @@ export const toggle = async (
 
 /** subflows/search.yaml: searches from the list's header. */
 export const search = async (window: Page, term: string) => {
-  await shown(window.getByRole('button', { name: exact('T_search') })).click();
-  const box = shown(window.getByTestId('search-box'));
+  await getShown(
+    window.getByRole('button', { name: matchExact('T_search') }),
+  ).click();
+  const box = getShown(window.getByTestId('search-box'));
   await box.fill(term);
   return box;
 };

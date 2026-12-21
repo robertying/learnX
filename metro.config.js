@@ -28,8 +28,8 @@ process.env.EXPO_UNSTABLE_TREE_SHAKING = '1';
 // effect on the next Metro start, without --reset-cache. Over-the-air updates
 // and the Electron app's web build use this cache, as every checkout on the
 // computer shares it; the store builds start from an empty one.
-const inlinedInputsHash = () => {
-  const folderFiles = (/** @type {string} */ dir) =>
+const hashInlinedInputs = () => {
+  const listFolderFiles = (/** @type {string} */ dir) =>
     fs
       .readdirSync(path.join(__dirname, dir))
       .sort()
@@ -37,8 +37,8 @@ const inlinedInputsHash = () => {
   const files = [
     path.join(__dirname, '.env'),
     path.join(__dirname, 'pnpm-lock.yaml'),
-    ...folderFiles('src/helpers/preval'),
-    ...folderFiles('babel'),
+    ...listFolderFiles('src/helpers/preval'),
+    ...listFolderFiles('babel'),
   ];
   const hash = crypto.createHash('sha256');
   // babel/inline-env.js reads it too (E2E builds).
@@ -87,7 +87,7 @@ const toolCaches = /[\\/]node_modules[\\/]\.cache[\\/]/;
 /** @type {ReturnType<typeof getDefaultConfig>} */
 const config = {
   ...defaultConfig,
-  cacheVersion: inlinedInputsHash(),
+  cacheVersion: hashInlinedInputs(),
   resolver: {
     ...defaultConfig.resolver,
     // Watchman serves a checkout inside another watched one (a git worktree

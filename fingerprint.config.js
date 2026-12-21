@@ -43,7 +43,7 @@ const fileHookTransform = (source, chunk, isEndOfFile, encoding) => {
 };
 
 /** A path as a glob pattern that matches only it. */
-const asGlob = file => file.replace(/[\\[\]{}()*?!+@]/g, '\\$&');
+const escapeGlob = file => file.replace(/[\\[\]{}()*?!+@]/g, '\\$&');
 
 /**
  * Git-ignored files in the native folders: what Xcode, Android Studio, a build
@@ -52,7 +52,7 @@ const asGlob = file => file.replace(/[\\[\]{}()*?!+@]/g, '\\$&');
  * matches CI's. Native packages under node_modules (also git-ignored) still
  * count.
  */
-const gitIgnored = () => {
+const listGitIgnored = () => {
   let listed;
   try {
     listed = execFileSync(
@@ -80,7 +80,7 @@ const gitIgnored = () => {
       .split('\0')
       .filter(Boolean)
       // As glob patterns, matching a folder's files
-      .map(asGlob)
+      .map(escapeGlob)
       .map(file => (file.endsWith('/') ? `${file}**/*` : file))
   );
 };
@@ -116,18 +116,18 @@ const hasNativeCode = (packageJson, files) =>
  * The package and version a pnpm patch file is for, from the name
  * `pnpm patch-commit` gives it (`@expo__ui@58.0.29.patch`).
  */
-const patchedPackage = fileName => {
+const parsePatchName = fileName => {
   const match = /^(.+)@([^@/]+)\.patch$/.exec(fileName);
   return match && { name: match[1].replace('__', '/'), version: match[2] };
 };
 
 /** A folder's files, relative to it, leaving out node_modules. */
-const filesIn = (dir, prefix = '') =>
+const listFiles = (dir, prefix = '') =>
   readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
     entry.isDirectory()
       ? entry.name === 'node_modules'
         ? []
-        : filesIn(path.join(dir, entry.name), `${prefix}${entry.name}/`)
+        : listFiles(path.join(dir, entry.name), `${prefix}${entry.name}/`)
       : [`${prefix}${entry.name}`],
   );
 
@@ -136,9 +136,9 @@ const filesIn = (dir, prefix = '') =>
  * update ships, so they don't make a build's native code any different. A
  * patch whose package isn't installed at the version it patches still counts.
  */
-const jsOnlyPatches = (root = __dirname) =>
+const listJsOnlyPatches = (root = __dirname) =>
   readdirSync(path.join(root, 'patches')).filter(fileName => {
-    const patched = patchedPackage(fileName);
+    const patched = parsePatchName(fileName);
     if (!patched) {
       return false;
     }
@@ -153,7 +153,7 @@ const jsOnlyPatches = (root = __dirname) =>
     }
     return (
       packageJson.version === patched.version &&
-      !hasNativeCode(packageJson, filesIn(dir))
+      !hasNativeCode(packageJson, listFiles(dir))
     );
   });
 
@@ -192,15 +192,15 @@ module.exports = {
     'modules/*/android/src/test/**/*',
     'android/app/src/test/**/*',
     'android/patch-tests/**/*',
-    ...jsOnlyPatches().map(fileName => asGlob(`patches/${fileName}`)),
-    ...gitIgnored(),
+    ...listJsOnlyPatches().map(fileName => escapeGlob(`patches/${fileName}`)),
+    ...listGitIgnored(),
   ],
 };
 
 // For the tests
 Object.assign(module.exports, {
-  asGlob,
+  escapeGlob,
   hasNativeCode,
-  jsOnlyPatches,
-  patchedPackage,
+  listJsOnlyPatches,
+  parsePatchName,
 });

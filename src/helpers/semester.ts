@@ -24,5 +24,5 @@ export const getSemesterTextFromId = (semesterId: string) => {
  * between the years where the English name has a dash, so the folder keeps
  * the name earlier exports gave it and exporting again updates it.
  */
-export const semesterFolderName = (semesterId: string) =>
+export const getSemesterFolderName = (semesterId: string) =>
   getSemesterTextFromId(semesterId).replace('–', '-');

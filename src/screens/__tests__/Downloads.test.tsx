@@ -19,7 +19,7 @@ import { exportDownloads } from 'services/files/export';
 import { t } from 'helpers/i18n';
 import { toast } from 'components/Toast';
 import Downloads from 'screens/Downloads';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 import { OTA_AWAY_MS, updateOnReturn } from 'services/ota';
 import { resetReloadHolds } from 'services/reload';
 
@@ -42,7 +42,7 @@ const courses = [
   { courseId: 'c2', courseName: '物理', count: 3, size: 2000 },
 ];
 
-const renderScreen = () => render(<Downloads {...screenProps()} />);
+const renderScreen = () => render(<Downloads {...buildScreenProps()} />);
 
 let alert: jest.SpyInstance;
 beforeEach(() => {

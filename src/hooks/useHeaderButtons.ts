@@ -1,6 +1,9 @@
 import { useLayoutEffect } from 'react';
 import type { NavigationProp, ParamListBase } from '@react-navigation/native';
-import { type HeaderButton, headerButtons } from 'navigation/headerButtons';
+import {
+  type HeaderButton,
+  buildHeaderButtons,
+} from 'navigation/headerButtons';
 import useLatest from 'hooks/useLatest';
 
 /**
@@ -8,7 +11,7 @@ import useLatest from 'hooks/useLatest';
  * is drawn so they never appear a frame late. Each button's `onPress` is
  * called as it is at the time of the press, so callers pass plain functions;
  * the header is only set again when what the buttons show changes. Falsy
- * entries are left out, as in `headerButtons`.
+ * entries are left out, as in `buildHeaderButtons`.
  */
 const useHeaderButtons = (
   navigation: Pick<NavigationProp<ParamListBase>, 'setOptions'>,
@@ -25,7 +28,7 @@ const useHeaderButtons = (
   useLayoutEffect(() => {
     const described: Omit<HeaderButton, 'onPress'>[] = JSON.parse(look);
     navigation.setOptions(
-      headerButtons(
+      buildHeaderButtons(
         side,
         described.map(button => ({
           ...button,

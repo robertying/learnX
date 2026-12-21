@@ -9,27 +9,27 @@ import {
   type FormatKey,
 } from 'helpers/i18n';
 import { getTargetUrl } from 'helpers/openTarget';
-import { classTimeRange } from 'helpers/schedule';
-import { beijingWallClock } from 'helpers/serverTime';
-import { UpcomingClass, upNextTimes } from 'helpers/upNext';
-import { deadlineUrgencyTimes } from 'helpers/assignments';
+import { formatClassTimeRange } from 'helpers/schedule';
+import { toBeijingWallClock } from 'helpers/serverTime';
+import { UpcomingClass, getUpNextTimes } from 'helpers/upNext';
+import { getDeadlineUrgencyTimes } from 'helpers/assignments';
 import {
-  deadlineTimeline,
-  upcomingDeadlines,
+  buildDeadlineTimeline,
+  getUpcomingDeadlines,
   UpcomingDeadlines,
 } from 'helpers/widgetDeadlines';
 import type { DeadlineWidgetProps, UpNextWidgetProps } from 'widgets/props';
 import { isAndroid, isApple } from 'helpers/platform';
 
 // Each layout imports only its own platform's @expo/ui components.
-const deadlinesWidget = (): Widget<DeadlineWidgetProps> | undefined =>
+const getDeadlinesWidget = (): Widget<DeadlineWidgetProps> | undefined =>
   isApple()
     ? require('./Deadlines').default
     : isAndroid()
       ? require('./Deadlines.android').default
       : undefined;
 
-const upNextWidget = (): Widget<UpNextWidgetProps> | undefined =>
+const getUpNextWidget = (): Widget<UpNextWidgetProps> | undefined =>
   isApple()
     ? require('./UpNext').default
     : isAndroid()
@@ -37,12 +37,12 @@ const upNextWidget = (): Widget<UpNextWidgetProps> | undefined =>
       : undefined;
 
 /** The app's language, for the countdowns iOS draws in the widgets. */
-const widgetLocale = () => (isLocaleChinese() ? 'zh_Hans' : 'en');
+const getWidgetLocale = () => (isLocaleChinese() ? 'zh_Hans' : 'en');
 
-const deadlineProps = (deadlines: UpcomingDeadlines['deadlines']) =>
+const buildDeadlineProps = (deadlines: UpcomingDeadlines['deadlines']) =>
   deadlines.map(d => ({
     ...d,
-    ...deadlineUrgencyTimes(d.deadline),
+    ...getDeadlineUrgencyTimes(d.deadline),
     due: formatDate(d.deadline, 'shortDateTimeFormat'),
     url: getTargetUrl({ type: 'assignment', id: d.id }),
   }));
@@ -51,12 +51,12 @@ const toProps = ({
   deadlines,
   total,
 }: UpcomingDeadlines): DeadlineWidgetProps => ({
-  deadlines: deadlineProps(deadlines),
+  deadlines: buildDeadlineProps(deadlines),
   total,
   title: t('widgetDeadlines'),
   empty: t('widgetNoDeadlines'),
   url: getTargetUrl({ type: 'assignment' }),
-  locale: widgetLocale(),
+  locale: getWidgetLocale(),
 });
 
 /**
@@ -82,13 +82,13 @@ export function updateDeadlineWidget(
   assignments: Assignment[],
   { hiddenCourses, archived }: { hiddenCourses: string[]; archived: string[] },
 ) {
-  const widget = deadlinesWidget();
+  const widget = getDeadlinesWidget();
   if (!widget) {
     return;
   }
   const options = { hiddenCourses, archived, limit: WIDGET_DEADLINES };
   if (isApple()) {
-    const timeline = deadlineTimeline(assignments, options).map(entry => ({
+    const timeline = buildDeadlineTimeline(assignments, options).map(entry => ({
       date: entry.date,
       props: toProps(entry.deadlines),
     }));
@@ -105,7 +105,7 @@ export function updateDeadlineWidget(
   } else {
     // No timelines: the layout drops what has passed by its own clock as
     // it's redrawn, so it gets a few more than it shows.
-    const props = toProps(upcomingDeadlines(assignments, options));
+    const props = toProps(getUpcomingDeadlines(assignments, options));
     const key = JSON.stringify(props);
     if (key === lastDeadlines) {
       return;
@@ -116,11 +116,13 @@ export function updateDeadlineWidget(
 }
 
 /** The Up Next widget's props, for the classes still ahead. */
-export const upNextProps = (classes: UpcomingClass[]): UpNextWidgetProps => ({
+export const buildUpNextProps = (
+  classes: UpcomingClass[],
+): UpNextWidgetProps => ({
   classes: classes.map(c => {
     // Beijing times and days, as Today and Schedule show them
-    const start = beijingWallClock(c.start);
-    const time = classTimeRange(c);
+    const start = toBeijingWallClock(c.start);
+    const time = formatClassTimeRange(c);
     const startTime = formatTime(start);
     const withDay = (key: FormatKey, at: string) =>
       formatDate(start, key, { time: formatLiteral(at) });
@@ -153,7 +155,7 @@ export const upNextProps = (classes: UpcomingClass[]): UpNextWidgetProps => ({
   endsIn: t('widgetEndsIn'),
   noClasses: t('widgetNoClasses'),
   url: getTargetUrl({ type: 'today' }),
-  locale: widgetLocale(),
+  locale: getWidgetLocale(),
 });
 
 /** What the Up Next widget was last given, so unchanged props are skipped. */
@@ -169,18 +171,18 @@ let lastUpNext: string | undefined;
  * has no timelines; its widget redraws every half hour.
  */
 export function updateUpNextWidget(classes: UpcomingClass[] = []) {
-  const widget = upNextWidget();
+  const widget = getUpNextWidget();
   if (!widget) {
     return;
   }
-  const props = upNextProps(classes);
+  const props = buildUpNextProps(classes);
   const key = JSON.stringify(props);
   if (key === lastUpNext) {
     return;
   }
   if (isApple()) {
     widget.updateTimeline(
-      upNextTimes(classes).map(date => ({ date: new Date(date), props })),
+      getUpNextTimes(classes).map(date => ({ date: new Date(date), props })),
     );
   } else {
     widget.updateSnapshot(props);

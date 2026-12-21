@@ -13,7 +13,7 @@ import {
 } from '@expo/ui/swift-ui/modifiers';
 import { systemIcons } from 'helpers/systemIcons';
 import {
-  browserToolbarItems,
+  buildBrowserToolbarItems,
   type BrowserToolbarProps,
 } from './BrowserToolbar.shared';
 import DeviceInfo from 'constants/DeviceInfo';
@@ -58,7 +58,7 @@ const BrowserToolbar: React.FC<BrowserToolbarProps> = props => {
     >
       <ThemedHost matchContents>
         <HStack spacing={4} modifiers={capsuleModifiers}>
-          {browserToolbarItems(props).map(item => (
+          {buildBrowserToolbarItems(props).map(item => (
             <Button
               key={item.icon}
               systemImage={systemIcons[item.icon].ios}

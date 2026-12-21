@@ -16,14 +16,14 @@ import {
   noteSavedLoginAccepted,
   noteSavedLoginRefused,
   noteSavedLoginUnrecognized,
-  refusedLoginRetryDue,
-  savedLoginRefusal,
-  unrecognizedLoginRetryDue,
+  isRefusedLoginRetryDue,
+  getSavedLoginRefusal,
+  isUnrecognizedLoginRetryDue,
 } from 'data/credentials';
-import { mockSource, mockTimeScale } from 'data/mockSource';
+import { mockSource, getMockTimeScale } from 'data/mockSource';
 import { noteLoginFailure, REMEMBERED } from 'data/loginFailures';
 import Urls from 'constants/Urls';
-import { loginFailureOf } from 'helpers/errors';
+import { getLoginFailure } from 'helpers/errors';
 import { isLearnUrl } from 'helpers/learnUrl';
 import { isMockUser } from 'helpers/mock';
 import {
@@ -103,9 +103,10 @@ const isMockSession = () =>
 
 /**
  * What the app's quiet login retries are scaled by: the mock server's
- * `mockTimeScale` in a mock session, else 1.
+ * `getMockTimeScale` in a mock session, else 1.
  */
-export const retryDelayScale = () => (isMockSession() ? mockTimeScale() : 1);
+export const getRetryDelayScale = () =>
+  isMockSession() ? getMockTimeScale() : 1;
 
 /** Forgets which server the session used, e.g. on logout. */
 export const endSession = () => {
@@ -113,7 +114,7 @@ export const endSession = () => {
 };
 
 /** A file's bytes, for an upload in the Electron app. */
-const fileBlob = async (uri: string, type: string) => {
+const readFileBlob = async (uri: string, type: string) => {
   const { File } =
     require('expo-file-system') as typeof import('expo-file-system');
   const bytes = await new File(uri).bytes();
@@ -151,7 +152,7 @@ const realRequests: Omit<AppSource, keyof DataSource> = {
       attachment: attachment && {
         filename: attachment.name,
         content: electron
-          ? await fileBlob(attachment.uri, type)
+          ? await readFileBlob(attachment.uri, type)
           : { uri: attachment.uri, type },
       },
       removeAttachment: remove,
@@ -176,11 +177,11 @@ const refusalReasons: Record<LoginRefusal['failure'], FailReason> = {
  * in the foreground may try it once more, in case the refusal was a passing
  * answer; never a background task.
  */
-const rememberedRefusal = (): ApiError | undefined => {
-  const refused = savedLoginRefusal();
+const getRememberedRefusal = (): ApiError | undefined => {
+  const refused = getSavedLoginRefusal();
   if (
     !refused ||
-    (AppState.currentState === 'active' && refusedLoginRetryDue())
+    (AppState.currentState === 'active' && isRefusedLoginRetryDue())
   ) {
     return undefined;
   }
@@ -199,8 +200,8 @@ let loginAskedFor = false;
  * password again: a background sync runs every 15 minutes, and the answer may
  * be the server turning the login down in a way the app can't read.
  */
-const rememberedUnrecognized = (): ApiError | undefined =>
-  loginAskedFor || unrecognizedLoginRetryDue()
+const getRememberedUnrecognized = (): ApiError | undefined =>
+  loginAskedFor || isUnrecognizedLoginRetryDue()
     ? undefined
     : { reason: FailReason.UNEXPECTED_ID_RESPONSE, extra: REMEMBERED };
 
@@ -224,12 +225,12 @@ const noteSavedLogin = (tokenBefore: string, error?: unknown) => {
     void noteSavedLoginAccepted().catch(() => {});
   } else if ((error as ApiError | undefined)?.extra === REMEMBERED) {
     // Nothing the server said just now.
-  } else if (loginFailureOf(error) === 'unrecognized') {
+  } else if (getLoginFailure(error) === 'unrecognized') {
     void noteSavedLoginUnrecognized().catch(() => {});
   } else if (isRefusedLogin(error) && !notedRefusals.has(error as ApiError)) {
     notedRefusals.add(error as ApiError);
     void noteSavedLoginRefused(
-      loginFailureOf(error) as LoginRefusal['failure'],
+      getLoginFailure(error) as LoginRefusal['failure'],
     ).catch(() => {});
   }
 };
@@ -297,7 +298,7 @@ export const dataSource = new Proxy({} as AppSource, {
  * Whether changes to the account stay on the phone for now: a debug build
  * with a real account, until the Debug page's "Allow Server Writes" is on.
  */
-export const serverWritesBlocked = () =>
+export const areServerWritesBlocked = () =>
   !isMockSession() && !getServerWritesAllowed();
 
 /**
@@ -413,9 +414,9 @@ const helper = new Learn2018Helper({
   clearLoginCookies: () => clearLoginCookies(),
   // Android's download client has no cookie jar, so downloads carry the
   // Web Learning cookies in a header; iOS sends them from the shared store.
-  cookieHeader: () => (isAndroid() ? learnCookieHeader() : undefined),
+  cookieHeader: () => (isAndroid() ? getLearnCookieHeader() : undefined),
   provider: () => {
-    const remembered = rememberedRefusal() ?? rememberedUnrecognized();
+    const remembered = getRememberedRefusal() ?? getRememberedUnrecognized();
     if (remembered) {
       throw remembered;
     }
@@ -431,7 +432,7 @@ const helper = new Learn2018Helper({
 });
 
 /** The Web Learning cookies as a `Cookie` header. */
-const learnCookieHeader = async () => {
+const getLearnCookieHeader = async () => {
   const cookies = await CookieManager.get(Urls.learn);
   return Object.values(cookies)
     .map(({ name, value }) => `${name}=${value}`)

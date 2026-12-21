@@ -1,5 +1,5 @@
 import * as Updates from 'expo-updates';
-import { languageChanged } from 'helpers/i18n';
+import { hasLanguageChanged } from 'helpers/i18n';
 import { isAndroid } from 'helpers/platform';
 import {
   forgetWindowLinksForReload,
@@ -49,7 +49,7 @@ export const reloadJs = async () => {
 
 /**
  * Android: starts the JS again when the app's language changed under it
- * (`languageChanged`), so nothing stays in the old language. Called when the
+ * (`hasLanguageChanged`), so nothing stays in the old language. Called when the
  * app comes back and when its window is made anew, which is how Android
  * applies the change. Waits for a later return while something holds a
  * reload (`holdReload`). Resolves true when the reload is starting. Debug
@@ -60,7 +60,7 @@ export const reloadOnLanguageChange = async () => {
     !isAndroid() ||
     !Updates.isEnabled ||
     reloadHeld() ||
-    !languageChanged()
+    !hasLanguageChanged()
   ) {
     return false;
   }

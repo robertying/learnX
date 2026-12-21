@@ -1,4 +1,4 @@
-import { forwardedKey, isAppShortcut } from '../shortcuts.ts';
+import { toForwardedKey, isAppShortcut } from '../shortcuts.ts';
 
 const input = (fields: Partial<Parameters<typeof isAppShortcut>[0]>) => ({
   type: 'keyDown',
@@ -27,13 +27,13 @@ it.each([
 });
 
 it('hands the key over as the page reads keyboard events', () => {
-  expect(forwardedKey(input({ key: 'F', control: true, shift: true }))).toEqual(
-    {
-      key: 'F',
-      ctrlKey: true,
-      metaKey: false,
-      altKey: false,
-      shiftKey: true,
-    },
-  );
+  expect(
+    toForwardedKey(input({ key: 'F', control: true, shift: true })),
+  ).toEqual({
+    key: 'F',
+    ctrlKey: true,
+    metaKey: false,
+    altKey: false,
+    shiftKey: true,
+  });
 });

@@ -49,7 +49,7 @@ export const DEFAULT_LABELS = {
  * Whether Start at login is offered: Electron sets it on Windows and macOS,
  * not on Linux.
  */
-export const loginItemSupported = (platform: string): boolean =>
+export const isLoginItemSupported = (platform: string): boolean =>
   platform === 'win32' || platform === 'darwin';
 
 /**
@@ -57,7 +57,7 @@ export const loginItemSupported = (platform: string): boolean =>
  * it's the Run key's command line, which only reads back as on when the
  * arguments match.
  */
-export const loginItemOptions = (platform: string): { args?: string[] } =>
+export const getLoginItemOptions = (platform: string): { args?: string[] } =>
   platform === 'win32' ? { args: [HIDDEN_ARG] } : {};
 
 /**
@@ -93,7 +93,7 @@ export const claimSingleInstance = (
  * @param execPath this run's executable
  * @param argv this run's arguments, the executable first
  */
-export const relaunchOptions = ({
+export const getRelaunchOptions = ({
   platform,
   env,
   execPath,
@@ -124,7 +124,9 @@ type DevNotification = ShownNotification & {
 export type SystemDeps = {
   electron: typeof import('electron');
   /** Throws for IPC from anywhere but the app's window. */
-  fromApp: (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) => void;
+  assertFromApp: (
+    event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent,
+  ) => void;
   files: FileShellDeps['files'];
   cacheDir: string;
   iconFile: string;
@@ -142,7 +144,7 @@ export type SystemDeps = {
 
 export const setUpSystem = ({
   electron,
-  fromApp,
+  assertFromApp,
   files,
   cacheDir,
   iconFile,
@@ -167,12 +169,12 @@ export const setUpSystem = ({
   } = electron;
 
   /** The app's window: there's only ever one. */
-  const appWindow = () =>
+  const getAppWindow = () =>
     BrowserWindow.getAllWindows().find(win => !win.isDestroyed()) ?? null;
 
   /** Sends to the page, if the window is there. */
   const send = (channel: string, ...args: unknown[]) => {
-    const win = appWindow();
+    const win = getAppWindow();
     if (win && !win.webContents.isDestroyed()) {
       win.webContents.send(channel, ...args);
     }
@@ -223,7 +225,7 @@ export const setUpSystem = ({
   };
 
   const showWindow = () => {
-    const win = appWindow();
+    const win = getAppWindow();
     if (win) {
       present(win);
     }
@@ -236,8 +238,8 @@ export const setUpSystem = ({
   // An E2E run's window never has the focus, so it counts as focused unless
   // a test says otherwise (`learnxDev.setFocused`).
   ipcMain.handle('system:focused', event => {
-    fromApp(event);
-    return background || (appWindow()?.isFocused() ?? false);
+    assertFromApp(event);
+    return background || (getAppWindow()?.isFocused() ?? false);
   });
 
   let quitting = false;
@@ -298,31 +300,31 @@ export const setUpSystem = ({
     cacheDir,
     defaultDir: () => app.getPath('downloads'),
   });
-  const windowOf = (event: Electron.IpcMainInvokeEvent) =>
+  const getWindow = (event: Electron.IpcMainInvokeEvent) =>
     BrowserWindow.fromWebContents(event.sender);
   ipcMain.handle('shell:open', (event, uri, labels) => {
-    fromApp(event);
-    return fileShell.open(windowOf(event), uri, labels);
+    assertFromApp(event);
+    return fileShell.open(getWindow(event), uri, labels);
   });
   ipcMain.handle('shell:showInFolder', (event, uri) => {
-    fromApp(event);
+    assertFromApp(event);
     fileShell.showInFolder(uri);
   });
   ipcMain.handle('shell:saveAs', (event, uri, name) => {
-    fromApp(event);
-    return fileShell.saveAs(windowOf(event), uri, name);
+    assertFromApp(event);
+    return fileShell.saveAs(getWindow(event), uri, name);
   });
   ipcMain.handle('shell:saveText', (event, name, content) => {
-    fromApp(event);
-    return fileShell.saveText(windowOf(event), name, content);
+    assertFromApp(event);
+    return fileShell.saveText(getWindow(event), name, content);
   });
   ipcMain.handle('shell:pickDirectory', event => {
-    fromApp(event);
-    return fileShell.pickDirectory(windowOf(event), labels.exportFolder);
+    assertFromApp(event);
+    return fileShell.pickDirectory(getWindow(event), labels.exportFolder);
   });
   ipcMain.handle('shell:pickFiles', (event, options) => {
-    fromApp(event);
-    return fileShell.pickFiles(windowOf(event), options);
+    assertFromApp(event);
+    return fileShell.pickFiles(getWindow(event), options);
   });
 
   // Notifications. A dev run never shows system ones (on a Mac, a learnX
@@ -374,7 +376,7 @@ export const setUpSystem = ({
         windowShown: () => windowShown,
         hideWindow: () => {
           windowShown = false;
-          appWindow()?.hide();
+          getAppWindow()?.hide();
         },
         setFocused: (focused: boolean) => send('system:focus', focused),
       },
@@ -389,19 +391,19 @@ export const setUpSystem = ({
     },
   });
   ipcMain.handle('notifications:supported', event => {
-    fromApp(event);
+    assertFromApp(event);
     return systemNotifications ? Notification.isSupported() : true;
   });
   ipcMain.handle('notifications:schedule', (event, request) => {
-    fromApp(event);
+    assertFromApp(event);
     return notifier.schedule(request);
   });
   ipcMain.handle('notifications:cancel', (event, identifier) => {
-    fromApp(event);
+    assertFromApp(event);
     notifier.cancel(identifier);
   });
   ipcMain.handle('notifications:list', event => {
-    fromApp(event);
+    assertFromApp(event);
     return notifier.list();
   });
 
@@ -410,7 +412,7 @@ export const setUpSystem = ({
   const runSync = (manual: boolean) => send('background:run', { manual });
   let syncTimer: ReturnType<typeof setInterval> | undefined;
   ipcMain.handle('background:start', (event, minutes) => {
-    fromApp(event);
+    assertFromApp(event);
     clearInterval(syncTimer);
     const interval =
       Math.max(Number(minutes) || SYNC_INTERVAL_MS / 60_000, 5) * 60 * 1000;
@@ -423,17 +425,17 @@ export const setUpSystem = ({
 
   // Start at login.
   ipcMain.handle('loginItem:get', event => {
-    fromApp(event);
+    assertFromApp(event);
     return {
-      supported: loginItemSupported(platform),
+      supported: isLoginItemSupported(platform),
       enabled:
-        loginItemSupported(platform) &&
-        app.getLoginItemSettings(loginItemOptions(platform)).openAtLogin,
+        isLoginItemSupported(platform) &&
+        app.getLoginItemSettings(getLoginItemOptions(platform)).openAtLogin,
     };
   });
   ipcMain.handle('loginItem:set', (event, enabled) => {
-    fromApp(event);
-    if (!loginItemSupported(platform)) {
+    assertFromApp(event);
+    if (!isLoginItemSupported(platform)) {
       return false;
     }
     if (dev && env.LEARNX_ALLOW_LOGIN_ITEM !== '1') {
@@ -444,7 +446,7 @@ export const setUpSystem = ({
     }
     app.setLoginItemSettings({
       openAtLogin: Boolean(enabled),
-      ...loginItemOptions(platform),
+      ...getLoginItemOptions(platform),
     });
     return true;
   });
@@ -461,7 +463,7 @@ export const setUpSystem = ({
    */
   const endTrayLaunch = () => {
     if (platform === 'linux' && !background) {
-      appWindow()?.focus();
+      getAppWindow()?.focus();
     }
   };
   const updateMenus = () => {
@@ -513,7 +515,7 @@ export const setUpSystem = ({
     }
   };
   ipcMain.handle('system:setLabels', (event, next) => {
-    fromApp(event);
+    assertFromApp(event);
     labels = { ...DEFAULT_LABELS };
     for (const key of Object.keys(DEFAULT_LABELS) as (keyof Labels)[]) {
       const value: unknown = next?.[key];
@@ -528,7 +530,7 @@ export const setUpSystem = ({
   // page asks, or a second launch's, sent right away.
   let pendingOpen = openTargetOf(argv);
   ipcMain.handle('system:takeOpen', event => {
-    fromApp(event);
+    assertFromApp(event);
     const target = pendingOpen;
     pendingOpen = null;
     return target;
@@ -565,7 +567,7 @@ export const setUpSystem = ({
     saveDownload: async (item: WebviewDownload) => {
       // The page says how it ended, in a toast (web/downloadToasts).
       try {
-        const target = await fileShell.saveDownload(appWindow(), item);
+        const target = await fileShell.saveDownload(getAppWindow(), item);
         if (target) {
           send('shell:download', path.basename(target));
         }

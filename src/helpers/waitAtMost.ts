@@ -26,7 +26,7 @@ export async function waitAtMost<T>(
  * it rejects first. Without a signal it's the promise itself. The work isn't
  * stopped, as with `waitAtMost`.
  */
-export async function untilAborted<T>(
+export async function waitUntilAborted<T>(
   promise: Promise<T>,
   signal?: AbortSignal,
 ): Promise<T | undefined> {

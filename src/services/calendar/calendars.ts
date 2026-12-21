@@ -24,11 +24,11 @@ import {
   buildAssignmentEventDetails,
   buildAssignmentEventInputs,
   buildAssignmentReminderDetails,
-  calendarSourceOrder,
+  sortCalendarSources,
   courseCalendarName,
   dedupeAndSortICSEvents,
   findWrittenEvent,
-  time,
+  toTimestamp,
   isSyncedCalendar,
   exportCalendarName,
   findSyncedCalendars,
@@ -126,17 +126,17 @@ const isReminderList = (type: AssignmentEventType) =>
  * The access assignment sync of `type` needs: Reminders for reminders on
  * Apple platforms, the calendars otherwise.
  */
-const assignmentAccess = (type: AssignmentEventType) =>
+const getAssignmentAccess = (type: AssignmentEventType) =>
   isReminderList(type) ? 'reminder' : 'calendar';
 
 /** Throws without the access assignment sync of `type` needs. */
 export const requireAssignmentAccess = (
   type: AssignmentEventType,
   { ask }: { ask: boolean },
-) => requirePermission(assignmentAccess(type), { ask });
+) => requirePermission(getAssignmentAccess(type), { ask });
 
 /** The account of the user's default calendar for new events, if any. */
-const defaultEventSource = () => {
+const getDefaultEventSource = () => {
   try {
     return Calendar.getDefaultCalendarSync().source;
   } catch {
@@ -146,13 +146,13 @@ const defaultEventSource = () => {
 
 /**
  * Where a new calendar or list may go, in the order to try: see
- * `calendarSourceOrder`. Reminders have no default list to follow.
+ * `sortCalendarSources`. Reminders have no default list to follow.
  */
-const appleCalendarSources = async (entityType: Calendar.EntityTypes) =>
-  calendarSourceOrder(Calendar.getSourcesSync(), {
+const getAppleCalendarSources = async (entityType: Calendar.EntityTypes) =>
+  sortCalendarSources(Calendar.getSourcesSync(), {
     defaultSource:
       entityType === Calendar.EntityTypes.EVENT
-        ? defaultEventSource()
+        ? getDefaultEventSource()
         : undefined,
     inUse: (await listCalendars(entityType)).map(c => c.source),
   });
@@ -215,7 +215,7 @@ const createCalendar = async ({
   onCreate?.();
 
   const sources = isApple()
-    ? await appleCalendarSources(entityType)
+    ? await getAppleCalendarSources(entityType)
     : [androidCalendarSource];
   if (sources.length === 0) {
     throw new CalendarError('noSource');
@@ -284,7 +284,7 @@ export const getCourseCalendar = () => getOrCreateCalendar(courseCalendar);
 export const findCourseCalendar = () => findCalendar(courseCalendar);
 
 /** Where assignment sync of `type` keeps its entries. */
-const assignmentSpec = (type: AssignmentEventType) =>
+const getAssignmentSpec = (type: AssignmentEventType) =>
   isReminderList(type) ? assignmentReminderList : assignmentCalendar;
 
 /**
@@ -292,7 +292,7 @@ const assignmentSpec = (type: AssignmentEventType) =>
  * assignment sync of `type` writes to, created when it isn't there.
  */
 export const getAssignmentCalendar = (type: AssignmentEventType) =>
-  getOrCreateCalendar(assignmentSpec(type));
+  getOrCreateCalendar(getAssignmentSpec(type));
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /**
@@ -301,14 +301,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  */
 const REMINDER_LEAD_MS = 30 * DAY_MS;
 
-const withoutDoneMark = (title: string | undefined) =>
-  title?.replace(/^✅ /, '');
+const stripDoneMark = (title: string | undefined) => title?.replace(/^✅ /, '');
 
 /**
  * The events of `calendar` from a day before the first of these deadlines to
  * a day after the last.
  */
-const eventsAround = (
+const listEventsAround = (
   calendar: Calendar.ExpoCalendar,
   inputs: AssignmentEventInput[],
 ) => {
@@ -343,12 +342,14 @@ const adoptExistingEntries = async (
   try {
     entries = isReminder
       ? (await calendar.listReminders()).flatMap(r =>
-          r.id ? [{ id: r.id, title: r.title, due: time(r.dueDate) }] : [],
+          r.id
+            ? [{ id: r.id, title: r.title, due: toTimestamp(r.dueDate) }]
+            : [],
         )
-      : (await eventsAround(calendar, missing)).map(e => ({
+      : (await listEventsAround(calendar, missing)).map(e => ({
           id: e.id,
           title: e.title,
-          due: time(e.endDate),
+          due: toTimestamp(e.endDate),
         }));
   } catch {
     return;
@@ -359,9 +360,7 @@ const adoptExistingEntries = async (
     const match = entries.find(
       entry =>
         !taken.has(entry.id) &&
-        [input.title, input.formerTitle].includes(
-          withoutDoneMark(entry.title),
-        ) &&
+        [input.title, input.formerTitle].includes(stripDoneMark(entry.title)) &&
         (isReminder
           ? entry.due <= deadline && entry.due >= deadline - REMINDER_LEAD_MS
           : entry.due === deadline),
@@ -386,7 +385,7 @@ const listEntryIds = async (
   if (isReminderList(type)) {
     return (await calendar.listReminders()).map(r => r.id);
   }
-  return (await eventsAround(calendar, inputs)).map(e => e.id);
+  return (await listEventsAround(calendar, inputs)).map(e => e.id);
 };
 
 /**
@@ -396,15 +395,18 @@ const listEntryIds = async (
  * sync itself runs only when the assignments or settings change. False
  * without the access (it never asks) or when the calendar can't be listed.
  */
-export const assignmentEntriesMissing = async (
+export const hasMissingAssignmentEntries = async (
   type: AssignmentEventType,
   assignments: Assignment[],
 ) => {
   const inputs = buildAssignmentEventInputs(assignments, getCachedCourses());
-  if (inputs.length === 0 || !(await hasPermission(assignmentAccess(type)))) {
+  if (
+    inputs.length === 0 ||
+    !(await hasPermission(getAssignmentAccess(type)))
+  ) {
     return false;
   }
-  const calendar = await findCalendar(assignmentSpec(type));
+  const calendar = await findCalendar(getAssignmentSpec(type));
   const synced = getAssignmentEventIds(type);
   if (!calendar || inputs.some(input => !synced[input.assignmentId])) {
     return true;
@@ -435,7 +437,7 @@ type EntryDetails =
     };
 
 /** What the assignment's event or reminder says. */
-const entryDetails = (
+const buildEntryDetails = (
   type: AssignmentEventType,
   settings: SettingsState,
   input: AssignmentEventInput,
@@ -469,7 +471,7 @@ const updateEvent = async (
   try {
     await event.update(details);
   } catch (error) {
-    const deadline = time(details.endDate);
+    const deadline = toTimestamp(details.endDate);
     const events = await calendar
       .listEvents(new Date(deadline - DAY_MS), new Date(deadline + DAY_MS))
       .catch(() => []);
@@ -560,7 +562,7 @@ const saveAssignmentEvents = async (
   const done: Record<string, string> = {};
   const results = await Promise.allSettled(
     inputs.map(async input => {
-      const entry = entryDetails(type, settings, input);
+      const entry = buildEntryDetails(type, settings, input);
       const key = hash(JSON.stringify(entry.details));
       const id = synced[input.assignmentId];
       if (id && present.has(id) && written[input.assignmentId] === key) {

@@ -3,13 +3,13 @@
 // `launchApp` does. No results is in search.e2e.ts.
 import {
   expect,
-  loginSubmitted,
+  finishLogin,
   mockLogin,
   packagedApp,
   test,
 } from './fixtures.ts';
-import { exact, text } from './maestroEnv.ts';
-import { byId, openCard, openTab, shown } from './steps.ts';
+import { matchExact, matchText } from './maestroEnv.ts';
+import { getById, openCard, openTab, getShown } from './steps.ts';
 
 test.skip(!!packagedApp, 'a packaged app takes no launch options');
 
@@ -22,15 +22,15 @@ test('shows the offline status and a file that can’t download', async ({
     launchOptions: { mockLatency: 'none', mockFailure: 'offline' },
   });
   await expect(
-    shown(window.getByText(text('T_syncStatusOffline'))),
+    getShown(window.getByText(matchText('T_syncStatusOffline'))),
   ).toBeVisible({ timeout: 30_000 });
   await openTab(window, 'files');
   await openCard(window, 'MOCK_FILE', 'file-detail');
-  await expect(byId(window, 'file-error')).toBeVisible({ timeout: 30_000 });
-  await shown(
-    window.getByRole('button', { name: exact('T_tryAgain') }),
+  await expect(getById(window, 'file-error')).toBeVisible({ timeout: 30_000 });
+  await getShown(
+    window.getByRole('button', { name: matchExact('T_tryAgain') }),
   ).click();
-  await expect(byId(window, 'file-error')).toBeVisible({ timeout: 30_000 });
+  await expect(getById(window, 'file-error')).toBeVisible({ timeout: 30_000 });
 });
 
 test('says a server error and retries by itself, without a button', async ({
@@ -42,9 +42,9 @@ test('says a server error and retries by itself, without a button', async ({
     launchOptions: { mockLatency: 'none', mockFailure: 'serverError' },
   });
   await expect(
-    shown(window.getByText(text('T_syncStatusServerError'))),
+    getShown(window.getByText(matchText('T_syncStatusServerError'))),
   ).toBeVisible({ timeout: 30_000 });
-  await expect(byId(window, 'sync-status-relogin')).toBeHidden();
+  await expect(getById(window, 'sync-status-relogin')).toBeHidden();
 });
 
 test('offers to log in again when the trusted browser expired', async ({
@@ -56,9 +56,9 @@ test('offers to log in again when the trusted browser expired', async ({
     launchOptions: { mockLatency: 'none', mockFailure: 'untrustedDevice' },
   });
   await expect(
-    shown(window.getByText(text('T_syncStatusUntrustedDevice'))),
+    getShown(window.getByText(matchText('T_syncStatusUntrustedDevice'))),
   ).toBeVisible({ timeout: 30_000 });
-  await expect(byId(window, 'sync-status-relogin')).toBeVisible();
+  await expect(getById(window, 'sync-status-relogin')).toBeVisible();
 });
 
 test('goes offline after a timeout, then reconnects', async ({
@@ -75,10 +75,10 @@ test('goes offline after a timeout, then reconnects', async ({
     },
   });
   await expect(
-    shown(window.getByText(text('T_syncStatusOffline'))),
+    getShown(window.getByText(matchText('T_syncStatusOffline'))),
   ).toBeVisible({ timeout: 15_000 });
   await expect(
-    shown(window.getByText(text('T_syncStatusReconnecting'))),
+    getShown(window.getByText(matchText('T_syncStatusReconnecting'))),
   ).toBeVisible({ timeout: 15_000 });
 });
 
@@ -94,11 +94,11 @@ test('offers to log in again after the password changed', async ({
       mockSessionExpiry: 'passwordChanged',
     },
   });
-  await expect(byId(window, 'sync-status-relogin')).toBeVisible({
+  await expect(getById(window, 'sync-status-relogin')).toBeVisible({
     timeout: 30_000,
   });
   await expect(
-    shown(window.getByText(text('T_syncStatusBadCredential'))),
+    getShown(window.getByText(matchText('T_syncStatusBadCredential'))),
   ).toBeVisible();
 });
 
@@ -111,43 +111,45 @@ test('logs in again after rejected logins', async ({ login, relaunch }) => {
       mockLoginFails: '2',
     },
   });
-  const relogin = byId(window, 'sync-status-relogin');
-  const password = byId(window, 'login-password');
+  const relogin = getById(window, 'sync-status-relogin');
+  const password = getById(window, 'login-password');
   await expect(relogin).toBeVisible({ timeout: 30_000 });
   await expect(
-    shown(window.getByText(text('T_syncStatusBadCredential'))),
+    getShown(window.getByText(matchText('T_syncStatusBadCredential'))),
   ).toBeVisible();
 
   // The login page leaves out the turned-down password and doesn't offer the
   // saved login again. A typed password is turned down too. The web build
   // isn't an E2E build (TEST_LOGIN), so its toast leaves out the reason.
   await relogin.click();
-  await expect(byId(window, 'login-username')).toBeVisible();
+  await expect(getById(window, 'login-username')).toBeVisible();
   await expect(password).toHaveValue('');
   await expect(
-    window.getByRole('button', { name: exact('T_logInWithSavedAccount') }),
+    window.getByRole('button', { name: matchExact('T_logInWithSavedAccount') }),
   ).toBeHidden();
   await password.fill(mockLogin().password);
   await password.press('Enter');
   await expect(
-    shown(
-      window.getByTestId('toast').getByText(text('T_loginFailedBadCredential')),
+    getShown(
+      window
+        .getByTestId('toast')
+        .getByText(matchText('T_loginFailedBadCredential')),
     ),
   ).toBeVisible({ timeout: 30_000 });
-  await expect(byId(window, 'login-username')).toBeVisible();
+  await expect(getById(window, 'login-username')).toBeVisible();
 
   // Offline, then the third login goes through. A typed mock login starts
   // over from the mock data, so the set-up page shows again, as after the
   // first login.
-  await shown(
-    window.getByRole('button', { name: exact('T_continueOffline') }),
+  await getShown(
+    window.getByRole('button', { name: matchExact('T_continueOffline') }),
   ).click();
   await expect(relogin).toBeVisible();
   await relogin.click();
   await password.fill(mockLogin().password);
   await password.press('Enter');
-  await loginSubmitted(window);
+  await finishLogin(window);
   await expect(window.getByTestId('tab-notices')).toBeVisible();
-  await expect(byId(window, 'login-username')).toBeHidden();
+  await expect(getById(window, 'login-username')).toBeHidden();
   await expect(relogin).toBeHidden();
 });

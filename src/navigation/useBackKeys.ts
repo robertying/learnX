@@ -15,7 +15,7 @@ type ContainerRef = { current: Container | null };
 
 type State = NavigationState | PartialState<NavigationState>;
 
-const ready = (ref: ContainerRef | null) =>
+const getReady = (ref: ContainerRef | null) =>
   ref?.current?.isReady() ? ref.current : null;
 
 /**
@@ -23,13 +23,13 @@ const ready = (ref: ContainerRef | null) =>
  * the shown stacks that has a page to go back to. Not the tabs, which the
  * back arrow doesn't switch either.
  */
-const stackToPop = (state: State | undefined): State | undefined => {
+const findStackToPop = (state: State | undefined): State | undefined => {
   if (!state) {
     return undefined;
   }
   // The shown navigators are mounted, so their states are whole ones.
   const { index } = state as NavigationState;
-  const inner = stackToPop(state.routes[index]?.state);
+  const inner = findStackToPop(state.routes[index]?.state);
   return inner ?? (state.type === 'stack' && index > 0 ? state : undefined);
 };
 
@@ -46,7 +46,7 @@ const pop = (container: Container, state: State | undefined) => {
 };
 
 /** The sheet over the window (Search, a submission): the root's routes. */
-const sheets = (window: Container) => {
+const getSheets = (window: Container) => {
   const state = window.getRootState();
   return state?.index ? state : undefined;
 };
@@ -68,15 +68,15 @@ const useBackKeys = (
   useAppCommand(
     'back',
     () => {
-      const window = ready(root);
+      const window = getReady(root);
       if (!window) {
         return;
       }
-      const container = sheets(window) ? null : ready(detail);
+      const container = getSheets(window) ? null : getReady(detail);
       if (!(
-        container && pop(container, stackToPop(container.getRootState()))
+        container && pop(container, findStackToPop(container.getRootState()))
       )) {
-        pop(window, stackToPop(window.getRootState()));
+        pop(window, findStackToPop(window.getRootState()));
       }
     },
     enabled,
@@ -84,9 +84,9 @@ const useBackKeys = (
   useAppCommand(
     'close',
     () => {
-      const window = ready(root);
+      const window = getReady(root);
       if (window) {
-        pop(window, sheets(window));
+        pop(window, getSheets(window));
       }
     },
     enabled,

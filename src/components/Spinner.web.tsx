@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { Spinner as FluentSpinner } from '@fluentui/react-components';
 import { t } from 'helpers/i18n';
-import { percentLabel } from 'helpers/progress';
+import { formatPercent } from 'helpers/progress';
 import type { SpinnerProps } from './Spinner.shared';
 
 /**
@@ -9,7 +9,7 @@ import type { SpinnerProps } from './Spinner.shared';
  * names it; without one, screen readers say it's loading.
  */
 const Spinner: React.FC<SpinnerProps> = ({ progress, style }) => {
-  const label = percentLabel(progress);
+  const label = formatPercent(progress);
   return (
     <View style={style}>
       <FluentSpinner

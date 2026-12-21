@@ -1,5 +1,5 @@
 import { t } from 'helpers/i18n';
-import { bridge } from 'web/bridge';
+import { getBridge } from 'web/bridge';
 
 /** Whether this run has no sandbox: asked of the main process once. */
 let unsandboxed: boolean | undefined;
@@ -10,7 +10,7 @@ let unsandboxed: boolean | undefined;
  * the .deb; null otherwise.
  */
 const useSandboxNote = (): string | null => {
-  unsandboxed ??= bridge().appInfo().unsandboxed === true;
+  unsandboxed ??= getBridge().appInfo().unsandboxed === true;
   return unsandboxed ? t('unsandboxedNote') : null;
 };
 

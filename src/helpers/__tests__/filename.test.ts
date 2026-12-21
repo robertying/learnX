@@ -1,6 +1,6 @@
 import {
-  fileNameOf,
-  displayFileSize,
+  getFileName,
+  formatServerFileSize,
   formatFileSize,
   getExtension,
   sanitizeFileName,
@@ -80,15 +80,15 @@ describe('sanitizeFileName', () => {
   });
 });
 
-describe('fileNameOf', () => {
+describe('getFileName', () => {
   it('names a file by its title and type', () => {
-    expect(fileNameOf({ title: 'Lab 1/2', fileType: 'pdf' })).toBe(
+    expect(getFileName({ title: 'Lab 1/2', fileType: 'pdf' })).toBe(
       'Lab 1_2.pdf',
     );
   });
 
   it('adds no dot when there is no type', () => {
-    expect(fileNameOf({ title: 'README', fileType: '' })).toBe('README');
+    expect(getFileName({ title: 'README', fileType: '' })).toBe('README');
   });
 });
 
@@ -109,22 +109,22 @@ describe('formatFileSize', () => {
   });
 });
 
-describe('displayFileSize', () => {
+describe('formatServerFileSize', () => {
   it("spaces Web Learning's sizes and spells their units", () => {
-    expect(displayFileSize('44.92KB')).toBe('44.92 KB');
-    expect(displayFileSize('35K')).toBe('35 KB');
-    expect(displayFileSize('2.3M')).toBe('2.3 MB');
-    expect(displayFileSize('1.1G')).toBe('1.1 GB');
-    expect(displayFileSize('12 kb')).toBe('12 KB');
+    expect(formatServerFileSize('44.92KB')).toBe('44.92 KB');
+    expect(formatServerFileSize('35K')).toBe('35 KB');
+    expect(formatServerFileSize('2.3M')).toBe('2.3 MB');
+    expect(formatServerFileSize('1.1G')).toBe('1.1 GB');
+    expect(formatServerFileSize('12 kb')).toBe('12 KB');
   });
 
   it('shows bytes alone as the system does', () => {
-    expect(displayFileSize('12345B')).toBe('12.3 KB');
-    expect(displayFileSize('512')).toBe('512 B');
+    expect(formatServerFileSize('12345B')).toBe('12.3 KB');
+    expect(formatServerFileSize('512')).toBe('512 B');
   });
 
   it('leaves anything else as it is', () => {
-    expect(displayFileSize('')).toBe('');
-    expect(displayFileSize('unknown')).toBe('unknown');
+    expect(formatServerFileSize('')).toBe('');
+    expect(formatServerFileSize('unknown')).toBe('unknown');
   });
 });

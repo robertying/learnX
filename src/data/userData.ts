@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware';
 import { persistStorage } from 'data/storage';
 import storeVersions from 'data/storeVersions.json';
 import {
-  actionKey,
+  getActionKey,
   MAX_TRIES,
   type PendingAction,
   type ServerAction,
@@ -45,7 +45,7 @@ export interface UserData {
   latestSemester: string | null;
 }
 
-export const emptyUserData = (): UserData => ({
+export const createEmptyUserData = (): UserData => ({
   pendingActions: [],
   archived: { notice: [], assignment: [], file: [] },
   hiddenCourses: [],
@@ -69,7 +69,7 @@ export const mergeUserData = (
  * with the website, turned into actions that add them there. Nothing is
  * removed on either side.
  */
-export const favoritesToActions = (
+export const convertFavoritesToActions = (
   favorites: Partial<Record<BookmarkType, unknown>>,
   queuedAt = Date.now(),
 ): PendingAction[] =>
@@ -88,7 +88,7 @@ export const favoritesToActions = (
   });
 
 export const useUserDataStore = create<UserData>()(
-  persist(emptyUserData, {
+  persist(createEmptyUserData, {
     name: USER_DATA_KEY,
     // Version 1 only ran in development builds; 18.0.x's user data comes in
     // through `data/legacy`.
@@ -105,7 +105,7 @@ export const useUserData = <T>(selector: (data: UserData) => T) =>
 export const getUserData = () => useUserDataStore.getState();
 
 /** Replaces all user data, e.g. on logout or when the mock account loads. */
-export const resetUserData = (data: UserData = emptyUserData()) => {
+export const resetUserData = (data: UserData = createEmptyUserData()) => {
   useUserDataStore.setState(data, true);
 };
 
@@ -120,11 +120,11 @@ const toggle = (list: string[], ids: string[], flag: boolean) => {
 
 /** Queues an action, replacing an earlier one on the same item. */
 export const queueAction = (action: ServerAction) => {
-  const key = actionKey(action);
+  const key = getActionKey(action);
   const queued: PendingAction = { ...action, queuedAt: Date.now(), tries: 0 };
   useUserDataStore.setState(state => ({
     pendingActions: [
-      ...state.pendingActions.filter(a => actionKey(a) !== key),
+      ...state.pendingActions.filter(a => getActionKey(a) !== key),
       queued,
     ],
   }));
@@ -132,7 +132,7 @@ export const queueAction = (action: ServerAction) => {
 };
 
 const isSame = (a: PendingAction, b: PendingAction) =>
-  actionKey(a) === actionKey(b) && a.queuedAt === b.queuedAt;
+  getActionKey(a) === getActionKey(b) && a.queuedAt === b.queuedAt;
 
 /** Removes an action the server took, unless a later one replaced it. */
 export const removeAction = (action: PendingAction) => {

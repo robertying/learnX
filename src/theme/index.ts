@@ -182,7 +182,7 @@ export const withAlpha = (rgb: string, alpha: number) =>
 const buildMaterialColors = (dark: boolean) => {
   const m = dark ? materialDark : materialLight;
   const custom = dark ? materialCustom.dark : materialCustom.light;
-  const tones = (
+  const buildTones = (
     i: 0 | 1 | 2 | 3,
     red: string,
     grey: string,
@@ -221,10 +221,10 @@ const buildMaterialColors = (dark: boolean) => {
     card: m.surfaceContainer,
     border: m.outlineVariant,
     notification: m.error,
-    status: tones(0, m.error, m.onSurfaceVariant),
-    onStatus: tones(1, m.onError, m.surface),
-    statusContainer: tones(2, m.errorContainer, m.surfaceVariant),
-    onStatusContainer: tones(3, m.onErrorContainer, m.onSurfaceVariant),
+    status: buildTones(0, m.error, m.onSurfaceVariant),
+    onStatus: buildTones(1, m.onError, m.surface),
+    statusContainer: buildTones(2, m.errorContainer, m.surfaceVariant),
+    onStatusContainer: buildTones(3, m.onErrorContainer, m.onSurfaceVariant),
   };
 };
 
@@ -248,7 +248,7 @@ type Widen<T> = {
  */
 type ColorRoles = Widen<MaterialColors>;
 
-const system = (name: string) => PlatformColor(name);
+const getSystemColor = (name: string) => PlatformColor(name);
 
 /**
  * The status hues as text on Apple platforms, in pills, swipe buttons and
@@ -271,7 +271,7 @@ export const appleStatusText: Record<
   grey: { light: '#646468', dark: '#8E8E93', highContrastDark: '#AEAEB2' },
 };
 
-const statusText = (tone: StatusTone): ColorValue => {
+const getStatusTextColor = (tone: StatusTone): ColorValue => {
   const { light, dark, highContrastDark } = appleStatusText[tone];
   return DynamicColorIOS({
     light,
@@ -287,41 +287,41 @@ const statusText = (tone: StatusTone): ColorValue => {
  */
 const buildAppleColors = (dark: boolean): ColorRoles => {
   const brand = dark ? brandColors.dark : brandColors.light;
-  const label = system('label');
-  const secondaryLabel = system('secondaryLabel');
-  const background = system('systemBackground');
+  const label = getSystemColor('label');
+  const secondaryLabel = getSystemColor('secondaryLabel');
+  const background = getSystemColor('systemBackground');
   const tones: ToneColors = {
-    red: system('systemRed'),
-    orange: system('systemOrange'),
-    yellow: system('systemYellow'),
-    green: system('systemGreen'),
-    blue: system('systemBlue'),
-    grey: system('systemGray'),
+    red: getSystemColor('systemRed'),
+    orange: getSystemColor('systemOrange'),
+    yellow: getSystemColor('systemYellow'),
+    green: getSystemColor('systemGreen'),
+    blue: getSystemColor('systemBlue'),
+    grey: getSystemColor('systemGray'),
   };
   return {
     primary: brand,
     onPrimary: 'white',
-    primaryContainer: system('tertiarySystemFill'),
+    primaryContainer: getSystemColor('tertiarySystemFill'),
     onPrimaryContainer: brand,
-    secondaryContainer: system('tertiarySystemFill'),
+    secondaryContainer: getSystemColor('tertiarySystemFill'),
     onSecondaryContainer: label,
     error: tones.red,
     onError: 'white',
     background,
     surface: background,
-    surfaceVariant: system('systemGray5'),
-    surfaceContainer: system('secondarySystemBackground'),
+    surfaceVariant: getSystemColor('systemGray5'),
+    surfaceContainer: getSystemColor('secondarySystemBackground'),
     onSurface: label,
     onSurfaceVariant: secondaryLabel,
-    outline: system('systemGray'),
-    outlineVariant: system('opaqueSeparator'),
-    surfaceDisabled: system('quaternarySystemFill'),
-    onSurfaceDisabled: system('tertiaryLabel'),
+    outline: getSystemColor('systemGray'),
+    outlineVariant: getSystemColor('opaqueSeparator'),
+    surfaceDisabled: getSystemColor('quaternarySystemFill'),
+    onSurfaceDisabled: getSystemColor('tertiaryLabel'),
     onSurfaceHigh: label,
     onSurfaceMedium: secondaryLabel,
     text: label,
     card: background,
-    border: system('opaqueSeparator'),
+    border: getSystemColor('opaqueSeparator'),
     // native-stack reads this with the `color` package, which can't parse a
     // system color. It only colors header item badges with a count; the
     // iOS 26 dot is the system's own red.
@@ -333,7 +333,7 @@ const buildAppleColors = (dark: boolean): ColorRoles => {
     // Drawn at `statusContainerOpacity` over the surface.
     statusContainer: tones,
     // Text and icons on that tint, and status text on a row.
-    onStatusContainer: mapTones(statusText),
+    onStatusContainer: mapTones(getStatusTextColor),
   };
 };
 
@@ -376,7 +376,7 @@ export const BrandDarkNavigationTheme = {
  * Electron app), and the theme's brand color for links. Those roles are plain
  * strings on every platform: the brand color is a hex value on Apple's too.
  */
-export const webContentColors = ({ colors }: Theme) => ({
+export const getWebContentColors = ({ colors }: Theme) => ({
   textColor: isApple() ? 'CanvasText' : (colors.onSurface as string),
   linkColor: colors.primary as string,
 });
@@ -392,13 +392,13 @@ const toHex = (rgb: string) =>
     .map(c => Number(c).toString(16).padStart(2, '0'))
     .join('')
     .toUpperCase()}` as const;
-const hexRoles = (roles: typeof materialLight) =>
+const toHexRoles = (roles: typeof materialLight) =>
   Object.fromEntries(
     Object.entries(roles).map(([role, rgb]) => [role, toHex(rgb)]),
   ) as Record<keyof typeof materialLight, `#${string}`>;
 const composeOverrides = {
-  light: hexRoles(materialLight),
-  dark: hexRoles(materialDark),
+  light: toHexRoles(materialLight),
+  dark: toHexRoles(materialDark),
 };
 
 /** `colorOverrides` for a Compose Host, in the system appearance. */

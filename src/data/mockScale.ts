@@ -24,7 +24,7 @@ export const largeMockSize = {
  * The same numbers every run, so runs compare (Park and Miller's generator,
  * exact in doubles).
  */
-const random = (seed: number) => () => {
+const createRandom = (seed: number) => () => {
   seed = (seed * 16807) % 2147483647;
   return (seed - 1) / 2147483646;
 };
@@ -53,7 +53,7 @@ const minutes = 60 * 1000;
 const days = 24 * 60 * minutes;
 
 /** `iso` moved by `ms`, kept in the form it was written in. */
-const shifted = (iso: string | undefined, ms: number, utc: boolean) => {
+const shiftTime = (iso: string | undefined, ms: number, utc: boolean) => {
   if (!iso) {
     return iso;
   }
@@ -69,11 +69,11 @@ const shifted = (iso: string | undefined, ms: number, utc: boolean) => {
  * (moved together, so a submitted assignment stays submitted before its
  * deadline) and, for a notice, a longer body made of several written ones.
  */
-export const largeMock = (base: MockData, language: Language): MockData => {
-  const next = random(20261120);
+export const enlargeMock = (base: MockData, language: Language): MockData => {
+  const next = createRandom(20261120);
   const pick = <T>(items: T[]) => items[Math.floor(next() * items.length)];
   const english = language === Language.EN;
-  const numbered = (title: string, n: number) =>
+  const numberTitle = (title: string, n: number) =>
     english ? `${title} (${n})` : `${title}（${n}）`;
   const now = Date.now();
 
@@ -102,17 +102,17 @@ export const largeMock = (base: MockData, language: Language): MockData => {
       .filter(c => c.semesterId === base.mockCurrentSemester)
       .map(c => c.id),
   );
-  const inCurrent = <T extends { courseId: string }>(items: T[]) =>
+  const filterCurrent = <T extends { courseId: string }>(items: T[]) =>
     items.filter(item => current.has(item.courseId));
 
   /** The fields every item takes from its course. */
-  const of = (c: Course) => ({
+  const getCourseFields = (c: Course) => ({
     courseId: c.id,
     courseName: c.name,
     courseTeacherName: c.teacherName,
   });
   /** Somewhere in the semester so far, `recent` days at most. */
-  const ago = (recent = 56) =>
+  const pickTimeAgo = (recent = 56) =>
     dayjs(now - Math.floor(next() * recent * 24 * 60) * minutes)
       .second(0)
       .millisecond(0)
@@ -122,13 +122,13 @@ export const largeMock = (base: MockData, language: Language): MockData => {
   const withId = <T extends { id: string }>(file: T | undefined, n: number) =>
     file && { ...file, id: `${file.id}-${n}` };
 
-  const noticeSources = inCurrent(base.mockNotices);
+  const noticeSources = filterCurrent(base.mockNotices);
   const notices: Notice[] = Array.from(
     { length: copyCount(largeMockSize.notices, base.mockNotices) },
     (_, i) => {
       const n = 1001 + i;
       const source = pick(noticeSources);
-      const publishTime = ago();
+      const publishTime = pickTimeAgo();
       const fresh = now - dayjs(publishTime).valueOf() < 3 * days;
       // Two to six written bodies, so bodies are as long as real ones.
       const content = Array.from(
@@ -137,10 +137,10 @@ export const largeMock = (base: MockData, language: Language): MockData => {
       ).join('');
       return {
         ...source,
-        ...of(pick(courses)),
-        id: base.noticeId(n),
-        url: source.url.replace(source.id, base.noticeId(n)),
-        title: numbered(source.title, n),
+        ...getCourseFields(pick(courses)),
+        id: base.getNoticeId(n),
+        url: source.url.replace(source.id, base.getNoticeId(n)),
+        title: numberTitle(source.title, n),
         publishTime,
         hasRead: fresh ? next() < 0.5 : next() < 0.9,
         markedImportant: next() < 0.05,
@@ -150,7 +150,7 @@ export const largeMock = (base: MockData, language: Language): MockData => {
     },
   );
 
-  const assignmentSources = inCurrent(base.mockAssignments);
+  const assignmentSources = filterCurrent(base.mockAssignments);
   const assignments: Assignment[] = Array.from(
     { length: copyCount(largeMockSize.assignments, base.mockAssignments) },
     (_, i) => {
@@ -164,18 +164,18 @@ export const largeMock = (base: MockData, language: Language): MockData => {
       );
       return {
         ...source,
-        ...of(pick(courses)),
-        id: base.assignmentId(n),
-        url: source.url.replace(source.id, base.assignmentId(n)),
-        title: numbered(source.title, n),
-        deadline: shifted(source.deadline, move, true)!,
-        lateSubmissionDeadline: shifted(
+        ...getCourseFields(pick(courses)),
+        id: base.getAssignmentId(n),
+        url: source.url.replace(source.id, base.getAssignmentId(n)),
+        title: numberTitle(source.title, n),
+        deadline: shiftTime(source.deadline, move, true)!,
+        lateSubmissionDeadline: shiftTime(
           source.lateSubmissionDeadline,
           move,
           true,
         ),
-        submitTime: shifted(source.submitTime, move, true),
-        gradeTime: shifted(source.gradeTime, move, true),
+        submitTime: shiftTime(source.submitTime, move, true),
+        gradeTime: shiftTime(source.gradeTime, move, true),
         attachment: withId(source.attachment, n),
         submittedAttachment: withId(source.submittedAttachment, n),
         gradeAttachment: withId(source.gradeAttachment, n),
@@ -184,20 +184,20 @@ export const largeMock = (base: MockData, language: Language): MockData => {
     },
   );
 
-  const fileSources = inCurrent(base.mockFiles);
+  const fileSources = filterCurrent(base.mockFiles);
   const files: File[] = Array.from(
     { length: copyCount(largeMockSize.files, base.mockFiles) },
     (_, i) => {
       const n = 1001 + i;
       const source = pick(fileSources);
       const course = pick(courses);
-      const uploadTime = ago();
+      const uploadTime = pickTimeAgo();
       const fresh = now - dayjs(uploadTime).valueOf() < 3 * days;
       return {
         ...source,
-        ...of(course),
-        id: base.fileId(n),
-        title: numbered(source.title, n),
+        ...getCourseFields(course),
+        id: base.getFileId(n),
+        title: numberTitle(source.title, n),
         uploadTime,
         isNew: fresh && next() < 0.6,
         markedImportant: next() < 0.05,
