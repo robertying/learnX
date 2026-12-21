@@ -21,6 +21,7 @@ const contributors = [
   { name: 'HeziCyan', github: 'hezicyan' },
   { name: 'Yinuo Chen', github: 'Brunch-Life' },
   { name: 'Junbo Niu', github: 'lyrenius' },
+  { name: 'iur33', github: 'iur33' },
 ];
 
 // This year's, so it never goes stale.
