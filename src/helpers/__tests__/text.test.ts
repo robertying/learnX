@@ -1,4 +1,10 @@
-import { characterBoundary, hash, removeTags, truncate } from 'helpers/text';
+import {
+  characterBoundary,
+  editorText,
+  hash,
+  removeTags,
+  truncate,
+} from 'helpers/text';
 
 describe('removeTags', () => {
   it('drops tags and decodes entities', () => {
@@ -44,6 +50,35 @@ describe('removeTags', () => {
   it('is empty for nothing', () => {
     expect(removeTags()).toBe('');
     expect(removeTags('')).toBe('');
+  });
+});
+
+describe('editorText', () => {
+  it('puts each block and list item on its own line', () => {
+    expect(editorText('<div>A</div><div>B</div>')).toBe('A\nB');
+    expect(
+      editorText('<p>Steps:</p>\n<ol><li>One</li><li>Two</li></ol><p>Done</p>'),
+    ).toBe('Steps:\nOne\nTwo\nDone');
+    expect(editorText('<table><tr><td>a</td><td>b</td></tr></table>')).toBe(
+      'a\nb',
+    );
+  });
+
+  it('keeps blank paragraphs, also at the end', () => {
+    expect(editorText('<p>A</p><p>&nbsp;</p><p>B</p>')).toBe('A\n\nB');
+    expect(editorText('<p>A</p><p>&nbsp;</p>')).toBe('A\n');
+  });
+
+  it('breaks lines at br and hr', () => {
+    expect(editorText('A<br>B<hr/>C')).toBe('A\nB\nC');
+  });
+
+  it('drops the stray comment end', () => {
+    expect(editorText('<p>A</p>-->')).toBe('A');
+  });
+
+  it('is empty for nothing', () => {
+    expect(editorText('')).toBe('');
   });
 });
 

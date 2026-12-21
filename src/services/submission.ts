@@ -8,10 +8,7 @@ import { getExtension, withExtension } from 'helpers/filename';
 import { interpolate, translationsFor } from 'helpers/i18n';
 import { editorText } from 'helpers/text';
 
-/**
- * What the content input starts with: the submitted text, tags removed. The
- * server's copy can end in a stray `-->`, which is dropped too.
- */
+/** What the content input starts with: the submitted answer as text. */
 export const initialSubmissionContent = (submittedContent?: string) =>
   editorText(submittedContent ?? '');
 
