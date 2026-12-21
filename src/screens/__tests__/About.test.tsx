@@ -44,6 +44,7 @@ it('opens the website, source, privacy policy, contributors, thanks and filing p
       'https://github.com/robertying/learnX/blob/main/docs/PRIVACY_POLICY_EN.md',
     'Rui Ying': 'https://github.com/robertying',
     'Junbo Niu': 'https://github.com/lyrenius',
+    'Rui Zhou': 'https://github.com/iur33',
     'Harry Chen': 'https://github.com/Harry-Chen/thu-learn-lib',
     '浙ICP备20024838号-2A': 'https://beian.miit.gov.cn/',
   };
