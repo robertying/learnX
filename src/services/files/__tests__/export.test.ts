@@ -127,3 +127,26 @@ it('rejects when the picker fails otherwise', async () => {
     .mockRejectedValueOnce(new Error('no access'));
   await expect(exportDownloads()).rejects.toThrow('no access');
 });
+
+it('reserves room for the copy number before the extension', async () => {
+  const title = 'a'.repeat(251);
+  for (const id of ['f1', 'f2', 'f3']) {
+    __fs.write(`${FILES}/c2/${id}/${title}.pdf`, id);
+  }
+  await expect(exportDownloads('c2')).resolves.toEqual({
+    exported: 3,
+    failed: 0,
+  });
+  expect(__fs.read(`${OUT}/c2/${title}.pdf`)).toBe('f1');
+  const shorter = 'a'.repeat(247);
+  expect(__fs.read(`${OUT}/c2/${shorter} (2).pdf`)).toBe('f2');
+  expect(__fs.read(`${OUT}/c2/${shorter} (3).pdf`)).toBe('f3');
+});
+
+it('numbers canonically equivalent names without changing their spelling', async () => {
+  __fs.write(`${FILES}/c2/f1/Café.pdf`, 'one');
+  __fs.write(`${FILES}/c2/f2/Cafe\u0301.pdf`, 'two');
+  await exportDownloads('c2');
+  expect(__fs.read(`${OUT}/c2/Café.pdf`)).toBe('one');
+  expect(__fs.read(`${OUT}/c2/Cafe\u0301 (2).pdf`)).toBe('two');
+});
