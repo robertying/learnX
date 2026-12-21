@@ -292,7 +292,7 @@ def write_notes_with_claude(path)
   allowed = [
     "Skill", "Read", "Grep", "Glob", "Write", "Edit",
     "Bash(git fetch --tags:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(git tag:*)", "Bash(git describe:*)", "Bash(git diff:*)",
-    "Bash(gh release list:*)", "Bash(gh release view:*)",
+    "Bash(gh release list:*)", "Bash(gh release view:*)", "Bash(gh pr view:*)",
   ]
   # claude -p waits for stdin when it isn't a terminal, so give it none.
   command = ["claude", "-p", prompt, "--allowedTools", allowed.join(",")].shelljoin
