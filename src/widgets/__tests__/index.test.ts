@@ -163,13 +163,14 @@ describe('updateUpNextWidget', () => {
     updateUpNextWidget();
   });
 
-  it('gives iOS the same props at each class start and end', () => {
+  it('gives iOS the same props at Beijing midnight and each class start and end', () => {
     jest.replaceProperty(Platform, 'OS', 'ios');
     updateUpNextWidget(classes);
 
     const [entries] = jest.mocked(iosUpNext.updateTimeline).mock.calls[0];
     expect(entries.map(e => e.date.getTime())).toEqual([
       new Date('2026-03-15T20:00:00+08:00').getTime(),
+      at('00:00'),
       at('08:00'),
       at('09:35'),
       at('13:30'),
