@@ -109,11 +109,23 @@ export const runsAsProgram = (file: string): boolean => {
 };
 
 /** A name for a file the user saves: no folders, nothing the system forbids. */
-export const safeName = (name: unknown): string => {
+export const safeName = (
+  name: unknown,
+  platform: string = process.platform,
+): string => {
   const base = path
     .basename(typeof name === 'string' ? name : '')
     .replace(/[\\/:*?"<>|]/g, '_');
-  return base.trim() || 'learnX';
+  const filename = base.trim() || 'learnX';
+  // Windows treats the stem before the first dot as a device even with
+  // an extension. COM and LPT also accept superscript digits.
+  if (
+    platform === 'win32' &&
+    /^(?:con|prn|aux|nul|(?:com|lpt)[1-9¹²³]) *(?:\.|$)/i.test(filename)
+  ) {
+    return `_${filename}`;
+  }
+  return filename;
 };
 
 /** A file picked to submit, copied into the cache. */
@@ -226,7 +238,7 @@ export const createFileShell = ({
       name: unknown,
     ): Promise<string | null> => {
       const source = ownFile(uri);
-      const fileName = safeName(name);
+      const fileName = safeName(name, platform);
       const target = await askWhereToSave(win, {
         defaultPath: path.join(defaultDir(), fileName),
       });
@@ -252,7 +264,7 @@ export const createFileShell = ({
       win: Electron.BrowserWindow | null,
       item: WebviewDownload,
     ): Promise<string | null> => {
-      const fileName = safeName(item.getFilename());
+      const fileName = safeName(item.getFilename(), platform);
       const dir = path.join(cacheDir, WEBVIEW_DOWNLOADS_DIR, uniqueId());
       const partial = path.join(dir, fileName);
       fs.mkdirSync(dir, { recursive: true });
@@ -290,7 +302,7 @@ export const createFileShell = ({
       name: unknown,
       content: unknown,
     ): Promise<string | null> => {
-      const fileName = safeName(name);
+      const fileName = safeName(name, platform);
       const extension = extensionOf(fileName);
       const target = await askWhereToSave(win, {
         defaultPath: path.join(defaultDir(), fileName),
