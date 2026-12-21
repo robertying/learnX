@@ -14,8 +14,8 @@
 # it, after cloning the base and applying the patches there if it doesn't
 # exist: for changing the patches or moving them to a new Maestro release.
 #
-# Needs Xcode, JDK 17 and the Android SDK (platform 37, and the build tools
-# android/build.gradle names).
+# Needs Xcode, JDK 17, and the Android SDK with the platform and build tools
+# android/build.gradle declares.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -84,16 +84,19 @@ fi
 # Maestro ships its Android driver as prebuilt APKs, which maestro-pinch.patch
 # changes, so they're built here and copied into the CLI's resources: the app by
 # assemble, the instrumentation (the driver itself) by copyMaestroServer.
-# Maestro's Android Gradle plugin finds SDK platforms by their old names
-# (android-37), which newer SDKs install as android-37.0.
+# They build with the SDK platform and build tools learnX declares, so the SDK
+# needs no other version: Maestro's Android Gradle plugin asks for a platform
+# (android-37) by the name older SDKs gave it, and with no build tools version
+# it takes its default, an older one Gradle would install.
+declared() {
+  sed -n "s/^ *$1 = \"\{0,1\}\([0-9.]*\)\"\{0,1\}$/\1/p" "$here/../../../android/build.gradle"
+}
+platform="android-$(declared compileSdkVersion).$(declared compileSdkMinorVersion)"
+sed -i '' \
+  -e "s/^    compileSdk.*/    compileSdkVersion(\"$platform\")/" \
+  -e "s/^android {.*/android { buildToolsVersion = \"$(declared buildToolsVersion)\"/" \
+  maestro-android/build.gradle.kts
 sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
-if [ ! -d "$sdk/platforms/android-37" ] && [ -d "$sdk/platforms/android-37.0" ]; then
-  sed -i '' 's/^    compileSdk = 37$/    compileSdkVersion("android-37.0")/' maestro-android/build.gradle.kts
-fi
-# Built with learnX's build tools: without a version, Maestro's Android Gradle
-# plugin takes its default, an older one Gradle would install into the SDK.
-build_tools="$(sed -n 's/^ *buildToolsVersion = "\(.*\)"$/\1/p' "$here/../../../android/build.gradle")"
-sed -i '' "s/^android {.*/android { buildToolsVersion = \"$build_tools\"/" maestro-android/build.gradle.kts
 ANDROID_HOME="$sdk" ./gradlew --no-daemon :maestro-android:assemble :maestro-android:copyMaestroServer >&2
 
 # installDist bundles the iOS driver, which buildIosDriver builds (always, since
