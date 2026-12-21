@@ -41,23 +41,37 @@ const truncateBytes = (text: string, bytes: number) => {
 };
 
 /**
+ * Names Windows opens as a device instead of a file: on Windows 10 also with
+ * an extension or trailing spaces (`CON.pdf`, `aux .txt`). COM and LPT take
+ * superscript digits too.
+ */
+const DEVICE_NAME = /^(?:con|prn|aux|nul|(?:com|lpt)[1-9¹²³]) *(?:\.|$)/i;
+
+/**
  * Makes text safe as one file or folder name: path separators, characters
  * Windows and the Mac Finder reject, and control characters become `_`, and
  * leading dots (hidden files, `..`) and trailing dots and spaces are dropped.
- * Long names are cut to fit, keeping `suffix` (an extension) whole.
+ * A Windows device name gets a leading `_`, since a name made on any device
+ * can end up on Windows. Long names are cut to fit, keeping `suffix` (an
+ * extension) whole.
  */
 export const sanitizeFileName = (name: string, suffix = '') => {
   const clean = (text: string) =>
     // eslint-disable-next-line no-control-regex
     text.replace(/[/\\:*?"<>|\u0000-\u001f\u007f]/g, '_');
   const safeSuffix = clean(suffix);
-  const base = truncateBytes(
-    clean(name)
-      .replace(/^[\s.]+/, '')
-      .trim(),
-    MAX_NAME_BYTES - new TextEncoder().encode(safeSuffix).length,
-  ).replace(/[\s.]+$/, '');
-  return `${base || '_'}${safeSuffix}`;
+  const text = clean(name)
+    .replace(/^[\s.]+/, '')
+    .trim();
+  const fit = (bytes: number) =>
+    truncateBytes(
+      text,
+      bytes - new TextEncoder().encode(safeSuffix).length,
+    ).replace(/[\s.]+$/, '');
+  const base = fit(MAX_NAME_BYTES) || '_';
+  return DEVICE_NAME.test(`${base}${safeSuffix}`)
+    ? `_${fit(MAX_NAME_BYTES - 1)}${safeSuffix}`
+    : `${base}${safeSuffix}`;
 };
 
 /**

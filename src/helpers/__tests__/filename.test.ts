@@ -54,6 +54,23 @@ describe('sanitizeFileName', () => {
     expect(sanitizeFileName('..')).toBe('_');
   });
 
+  it('escapes Windows device names, with or without an extension', () => {
+    expect(sanitizeFileName('CON')).toBe('_CON');
+    expect(sanitizeFileName('aux', '.pdf')).toBe('_aux.pdf');
+    expect(sanitizeFileName('Nul .tar', '.gz')).toBe('_Nul .tar.gz');
+    expect(sanitizeFileName('com1.v2', '.docx')).toBe('_com1.v2.docx');
+    expect(sanitizeFileName('LPT²')).toBe('_LPT²');
+    for (const name of ['console', 'com10', 'COM0', 'lpt', 'notes.aux']) {
+      expect(sanitizeFileName(name, '.pdf')).toBe(`${name}.pdf`);
+    }
+  });
+
+  it('keeps an escaped device name within 255 bytes', () => {
+    const name = sanitizeFileName(`con.${'a'.repeat(300)}`, '.pdf');
+    expect(new TextEncoder().encode(name).length).toBe(255);
+    expect(name).toBe(`_con.${'a'.repeat(246)}.pdf`);
+  });
+
   it('cuts a long name to 255 bytes and keeps the suffix whole', () => {
     const name = sanitizeFileName('作'.repeat(200), '.pdf');
     expect(name.endsWith('.pdf')).toBe(true);
