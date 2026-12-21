@@ -2,9 +2,9 @@ import { StyleSheet, View } from 'react-native';
 import SystemIcon from 'components/SystemIcon';
 import { requestRelogin, useAuthStore } from 'data/auth';
 import { useLastSyncAt } from 'data/lastSync';
-import { loginFailedStatus } from 'helpers/loginFailureText';
+import { getLoginFailedStatus } from 'helpers/loginFailureText';
 import { retriesOnTimer } from 'helpers/loginRetry';
-import { t, timeAgo } from 'helpers/i18n';
+import { t, formatTimeAgo } from 'helpers/i18n';
 import { Caption, Text } from 'components/Text';
 import { FormSection, FormText, type FormSectionProps } from 'components/Form';
 import TextButton from 'components/TextButton';
@@ -37,9 +37,9 @@ export const useSyncStatus = () => {
     icon: failure === 'offline' ? ('offline' as const) : ('error' as const),
     status: loggingIn
       ? t('syncStatusReconnecting')
-      : loginFailedStatus(failure),
+      : getLoginFailedStatus(failure),
     updated: updatedAt
-      ? t('syncStatusUpdated', { time: timeAgo(now, updatedAt) })
+      ? t('syncStatusUpdated', { time: formatTimeAgo(now, updatedAt) })
       : null,
     canLogIn:
       (failure === 'unrecognized' || !retriesOnTimer(failure)) && !loggingIn,

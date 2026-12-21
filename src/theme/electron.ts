@@ -92,7 +92,7 @@ const palette = {
   },
 } as const;
 
-const tones = (f: (tone: StatusTone) => string) => ({
+const buildTones = (f: (tone: StatusTone) => string) => ({
   red: f('red'),
   orange: f('orange'),
   yellow: f('yellow'),
@@ -104,13 +104,13 @@ const tones = (f: (tone: StatusTone) => string) => ({
 /** The theme's color roles in the Electron app. */
 export const buildElectronColors = (dark: boolean): MaterialColors => {
   const p = dark ? palette.dark : palette.light;
-  const status = tones(tone => p.status[tone][0]);
-  const statusBackground = tones(tone => p.status[tone][1]);
+  const status = buildTones(tone => p.status[tone][0]);
+  const statusBackground = buildTones(tone => p.status[tone][1]);
   // White on the solid hues in light mode (yellow takes black); in dark mode
   // the hues are light, and take the dark backgrounds as their text.
   const onStatus = dark
     ? statusBackground
-    : { ...tones(() => 'rgb(255, 255, 255)'), yellow: 'rgb(0, 0, 0)' };
+    : { ...buildTones(() => 'rgb(255, 255, 255)'), yellow: 'rgb(0, 0, 0)' };
   return {
     primary: p.brand,
     onPrimary: p.onBrand,
@@ -147,7 +147,9 @@ export const buildElectronColors = (dark: boolean): MaterialColors => {
  * Apple's system colors that the iOS components name (`PlatformColor`), as
  * the palette's colors, for the stand-in `PlatformColor` (web/systemColors).
  */
-export const electronSystemColors = (dark: boolean): Record<string, string> => {
+export const getElectronSystemColors = (
+  dark: boolean,
+): Record<string, string> => {
   const p = dark ? palette.dark : palette.light;
   return {
     label: p.foreground1,

@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { TIMEOUT_MS, allowedUrl } from './net.ts';
+import { TIMEOUT_MS, isAllowedUrl } from './net.ts';
 
 /** Where the mock account's files come from (src/data/mock.ts). */
 export const MOCK_FILES =
@@ -19,8 +19,8 @@ export const MOCK_FILES =
  * every request, or the mock account's files. The path is read as the
  * request will send it, so `mock-files/../..` can't leave the folder.
  */
-export const downloadAllowedUrl = (url: string): boolean => {
-  if (allowedUrl(url)) {
+export const isAllowedDownloadUrl = (url: string): boolean => {
+  if (isAllowedUrl(url)) {
     return true;
   }
   try {
@@ -38,11 +38,11 @@ type EntryInfo = {
   size: number;
 };
 
-const sizeOf = (dir: string): number => {
+const getSize = (dir: string): number => {
   let total = 0;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
-    total += entry.isDirectory() ? sizeOf(full) : fs.statSync(full).size;
+    total += entry.isDirectory() ? getSize(full) : fs.statSync(full).size;
   }
   return total;
 };
@@ -110,7 +110,7 @@ export const createFiles = (
     resolved === root || resolved.startsWith(root + path.sep);
 
   /** The granted folder `resolved` lies in, if one still is. */
-  const grantOf = (resolved: string) => {
+  const findGrant = (resolved: string) => {
     for (const [root, used] of granted) {
       if (now() - used > GRANT_IDLE_MS) {
         granted.delete(root);
@@ -126,7 +126,7 @@ export const createFiles = (
    * The path of a file URI inside the app's folders, or with `exporting`
    * inside a granted folder; throws for anything else.
    */
-  const pathOf = (
+  const resolvePath = (
     uri: unknown,
     { exporting = false }: { exporting?: boolean } = {},
   ) => {
@@ -136,7 +136,7 @@ export const createFiles = (
     const resolved = path.resolve(fileURLToPath(uri));
     if (
       !rootPaths.some(root => isIn(resolved, root)) &&
-      !(exporting && grantOf(resolved))
+      !(exporting && findGrant(resolved))
     ) {
       throw new Error('Outside the app folders');
     }
@@ -144,8 +144,11 @@ export const createFiles = (
   };
 
   /** A path that may be changed: inside a folder, never a folder itself. */
-  const innerPathOf = (uri: unknown, options?: { exporting?: boolean }) => {
-    const resolved = pathOf(uri, options);
+  const resolveInnerPath = (
+    uri: unknown,
+    options?: { exporting?: boolean },
+  ) => {
+    const resolved = resolvePath(uri, options);
     if (rootPaths.includes(resolved) || granted.has(resolved)) {
       throw new Error('The app folders themselves stay');
     }
@@ -170,17 +173,17 @@ export const createFiles = (
      * own use (opening, saving and previewing a download); throws for
      * anything else.
      */
-    localPath: (uri: string): string => pathOf(uri),
+    localPath: (uri: string): string => resolvePath(uri),
 
     /** The folders' URIs, ending in a slash. */
     roots: () => {
-      const uriOf = (root: string) =>
+      const toUri = (root: string) =>
         pathToFileURL(path.resolve(root) + path.sep).href;
-      return { cache: uriOf(roots.cache), document: uriOf(roots.document) };
+      return { cache: toUri(roots.cache), document: toUri(roots.document) };
     },
 
     info: (uri: string): EntryInfo => {
-      const target = pathOf(uri, exporting);
+      const target = resolvePath(uri, exporting);
       let stat;
       try {
         stat = fs.statSync(target);
@@ -190,13 +193,13 @@ export const createFiles = (
       return {
         exists: true,
         isDirectory: stat.isDirectory(),
-        size: stat.isDirectory() ? sizeOf(target) : stat.size,
+        size: stat.isDirectory() ? getSize(target) : stat.size,
       };
     },
 
     list: (uri: string): { name: string; isDirectory: boolean }[] =>
       fs
-        .readdirSync(pathOf(uri, exporting), { withFileTypes: true })
+        .readdirSync(resolvePath(uri, exporting), { withFileTypes: true })
         .map(entry => ({ name: entry.name, isDirectory: entry.isDirectory() })),
 
     makeDirectory: (
@@ -206,7 +209,7 @@ export const createFiles = (
         idempotent = false,
       }: { intermediates?: boolean; idempotent?: boolean } = {},
     ): void => {
-      const target = pathOf(uri, exporting);
+      const target = resolvePath(uri, exporting);
       if (fs.existsSync(target)) {
         if (idempotent && fs.statSync(target).isDirectory()) {
           return;
@@ -217,12 +220,12 @@ export const createFiles = (
     },
 
     remove: (uri: string): void => {
-      fs.rmSync(innerPathOf(uri), { recursive: true, force: true });
+      fs.rmSync(resolveInnerPath(uri), { recursive: true, force: true });
     },
 
     move: (from: string, to: string, overwrite = false): void => {
-      const source = innerPathOf(from);
-      const target = innerPathOf(to);
+      const source = resolveInnerPath(from);
+      const target = resolveInnerPath(to);
       if (!overwrite && fs.existsSync(target)) {
         throw new Error('Already exists');
       }
@@ -231,7 +234,7 @@ export const createFiles = (
     },
 
     copy: (from: string, to: string, overwrite = false): void => {
-      fs.cpSync(pathOf(from), innerPathOf(to, exporting), {
+      fs.cpSync(resolvePath(from), resolveInnerPath(to, exporting), {
         recursive: true,
         force: overwrite,
         errorOnExist: !overwrite,
@@ -239,7 +242,7 @@ export const createFiles = (
     },
 
     write: (uri: string, content: string | Uint8Array): void => {
-      fs.writeFileSync(innerPathOf(uri), content);
+      fs.writeFileSync(resolveInnerPath(uri), content);
     },
 
     /**
@@ -250,17 +253,17 @@ export const createFiles = (
       if (!(content instanceof Uint8Array)) {
         throw new Error('Not bytes');
       }
-      fs.appendFileSync(innerPathOf(uri), content);
+      fs.appendFileSync(resolveInnerPath(uri), content);
     },
 
     read: (uri: string, as: 'utf8' | 'bytes'): string | Uint8Array => {
-      const data = fs.readFileSync(pathOf(uri));
+      const data = fs.readFileSync(resolvePath(uri));
       return as === 'utf8' ? data.toString('utf8') : new Uint8Array(data);
     },
 
     /**
      * Downloads `url` into `uri` with the session's cookies, following
-     * redirects on the allowed sites (`downloadAllowedUrl`). Rejects on a
+     * redirects on the allowed sites (`isAllowedDownloadUrl`). Rejects on a
      * status other than 2xx as expo-file-system does ("Unable to download a
      * file: server returned HTTP 403"), leaving no file behind.
      *
@@ -282,8 +285,8 @@ export const createFiles = (
       } = {},
     ): Promise<{ status: number }> =>
       new Promise((resolve, reject) => {
-        const target = innerPathOf(req.uri);
-        if (!downloadAllowedUrl(req.url)) {
+        const target = resolveInnerPath(req.uri);
+        if (!isAllowedDownloadUrl(req.url)) {
           reject(new Error(`Not an allowed URL: ${req.url}`));
           return;
         }
@@ -327,7 +330,7 @@ export const createFiles = (
           request.setHeader(name, value);
         }
         request.on('redirect', (_status, _method, redirectUrl) => {
-          if (downloadAllowedUrl(redirectUrl)) {
+          if (isAllowedDownloadUrl(redirectUrl)) {
             finalUrl = redirectUrl;
             wait();
             request.followRedirect();

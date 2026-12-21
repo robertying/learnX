@@ -9,9 +9,13 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { relative } from 'node:path';
-import { checkMinimum, coverageTable, minArg } from './coverage-table.mjs';
+import {
+  checkMinimum,
+  formatCoverageTable,
+  parseMinArg,
+} from './coverage-table.mjs';
 
-const { min, rest } = minArg(process.argv.slice(2));
+const { min, rest } = parseMinArg(process.argv.slice(2));
 const root = rest[0] ?? process.cwd();
 const input = readFileSync(0, 'utf8');
 
@@ -33,7 +37,7 @@ for (let i = 0; i < input.length; i++) {
   }
 }
 
-const own = path =>
+const isOwn = path =>
   (path.startsWith('modules/') || path.startsWith('ios/')) &&
   !path.includes('/Tests/') &&
   !path.startsWith('ios/learnXTests/') &&
@@ -48,7 +52,7 @@ for (const report of reports) {
   for (const target of report.targets ?? []) {
     for (const file of target.files ?? []) {
       const path = relative(root, file.path);
-      if (!own(path)) continue;
+      if (!isOwn(path)) continue;
       const best = files.get(path);
       if (!best || file.coveredLines > best.coveredLines) files.set(path, file);
     }
@@ -60,7 +64,7 @@ const untested = execFileSync('git', ['ls-files', '*.swift'], {
   encoding: 'utf8',
 })
   .split('\n')
-  .filter(path => own(path) && !files.has(path));
+  .filter(path => isOwn(path) && !files.has(path));
 
 const rows = [...files.entries()]
   .sort(([a], [b]) => a.localeCompare(b))
@@ -69,5 +73,5 @@ const rows = [...files.entries()]
     covered: file.coveredLines,
     executable: file.executableLines,
   }));
-console.log(coverageTable(rows, untested).join('\n'));
+console.log(formatCoverageTable(rows, untested).join('\n'));
 checkMinimum(rows, min);

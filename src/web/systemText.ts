@@ -1,5 +1,5 @@
 import { addCjkGaps } from 'helpers/cjk';
-import { bridge } from './bridge';
+import { getBridge } from './bridge';
 
 /**
  * Text the page hands the system to show outside it (the tray's menu, the
@@ -8,11 +8,11 @@ import { bridge } from './bridge';
  * Android (`spaceCjk` in helpers/i18n). Chromium draws it in the page itself
  * (`text-autospace`, index.web.js), and macOS in its own menus and dialogs.
  */
-export const systemText = (text: string) =>
-  bridge().platform === 'darwin' ? text : addCjkGaps(text);
+export const toSystemText = (text: string) =>
+  getBridge().platform === 'darwin' ? text : addCjkGaps(text);
 
-/** Every string of `labels` as `systemText`. */
-export const systemTexts = <T extends Record<string, string>>(labels: T): T =>
+/** Every string of `labels` through `toSystemText`. */
+export const toSystemTexts = <T extends Record<string, string>>(labels: T): T =>
   Object.fromEntries(
-    Object.entries(labels).map(([key, value]) => [key, systemText(value)]),
+    Object.entries(labels).map(([key, value]) => [key, toSystemText(value)]),
   ) as T;

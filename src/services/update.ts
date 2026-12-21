@@ -51,7 +51,7 @@ export class UpdateError extends Error {
   }
 }
 
-const failureOf = (error: unknown): UpdateFailure => {
+const getFailure = (error: unknown): UpdateFailure => {
   const code = (error as { code?: unknown } | null)?.code;
   return typeof code === 'string' && code.startsWith('ERR_UPDATE_')
     ? (code as UpdateFailure)
@@ -62,7 +62,7 @@ const failureOf = (error: unknown): UpdateFailure => {
  * Calls `back` when the app is in the foreground again after leaving it, e.g.
  * for a system page or dialog. Returns what stops listening.
  */
-const onceBack = (back: () => void) => {
+const runOnceBack = (back: () => void) => {
   let away = false;
   const subscription = AppState.addEventListener('change', state => {
     if (state !== 'active') {
@@ -80,7 +80,7 @@ const onceBack = (back: () => void) => {
  * when people come back to it. Android doesn't let an app in the background
  * open its install confirmation.
  */
-const inForeground = () =>
+const waitForForeground = () =>
   AppState.currentState === 'active'
     ? Promise.resolve()
     : new Promise<void>(resolve => {
@@ -121,7 +121,7 @@ export const installUpdate = async (
   }
   if (!updater.canInstall()) {
     await new Promise<void>(resolve => {
-      onceBack(resolve);
+      runOnceBack(resolve);
       updater.openInstallSettings();
     });
     if (!updater.canInstall()) {
@@ -142,13 +142,13 @@ export const installUpdate = async (
 
     // A download that finished while people were in another app installs
     // when they come back.
-    await inForeground();
+    await waitForForeground();
     onStep?.('installing');
     // Android's confirmation takes people out of the app. Back in it with no
     // answer, they dismissed it: an update would have ended the app by then.
     let stop = () => {};
     const dismissed = new Promise<never>((_, reject) => {
-      stop = onceBack(() => {
+      stop = runOnceBack(() => {
         const timer = setTimeout(
           () => reject(new UpdateError('ERR_UPDATE_CANCELLED')),
           DISMISS_MS,
@@ -159,7 +159,7 @@ export const installUpdate = async (
     try {
       await Promise.race([
         updater.install(file.uri, sha256).catch((error: unknown) => {
-          throw new UpdateError(failureOf(error));
+          throw new UpdateError(getFailure(error));
         }),
         dismissed,
       ]);

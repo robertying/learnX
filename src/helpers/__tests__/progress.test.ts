@@ -1,4 +1,4 @@
-import { clampProgress, percentLabel } from 'helpers/progress';
+import { clampProgress, formatPercent } from 'helpers/progress';
 
 describe('clampProgress', () => {
   it('holds a value between 0 and 1', () => {
@@ -8,11 +8,11 @@ describe('clampProgress', () => {
   });
 });
 
-describe('percentLabel', () => {
+describe('formatPercent', () => {
   it('is a whole percentage once progress starts', () => {
-    expect(percentLabel(undefined)).toBe('');
-    expect(percentLabel(0)).toBe('');
-    expect(percentLabel(0.426)).toBe('43%');
-    expect(percentLabel(1.2)).toBe('100%');
+    expect(formatPercent(undefined)).toBe('');
+    expect(formatPercent(0)).toBe('');
+    expect(formatPercent(0.426)).toBe('43%');
+    expect(formatPercent(1.2)).toBe('100%');
   });
 });

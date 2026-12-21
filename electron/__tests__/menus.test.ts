@@ -1,4 +1,4 @@
-import { menuTemplate, popupMenu } from '../menus.ts';
+import { buildMenuTemplate, showPopupMenu } from '../menus.ts';
 
 type Template = { label?: string; type?: string; click?: () => void }[];
 
@@ -8,7 +8,7 @@ const items = (template: unknown) => template as Template;
 it('keeps only the id and label the page may set', () => {
   const onChoose = jest.fn();
   const template = items(
-    menuTemplate(
+    buildMenuTemplate(
       [
         { id: 'fav', label: 'Favorite' },
         { type: 'separator' },
@@ -35,17 +35,17 @@ it('keeps only the id and label the page may set', () => {
   ]);
   template[1].click?.();
   expect(onChoose).toHaveBeenCalledWith('all');
-  expect(menuTemplate('not a list', onChoose)).toEqual([]);
+  expect(buildMenuTemplate('not a list', onChoose)).toEqual([]);
 });
 
 it('shows an ampersand in a label rather than taking it as an access key', () => {
   const [item] = items(
-    menuTemplate([{ id: 'course', label: 'R&D && Design' }], jest.fn()),
+    buildMenuTemplate([{ id: 'course', label: 'R&D && Design' }], jest.fn()),
   );
   expect(item.label).toBe('R&&D &&&& Design');
 });
 
-describe('popupMenu', () => {
+describe('showPopupMenu', () => {
   const makeMenu = () => {
     const popup = jest.fn();
     const Menu = {
@@ -53,14 +53,14 @@ describe('popupMenu', () => {
         popup: (options: object) => popup(template, options),
       })),
     };
-    // Electron's Menu and window, as far as popupMenu uses them
+    // Electron's Menu and window, as far as showPopupMenu uses them
     return { Menu: Menu as never, popup };
   };
   const win = {} as never;
 
   it("resolves with the item clicked, at the page's position", async () => {
     const { Menu, popup } = makeMenu();
-    const chosen = popupMenu(Menu, win, [{ id: 'a', label: 'A' }], {
+    const chosen = showPopupMenu(Menu, win, [{ id: 'a', label: 'A' }], {
       x: 10.4,
       y: 20.6,
     });
@@ -74,7 +74,12 @@ describe('popupMenu', () => {
   it('resolves with null when closed without a choice', async () => {
     jest.useFakeTimers();
     const { Menu, popup } = makeMenu();
-    const chosen = popupMenu(Menu, win, [{ id: 'a', label: 'A' }], 'nowhere');
+    const chosen = showPopupMenu(
+      Menu,
+      win,
+      [{ id: 'a', label: 'A' }],
+      'nowhere',
+    );
     const [, options] = popup.mock.calls[0];
     expect(options).not.toHaveProperty('x');
     options.callback();
@@ -85,7 +90,7 @@ describe('popupMenu', () => {
 
   it('shows nothing for an empty menu', async () => {
     const { Menu, popup } = makeMenu();
-    await expect(popupMenu(Menu, win, [], undefined)).resolves.toBeNull();
+    await expect(showPopupMenu(Menu, win, [], undefined)).resolves.toBeNull();
     expect(popup).not.toHaveBeenCalled();
   });
 });

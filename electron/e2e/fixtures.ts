@@ -22,9 +22,9 @@ import {
   type TestInfo,
 } from '@playwright/test';
 import { parse } from 'dotenv';
-import { electronExecutable, outDir } from '../electronApp.ts';
-import { text } from './maestroEnv.ts';
-import { mainProcess, type MainProcess } from './mainProcess.ts';
+import { getElectronExecutable, outDir } from '../electronApp.ts';
+import { matchText } from './maestroEnv.ts';
+import { controlMainProcess, type MainProcess } from './mainProcess.ts';
 
 const electronDir = path.join(import.meta.dirname, '..');
 const root = path.join(electronDir, '..');
@@ -60,7 +60,7 @@ export const logIn = async (page: Page) => {
   await usernameField.fill(username);
   await page.getByTestId('login-password').fill(password);
   await page.getByTestId('login-password').press('Enter');
-  await loginSubmitted(page);
+  await finishLogin(page);
 };
 
 /**
@@ -69,8 +69,8 @@ export const logIn = async (page: Page) => {
  * mock data (data/login.ts), and waits for Today. Maestro's
  * subflows/login-submitted.yaml does the same.
  */
-export const loginSubmitted = async (page: Page) => {
-  await page.getByRole('button', { name: text('T_notNow') }).click();
+export const finishLogin = async (page: Page) => {
+  await page.getByRole('button', { name: matchText('T_notNow') }).click();
   await page.getByTestId('today').waitFor();
 };
 
@@ -188,7 +188,7 @@ const launchApp = async (
     // deletion fails too. At its limit Playwright ends the app and reports
     // what it printed, which says where the launch stopped.
     timeout: 30_000,
-    executablePath: packagedApp || electronExecutable(),
+    executablePath: packagedApp || getElectronExecutable(),
     // A packaged app reads no dev settings: Chromium's own switches keep
     // its data in the throwaway folder and its secrets out of the system's
     // keychain.
@@ -219,7 +219,7 @@ const launchApp = async (
   await app.context().tracing.start({ snapshots: true, screenshots: true });
   // Nothing reaches the system from here on: dialogs, notifications, the
   // shell and menus are stand-ins.
-  const main = mainProcess(app);
+  const main = controlMainProcess(app);
   await main.stub();
   // An app that takes updates installs a downloaded one as it quits, at the
   // end of its test at the latest.

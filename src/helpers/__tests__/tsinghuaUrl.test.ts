@@ -1,5 +1,5 @@
 import {
-  httpsTsinghuaUrl,
+  toHttpsTsinghuaUrl,
   isRoamingUrl,
   isTsinghuaUrl,
 } from 'helpers/tsinghuaUrl';
@@ -23,18 +23,20 @@ describe('isTsinghuaUrl', () => {
   });
 });
 
-describe('httpsTsinghuaUrl', () => {
+describe('toHttpsTsinghuaUrl', () => {
   it("moves a plain http URL on Tsinghua's sites to https, keeping the rest", () => {
     expect(
-      httpsTsinghuaUrl('http://learn.tsinghua.edu.cn/f/entry?ticket=t#top'),
+      toHttpsTsinghuaUrl('http://learn.tsinghua.edu.cn/f/entry?ticket=t#top'),
     ).toBe('https://learn.tsinghua.edu.cn/f/entry?ticket=t#top');
   });
 
   it('gives null for https, other hosts and what is no URL', () => {
-    expect(httpsTsinghuaUrl('https://learn.tsinghua.edu.cn/')).toBeNull();
-    expect(httpsTsinghuaUrl('http://example.com/')).toBeNull();
-    expect(httpsTsinghuaUrl('http://tsinghua.edu.cn.evil.example/')).toBeNull();
-    expect(httpsTsinghuaUrl('not a url')).toBeNull();
+    expect(toHttpsTsinghuaUrl('https://learn.tsinghua.edu.cn/')).toBeNull();
+    expect(toHttpsTsinghuaUrl('http://example.com/')).toBeNull();
+    expect(
+      toHttpsTsinghuaUrl('http://tsinghua.edu.cn.evil.example/'),
+    ).toBeNull();
+    expect(toHttpsTsinghuaUrl('not a url')).toBeNull();
   });
 });
 

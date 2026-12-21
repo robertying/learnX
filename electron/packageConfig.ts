@@ -20,7 +20,7 @@ const { version, build } = readBuildInfo(path.join(electronDir, '..'));
  * these are packaged, so the dev runner, the packaging scripts and the tests
  * next to them stay out.
  */
-export const mainProcessFiles = (entry = 'main.ts'): string[] => {
+export const listMainProcessFiles = (entry = 'main.ts'): string[] => {
   const found = new Set<string>();
   const visit = (name: string) => {
     if (found.has(name)) {
@@ -54,7 +54,9 @@ export interface PackageOptions {
   arch?: 'x64' | 'arm64';
 }
 
-export const packageConfig = (options: PackageOptions = {}): Configuration => {
+export const buildPackageConfig = (
+  options: PackageOptions = {},
+): Configuration => {
   const appVersion = options.version ?? version;
   const buildNumber = options.build ?? build;
   const updateUrl = options.updateUrl ?? `${updateMirror.latestRelease}/`;
@@ -109,7 +111,7 @@ export const packageConfig = (options: PackageOptions = {}): Configuration => {
     },
     files: [
       // Run as TypeScript: Electron's Node strips the types as it loads them.
-      ...mainProcessFiles(),
+      ...listMainProcessFiles(),
       'icons/icon.png',
       'icons/icon.ico',
       // The main process's packages ship source maps (js-yaml's are 0.55 MB)
@@ -215,7 +217,7 @@ const isLocalUrl = (url: string | undefined) => {
  * null: only a test build for an update server on this computer may, so a
  * build that trusts a throwaway key can never pass for a release.
  */
-export const testKeyProblem = (options: {
+export const checkTestKey = (options: {
   updateUrl?: string;
   updatePublicKey?: string;
 }): string | null =>
@@ -232,7 +234,7 @@ export const testKeyProblem = (options: {
  * release) and a build that says so (`--allow-placeholder-key`) may go ahead.
  * @param publicKey the committed key
  */
-export const placeholderKeyProblem = (
+export const checkPlaceholderKey = (
   options: { dir?: boolean; updateUrl?: string; allowPlaceholderKey?: boolean },
   publicKey: string | Buffer,
 ): string | null =>

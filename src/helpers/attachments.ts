@@ -11,7 +11,7 @@ import { getExtension, stripExtension } from 'helpers/filename';
  * file has one (a picked file), else from its name. Its size is the one the
  * notice or assignment gives, for the file's details.
  */
-export const attachmentFile = (
+export const toAttachmentFile = (
   course: { courseId: string; courseName: string },
   attachment: RemoteFile & { type?: string | null },
 ): DownloadableFile & Partial<Pick<File, 'size'>> => ({

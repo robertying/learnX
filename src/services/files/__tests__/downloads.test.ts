@@ -5,7 +5,7 @@ import { dataSource } from 'data/source';
 import { getCachedCourses } from 'data/queries';
 import { Directory, File as FileSystemFile } from 'expo-file-system';
 import {
-  courseNameOf,
+  getCourseName,
   downloadFile,
   getDownloadedFile,
   listDownloads,
@@ -353,16 +353,16 @@ describe('course info', () => {
   it('reads the cached course first, then course.json', () => {
     const dir = new Directory(`${FILES}/c1`);
     expect(readCourseInfo(dir)).toEqual({});
-    expect(courseNameOf(dir)).toBe('c1');
+    expect(getCourseName(dir)).toBe('c1');
 
     __fs.write(`${FILES}/c1/course.json`, JSON.stringify(calculus));
     expect(readCourseInfo(dir)).toEqual(calculus);
-    expect(courseNameOf(dir)).toBe('Calculus');
+    expect(getCourseName(dir)).toBe('Calculus');
 
     const cached = { ...calculus, englishName: 'Calculus I' };
     jest.mocked(getCachedCourses).mockReturnValue([cached] as never);
     expect(readCourseInfo(dir)).toBe(cached);
-    expect(courseNameOf(dir)).toBe('Calculus I');
+    expect(getCourseName(dir)).toBe('Calculus I');
   });
 
   it.each(['not json', 'null', '"text"'])(
@@ -375,7 +375,7 @@ describe('course info', () => {
 
   it('names a course by its only name', () => {
     expect(
-      courseNameOf(new Directory(`${FILES}/c1`), { chineseName: '微积分' }),
+      getCourseName(new Directory(`${FILES}/c1`), { chineseName: '微积分' }),
     ).toBe('微积分');
   });
 });

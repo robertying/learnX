@@ -6,7 +6,7 @@ import {
   monospacedDigit,
 } from '@expo/ui/swift-ui/modifiers';
 import ThemedHost from 'components/ThemedHost';
-import { percentLabel } from 'helpers/progress';
+import { formatPercent } from 'helpers/progress';
 import type { SpinnerProps } from './Spinner.shared';
 
 /**
@@ -14,7 +14,7 @@ import type { SpinnerProps } from './Spinner.shared';
  * with the percentage done as its label.
  */
 const Spinner: React.FC<SpinnerProps> = ({ progress, style }) => {
-  const label = percentLabel(progress);
+  const label = formatPercent(progress);
 
   return (
     <ThemedHost matchContents style={style}>

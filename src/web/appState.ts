@@ -21,7 +21,7 @@ export const createAppState = (
 ) => {
   // Until the main process answers: a window opens in front.
   let focused = true;
-  const current = (): AppStateStatus => {
+  const getCurrent = (): AppStateStatus => {
     if (page.visibilityState === 'hidden') {
       return 'background';
     }
@@ -29,9 +29,9 @@ export const createAppState = (
   };
 
   const listeners = new Set<Listener>();
-  let reported = current();
+  let reported = getCurrent();
   const report = () => {
-    const state = current();
+    const state = getCurrent();
     if (state !== reported) {
       reported = state;
       // A listener may remove itself, or another, as it's called.
@@ -56,7 +56,7 @@ export const createAppState = (
     .catch(() => {});
 
   return {
-    currentState: current,
+    currentState: getCurrent,
     /** `change` only: the page gets no memory warnings. */
     addEventListener: (type: string, listener: Listener) => {
       if (type === 'change') {

@@ -16,7 +16,7 @@ import {
 } from '@robertying/thu-learn-lib';
 import dayjs from 'dayjs';
 import { queryClient, queryPersister, saveQuerySoon } from 'data/queryClient';
-import { coursesQuery, getCourseNames } from 'data/queries';
+import { buildCoursesQuery, getCourseNames } from 'data/queries';
 import { queryKeys } from 'data/queryKeys';
 import { useLoggedIn } from 'data/auth';
 import { dataSource } from 'data/source';
@@ -30,11 +30,11 @@ import {
   noticeFields,
 } from 'data/types/state';
 import { getUserData, useCurrentSemester, useUserData } from 'data/userData';
-import { localChanges } from 'data/pendingActions';
+import { getLocalChanges } from 'data/pendingActions';
 import { sortAssignments } from 'helpers/assignments';
 import { createLimiter } from 'helpers/limiter';
-import { untilAborted } from 'helpers/waitAtMost';
-import { sameServerTime } from 'helpers/serverTime';
+import { waitUntilAborted } from 'helpers/waitAtMost';
+import { isSameServerTime } from 'helpers/serverTime';
 
 /**
  * Course lists fetched at once, across notices, assignments and files. A
@@ -52,7 +52,7 @@ const assignmentTimes = [
 ] as const;
 
 /** Newest first, then by id, so equal times keep a stable order. */
-const byNewest =
+const createNewestSorter =
   <T extends { id: string }>(time: (item: T) => string) =>
   (items: T[]) => {
     const timestamps = new Map(items.map(i => [i.id, dayjs(time(i)).unix()]));
@@ -64,8 +64,10 @@ const byNewest =
   };
 
 /** The semester's course ids, fetching the courses if they aren't cached. */
-const courseIdsOf = async (semesterId: string) =>
-  (await queryClient.ensureQueryData(coursesQuery(semesterId))).map(c => c.id);
+const fetchCourseIds = async (semesterId: string) =>
+  (await queryClient.ensureQueryData(buildCoursesQuery(semesterId))).map(
+    c => c.id,
+  );
 
 /**
  * Notices, assignments and files work the same way: one list per semester,
@@ -126,7 +128,7 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
    */
   let account = 0;
   /** The list's fetch time as it is, for a write that isn't a full fetch. */
-  const fetchedAt = (queryKey: QueryKey) =>
+  const getFetchedAt = (queryKey: QueryKey) =>
     queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0;
 
   /**
@@ -152,7 +154,11 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
    * waiting or taken since the fetch started (`data/pendingActions`).
    */
   const withOverrides = (items: T[], startedAt: number) => {
-    const pending = localChanges(name, getUserData().pendingActions, startedAt);
+    const pending = getLocalChanges(
+      name,
+      getUserData().pendingActions,
+      startedAt,
+    );
     return overrides.size === 0 && pending.size === 0
       ? items
       : items.map(item => {
@@ -163,7 +169,7 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
   };
 
   /** What the semester list has cached for a course. */
-  const cachedOf = (semesterId: string, courseId: string) =>
+  const getCached = (semesterId: string, courseId: string) =>
     (
       queryClient.getQueryData<T[]>(queryKeys.content(name, semesterId)) ?? []
     ).filter(item => item.courseId === courseId);
@@ -172,7 +178,7 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
   const fetchCourse = (semesterId: string, courseId: string, run?: Run) =>
     fetchFromServer(
       courseId,
-      cachedOf(semesterId, courseId),
+      getCached(semesterId, courseId),
       { refresh: false },
       run,
     );
@@ -212,7 +218,7 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
         }
       }, priority),
     );
-    await untilAborted(Promise.all(runs), signal);
+    await waitUntilAborted(Promise.all(runs), signal);
     done = true;
     if (account !== startedFor) {
       return { fetched: new Map<string, object[]>(), failed, stopped: true };
@@ -224,12 +230,12 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     };
   };
 
-  const query = (semesterId: string) =>
+  const buildQuery = (semesterId: string) =>
     queryOptions({
       queryKey: queryKeys.content(name, semesterId),
       queryFn: async (): Promise<T[]> => {
         const startedAt = Date.now();
-        const courseIds = await courseIdsOf(semesterId);
+        const courseIds = await fetchCourseIds(semesterId);
         const { fetched, failed } = await fetchCourses(semesterId, courseIds);
         if (fetched.size === 0 && failed.size > 0) {
           throw failed.values().next().value;
@@ -256,10 +262,10 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
       queryClient.getQueryData<T[]>(queryKeys.content(name, semesterId)) ?? [];
     // A course refreshed on its own since these fetches started has newer
     // items in the cache than what they brought back, so it keeps those.
-    const newer = (courseId: string) =>
+    const isNewer = (courseId: string) =>
       (refreshedAt.get(`${semesterId}/${courseId}`) ?? -Infinity) >= startedAt;
     const fetched = new Map(
-      [...allFetched].filter(([courseId]) => !newer(courseId)),
+      [...allFetched].filter(([courseId]) => !isNewer(courseId)),
     );
     return sort(
       withOverrides(
@@ -267,7 +273,7 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
           ...cached.filter(
             item =>
               !fetched.has(item.courseId) &&
-              (keep(item.courseId) || newer(item.courseId)),
+              (keep(item.courseId) || isNewer(item.courseId)),
           ),
           ...[...fetched].flatMap(([courseId, list]) => tag(courseId, list)),
         ],
@@ -290,7 +296,7 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     const items = withOverrides(
       tag(
         courseId,
-        await fetchFromServer(courseId, cachedOf(semesterId, courseId), {
+        await fetchFromServer(courseId, getCached(semesterId, courseId), {
           refresh: true,
         }),
       ),
@@ -300,12 +306,12 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
       return;
     }
     refreshedAt.set(`${semesterId}/${courseId}`, startedAt);
-    const { queryKey } = query(semesterId);
+    const { queryKey } = buildQuery(semesterId);
     queryClient.setQueryData<T[]>(
       queryKey,
       old =>
         sort([...(old ?? []).filter(i => i.courseId !== courseId), ...items]),
-      { updatedAt: fetchedAt(queryKey) },
+      { updatedAt: getFetchedAt(queryKey) },
     );
     await queryPersister.persistQueryByKey(queryKey, queryClient);
   };
@@ -321,10 +327,10 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     fetched: ReadonlyMap<string, object[]>,
     { complete, startedAt }: { complete: boolean; startedAt: number },
   ) => {
-    const { queryKey } = query(semesterId);
+    const { queryKey } = buildQuery(semesterId);
     const items = merge(semesterId, fetched, startedAt, () => true);
     queryClient.setQueryData<T[]>(queryKey, items, {
-      updatedAt: complete ? Date.now() : fetchedAt(queryKey),
+      updatedAt: complete ? Date.now() : getFetchedAt(queryKey),
     });
     await queryPersister.persistQueryByKey(queryKey, queryClient);
     return items;
@@ -347,7 +353,7 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     if (!semesterId) {
       return;
     }
-    const { queryKey } = query(semesterId);
+    const { queryKey } = buildQuery(semesterId);
     const items = queryClient.getQueryData<T[]>(queryKey);
     if (!items?.some(item => item.id === id)) {
       return;
@@ -355,7 +361,7 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     queryClient.setQueryData<T[]>(
       queryKey,
       old => old?.map(item => (item.id === id ? { ...item, ...change } : item)),
-      { updatedAt: fetchedAt(queryKey) },
+      { updatedAt: getFetchedAt(queryKey) },
     );
     saveQuerySoon(queryKey);
   };
@@ -372,11 +378,11 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     const semesterId = useCurrentSemester();
     const pendingActions = useUserData(data => data.pendingActions);
     const result = useQuery({
-      ...query(semesterId ?? ''),
+      ...buildQuery(semesterId ?? ''),
       enabled: loggedIn && !!semesterId,
     });
     const data = result.data ?? empty;
-    const pending = localChanges(name, pendingActions, Infinity);
+    const pending = getLocalChanges(name, pendingActions, Infinity);
     const items =
       pending.size === 0
         ? data
@@ -406,7 +412,7 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
    * The semester whose cached list has the item with `id`: the shown one
    * first, else an earlier one (a detail kept open after a semester switch).
    */
-  const semesterOf = (id: string) => {
+  const findSemester = (id: string) => {
     const shown = getUserData().currentSemester;
     const holding = queryClient
       .getQueriesData<T[]>({ queryKey: queryKeys.contentAll(name) })
@@ -424,7 +430,7 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
   };
 
   return {
-    query,
+    buildQuery,
     resetOverrides: () => {
       overrides.clear();
       refreshedAt.clear();
@@ -437,7 +443,7 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     useList,
     useItem,
     getItem,
-    semesterOf,
+    findSemester,
     useRefreshCourse,
   };
 };
@@ -447,7 +453,7 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
  * `detailError`): only that it failed, so the next fetch asks for that item's
  * detail again, whatever the list says, while the item shows what was cached.
  */
-const keptDetailError = (error: ApiError | undefined) =>
+const toDetailError = (error: ApiError | undefined) =>
   error && { reason: error.reason };
 
 /**
@@ -467,7 +473,7 @@ const fetchNotices = async (
       !refresh &&
       !!old &&
       !old.detailError &&
-      sameServerTime(old.publishTime, notice.publishTime) &&
+      isSameServerTime(old.publishTime, notice.publishTime) &&
       old.attachment?.name === notice.attachmentName
     );
   };
@@ -484,7 +490,7 @@ const fetchNotices = async (
     return {
       ...notice,
       ...(keep && { attachment: old.attachment }),
-      detailError: keptDetailError(notice.detailError),
+      detailError: toDetailError(notice.detailError),
     };
   });
 };
@@ -494,10 +500,10 @@ const notices = createContent<Notice>({
   fields: noticeFields,
   priority: 1,
   fetchCourse: fetchNotices,
-  sort: byNewest(notice => notice.publishTime),
+  sort: createNewestSorter(notice => notice.publishTime),
 });
 
-export const noticesQuery = notices.query;
+export const noticesQuery = notices.buildQuery;
 export const refreshCourseNotices = notices.refreshCourse;
 export const useNotice = notices.useItem;
 export const getNotice = notices.getItem;
@@ -556,7 +562,7 @@ const fetchAssignments = async (
       !old.detailError &&
       listFields.every(field =>
         (assignmentTimes as readonly string[]).includes(field)
-          ? sameServerTime(
+          ? isSameServerTime(
               old[field] as string | undefined,
               homework[field] as string | undefined,
             )
@@ -575,7 +581,7 @@ const fetchAssignments = async (
       item.excellentHomeworkList === undefined && old?.excellentHomeworkList
         ? { ...item, excellentHomeworkList: old.excellentHomeworkList }
         : item;
-    const detailError = keptDetailError(item.detailError);
+    const detailError = toDetailError(item.detailError);
     if (!old || !(detailError || isUnchanged(item))) {
       return { ...withExcellent, detailError };
     }
@@ -594,12 +600,12 @@ const assignments = createContent<Assignment>({
   sort: sortAssignments,
 });
 
-export const assignmentsQuery = assignments.query;
+export const assignmentsQuery = assignments.buildQuery;
 export const refreshCourseAssignments = assignments.refreshCourse;
 export const useAssignment = assignments.useItem;
 export const getAssignment = assignments.getItem;
 export const useRefreshCourseAssignments = assignments.useRefreshCourse;
-export const assignmentSemester = assignments.semesterOf;
+export const assignmentSemester = assignments.findSemester;
 export const useAssignments = () => {
   const { items, ...result } = assignments.useList();
   return { ...result, assignments: items };
@@ -609,7 +615,7 @@ export const useAssignments = () => {
  * The account's file favorites, of every course, asked for once the first
  * course of a run needs them and shared by the rest.
  */
-const fileFavorites = () => {
+const createFileFavoritesFetcher = () => {
   let favorites: Promise<readonly FavoriteItem[]> | undefined;
   return () =>
     (favorites ??= dataSource.getFavorites({ type: ContentType.FILE }));
@@ -636,11 +642,11 @@ const files = createContent<File, () => Promise<readonly FavoriteItem[]>>({
   fields: fileFields,
   priority: 2,
   fetchCourse: fetchFiles,
-  startRun: fileFavorites,
-  sort: byNewest(file => file.uploadTime),
+  startRun: createFileFavoritesFetcher,
+  sort: createNewestSorter(file => file.uploadTime),
 });
 
-export const filesQuery = files.query;
+export const filesQuery = files.buildQuery;
 export const refreshCourseFiles = files.refreshCourse;
 export const useFile = files.useItem;
 export const getFile = files.getItem;

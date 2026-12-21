@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAppStateStore } from 'data/appState';
-import { whatsNewContext, whatsNewSince } from 'helpers/whatsNew';
+import { getWhatsNewContext, findWhatsNewSince } from 'helpers/whatsNew';
 import { nativeSplit } from 'navigation/layout';
 import { useSplitLaidOut } from 'navigation/NativeSplitView';
 import type { RootStackParams } from 'navigation/types';
@@ -40,7 +40,7 @@ export type LaunchSheet = 'Setup' | 'WhatsNew';
  * it's been seen: after the first login, or on an update from a version
  * that didn't have it (it waits for a launch not opened from outside).
  * Otherwise What's New shows for the newest release since the one last seen
- * (`whatsNewSince`), unless the app was opened from outside.
+ * (`findWhatsNewSince`), unless the app was opened from outside.
  */
 export const pickLaunchSheet = ({
   setupSeen,
@@ -78,8 +78,8 @@ const useLaunchSheet = () => {
 
   const open = useEffectEvent(() => {
     const { setupSeen, whatsNewSeenVersion } = useAppStateStore.getState();
-    const context = whatsNewContext();
-    const whatsNew = whatsNewSince(whatsNewSeenVersion, context);
+    const context = getWhatsNewContext();
+    const whatsNew = findWhatsNewSince(whatsNewSeenVersion, context);
     const sheet = pickLaunchSheet({
       setupSeen,
       loginShown,

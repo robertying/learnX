@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
-import { snippet } from 'helpers/search';
+import { extractSnippet } from 'helpers/search';
 import { removeTags } from 'helpers/text';
-import CardRow, { cardAccessibilityLabel, type CardFlags } from './CardRow';
+import CardRow, {
+  buildCardAccessibilityLabel,
+  type CardFlags,
+} from './CardRow';
 import CardWrapper, { type CardWrapperProps } from './CardWrapper';
 
 /** What a notice, assignment or file card takes beside its item. */
@@ -23,9 +26,12 @@ export interface ContentCardProps extends CardWrapperProps {
  * The plain text of an item's HTML for its preview, starting near the first
  * search word when it's further in than the preview shows.
  */
-export const cardPreview = (html?: string, highlight?: readonly string[]) => {
+export const getCardPreview = (
+  html?: string,
+  highlight?: readonly string[],
+) => {
   const text = removeTags(html);
-  return highlight ? snippet(text, highlight) : text;
+  return highlight ? extractSnippet(text, highlight) : text;
 };
 
 interface Props extends Omit<ContentCardProps, 'hideCourseName'> {
@@ -67,7 +73,7 @@ const ContentCard: React.FC<Props> = ({
   return (
     <CardWrapper
       {...wrapperProps}
-      accessibilityLabel={cardAccessibilityLabel({
+      accessibilityLabel={buildCardAccessibilityLabel({
         unread,
         title,
         overline,

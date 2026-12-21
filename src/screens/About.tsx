@@ -9,7 +9,7 @@ import {
   FormText,
 } from 'components/Form';
 import { t } from 'helpers/i18n';
-import Urls, { privacyPolicyUrl } from 'constants/Urls';
+import Urls, { getPrivacyPolicyUrl } from 'constants/Urls';
 import { openLink } from 'helpers/openLink';
 import { SettingsStackParams } from 'navigation/types';
 import packageJson from '../../package.json';
@@ -29,7 +29,7 @@ const copyright = `© ${new Date().getFullYear()} Rui Ying`;
 
 // The build, then the over-the-air update running, if any (the start of its
 // id, which the update's server and crash reports name it by).
-const version = () => {
+const formatVersion = () => {
   const build = `${packageJson.version} (${DeviceInfo.buildNo()})`;
   return Updates.updateId && !Updates.isEmbeddedLaunch
     ? `${build} · ${Updates.updateId.slice(0, 8)}`
@@ -42,7 +42,7 @@ const About: React.FC<Props> = () => (
   <FormScreen>
     <Form testID="about">
       <FormSection footer={copyright}>
-        <FormText icon="info" title={t('version')} detail={version()} />
+        <FormText icon="info" title={t('version')} detail={formatVersion()} />
         <FormButton
           icon="website"
           title={t('website')}
@@ -58,7 +58,7 @@ const About: React.FC<Props> = () => (
         <FormButton
           icon="privacyPolicy"
           title={t('privacyPolicy')}
-          onPress={() => openLink(privacyPolicyUrl())}
+          onPress={() => openLink(getPrivacyPolicyUrl())}
         />
         <FormButton
           icon="license"

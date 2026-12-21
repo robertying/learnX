@@ -4,13 +4,13 @@
 // the single instance, in the learnX already running. Links in the app open
 // in the browser.
 import { expect, test } from './fixtures.ts';
-import { exact } from './maestroEnv.ts';
+import { matchExact } from './maestroEnv.ts';
 import {
-  byId,
+  getById,
   openSettings,
   openSettingsPage,
   openTab,
-  shown,
+  getShown,
 } from './steps.ts';
 
 test('opens the Schedule and Today from the Jump List', async ({
@@ -21,26 +21,26 @@ test('opens the Schedule and Today from the Jump List', async ({
   const { window, main } = await relaunch({
     args: ['--learnx-open=schedule'],
   });
-  await expect(byId(window, 'schedule')).toBeVisible();
+  await expect(getById(window, 'schedule')).toBeVisible();
 
   // A second launch hands its task to this one.
   await openTab(window, 'notices');
   await main.secondLaunch(['--learnx-open=today']);
-  await expect(byId(window, 'today')).toBeVisible();
+  await expect(getById(window, 'today')).toBeVisible();
   await main.secondLaunch(['--learnx-open=schedule']);
-  await expect(byId(window, 'schedule')).toBeVisible();
+  await expect(getById(window, 'schedule')).toBeVisible();
   // Anything else only shows the window.
   await main.secondLaunch(['--learnx-open=settings']);
-  await expect(byId(window, 'schedule')).toBeVisible();
+  await expect(getById(window, 'schedule')).toBeVisible();
 });
 
 test('opens links in the browser', async ({ window, main, login }) => {
   await login();
   await openSettings(window);
-  await byId(window, 'settings-about').click();
-  await shown(window.getByText(exact('T_website'))).click();
-  await window.getByText(exact('T_sourceCode')).click();
-  await window.getByText(exact('T_privacyPolicy')).click();
+  await getById(window, 'settings-about').click();
+  await getShown(window.getByText(matchExact('T_website'))).click();
+  await window.getByText(matchExact('T_sourceCode')).click();
+  await window.getByText(matchExact('T_privacyPolicy')).click();
   await expect
     .poll(async () => (await main.record()).openedUrls)
     .toEqual([
@@ -56,7 +56,9 @@ test('opens email links in the mail app', async ({ window, main, login }) => {
   await login();
   await openSettings(window);
   await openSettingsPage(window, 'settings-help', 'help');
-  await shown(window.getByText('learnX@ruiying.io', { exact: true })).click();
+  await getShown(
+    window.getByText('learnX@ruiying.io', { exact: true }),
+  ).click();
   await expect
     .poll(async () => (await main.record()).openedUrls)
     .toEqual(['mailto:learnX@ruiying.io']);

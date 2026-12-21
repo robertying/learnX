@@ -5,7 +5,7 @@ import useLaunchSheet, {
   pickLaunchSheet,
   resetLaunchNotes,
 } from 'hooks/useLaunchSheet';
-import { whatsNewSince } from 'helpers/whatsNew';
+import { findWhatsNewSince } from 'helpers/whatsNew';
 import {
   resetAppState,
   setWhatsNewSeen,
@@ -22,8 +22,8 @@ jest.mock('navigation/NativeSplitView', () => ({
 }));
 jest.mock('navigation/layout', () => ({ nativeSplit: true }));
 jest.mock('helpers/whatsNew', () => ({
-  whatsNewContext: () => ({}),
-  whatsNewSince: jest.fn(() => null),
+  getWhatsNewContext: () => ({}),
+  findWhatsNewSince: jest.fn(() => null),
 }));
 
 const base = {
@@ -132,7 +132,7 @@ describe('useLaunchSheet', () => {
 
   it('opens the set-up page after an update if it was never seen', async () => {
     jest
-      .mocked(whatsNewSince)
+      .mocked(findWhatsNewSince)
       .mockReturnValueOnce({ version: '19.0.0', highlights: [] });
     await launch();
     expect(mockNavigate).toHaveBeenCalledWith('Setup', { update: true });
@@ -141,7 +141,7 @@ describe('useLaunchSheet', () => {
   it("shows What's New once set-up was seen", async () => {
     useAppStateStore.setState({ setupSeen: true });
     jest
-      .mocked(whatsNewSince)
+      .mocked(findWhatsNewSince)
       .mockReturnValueOnce({ version: '19.0.0', highlights: [] });
     await launch();
     expect(mockNavigate).toHaveBeenCalledWith('WhatsNewStack', {
@@ -153,7 +153,7 @@ describe('useLaunchSheet', () => {
   it('opens nothing over what a tap from outside opened', async () => {
     useAppStateStore.setState({ setupSeen: true });
     jest
-      .mocked(whatsNewSince)
+      .mocked(findWhatsNewSince)
       .mockReturnValueOnce({ version: '19.0.0', highlights: [] });
     noteOpenedFromOutside();
     await launch();

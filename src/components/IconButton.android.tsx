@@ -14,7 +14,7 @@ import { iconDrawables } from 'assets/icons';
 import { systemIcons } from 'helpers/systemIcons';
 import {
   PADDING,
-  spokenLabel,
+  getSpokenLabel,
   type IconButtonProps,
 } from './IconButton.shared';
 import ThemedHost from 'components/ThemedHost';
@@ -44,7 +44,7 @@ const IconButton: React.FC<IconButtonProps> = ({
     <Icon
       source={iconDrawables[systemIcons[icon].android]}
       size={size}
-      contentDescription={spokenLabel({ accessibilityLabel, badge })}
+      contentDescription={getSpokenLabel({ accessibilityLabel, badge })}
     />
   );
 

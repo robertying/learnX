@@ -40,7 +40,7 @@ export interface TextButtonProps {
 
 type Margin = DimensionValue | undefined;
 
-const points = (...values: Margin[]) => {
+const toPoints = (...values: Margin[]) => {
   const value = values.find(margin => margin !== undefined);
   return typeof value === 'number' ? value : 0;
 };
@@ -69,20 +69,20 @@ export const withGutter = (
   return [
     style,
     {
-      marginTop: points(marginTop, marginVertical, margin) - gutter.vertical,
+      marginTop: toPoints(marginTop, marginVertical, margin) - gutter.vertical,
       marginBottom:
-        points(marginBottom, marginVertical, margin) - gutter.vertical,
+        toPoints(marginBottom, marginVertical, margin) - gutter.vertical,
       ...(gutter.start
         ? {
             marginStart:
-              points(marginStart, marginLeft, marginHorizontal, margin) -
+              toPoints(marginStart, marginLeft, marginHorizontal, margin) -
               gutter.start,
           }
         : null),
       ...(gutter.end
         ? {
             marginEnd:
-              points(marginEnd, marginRight, marginHorizontal, margin) -
+              toPoints(marginEnd, marginRight, marginHorizontal, margin) -
               gutter.end,
           }
         : null),

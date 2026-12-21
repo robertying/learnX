@@ -59,7 +59,7 @@ const exactly = (label: string) => ({
   flags: '',
 });
 
-export const mainProcess = (app: ElectronApplication) => ({
+export const controlMainProcess = (app: ElectronApplication) => ({
   /**
    * Installs every stand-in. Dialogs answer with `answers` (cancelled by
    * default); notifications, opened paths and links, menus, Start at login
@@ -364,4 +364,4 @@ export const mainProcess = (app: ElectronApplication) => ({
     }),
 });
 
-export type MainProcess = ReturnType<typeof mainProcess>;
+export type MainProcess = ReturnType<typeof controlMainProcess>;

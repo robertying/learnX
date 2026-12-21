@@ -48,18 +48,18 @@ it('reads the events that are not deleted', () => {
 
 it('reads the names of each language, with their escapes taken off', () => {
   const names = String.raw`Project 1 \(A\|B\)|大作业\.一`;
-  expect(run(`adb.namesOf(${JSON.stringify(names)})`)).toEqual([
+  expect(run(`adb.decodeNames(${JSON.stringify(names)})`)).toEqual([
     'Project 1 (A|B)',
     '大作业.一',
   ]);
-  expect(run(`adb.namesOf('')`)).toEqual([]);
+  expect(run(`adb.decodeNames('')`)).toEqual([]);
 });
 
 it('matches an event by a name in its title and the text in its location', () => {
   const matches = (names: string[], location: string) =>
     run(
       `adb.parseEvents(${JSON.stringify(rows)}).map(event =>
-         adb.eventMatches(event, ${JSON.stringify(names)}, ${JSON.stringify(location)}))`,
+         adb.matchesEvent(event, ${JSON.stringify(names)}, ${JSON.stringify(location)}))`,
     );
   expect(matches(['Quantum', '量子与统计'], '6A118')).toEqual([true, false]);
   expect(matches(['Quantum', '量子与统计'], '6B')).toEqual([false, false]);

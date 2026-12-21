@@ -9,7 +9,7 @@ import { AppState } from 'react-native';
 import { queryClient } from 'data/queryClient';
 import { assignmentsQuery, filesQuery, noticesQuery } from 'data/content';
 import { getCachedWeekSessions } from 'data/schedule';
-import { coursesQuery } from 'data/queries';
+import { buildCoursesQuery } from 'data/queries';
 import { getSettings, useSettingsStore } from 'data/settings';
 import { getUserData, useUserDataStore } from 'data/userData';
 import { queryKeys } from 'data/queryKeys';
@@ -21,12 +21,12 @@ import {
   Notice,
 } from 'data/types/state';
 import type { ToastMessage } from 'services/calendar/actions';
-import { assignmentEntriesMissing } from 'services/calendar/calendars';
-import { calendarErrorCode } from 'services/calendar/errors';
+import { hasMissingAssignmentEntries } from 'services/calendar/calendars';
+import { getCalendarErrorCode } from 'services/calendar/errors';
 import {
   updateSyncedClasses,
-  syncedClassesMissing,
-  syncedClassWeeks,
+  hasMissingSyncedClasses,
+  getSyncedClassWeeks,
 } from 'services/calendar/classes';
 import { uploadCourses } from 'services/coursex';
 import { recordError } from 'services/crashReporting';
@@ -38,11 +38,11 @@ import {
   cancelDeadlineReminders,
   syncDeadlineReminders,
 } from 'services/deadlineReminders';
-import { upcomingAssignments } from 'helpers/assignments';
+import { getUpcomingAssignments } from 'helpers/assignments';
 import { isNetworkError } from 'helpers/errors';
 import { startOfWeek } from 'helpers/schedule';
 import { isShownBy } from 'helpers/shown';
-import { beijingDate } from 'helpers/serverTime';
+import { formatBeijingDate } from 'helpers/serverTime';
 import { uses24HourClock } from 'helpers/i18n';
 import {
   clearShortcuts,
@@ -50,7 +50,7 @@ import {
   saveUpcomingDeadlines,
 } from 'services/shortcuts';
 import { clearSpotlight, updateSpotlight } from 'services/spotlight';
-import { UpcomingClass, upcomingClasses } from 'helpers/upNext';
+import { UpcomingClass, getUpcomingClasses } from 'helpers/upNext';
 import { updateDeadlineWidget, updateUpNextWidget } from 'widgets';
 
 interface Inputs {
@@ -91,10 +91,10 @@ const readInputs = (): Inputs => {
     ? queryClient.getQueryData(filesQuery(currentSemester).queryKey)
     : undefined;
   const courses = currentSemester
-    ? queryClient.getQueryData(coursesQuery(currentSemester).queryKey)
+    ? queryClient.getQueryData(buildCoursesQuery(currentSemester).queryKey)
     : undefined;
   // Classes after the weekend are next week's.
-  const thisWeek = startOfWeek(beijingDate(Date.now()));
+  const thisWeek = startOfWeek(formatBeijingDate(Date.now()));
   const thisWeekSchedule = getCachedWeekSessions(thisWeek);
   const nextWeekSchedule = getCachedWeekSessions(thisWeek.add(7, 'day'));
 
@@ -110,13 +110,13 @@ const readInputs = (): Inputs => {
       thisWeekSchedule.source === 'none'
         ? ''
         : JSON.stringify(
-            upcomingClasses([
+            getUpcomingClasses([
               ...thisWeekSchedule.sessions,
               ...nextWeekSchedule.sessions,
             ]),
           ),
     resumes,
-    classWeeks: syncedClassWeeks(),
+    classWeeks: getSyncedClassWeeks(),
     hour24: uses24HourClock(),
   };
 };
@@ -141,7 +141,7 @@ export const subscribeSurfaceErrors = (listener: ErrorListener) => {
  * Assignments tab shows (no archived ones, none in a hidden course) with the
  * deadline ahead. `removed` are the ones left out, whose entries go.
  */
-const syncedAssignments = ({
+const getSyncedAssignments = ({
   assignments,
   hiddenCourses,
   archived,
@@ -151,7 +151,7 @@ const syncedAssignments = ({
   }
   const isShown = isShownBy(hiddenCourses, archived);
   return {
-    written: upcomingAssignments(assignments.filter(isShown)),
+    written: getUpcomingAssignments(assignments.filter(isShown)),
     removed: assignments.filter(a => !isShown(a)).map(a => a.id),
   };
 };
@@ -161,7 +161,7 @@ const syncedAssignments = ({
  * the entries of the ones left out.
  */
 const syncCalendar = async (type: 'calendar' | 'reminder', inputs: Inputs) => {
-  const synced = syncedAssignments(inputs);
+  const synced = getSyncedAssignments(inputs);
   if (!synced) {
     return;
   }
@@ -176,12 +176,12 @@ const syncCalendar = async (type: 'calendar' | 'reminder', inputs: Inputs) => {
 };
 
 /** Whether a synced assignment has lost its event or reminder. */
-const calendarEntriesMissing = async (
+const hasMissingCalendarEntries = async (
   type: 'calendar' | 'reminder',
   inputs: Inputs,
 ) => {
-  const synced = syncedAssignments(inputs);
-  return !!synced && assignmentEntriesMissing(type, synced.written);
+  const synced = getSyncedAssignments(inputs);
+  return !!synced && hasMissingAssignmentEntries(type, synced.written);
 };
 
 /**
@@ -302,7 +302,7 @@ const surfaces: Surface[] = [
         : undefined,
     missing: async inputs =>
       inputs.settings.assignmentCalendarSync &&
-      calendarEntriesMissing('calendar', inputs),
+      hasMissingCalendarEntries('calendar', inputs),
   },
   {
     name: 'Reminders assignments',
@@ -319,7 +319,7 @@ const surfaces: Surface[] = [
         : undefined,
     missing: async inputs =>
       inputs.settings.assignmentReminderSync &&
-      calendarEntriesMissing('reminder', inputs),
+      hasMissingCalendarEntries('reminder', inputs),
   },
   {
     name: 'Calendar classes',
@@ -333,7 +333,7 @@ const surfaces: Surface[] = [
       i.settings.courseEventOmitLocation,
     ],
     update: () => updateSyncedClasses(),
-    missing: () => syncedClassesMissing(),
+    missing: () => hasMissingSyncedClasses(),
   },
   {
     name: 'courseX sharing',
@@ -350,7 +350,7 @@ const surfaces: Surface[] = [
 /** Each surface's dependencies when it last ran. */
 let lastDeps = new Map<string, unknown[]>();
 
-const changed = (before: unknown[] | undefined, after: unknown[]) =>
+const hasChanged = (before: unknown[] | undefined, after: unknown[]) =>
   !before ||
   before.length !== after.length ||
   before.some((value, i) => !Object.is(value, after[i]));
@@ -362,7 +362,7 @@ const changed = (before: unknown[] | undefined, after: unknown[]) =>
  * try comes anyway.
  */
 const isReportable = (error: unknown) =>
-  !isNetworkError(error) && calendarErrorCode(error) !== 'noProvider';
+  !isNetworkError(error) && getCalendarErrorCode(error) !== 'noProvider';
 
 /** Whether the surface lost what it was given; false when that can't be told. */
 const isMissing = async (surface: Surface, inputs: Inputs) => {
@@ -414,7 +414,7 @@ export const refreshSurfaces = () => {
     for (const surface of surfaces) {
       const deps = surface.deps(inputs);
       if (
-        !changed(lastDeps.get(surface.name), deps) &&
+        !hasChanged(lastDeps.get(surface.name), deps) &&
         !(checkMissing && (await isMissing(surface, inputs)))
       ) {
         continue;
@@ -435,7 +435,7 @@ export const refreshSurfaces = () => {
 };
 
 /** Runs one output's clearing, reporting a failure instead of stopping the rest. */
-const clearing = (name: string, clear: () => void) => {
+const runClear = (name: string, clear: () => void) => {
   try {
     clear();
   } catch (error) {
@@ -454,12 +454,12 @@ export const clearSurfaces = () => {
   running = running.then(async () => {
     lastDeps = new Map();
     missingChecked = null;
-    clearing('Deadlines widget', () =>
+    runClear('Deadlines widget', () =>
       updateDeadlineWidget([], { hiddenCourses: [], archived: [] }),
     );
-    clearing('Up Next widget', () => updateUpNextWidget());
-    clearing('Spotlight', clearSpotlight);
-    clearing('App Intents', clearShortcuts);
+    runClear('Up Next widget', () => updateUpNextWidget());
+    runClear('Spotlight', clearSpotlight);
+    runClear('App Intents', clearShortcuts);
     await Promise.all([
       cancelDeadlineReminders().catch(() => {}),
       cancelClassReminders().catch(() => {}),

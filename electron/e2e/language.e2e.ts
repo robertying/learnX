@@ -6,15 +6,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { expect, packagedApp, test } from './fixtures.ts';
 import type { Running } from './fixtures.ts';
-import { exact, text } from './maestroEnv.ts';
+import { matchExact, matchText } from './maestroEnv.ts';
 import {
-  byId,
-  card,
+  getById,
+  getCard,
   openCard,
   openSettings,
   openSettingsPage,
   openTab,
-  shown,
+  getShown,
 } from './steps.ts';
 
 test.describe('in Chinese', () => {
@@ -28,12 +28,14 @@ test.describe('in Chinese', () => {
     await login();
     // The texts are the Chinese halves of the flows' values.
     const chinese = (key: string) =>
-      new RegExp(exact(key).source.replace(/^\^\(.*?\|/, '^('));
+      new RegExp(matchExact(key).source.replace(/^\^\(.*?\|/, '^('));
     await expect(
       window.getByRole('tab', { name: chinese('T_notices') }),
     ).toBeVisible();
     await openTab(window, 'notices');
-    await expect(card(window, 'MOCK_NOTICE')).toContainText(/\p{Script=Han}/u);
+    await expect(getCard(window, 'MOCK_NOTICE')).toContainText(
+      /\p{Script=Han}/u,
+    );
     // Chromium draws the gap between Chinese and Latin text (index.web.js),
     // dialogs and menus in their portals too.
     expect(
@@ -43,7 +45,7 @@ test.describe('in Chinese', () => {
     ).toBe('normal');
     await openCard(window, 'MOCK_NOTICE', 'notice-detail');
     await openTab(window, 'courses');
-    await expect(card(window, 'MOCK_COURSE')).toBeVisible();
+    await expect(getCard(window, 'MOCK_COURSE')).toBeVisible();
 
     // Only a dev run lets the test reach the tray's menu.
     // Windows and Linux draw no gap between Chinese and Latin text in the
@@ -59,11 +61,11 @@ test.describe('in Chinese', () => {
     }
 
     await openSettings(window);
-    await byId(window, 'settings-logout').click();
+    await getById(window, 'settings-logout').click();
     await window.getByRole('button', { name: chinese('T_logout') }).click();
-    await expect(byId(window, 'login-username')).toBeVisible();
+    await expect(getById(window, 'login-username')).toBeVisible();
     await expect(
-      shown(window.getByRole('button', { name: chinese('T_login') })),
+      getShown(window.getByRole('button', { name: chinese('T_login') })),
     ).toBeVisible();
   });
 });
@@ -82,12 +84,12 @@ test.describe('chosen in Settings', () => {
   ) => {
     await openSettings(window);
     await openSettingsPage(window, 'settings-language', 'language-settings');
-    await byId(window, `language-${language}`).click();
+    await getById(window, `language-${language}`).click();
     await expect(
-      window.getByText(text('T_languageRestartTitle')),
+      window.getByText(matchText('T_languageRestartTitle')),
     ).toBeVisible();
     if (!restart) {
-      await window.getByRole('button', { name: exact('T_later') }).click();
+      await window.getByRole('button', { name: matchExact('T_later') }).click();
       return;
     }
     const userData = await app.evaluate(({ app: electronApp }) =>
@@ -95,7 +97,7 @@ test.describe('chosen in Settings', () => {
     );
     const closed = app.waitForEvent('close');
     await window
-      .getByRole('button', { name: exact('T_restartNow') })
+      .getByRole('button', { name: matchExact('T_restartNow') })
       .click()
       .catch(() => {
         // The app can quit before the click returns.
@@ -127,13 +129,13 @@ test.describe('chosen in Settings', () => {
       'settings-language',
       'language-settings',
     );
-    await expect(byId(chinese.window, 'language-zh-CN')).toHaveAttribute(
+    await expect(getById(chinese.window, 'language-zh-CN')).toHaveAttribute(
       'aria-checked',
       'true',
     );
     // Asked in the language in use, and kept for later.
     await choose(chinese, 'system', false);
-    await expect(byId(chinese.window, 'language-system')).toHaveAttribute(
+    await expect(getById(chinese.window, 'language-system')).toHaveAttribute(
       'aria-checked',
       'true',
     );

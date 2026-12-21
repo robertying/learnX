@@ -1,7 +1,7 @@
 import {
   fillSSOScript,
   SSO_DEVICE_NAME_MAX_LENGTH,
-  ssoDeviceName,
+  buildSSODeviceName,
 } from 'helpers/ssoScript';
 
 const script: string = require('helpers/preval/sso.preval.js');
@@ -130,20 +130,20 @@ describe('fillSSOScript', () => {
   });
 });
 
-describe('ssoDeviceName', () => {
+describe('buildSSODeviceName', () => {
   it('names the model and the app version', () => {
-    expect(ssoDeviceName('iPhone 17 Pro', '19.4.0')).toBe(
+    expect(buildSSODeviceName('iPhone 17 Pro', '19.4.0')).toBe(
       'iPhone 17 Pro,learnX/19.4.0',
     );
   });
 
   it('keeps a name of exactly the most characters', () => {
     const model = 'x'.repeat(SSO_DEVICE_NAME_MAX_LENGTH - 14);
-    expect(ssoDeviceName(model, '19.4.0')).toBe(`${model},learnX/19.4.0`);
+    expect(buildSSODeviceName(model, '19.4.0')).toBe(`${model},learnX/19.4.0`);
   });
 
   it('cuts the longest model names short to fit', () => {
-    const name = ssoDeviceName(
+    const name = buildSSODeviceName(
       'iPad Pro (12.9-inch) (5th generation)',
       '19.4.0',
     );
@@ -153,7 +153,7 @@ describe('ssoDeviceName', () => {
 
   it('drops a space the cut leaves before the version', () => {
     const model = `${'x'.repeat(SSO_DEVICE_NAME_MAX_LENGTH - 15)} model`;
-    expect(ssoDeviceName(model, '19.4.0')).toBe(
+    expect(buildSSODeviceName(model, '19.4.0')).toBe(
       `${'x'.repeat(SSO_DEVICE_NAME_MAX_LENGTH - 15)},learnX/19.4.0`,
     );
   });

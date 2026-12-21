@@ -5,7 +5,7 @@ import type {
   NativeStackNavigationOptions,
 } from '@react-navigation/native-stack';
 import type { SFSymbol } from 'sf-symbols-typescript';
-import { headerBarHeight } from 'components/HeaderTitle';
+import { getHeaderBarHeight } from 'components/HeaderTitle';
 import IconButton, { type IconButtonIcon } from 'components/IconButton';
 import TextButton from 'components/TextButton';
 import { isAndroid, isElectron } from 'helpers/platform';
@@ -70,7 +70,7 @@ const isButton = (
   entry: HeaderButton | CustomHeaderEntry,
 ): entry is HeaderButton => 'onPress' in entry;
 
-const nativeItem = (
+const toNativeItem = (
   entry: HeaderButton | CustomHeaderEntry,
 ): NativeStackHeaderItem | undefined => {
   if (!isButton(entry)) {
@@ -98,7 +98,7 @@ const nativeItem = (
   };
 };
 
-const element = (entry: HeaderButton | CustomHeaderEntry) =>
+const renderEntry = (entry: HeaderButton | CustomHeaderEntry) =>
   isButton(entry) && entry.text ? (
     <TextButton
       key={entry.id}
@@ -129,15 +129,16 @@ const element = (entry: HeaderButton | CustomHeaderEntry) =>
  * Header options that show `entries` on one side of the header, as native
  * items and as `IconButton`s, replacing whatever that side showed before.
  */
-export const headerButtons = (
+export const buildHeaderButtons = (
   side: 'left' | 'right',
   entries: HeaderEntries,
 ): NativeStackNavigationOptions => {
   const shown = entries.filter(
     (entry): entry is HeaderButton | CustomHeaderEntry => !!entry,
   );
-  const items = () => shown.map(nativeItem).filter(item => item !== undefined);
-  const row = () => (
+  const getItems = () =>
+    shown.map(toNativeItem).filter(item => item !== undefined);
+  const renderRow = () => (
     <View
       style={[
         side === 'left' ? styles.left : styles.right,
@@ -147,12 +148,12 @@ export const headerButtons = (
         ],
       ]}
     >
-      {shown.map(element)}
+      {shown.map(renderEntry)}
     </View>
   );
   return side === 'left'
-    ? { unstable_headerLeftItems: items, headerLeft: row }
-    : { unstable_headerRightItems: items, headerRight: row };
+    ? { unstable_headerLeftItems: getItems, headerLeft: renderRow }
+    : { unstable_headerRightItems: getItems, headerRight: renderRow };
 };
 
 const styles = StyleSheet.create({
@@ -163,7 +164,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginEnd: 4,
-    ...(isAndroid() ? { height: headerBarHeight() } : {}),
+    ...(isAndroid() ? { height: getHeaderBarHeight() } : {}),
   },
   right: {
     flexDirection: 'row',

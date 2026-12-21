@@ -1,10 +1,10 @@
 import type { Assignment, Course, File, Notice, User } from 'data/types/state';
 import * as base from 'data/mock';
 import {
-  assignmentId,
-  sampleUrl,
-  submittedText,
-  fileId,
+  getAssignmentId,
+  getSampleUrl,
+  wrapSubmittedText,
+  getFileId,
   mockAssignments,
   mockCourses,
   mockDays,
@@ -12,7 +12,7 @@ import {
   mockNewNotice,
   mockNotices,
   mockUser,
-  noticeId,
+  getNoticeId,
 } from 'data/mock';
 
 /*
@@ -24,11 +24,11 @@ import {
  * Chinese names in pinyin.
  */
 
-const day = (d: typeof mockDays.sunday) => d.format('MMMM D');
-const sunday = `${day(mockDays.sunday)} (Sunday)`;
-const roomChangeDay = day(mockDays.roomChange);
-const examDay = day(mockDays.exam);
-const lastMonday = `${day(mockDays.lastMonday)} (Monday)`;
+const formatDay = (d: typeof mockDays.sunday) => d.format('MMMM D');
+const sunday = `${formatDay(mockDays.sunday)} (Sunday)`;
+const roomChangeDay = formatDay(mockDays.roomChange);
+const examDay = formatDay(mockDays.exam);
+const lastMonday = `${formatDay(mockDays.lastMonday)} (Monday)`;
 
 type Overlay = Record<string, string>;
 
@@ -60,7 +60,7 @@ const personNames: Record<string, string> = {
   周雨桐: 'Yutong Zhou',
   邱子墨: 'Zimo Qiu',
 };
-const person = <T extends string | undefined>(name: T) =>
+const translatePerson = <T extends string | undefined>(name: T) =>
   (name && (personNames[name] ?? name)) as T;
 
 const categoryNames: Record<string, string> = {
@@ -71,7 +71,7 @@ const categoryNames: Record<string, string> = {
 };
 
 /** Puts `overlay` over `item`; a text over an attachment renames it. */
-const overlaid = <T extends object>(item: T, overlay: Overlay = {}): T => {
+const applyOverlay = <T extends object>(item: T, overlay: Overlay = {}): T => {
   const result = { ...item } as Record<string, unknown>;
   for (const [key, text] of Object.entries(overlay)) {
     const current = result[key];
@@ -83,7 +83,7 @@ const overlaid = <T extends object>(item: T, overlay: Overlay = {}): T => {
   return result as T;
 };
 
-const intro = (body: string) => ({
+const makeIntro = (body: string) => ({
   title: 'Course Introduction and Grading',
   content: `<p>Hello everyone, and welcome to the course!</p><p>${body}</p><p>Office hours are every Thursday from 4:00 to 5:30 p.m.; the location is in the syllabus. You can also leave a message in the course discussion forum.</p>`,
 });
@@ -123,7 +123,7 @@ const notices: Record<number, Overlay> = {
   5: {
     title: 'Lab 4 Timing Diagram',
     content: `<p>Several of you asked about the counter timing in Lab 4. Below is a reference simulation waveform. After reset is released and enable goes high, the counter increments on every rising clock edge:</p>
-<p><img alt="Timing diagram of a 4-bit synchronous counter" src="${sampleUrl('timingPng')}" style="width:800px; height:380px" /></p>
+<p><img alt="Timing diagram of a 4-bit synchronous counter" src="${getSampleUrl('timingPng')}" style="width:800px; height:380px" /></p>
 <p>Please include your own simulation waveform in the lab report and mark the setup and hold times.</p>`,
   },
   7: {
@@ -176,19 +176,19 @@ const notices: Record<number, Overlay> = {
     title: 'AutoCAD Lab Session',
     content: `<p>On ${lastMonday} we meet at A302 in the Li Ka Shing Building for a hands-on session. Please install the AutoCAD education version on your own computer beforehand, or use the lab computers.</p>`,
   },
-  16: intro(
+  16: makeIntro(
     'Grading: homework 20%, midterm 30%, final 50%. The textbooks are <em>Quantum Mechanics</em> (2nd edition) and <em>Thermodynamics and Statistical Physics</em>.',
   ),
-  17: intro(
+  17: makeIntro(
     'Grading: homework 25%, project 25%, final 50%. Slides are uploaded to the course files before each class.',
   ),
-  18: intro(
+  18: makeIntro(
     'Grading: homework 20%, midterm 30%, final 50%. Late homework loses 10% per day and is not accepted after a week.',
   ),
-  19: intro(
+  19: makeIntro(
     'There are 6 labs in total, done in Verilog on an FPGA board. You collect the board in the first lab session and return it at the end of the term.',
   ),
-  21: intro(
+  21: makeIntro(
     'Grading: two projects at 30% each, and an open-book final exam at 40%.',
   ),
   22: {
@@ -245,7 +245,7 @@ const assignments: Record<number, Overlay> = {
     title: 'Written Homework 2',
     description:
       '<p>Do exercises 1, 3 and 5 of Chapter 3 in the slides and submit the electronic version.</p>',
-    submittedContent: submittedText(
+    submittedContent: wrapSubmittedText(
       'The derivation for problem 3 is in the attachment.',
     ),
     submittedAttachment: 'Written Homework 2.pdf',
@@ -271,7 +271,7 @@ const assignments: Record<number, Overlay> = {
     title: 'Lab 3 Report: FIR Filter Design',
     description:
       '<p>Design a low-pass FIR filter with a 1 kHz cutoff using the window method, implement it on the DSP board and measure its magnitude response.</p>',
-    submittedContent: submittedText(
+    submittedContent: wrapSubmittedText(
       'The data sheet and the report are both attached.',
     ),
     submittedAttachment: 'Lab 3 Measurements.xlsx',
@@ -281,7 +281,7 @@ const assignments: Record<number, Overlay> = {
     gradeContent:
       '<p>Well done overall. In problem 2, the phase term of the cosine is missing from the autocorrelation function (−8 points).</p>',
     description: '<p>Textbook exercises 3.4, 3.8, 3.12 and 3.15.</p>',
-    submittedContent: submittedText('Solutions are in the attached PDF.'),
+    submittedContent: wrapSubmittedText('Solutions are in the attached PDF.'),
     submittedAttachment: 'Homework 5.pdf',
     gradeAttachment: 'Homework 5 - Graded.pdf',
     answerContent:
@@ -348,41 +348,46 @@ const files: Record<number, Overlay> = {
   18: { title: 'Past Final Exams' },
 };
 
-const byId = (table: Record<number, Overlay>, idOf: (n: number) => string) =>
+const mapById = (table: Record<number, Overlay>, idOf: (n: number) => string) =>
   new Map<string, Overlay>(
     Object.entries(table).map(([n, overlay]) => [idOf(Number(n)), overlay]),
   );
 
-const noticeOverlays = byId(notices, noticeId);
-const assignmentOverlays = byId(assignments, assignmentId);
-const fileOverlays = byId(files, fileId);
+const noticeOverlays = mapById(notices, getNoticeId);
+const assignmentOverlays = mapById(assignments, getAssignmentId);
+const fileOverlays = mapById(files, getFileId);
 
-const englishCourse = (course: Course): Course => ({
+const translateCourse = (course: Course): Course => ({
   ...course,
-  teacherName: person(course.teacherName),
+  teacherName: translatePerson(course.teacherName),
 });
 
-const englishNotice = (item: Notice): Notice => {
-  const result = overlaid(item, noticeOverlays.get(item.id));
+const translateNotice = (item: Notice): Notice => {
+  const result = applyOverlay(item, noticeOverlays.get(item.id));
   return {
     ...result,
-    publisher: person(result.publisher),
-    courseTeacherName: person(result.courseTeacherName),
+    publisher: translatePerson(result.publisher),
+    courseTeacherName: translatePerson(result.courseTeacherName),
   };
 };
 
-const englishAssignment = (item: Assignment): Assignment => {
-  const result = overlaid(item, assignmentOverlays.get(item.id));
+const translateAssignment = (item: Assignment): Assignment => {
+  const result = applyOverlay(item, assignmentOverlays.get(item.id));
   return {
     ...result,
-    courseTeacherName: person(result.courseTeacherName),
-    ...(result.graderName && { graderName: person(result.graderName) }),
+    courseTeacherName: translatePerson(result.courseTeacherName),
+    ...(result.graderName && {
+      graderName: translatePerson(result.graderName),
+    }),
     ...(result.excellentHomeworkList && {
       excellentHomeworkList: result.excellentHomeworkList.map(homework => ({
         ...homework,
         title: excellentTitle,
-        author: { ...homework.author, name: person(homework.author.name) },
-        submittedContent: submittedText(
+        author: {
+          ...homework.author,
+          name: translatePerson(homework.author.name),
+        },
+        submittedContent: wrapSubmittedText(
           'See the attachment for the solutions.',
         ),
         submittedAttachment: homework.submittedAttachment && {
@@ -390,7 +395,7 @@ const englishAssignment = (item: Assignment): Assignment => {
           name: `${excellentTitle}-${
             homework.author.anonymous
               ? excellentLabel
-              : person(homework.author.name)
+              : translatePerson(homework.author.name)
           }.pdf`,
         },
       })),
@@ -398,11 +403,11 @@ const englishAssignment = (item: Assignment): Assignment => {
   };
 };
 
-const englishFile = (item: File): File => {
-  const result = overlaid(item, fileOverlays.get(item.id));
+const translateFile = (item: File): File => {
+  const result = applyOverlay(item, fileOverlays.get(item.id));
   return {
     ...result,
-    courseTeacherName: person(result.courseTeacherName),
+    courseTeacherName: translatePerson(result.courseTeacherName),
     ...(result.category && {
       category: {
         ...result.category,
@@ -419,9 +424,9 @@ export const mockInEnglish = (): typeof import('data/mock') =>
   (cached ??= {
     ...base,
     mockUser: { ...mockUser, ...english },
-    mockCourses: mockCourses.map(englishCourse),
-    mockNotices: mockNotices.map(englishNotice),
-    mockNewNotice: englishNotice(mockNewNotice),
-    mockAssignments: mockAssignments.map(englishAssignment),
-    mockFiles: mockFiles.map(englishFile),
+    mockCourses: mockCourses.map(translateCourse),
+    mockNotices: mockNotices.map(translateNotice),
+    mockNewNotice: translateNotice(mockNewNotice),
+    mockAssignments: mockAssignments.map(translateAssignment),
+    mockFiles: mockFiles.map(translateFile),
   });

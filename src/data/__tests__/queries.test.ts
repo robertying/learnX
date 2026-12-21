@@ -10,7 +10,7 @@ import {
 } from 'data/mockSource';
 import { clearQueryCache, queryClient, queryPersister } from 'data/queryClient';
 import {
-  coursesQuery,
+  buildCoursesQuery,
   getCachedCourses,
   getCourseNames,
   schoolSemesterQuery,
@@ -56,7 +56,7 @@ describe('server queries', () => {
 
   it("tags a semester's courses with it and sorts them by id", async () => {
     const courses = await queryClient.fetchQuery(
-      coursesQuery(mockCurrentSemester),
+      buildCoursesQuery(mockCurrentSemester),
     );
     const expected = mockCourses.filter(
       c => c.semesterId === mockCurrentSemester,
@@ -68,7 +68,7 @@ describe('server queries', () => {
   });
 
   it('names a course from the cache', async () => {
-    await queryClient.fetchQuery(coursesQuery(mockCurrentSemester));
+    await queryClient.fetchQuery(buildCoursesQuery(mockCurrentSemester));
     const [course] = getCachedCourses();
     expect(getCourseNames(course.id)).toEqual({
       courseName: course.name,
@@ -82,7 +82,7 @@ describe('server queries', () => {
 
   it('saves responses and restores them on the next launch', async () => {
     const courses = await queryClient.fetchQuery(
-      coursesQuery(mockCurrentSemester),
+      buildCoursesQuery(mockCurrentSemester),
     );
     // Responses are written once the fetch settles.
     await new Promise(resolve => setTimeout(resolve, 0));
@@ -92,12 +92,12 @@ describe('server queries', () => {
 
     await queryPersister.restoreQueries(queryClient);
     expect(
-      queryClient.getQueryData(coursesQuery(mockCurrentSemester).queryKey),
+      queryClient.getQueryData(buildCoursesQuery(mockCurrentSemester).queryKey),
     ).toEqual(courses);
   });
 
   it('forgets everything on logout', async () => {
-    await queryClient.fetchQuery(coursesQuery(mockCurrentSemester));
+    await queryClient.fetchQuery(buildCoursesQuery(mockCurrentSemester));
     await new Promise(resolve => setTimeout(resolve, 0));
     clearQueryCache();
     await queryPersister.restoreQueries(queryClient);
@@ -127,7 +127,7 @@ describe('asking in the app language', () => {
         mockCourses.filter(c => c.semesterId === mockCurrentSemester) as never,
       );
     const courses = await queryClient.fetchQuery(
-      coursesQuery(mockCurrentSemester),
+      buildCoursesQuery(mockCurrentSemester),
     );
     expect(courses.map(c => c.name)).toEqual(courses.map(c => c.englishName));
   });
@@ -182,9 +182,9 @@ describe('course hooks', () => {
   });
 
   it('skips a semester whose courses were never fetched', () => {
-    queryClient
-      .getQueryCache()
-      .build(queryClient, { queryKey: coursesQuery('2020-2021-1').queryKey });
+    queryClient.getQueryCache().build(queryClient, {
+      queryKey: buildCoursesQuery('2020-2021-1').queryKey,
+    });
     expect(getCachedCourses()).toEqual([]);
   });
 });

@@ -11,7 +11,7 @@ import {
   syncCourseSchedule,
 } from 'services/calendar/actions';
 import { refreshSurfaces } from 'services/surfaces';
-import { defaultCalendarRange } from 'helpers/calendar/range';
+import { getDefaultCalendarRange } from 'helpers/calendar/range';
 import {
   confirmDeleteCalendars,
   useAssignmentSync,
@@ -158,7 +158,7 @@ it('exports the dates picked, offered from today and the next four weeks', async
   const { result } = await renderHook(() => useCalendarExportRange());
   expect(result.current.picker.open).toBe(false);
   await act(async () => result.current.picker.openPicker());
-  const { start, end } = defaultCalendarRange();
+  const { start, end } = getDefaultCalendarRange();
   expect(result.current.picker).toMatchObject({
     open: true,
     startDate: start.toDate(),

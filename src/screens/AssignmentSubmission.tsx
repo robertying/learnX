@@ -15,14 +15,14 @@ import {
 } from 'components/Form';
 import dayjs from 'dayjs';
 import { RemoteFile } from '@robertying/thu-learn-lib';
-import { attachmentFile } from 'helpers/attachments';
+import { toAttachmentFile } from 'helpers/attachments';
 import { formatDate, t } from 'helpers/i18n';
-import { deadlineTextBesideDate } from 'helpers/assignments';
+import { formatDeadlineBesideDate } from 'helpers/assignments';
 import { useMinute } from 'hooks/useClock';
 import {
   canSubmit,
-  initialSubmissionContent,
-  pickedAsRemoteFile,
+  getInitialSubmissionContent,
+  toRemoteFile,
   sanitizeCustomAttachmentName,
 } from 'services/submission';
 import { Assignment } from 'data/types/state';
@@ -90,7 +90,7 @@ const AssignmentSubmissionContent: React.FC<{
   const deadlineSubtitle = [
     [
       formatDate(deadline, 'dateTimeFormat'),
-      deadlineTextBesideDate(deadline, now),
+      formatDeadlineBesideDate(deadline, now),
     ]
       .filter(Boolean)
       .join(' · '),
@@ -101,7 +101,7 @@ const AssignmentSubmissionContent: React.FC<{
     .filter(Boolean)
     .join('\n');
 
-  const initialContent = initialSubmissionContent(submittedContent);
+  const initialContent = getInitialSubmissionContent(submittedContent);
   // An unsent submission left from before, read once.
   const [draft] = useState(() => getSubmissionDraft(assignment.id));
   const hasDraft = useHasSubmissionDraft(assignment.id);
@@ -234,7 +234,7 @@ const AssignmentSubmissionContent: React.FC<{
   ) => {
     if (attachment) {
       navigation.push('FileDetail', {
-        attachment: attachmentFile(assignment, attachment),
+        attachment: toAttachmentFile(assignment, attachment),
       });
     }
   };
@@ -318,9 +318,7 @@ const AssignmentSubmissionContent: React.FC<{
                 icon="file"
                 detail={isShared ? t('previouslyShared') : undefined}
                 disabled={uploading}
-                onPress={() =>
-                  handleFileOpen(pickedAsRemoteFile(attachmentResult))
-                }
+                onPress={() => handleFileOpen(toRemoteFile(attachmentResult))}
               />
             ) : null}
             {attachmentResult && !removeAttachment ? (

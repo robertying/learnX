@@ -1,15 +1,15 @@
-import { bridge } from 'web/bridge';
+import { getBridge } from 'web/bridge';
 
 let nextId = 1;
 
-const abortError = () => new DOMException('Aborted', 'AbortError');
+const createAbortError = () => new DOMException('Aborted', 'AbortError');
 
 /**
  * The request's answer, or an AbortError once `signal` aborts, which also
  * stops the request in the main process. The listener goes with the request:
  * a signal can outlive many requests, and each listener would keep its own.
  */
-const untilAborted = <T>(
+const waitUntilAborted = <T>(
   pending: Promise<T>,
   signal: AbortSignal,
   id: number,
@@ -17,8 +17,8 @@ const untilAborted = <T>(
   let onAbort = () => {};
   const aborted = new Promise<never>((_, reject) => {
     onAbort = () => {
-      bridge().abortFetch(id);
-      reject(abortError());
+      getBridge().abortFetch(id);
+      reject(createAbortError());
     };
   });
   signal.addEventListener('abort', onAbort, { once: true });
@@ -33,7 +33,7 @@ const untilAborted = <T>(
  * apply and the cookies stay in the web views' session. thu-learn-lib reads
  * `url` and `redirected`, which the response carries from there.
  */
-export const electronFetch = async (
+export const fetchInElectron = async (
   input: RequestInfo | URL,
   init: RequestInit = {},
 ): Promise<Response> => {
@@ -55,10 +55,10 @@ export const electronFetch = async (
 
   const signal = init.signal ?? undefined;
   if (signal?.aborted) {
-    throw abortError();
+    throw createAbortError();
   }
   const id = nextId++;
-  const pending = bridge()
+  const pending = getBridge()
     .fetch(id, {
       url: request.url,
       method: request.method,
@@ -71,7 +71,7 @@ export const electronFetch = async (
       // What a browser's fetch rejects with when the network fails.
       throw new TypeError('Network request failed');
     });
-  const res = await (signal ? untilAborted(pending, signal, id) : pending);
+  const res = await (signal ? waitUntilAborted(pending, signal, id) : pending);
 
   const nullBody = [101, 204, 205, 304].includes(res.status);
   const response = new Response(nullBody ? null : res.body, {
@@ -84,7 +84,7 @@ export const electronFetch = async (
   return response;
 };
 
-const requestUrl = (input: RequestInfo | URL) =>
+const getRequestUrl = (input: RequestInfo | URL) =>
   typeof input === 'string'
     ? input
     : input instanceof URL
@@ -98,7 +98,7 @@ const requestUrl = (input: RequestInfo | URL) =>
 export const installElectronFetch = () => {
   const browserFetch = globalThis.fetch.bind(globalThis);
   globalThis.fetch = (input, init) =>
-    /^https?:/i.test(requestUrl(input))
-      ? electronFetch(input, init)
+    /^https?:/i.test(getRequestUrl(input))
+      ? fetchInElectron(input, init)
       : browserFetch(input, init);
 };

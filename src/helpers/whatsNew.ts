@@ -125,7 +125,7 @@ const normalize = (version: string) =>
   semverValid(version) ?? semverValid(`${version}.0`) ?? '0.0.0';
 
 /** The highlights of `release` that this install has. */
-export const applicableHighlights = (
+export const getApplicableHighlights = (
   release: Release,
   { nativeVersion, platform }: Omit<WhatsNewContext, 'version'>,
 ) =>
@@ -155,7 +155,7 @@ export const findWhatsNew = (
     if (after && !semverGt(version, normalize(after))) {
       return null;
     }
-    const highlights = applicableHighlights(release, context);
+    const highlights = getApplicableHighlights(release, context);
     if (highlights.length > 0) {
       return { version: release.version, highlights };
     }
@@ -169,7 +169,7 @@ export const findWhatsNew = (
  * only; rolling back never shows an older one again, since `seen` only moves
  * forward (`setWhatsNewSeen`).
  */
-export const whatsNewSince = (
+export const findWhatsNewSince = (
   seen: string | null,
   context: WhatsNewContext,
   list: Release[] = releases,
@@ -181,7 +181,7 @@ export const whatsNewSince = (
 };
 
 /** This install's version and platform. */
-export const whatsNewContext = (): WhatsNewContext => ({
+export const getWhatsNewContext = (): WhatsNewContext => ({
   version: DeviceInfo.appVersion(),
   nativeVersion: nativeApplicationVersion,
   platform: isElectron()
@@ -194,7 +194,7 @@ export const whatsNewContext = (): WhatsNewContext => ({
 });
 
 /** The title's version: "19" for 19.0.0, "19.1" for 19.1.0, else as is. */
-export const displayVersion = (version: string) => {
+export const formatVersion = (version: string) => {
   const [major, minor = '0', patch = '0'] = version.split('.');
   if (patch !== '0') {
     return version;

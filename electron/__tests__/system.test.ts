@@ -8,9 +8,9 @@ import {
   OPEN_ARG,
   SYNC_INTERVAL_MS,
   claimSingleInstance,
-  loginItemSupported,
+  isLoginItemSupported,
   openTargetOf,
-  relaunchOptions,
+  getRelaunchOptions,
   setUpSystem,
 } from '../system.ts';
 
@@ -176,10 +176,10 @@ const setUp = ({
   cacheDir?: string;
 } = {}) => {
   const fake = fakeElectron();
-  const fromApp = jest.fn();
+  const assertFromApp = jest.fn();
   const system = setUpSystem({
     electron: fake.electron as never,
-    fromApp,
+    assertFromApp,
     files,
     cacheDir,
     iconFile: '/repo/electron/icons/icon.png',
@@ -189,7 +189,7 @@ const setUp = ({
     platform,
     argv,
   });
-  return { ...fake, system, fromApp };
+  return { ...fake, system, assertFromApp };
 };
 
 beforeEach(() => {
@@ -206,12 +206,12 @@ it('reads a launch’s screen and the platforms with login items', () => {
   expect(openTargetOf([`${OPEN_ARG}schedule`])).toBe('schedule');
   expect(openTargetOf([`${OPEN_ARG}settings`])).toBeNull();
   expect(openTargetOf(['learnX'])).toBeNull();
-  expect(loginItemSupported('win32')).toBe(true);
-  expect(loginItemSupported('darwin')).toBe(true);
-  expect(loginItemSupported('linux')).toBe(false);
+  expect(isLoginItemSupported('win32')).toBe(true);
+  expect(isLoginItemSupported('darwin')).toBe(true);
+  expect(isLoginItemSupported('linux')).toBe(false);
 });
 
-describe('relaunchOptions', () => {
+describe('getRelaunchOptions', () => {
   const run = {
     platform: 'linux',
     execPath: '/tmp/.mount_learnXabc/learnx',
@@ -227,9 +227,9 @@ describe('relaunchOptions', () => {
       execPath: appImage.APPIMAGE,
       args: ['--no-sandbox'],
     };
-    expect(relaunchOptions({ ...run, env: appImage })).toEqual(fromFile);
+    expect(getRelaunchOptions({ ...run, env: appImage })).toEqual(fromFile);
     expect(
-      relaunchOptions({
+      getRelaunchOptions({
         ...run,
         env: { ...appImage, APPDIR: `${appImage.APPDIR}/` },
       }),
@@ -239,7 +239,7 @@ describe('relaunchOptions', () => {
   it('starts anything else again as it was started', () => {
     // A .deb opened from a terminal that is itself an AppImage.
     expect(
-      relaunchOptions({
+      getRelaunchOptions({
         ...run,
         execPath: '/opt/learnX/learnx',
         env: {
@@ -249,18 +249,18 @@ describe('relaunchOptions', () => {
       }),
     ).toEqual({});
     expect(
-      relaunchOptions({
+      getRelaunchOptions({
         ...run,
         execPath: '/tmp/.mount_learnXabcd/learnx',
         env: appImage,
       }),
     ).toEqual({});
-    expect(relaunchOptions({ ...run, env: {} })).toEqual({});
+    expect(getRelaunchOptions({ ...run, env: {} })).toEqual({});
     expect(
-      relaunchOptions({ ...run, env: { APPIMAGE: appImage.APPIMAGE } }),
+      getRelaunchOptions({ ...run, env: { APPIMAGE: appImage.APPIMAGE } }),
     ).toEqual({});
     expect(
-      relaunchOptions({ ...run, platform: 'win32', env: appImage }),
+      getRelaunchOptions({ ...run, platform: 'win32', env: appImage }),
     ).toEqual({});
   });
 });
@@ -667,7 +667,7 @@ describe('the background sync', () => {
 
 describe('files', () => {
   it('passes the window’s requests to the file shell', async () => {
-    const { invoke, electron, fromApp, createWindow } = setUp();
+    const { invoke, electron, assertFromApp, createWindow } = setUp();
     createWindow();
     electron.shell.openPath.mockResolvedValue('');
     electron.dialog.showOpenDialog.mockResolvedValue({
@@ -690,7 +690,7 @@ describe('files', () => {
     await expect(invoke('shell:pickFiles', {})).resolves.toBeNull();
     await expect(invoke('shell:saveText', 'a.ics', 'x')).resolves.toBeNull();
     // Each checks that it comes from the app's window.
-    expect(fromApp).toHaveBeenCalledTimes(5);
+    expect(assertFromApp).toHaveBeenCalledTimes(5);
     await expect(invoke('shell:open', 'https://x')).rejects.toThrow('ENOENT');
     await expect(invoke('shell:showInFolder', 'https://x')).rejects.toThrow(
       'ENOENT',
@@ -774,9 +774,9 @@ describe('files', () => {
 
 describe('the window’s focus', () => {
   it('is told to the page as it changes, and when it asks', async () => {
-    const { createWindow, invoke, fromApp } = setUp();
+    const { createWindow, invoke, assertFromApp } = setUp();
     await expect(invoke('system:focused')).resolves.toBe(false);
-    expect(fromApp).toHaveBeenCalledTimes(1);
+    expect(assertFromApp).toHaveBeenCalledTimes(1);
     const win = createWindow();
     await expect(invoke('system:focused')).resolves.toBe(false);
     win.focused = true;

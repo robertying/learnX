@@ -8,9 +8,9 @@ import { Directory, DownloadTask, File, Paths } from 'expo-file-system';
 import Share from 'modules/share';
 import { dataSource } from 'data/source';
 import { getCachedCourses } from 'data/queries';
-import { localizedCourseName } from 'data/courseNames';
+import { getLocalizedCourseName } from 'data/courseNames';
 import { Course, DownloadableFile } from 'data/types/state';
-import { fileNameOf, sanitizeFileName } from 'helpers/filename';
+import { getFileName, sanitizeFileName } from 'helpers/filename';
 import { PICKED_DIR } from 'services/files/picked';
 
 /** The folder downloads live in, under Caches. */
@@ -62,7 +62,7 @@ const sweepPartialDownloads = () => {
 };
 
 /** A new file to download into, named so no two downloads share it. */
-const newPartialFile = () => {
+const createPartialFile = () => {
   sweepPartialDownloads();
   const dir = getPartialDownloadsDirectory();
   dir.create({ intermediates: true, idempotent: true });
@@ -108,7 +108,7 @@ export const getDownloadedFile = (file: DownloadableFile) =>
     getDownloadsDirectory(),
     sanitizeFileName(file.courseId),
     sanitizeFileName(file.id),
-    fileNameOf(file),
+    getFileName(file),
   );
 
 /** What `course.json` keeps of a course, to name it when it isn't cached. */
@@ -150,8 +150,8 @@ export const readCourseInfo = (dir: Directory): CourseInfo => {
 };
 
 /** A course's name in the app's language, or its folder's name. */
-export const courseNameOf = (dir: Directory, info = readCourseInfo(dir)) =>
-  localizedCourseName({
+export const getCourseName = (dir: Directory, info = readCourseInfo(dir)) =>
+  getLocalizedCourseName({
     name: info.name ?? '',
     chineseName: info.chineseName ?? '',
     englishName: info.englishName ?? '',
@@ -175,7 +175,7 @@ export interface DownloadOptions {
  * server returned HTTP 403" on iOS, "…: HTTP 403" on Android) instead of
  * saving it.
  */
-export const httpStatusOf = (error: unknown) => {
+export const getHttpStatus = (error: unknown) => {
   const match = /^Unable to download a file:.*\bHTTP (\d{3})\b/.exec(
     error instanceof Error ? error.message : '',
   );
@@ -189,7 +189,7 @@ interface PartialDownload extends DownloadResponse {
 /**
  * Downloads `url` into `file` in the foreground, reporting progress in whole
  * percents. Rejects when the download fails, also on a status other than 2xx
- * (`httpStatusOf` reads it).
+ * (`getHttpStatus` reads it).
  */
 export const downloadInto = async (
   url: string,
@@ -232,16 +232,16 @@ export const downloadInto = async (
  * and reports what came back; thu-learn-lib tells the file from an expired
  * session's answer and from an error status, and discards what it won't use.
  */
-const partialDownload =
+const createPartialDownloader =
   ({ onProgress, signal }: Pick<DownloadOptions, 'onProgress' | 'signal'>) =>
   async ({ url, headers }: DownloadRequest): Promise<PartialDownload> => {
-    const partial = newPartialFile();
+    const partial = createPartialFile();
     const discard = () => deleteQuietly(partial);
     try {
       await downloadInto(url, partial, { headers, onProgress, signal });
     } catch (error) {
       discard();
-      const status = httpStatusOf(error);
+      const status = getHttpStatus(error);
       if (status === undefined) {
         throw error;
       }
@@ -289,7 +289,7 @@ export const downloadFile = async (
   // sends it.
   const { partial } = await dataSource.download(
     url,
-    partialDownload({ onProgress, signal }),
+    createPartialDownloader({ onProgress, signal }),
   );
   if (partial.size === 0) {
     deleteQuietly(partial);
@@ -363,14 +363,14 @@ export const removeLegacyDownloads = () => {
   }
 };
 
-export const subdirectories = (dir: Directory) =>
+export const listSubdirectories = (dir: Directory) =>
   dir.exists
     ? dir
         .list()
         .filter((entry): entry is Directory => entry instanceof Directory)
     : [];
 
-const sizeOf = (dir: Directory) => {
+const getSize = (dir: Directory) => {
   try {
     return dir.size ?? 0;
   } catch {
@@ -379,8 +379,8 @@ const sizeOf = (dir: Directory) => {
 };
 
 /** The `<file id>` folders of a course folder that hold a file. */
-export const downloadsOf = (course: Directory) =>
-  subdirectories(course).filter(dir => !isEmpty(dir));
+export const listCourseDownloads = (course: Directory) =>
+  listSubdirectories(course).filter(dir => !isEmpty(dir));
 
 export interface CourseDownloads {
   courseId: string;
@@ -394,14 +394,14 @@ export interface CourseDownloads {
 
 /** Downloads grouped by course, largest first. */
 export const listDownloads = (): CourseDownloads[] =>
-  subdirectories(getDownloadsDirectory())
+  listSubdirectories(getDownloadsDirectory())
     .map(course => {
-      const downloads = downloadsOf(course);
+      const downloads = listCourseDownloads(course);
       return {
         courseId: course.name,
-        courseName: courseNameOf(course),
+        courseName: getCourseName(course),
         count: downloads.length,
-        size: downloads.reduce((total, dir) => total + sizeOf(dir), 0),
+        size: downloads.reduce((total, dir) => total + getSize(dir), 0),
       };
     })
     .filter(course => course.count > 0)

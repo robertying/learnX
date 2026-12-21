@@ -16,7 +16,7 @@ import {
 import useNotificationPermission from 'hooks/useNotificationPermission';
 import Setup from 'screens/Setup';
 import packageJson from '../../../package.json';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 jest.mock('components/Toast', () => ({ toast: jest.fn() }));
 jest.mock('hooks/useNotificationPermission', () => jest.fn());
@@ -31,7 +31,7 @@ const setScheduleSyncEnabled = jest.fn(async () => {});
 const navigation = { goBack: jest.fn() };
 
 const renderScreen = (params?: { update?: boolean }) =>
-  render(<Setup {...screenProps({ navigation, route: { params } })} />);
+  render(<Setup {...buildScreenProps({ navigation, route: { params } })} />);
 const toggle = (label: string, value: boolean) =>
   fireEvent(screen.getByRole('switch', { name: label }), 'valueChange', value);
 beforeEach(() => {

@@ -9,7 +9,7 @@ import {
   getItemTitle,
   getModalScreenOptions,
 } from 'navigation/options';
-import { screenLayout } from 'navigation/screenLayout';
+import { renderScreenLayout } from 'navigation/screenLayout';
 
 jest.mock('expo', () => ({ reloadAppAsync: jest.fn() }));
 jest.mock('data/content', () => {
@@ -166,6 +166,6 @@ it('shows a failed screen as an error in its place', async () => {
     throw new Error('broken');
   };
   jest.spyOn(console, 'error').mockImplementation(() => {});
-  await render(screenLayout({ children: <Broken /> }));
+  await render(renderScreenLayout({ children: <Broken /> }));
   expect(screen.getByTestId('error-fallback')).toBeTruthy();
 });

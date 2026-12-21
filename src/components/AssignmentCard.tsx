@@ -1,15 +1,18 @@
 import { Assignment } from 'data/types/state';
 import {
-  deadlineText,
+  formatDeadline,
   deadlineTone,
-  deadlineUrgency,
-  gradeLabel,
+  getDeadlineUrgency,
+  formatGrade,
 } from 'helpers/assignments';
 import { t } from 'helpers/i18n';
 import { useMinute } from 'hooks/useClock';
 import { CardPill } from './CardRow';
 import { getTargetUrl } from 'helpers/openTarget';
-import ContentCard, { cardPreview, type ContentCardProps } from './ContentCard';
+import ContentCard, {
+  getCardPreview,
+  type ContentCardProps,
+} from './ContentCard';
 
 export interface AssignmentCardProps extends ContentCardProps {
   data: Assignment;
@@ -37,10 +40,10 @@ const AssignmentCard: React.FC<AssignmentCardProps> = ({
   ...restProps
 }) => {
   const now = useMinute();
-  const dueText = deadlineText(deadline, now);
-  const urgency = deadlineUrgency(deadline, now, submitted);
+  const dueText = formatDeadline(deadline, now);
+  const urgency = getDeadlineUrgency(deadline, now, submitted);
 
-  const gradeText = gradeLabel({ grade, gradeLevel }) ?? t('graded');
+  const gradeText = formatGrade({ grade, gradeLevel }) ?? t('graded');
   const submittedText = isLateSubmission ? t('submittedLate') : t('submitted');
   const statusText = graded ? gradeText : submitted ? submittedText : dueText;
   const overline = hideCourseName ? courseTeacherName : courseName;
@@ -69,7 +72,7 @@ const AssignmentCard: React.FC<AssignmentCardProps> = ({
       testID="assignment-card"
       overline={overline}
       title={title}
-      preview={cardPreview(description, highlight)}
+      preview={getCardPreview(description, highlight)}
       highlight={highlight}
       flags={[attachment && 'attachment', hasAnswer && 'answer']}
       trailing={status}

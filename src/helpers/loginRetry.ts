@@ -12,7 +12,7 @@ export type RetriedFailure = 'offline' | 'serverError' | 'unrecognized';
  * sends the password to a server that may be turning it down in a way the app
  * can't read, so the tries stay far apart. Refused logins (`isRefusal` in
  * helpers/errors) aren't retried on a timer: the app tries a refused saved
- * login again only a day later (`refusedLoginRetryDue` in data/credentials).
+ * login again only a day later (`isRefusedLoginRetryDue` in data/credentials).
  */
 const RETRY_DELAYS: Record<RetriedFailure, readonly number[]> = {
   offline: [30, 60, 120, 300],
@@ -32,7 +32,10 @@ export const retriesOnTimer = (
  * How long to wait before the given retry (counted from 0) after a failure
  * that `retriesOnTimer`.
  */
-export const loginRetryDelay = (attempt: number, failure: RetriedFailure) => {
+export const getLoginRetryDelay = (
+  attempt: number,
+  failure: RetriedFailure,
+) => {
   const delays = RETRY_DELAYS[failure];
   return delays[Math.min(attempt, delays.length - 1)] * 1000;
 };

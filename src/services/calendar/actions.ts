@@ -15,8 +15,8 @@ import {
 } from 'services/calendar/calendars';
 import { saveClassesToCalendar } from 'services/calendar/classes';
 import { setLastSynced } from 'data/calendarSync';
-import { calendarErrorCode } from 'services/calendar/errors';
-import { defaultCalendarRange } from 'helpers/calendar/range';
+import { getCalendarErrorCode } from 'services/calendar/errors';
+import { getDefaultCalendarRange } from 'helpers/calendar/range';
 import { exportTextFile } from 'services/files/share';
 import { t, TextKey } from 'helpers/i18n';
 import { recordError } from 'services/crashReporting';
@@ -32,13 +32,13 @@ export interface ToastMessage {
  * failed, in the app's language, as the error's text is often the system's
  * or a library's English. The error goes to crash reports instead.
  */
-const failed = (key: TextKey, err: unknown): ToastMessage => {
+const reportFailure = (key: TextKey, err: unknown): ToastMessage => {
   recordError(err);
   return { text: t(key), type: 'error' };
 };
 
 /** Android has no "full access" to calendars and needs no restart once allowed. */
-const noCalendarPermission = (
+const buildNoPermissionToast = (
   key:
     | 'assignmentSyncNoCalendarPermission'
     | 'scheduleSyncNoCalendarPermission'
@@ -50,45 +50,45 @@ const noCalendarPermission = (
 });
 
 /** An Android device with no calendar provider (`services/calendar/calendars`). */
-const noCalendarProvider = (): ToastMessage => ({
+const buildNoProviderToast = (): ToastMessage => ({
   text: t('noCalendarProvider'),
   type: 'error',
 });
 
-export const courseSyncErrorToast = (err: unknown): ToastMessage => {
-  switch (calendarErrorCode(err)) {
+export const buildCourseSyncErrorToast = (err: unknown): ToastMessage => {
+  switch (getCalendarErrorCode(err)) {
     case 'calendarPermission':
-      return noCalendarPermission('scheduleSyncNoCalendarPermission');
+      return buildNoPermissionToast('scheduleSyncNoCalendarPermission');
     case 'noSource':
       return { text: t('missingCalendarSource'), type: 'error' };
     case 'noProvider':
-      return noCalendarProvider();
+      return buildNoProviderToast();
     default:
       return { text: t('scheduleSyncRepetitiveError'), type: 'error' };
   }
 };
 
-export const assignmentSyncErrorToast = (err: unknown): ToastMessage => {
-  switch (calendarErrorCode(err)) {
+export const buildAssignmentSyncErrorToast = (err: unknown): ToastMessage => {
+  switch (getCalendarErrorCode(err)) {
     case 'calendarPermission':
-      return noCalendarPermission('assignmentSyncNoCalendarPermission');
+      return buildNoPermissionToast('assignmentSyncNoCalendarPermission');
     case 'reminderPermission':
       return { text: t('assignmentSyncNoReminderPermission'), type: 'error' };
     case 'noSource':
       return { text: t('missingCalendarSource'), type: 'error' };
     case 'noProvider':
-      return noCalendarProvider();
+      return buildNoProviderToast();
     default:
-      return failed('assignmentSyncFailed', err);
+      return reportFailure('assignmentSyncFailed', err);
   }
 };
 
-export const calendarExportErrorToast = (err: unknown): ToastMessage => {
-  switch (calendarErrorCode(err)) {
+export const buildCalendarExportErrorToast = (err: unknown): ToastMessage => {
+  switch (getCalendarErrorCode(err)) {
     case 'calendarPermission':
-      return noCalendarPermission('calendarExportNoCalendarPermission');
+      return buildNoPermissionToast('calendarExportNoCalendarPermission');
     case 'noProvider':
-      return noCalendarProvider();
+      return buildNoProviderToast();
     case 'noEvents':
       return {
         text: isElectron()
@@ -97,20 +97,20 @@ export const calendarExportErrorToast = (err: unknown): ToastMessage => {
         type: 'warning',
       };
     default:
-      return failed('calendarExportFailed', err);
+      return reportFailure('calendarExportFailed', err);
   }
 };
 
-export const calendarDeleteErrorToast = (err: unknown): ToastMessage => {
-  switch (calendarErrorCode(err)) {
+export const buildCalendarDeleteErrorToast = (err: unknown): ToastMessage => {
+  switch (getCalendarErrorCode(err)) {
     case 'calendarPermission':
-      return noCalendarPermission('deleteFailedNoCalendarPermission');
+      return buildNoPermissionToast('deleteFailedNoCalendarPermission');
     case 'reminderPermission':
       return { text: t('deleteFailedNoReminderPermission'), type: 'error' };
     case 'noProvider':
-      return noCalendarProvider();
+      return buildNoProviderToast();
     default:
-      return failed('deleteFailed', err);
+      return reportFailure('deleteFailed', err);
   }
 };
 
@@ -154,7 +154,7 @@ export const syncCourseSchedule = async (
     }
     return { text: t('scheduleSyncSucceeded'), type: 'success' };
   } catch (err) {
-    return courseSyncErrorToast(err);
+    return buildCourseSyncErrorToast(err);
   }
 };
 
@@ -169,7 +169,7 @@ export const allowCourseCalendarSync = async (): Promise<
   try {
     await requirePermission('calendar', { ask: true });
   } catch (err) {
-    return courseSyncErrorToast(err);
+    return buildCourseSyncErrorToast(err);
   }
 };
 
@@ -198,7 +198,7 @@ export const syncAssignments = async (
     });
     setLastSynced(type);
   } catch (err) {
-    const code = calendarErrorCode(err);
+    const code = getCalendarErrorCode(err);
     if (
       automatic &&
       (code === 'calendarPermission' ||
@@ -207,7 +207,7 @@ export const syncAssignments = async (
     ) {
       return undefined;
     }
-    return assignmentSyncErrorToast(err);
+    return buildAssignmentSyncErrorToast(err);
   }
 };
 
@@ -222,7 +222,7 @@ export const allowAssignmentSync = async (
   try {
     await requireAssignmentAccess(type, { ask: true });
   } catch (err) {
-    return assignmentSyncErrorToast(err);
+    return buildAssignmentSyncErrorToast(err);
   }
 };
 
@@ -240,7 +240,9 @@ export const exportCalendars = async (
       async () => {
         const electronExport =
           require('services/calendar/electronExport') as typeof import('services/calendar/electronExport');
-        return electronExport.buildElectronICS(range ?? defaultCalendarRange());
+        return electronExport.buildElectronICS(
+          range ?? getDefaultCalendarRange(),
+        );
       }
     : async () => ({
         ics: await exportSyncedCalendarsToICS(),
@@ -266,7 +268,7 @@ export const exportCalendars = async (
       }
     }
   } catch (err) {
-    return calendarExportErrorToast(err);
+    return buildCalendarExportErrorToast(err);
   }
 };
 
@@ -275,6 +277,6 @@ export const deleteCalendars = async (): Promise<ToastMessage> => {
     await removeCalendars();
     return { text: t('deleteSucceeded'), type: 'success' };
   } catch (err) {
-    return calendarDeleteErrorToast(err);
+    return buildCalendarDeleteErrorToast(err);
   }
 };

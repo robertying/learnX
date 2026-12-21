@@ -57,7 +57,7 @@ function hslToString({ h, s, l, a }) {
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
 /** WCAG relative luminance of an HSL color. */
-function luminance({ h, s, l }) {
+function getLuminance({ h, s, l }) {
   const k = n => (n + h / 30) % 12;
   const a = s * Math.min(l, 1 - l);
   const channel = n => {
@@ -75,7 +75,7 @@ function luminance({ h, s, l }) {
 function darkenForeground(color) {
   const hsl = rgbToHsl(color);
   let l = hsl.l < 0.6 ? clamp(1 - hsl.l, 0.6, 0.9) : hsl.l;
-  while (l < 0.9 && luminance({ ...hsl, l }) < 0.3) {
+  while (l < 0.9 && getLuminance({ ...hsl, l }) < 0.3) {
     l = Math.min(0.9, l + 0.05);
   }
   return hslToString({ ...hsl, l });
@@ -101,7 +101,7 @@ function darkenBackground(color, base) {
   const own = rgbToHsl(color);
   const hsl = own.s < 0.05 ? { ...own, h: base.h, s: base.s } : own;
   let l = Math.min(hsl.l, base.l + (1 - hsl.l) * 0.5);
-  while (l > 0 && luminance({ ...hsl, l }) > 0.06) {
+  while (l > 0 && getLuminance({ ...hsl, l }) > 0.06) {
     l = Math.max(0, l - 0.02);
   }
   return hslToString({ ...hsl, l });
@@ -170,7 +170,7 @@ if (typeof module === 'object' && module.exports) {
     darkenForeground,
     darkenBackground,
     darkenBorder,
-    luminance,
+    getLuminance,
     hslToString,
     applyDarkMode,
   };

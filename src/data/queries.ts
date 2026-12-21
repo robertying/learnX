@@ -7,7 +7,7 @@ import { useLoggedIn, useLoggingIn } from 'data/auth';
 import { Course, User } from 'data/types/state';
 import { useCurrentSemester } from 'data/userData';
 import { isLocaleChinese } from 'helpers/i18n';
-import { localizedCourseName } from 'data/courseNames';
+import { getLocalizedCourseName } from 'data/courseNames';
 import { queryKeys } from 'data/queryKeys';
 
 /** Asks for names in the app's language; the answer doesn't matter. */
@@ -62,7 +62,7 @@ export const userQuery = queryOptions({
   },
 });
 
-export const coursesQuery = (semesterId: string) =>
+export const buildCoursesQuery = (semesterId: string) =>
   queryOptions({
     queryKey: queryKeys.courses(semesterId),
     // Courses rarely change during a term, and each fetch also asks for every
@@ -79,7 +79,7 @@ export const coursesQuery = (semesterId: string) =>
         .map(course => ({
           ...course,
           // In the app's language even when asking for it failed.
-          name: localizedCourseName(course),
+          name: getLocalizedCourseName(course),
           semesterId,
         }))
         .sort((a, b) => a.id.localeCompare(b.id));
@@ -114,7 +114,7 @@ export const useCourses = () => {
   const loggedIn = useLoggedIn();
   const semesterId = useCurrentSemester();
   const query = useQuery({
-    ...coursesQuery(semesterId ?? ''),
+    ...buildCoursesQuery(semesterId ?? ''),
     enabled: loggedIn && !!semesterId,
   });
   return { ...query, courses: query.data ?? noCourses };

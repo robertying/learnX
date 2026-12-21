@@ -1,9 +1,12 @@
-import { displayFileSize } from 'helpers/filename';
+import { formatServerFileSize } from 'helpers/filename';
 import { File } from 'data/types/state';
-import { listTime } from 'helpers/listTime';
+import { formatListTime } from 'helpers/listTime';
 import { useToday } from 'hooks/useClock';
 import { getTargetUrl } from 'helpers/openTarget';
-import ContentCard, { cardPreview, type ContentCardProps } from './ContentCard';
+import ContentCard, {
+  getCardPreview,
+  type ContentCardProps,
+} from './ContentCard';
 
 export interface FileCardProps extends ContentCardProps {
   data: File;
@@ -31,12 +34,12 @@ const FileCard: React.FC<FileCardProps> = ({
   const details = [
     category?.title,
     fileType?.toUpperCase(),
-    size && displayFileSize(size),
+    size && formatServerFileSize(size),
   ]
     .filter(Boolean)
     .join(' · ');
-  const strippedDescription = cardPreview(description, highlight);
-  const time = listTime(uploadTime, today);
+  const strippedDescription = getCardPreview(description, highlight);
+  const time = formatListTime(uploadTime, today);
 
   return (
     <ContentCard

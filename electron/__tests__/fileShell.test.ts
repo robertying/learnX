@@ -10,7 +10,7 @@ import {
   RUNNABLE_TYPES,
   clearCopies,
   createFileShell,
-  safeName,
+  toSafeName,
 } from '../fileShell.ts';
 
 let root: string;
@@ -76,9 +76,9 @@ it("clears picked files' and web views' downloads' copies, and only those", () =
 });
 
 it('names saved files without folders or forbidden characters', () => {
-  expect(safeName('a/b:c?.pdf')).toBe('b_c_.pdf');
-  expect(safeName('  ')).toBe('learnX');
-  expect(safeName(undefined)).toBe('learnX');
+  expect(toSafeName('a/b:c?.pdf')).toBe('b_c_.pdf');
+  expect(toSafeName('  ')).toBe('learnX');
+  expect(toSafeName(undefined)).toBe('learnX');
 });
 
 it('avoids Windows device names even with extensions', () => {
@@ -91,11 +91,11 @@ it('avoids Windows device names even with extensions', () => {
     'LPT9.doc',
     'COM².txt',
   ]) {
-    expect(safeName(name, 'win32')).toBe(`_${name}`);
-    expect(safeName(name, 'linux')).toBe(name);
+    expect(toSafeName(name, 'win32')).toBe(`_${name}`);
+    expect(toSafeName(name, 'linux')).toBe(name);
   }
   for (const name of ['console.txt', 'com10.pdf', 'notes.aux']) {
-    expect(safeName(name, 'win32')).toBe(name);
+    expect(toSafeName(name, 'win32')).toBe(name);
   }
 });
 

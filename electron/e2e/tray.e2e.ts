@@ -4,10 +4,10 @@
 // The test chooses the menu's items as a click would (mainProcess.ts).
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileName } from '../fileStore.ts';
+import { toFileName } from '../fileStore.ts';
 import { expect, packagedApp, test } from './fixtures.ts';
-import { exact } from './maestroEnv.ts';
-import { byId } from './steps.ts';
+import { matchExact } from './maestroEnv.ts';
+import { getById } from './steps.ts';
 
 interface SyncRun {
   status: string;
@@ -30,7 +30,7 @@ const syncRuns = (dataDir: string): SyncRun[] => {
   const file = fs
     .readdirSync(storage, { recursive: true })
     .map(String)
-    .find(name => path.basename(name) === fileName('syncLog'));
+    .find(name => path.basename(name) === toFileName('syncLog'));
   if (!file) {
     return [];
   }
@@ -51,17 +51,17 @@ test('keeps running in the tray, and comes back from it', async ({
   await expect
     .poll(() => main.trayLabels())
     .toEqual([
-      expect.stringMatching(exact('T_trayOpen')),
-      expect.stringMatching(exact('T_trayCheckForNewContent')),
+      expect.stringMatching(matchExact('T_trayOpen')),
+      expect.stringMatching(matchExact('T_trayCheckForNewContent')),
       '',
-      expect.stringMatching(exact('T_trayQuit')),
+      expect.stringMatching(matchExact('T_trayQuit')),
     ]);
 
   await main.closeWindow();
   await expect.poll(() => main.windowVisible()).toBe(false);
-  await main.chooseTrayItem(exact('T_trayOpen'));
+  await main.chooseTrayItem(matchExact('T_trayOpen'));
   await expect.poll(() => main.windowVisible()).toBe(true);
-  await expect(byId(window, 'today')).toBeVisible();
+  await expect(getById(window, 'today')).toBeVisible();
 });
 
 test('syncs in the background from the tray’s Check for New Content', async ({
@@ -76,7 +76,7 @@ test('syncs in the background from the tray’s Check for New Content', async ({
 
   // The timer's first run is 15 minutes away: this one is Check for New Content.
   expect(syncRuns(dataDir)).toEqual([]);
-  await main.chooseTrayItem(exact('T_trayCheckForNewContent'));
+  await main.chooseTrayItem(matchExact('T_trayCheckForNewContent'));
   await expect
     .poll(() => syncRuns(dataDir).length, { timeout: 30_000 })
     .toBe(1);
@@ -97,12 +97,12 @@ test('skips the background sync after logging out', async ({
 }) => {
   test.skip(!!packagedApp, TRAY_MENU);
   await login();
-  await byId(window, 'tab-settings').click();
-  await byId(window, 'settings-logout').click();
-  await window.getByRole('button', { name: exact('T_logout') }).click();
-  await expect(byId(window, 'login-username')).toBeVisible();
+  await getById(window, 'tab-settings').click();
+  await getById(window, 'settings-logout').click();
+  await window.getByRole('button', { name: matchExact('T_logout') }).click();
+  await expect(getById(window, 'login-username')).toBeVisible();
 
-  await main.chooseTrayItem(exact('T_trayCheckForNewContent'));
+  await main.chooseTrayItem(matchExact('T_trayCheckForNewContent'));
   await expect
     .poll(() => syncRuns(dataDir).map(run => run.status), { timeout: 30_000 })
     .toEqual(['skipped']);
@@ -122,7 +122,7 @@ test('quits from the tray', async ({ app, main, login }) => {
   test.skip(!!packagedApp, TRAY_MENU);
   await login();
   const closed = app.waitForEvent('close');
-  await main.chooseTrayItem(exact('T_trayQuit')).catch(() => {
+  await main.chooseTrayItem(matchExact('T_trayQuit')).catch(() => {
     // The app can quit before the call returns.
   });
   await closed;

@@ -4,7 +4,7 @@
  * `locationX/Y` won't do, as they're in the coordinates of whichever child
  * the finger is on (a title, an icon).
  */
-export const cardMenuAnchor = (
+export const getCardMenuAnchor = (
   touch: { pageX: number; pageY: number } | undefined,
   box: { left: number; top: number } | undefined,
 ): { x: number; y: number } | undefined =>

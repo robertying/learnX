@@ -30,22 +30,22 @@ import useReloadHold from 'hooks/useReloadHold';
 
 type Props = NativeStackScreenProps<SettingsStackParams, 'Downloads'>;
 
-const fileCount = (count: number) =>
+const formatFileCount = (count: number) =>
   tCount('downloadsOneFile', 'downloadsFileCount', count);
 
 /**
  * How to reach a course's Export and Delete: its row brings up a menu, tapped
  * on iOS and Android, clicked on the Mac and in the Electron app.
  */
-const caption = () =>
+const getCaption = () =>
   isElectron()
     ? t('downloadsCaptionElectron')
     : DeviceInfo.isMac()
       ? t('downloadsCaptionMac')
       : t('downloadsCaption');
 
-const summary = ({ count, size }: { count: number; size: number }) =>
-  `${fileCount(count)} · ${formatFileSize(size)}`;
+const formatSummary = ({ count, size }: { count: number; size: number }) =>
+  `${formatFileCount(count)} · ${formatFileSize(size)}`;
 
 /**
  * Downloaded files by course, with their sizes, to export or delete per
@@ -82,7 +82,7 @@ const Downloads: React.FC<Props> = () => {
       recordError(error);
       toast(t('downloadsExportFailed'), 'error');
     } else if (result) {
-      const files = fileCount(result.exported);
+      const files = formatFileCount(result.exported);
       toast(
         result.failed > 0
           ? t('downloadsExportedPartly', { files, failed: result.failed })
@@ -144,11 +144,11 @@ const Downloads: React.FC<Props> = () => {
             />
           </FormSection>
         )}
-        <FormSection footer={caption()}>
+        <FormSection footer={getCaption()}>
           <FormText
             icon="storage"
             title={t('downloadsTotal')}
-            detail={summary(total)}
+            detail={formatSummary(total)}
           />
         </FormSection>
         {courses.length > 0 && (
@@ -159,11 +159,11 @@ const Downloads: React.FC<Props> = () => {
                 testID={`downloads-course-${course.courseId}`}
                 icon="folder"
                 title={course.courseName}
-                detail={summary(course)}
+                detail={formatSummary(course)}
                 disabled={exporting}
                 sheet={{
                   title: course.courseName,
-                  message: summary(course),
+                  message: formatSummary(course),
                   choices: [
                     {
                       label: t('downloadsExportCourse'),
@@ -177,7 +177,7 @@ const Downloads: React.FC<Props> = () => {
                       onPress: () =>
                         confirm(
                           t('downloadsDeleteCourse'),
-                          `${course.courseName}\n${summary(course)}\n\n${t('downloadsDeleteKeepsExported')}`,
+                          `${course.courseName}\n${formatSummary(course)}\n\n${t('downloadsDeleteKeepsExported')}`,
                           () => removeCourseDownloads(course.courseId),
                           t('downloadsDeletedCourse', {
                             course: course.courseName,

@@ -7,16 +7,16 @@ const report = JSON.parse(maestro.copiedText);
 const ios = maestro.platform === 'ios';
 const failures = [];
 
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const expect = (name, actual, expected) => {
-  if (!same(actual, expected)) {
+  if (!isSame(actual, expected)) {
     failures.push(
       `${name}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`,
     );
   }
 };
 // Whether version a (x.y.z) comes before b.
-const versionBefore = (a, b) => {
+const isVersionBefore = (a, b) => {
   const x = a.split('.').map(Number);
   const y = b.split('.').map(Number);
   for (let i = 0; i < 3; i++) {
@@ -198,7 +198,7 @@ if (report !== null) {
       const seen = report.appState.whatsNewSeenVersion;
       check(
         `appState.whatsNewSeenVersion at least ${output.whatsNew}`,
-        seen !== null && !versionBefore(seen, output.whatsNew),
+        seen !== null && !isVersionBefore(seen, output.whatsNew),
         seen,
       );
     }

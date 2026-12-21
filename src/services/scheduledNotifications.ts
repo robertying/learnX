@@ -11,7 +11,7 @@ export interface PlannedNotification {
 }
 
 /** Goes off at `date` (ms), on `channelId` on Android. */
-export const dateTrigger = (
+export const buildDateTrigger = (
   date: number,
   channelId: string,
 ): Notifications.DateTriggerInput => ({
@@ -21,7 +21,7 @@ export const dateTrigger = (
 });
 
 /** Goes off `seconds` from now, on `channelId` on Android. */
-export const intervalTrigger = (
+export const buildIntervalTrigger = (
   seconds: number,
   channelId: string,
 ): Notifications.TimeIntervalTriggerInput => ({
@@ -31,7 +31,7 @@ export const intervalTrigger = (
 });
 
 /** Shows right away, on `channelId` on Android. */
-export const immediateTrigger = (
+export const buildImmediateTrigger = (
   channelId: string,
 ): Notifications.NotificationTriggerInput =>
   isAndroid() ? { channelId } : null;

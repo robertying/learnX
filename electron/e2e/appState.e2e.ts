@@ -4,8 +4,8 @@
 // A test's own window never has the focus, so the test says when it changes
 // (mainProcess.ts), and moves the page's clock for the time away.
 import { expect, test } from './fixtures.ts';
-import { text } from './maestroEnv.ts';
-import { shown } from './steps.ts';
+import { matchText } from './maestroEnv.ts';
+import { getShown } from './steps.ts';
 
 test('logs in again on coming back to a window left behind another app', async ({
   window,
@@ -13,8 +13,8 @@ test('logs in again on coming back to a window left behind another app', async (
   login,
 }) => {
   await login();
-  const loggingIn = shown(
-    window.getByTestId('toast').getByText(text('T_loggingIn')),
+  const loggingIn = getShown(
+    window.getByTestId('toast').getByText(matchText('T_loggingIn')),
   );
   await expect(loggingIn).toBeHidden();
 

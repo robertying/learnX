@@ -79,7 +79,7 @@ const useIgnoredKeys = (alert: ShownAlert | undefined) => {
 };
 
 /** Windows' order: the actions as given, then Cancel. */
-export const orderedButtons = (buttons: AlertButton[]) => [
+export const orderButtons = (buttons: AlertButton[]) => [
   ...buttons.filter(button => button.style !== 'cancel'),
   ...buttons.filter(button => button.style === 'cancel'),
 ];
@@ -134,7 +134,7 @@ export const AlertHost = () => {
   if (!alert) {
     return null;
   }
-  const buttons = orderedButtons(alert.buttons);
+  const buttons = orderButtons(alert.buttons);
   const dismiss = () => {
     close(alert.id);
     cancel?.onPress?.();

@@ -1,4 +1,4 @@
-import { getSemesterTextFromId, semesterFolderName } from 'helpers/semester';
+import { getSemesterTextFromId, getSemesterFolderName } from 'helpers/semester';
 import { mockLocale } from 'test-utils/locale';
 
 describe('getSemesterTextFromId', () => {
@@ -16,7 +16,7 @@ describe('getSemesterTextFromId', () => {
     });
 
     it('names its folder with a hyphen between the years', () => {
-      expect(semesterFolderName('2025-2026-1')).toBe('Fall 2025-2026');
+      expect(getSemesterFolderName('2025-2026-1')).toBe('Fall 2025-2026');
     });
   });
 
@@ -36,12 +36,12 @@ describe('getSemesterTextFromId', () => {
 
   it('names its folder as it is shown in Chinese', () => {
     mockLocale.current = 'zh-Hans-CN';
-    expect(semesterFolderName('2025-2026-1')).toBe('2025-2026学年秋季学期');
+    expect(getSemesterFolderName('2025-2026-1')).toBe('2025-2026学年秋季学期');
   });
 
   it('shows an id in another shape as it is', () => {
     expect(getSemesterTextFromId('2025-2026-9')).toBe('2025-2026-9');
-    expect(semesterFolderName('2025-2026-9')).toBe('2025-2026-9');
+    expect(getSemesterFolderName('2025-2026-9')).toBe('2025-2026-9');
     expect(getSemesterTextFromId('')).toBe('');
   });
 });

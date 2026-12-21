@@ -13,7 +13,7 @@ import SplitSizes from 'constants/SplitSizes';
 import useDetailNavigator, {
   reportDetailReady,
   reportDetailState,
-  sameDetailRoot,
+  isSameDetailRoot,
   useDetailRoot,
   useShowDetail,
 } from 'hooks/useDetailNavigator';
@@ -131,11 +131,11 @@ describe('what the pane shows', () => {
 
   it('is the same root for the same screen and item', () => {
     const notice = { name: 'NoticeDetail', id: 'n1' } as const;
-    expect(sameDetailRoot(notice, { ...notice })).toBe(true);
-    expect(sameDetailRoot(notice, { ...notice, id: 'n2' })).toBe(false);
-    expect(sameDetailRoot({ name: 'About' }, { name: 'About' })).toBe(true);
-    expect(sameDetailRoot(undefined, { name: 'About' })).toBe(false);
-    expect(sameDetailRoot(undefined, undefined)).toBe(true);
+    expect(isSameDetailRoot(notice, { ...notice })).toBe(true);
+    expect(isSameDetailRoot(notice, { ...notice, id: 'n2' })).toBe(false);
+    expect(isSameDetailRoot({ name: 'About' }, { name: 'About' })).toBe(true);
+    expect(isSameDetailRoot(undefined, { name: 'About' })).toBe(false);
+    expect(isSameDetailRoot(undefined, undefined)).toBe(true);
   });
 });
 

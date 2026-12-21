@@ -3,7 +3,7 @@ import { Button, tokens, Tooltip } from '@fluentui/react-components';
 import BadgeDot from 'components/Badge';
 import SystemIcon from 'components/SystemIcon';
 import { useTheme } from 'theme';
-import { spokenLabel, type IconButtonProps } from './IconButton.shared';
+import { getSpokenLabel, type IconButtonProps } from './IconButton.shared';
 
 export type { IconButtonIcon, IconButtonProps } from './IconButton.shared';
 
@@ -32,7 +32,7 @@ const IconButton: React.FC<IconButtonProps> = ({
       shape={pressed ? 'circular' : 'rounded'}
       disabled={disabled}
       onClick={onPress}
-      aria-label={spokenLabel({ accessibilityLabel, badge })}
+      aria-label={getSpokenLabel({ accessibilityLabel, badge })}
       aria-pressed={pressed}
       data-testid={testID}
       icon={

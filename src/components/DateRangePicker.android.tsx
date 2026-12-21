@@ -1,5 +1,5 @@
 import { DateRangePickerDialog } from '@expo/ui/jetpack-compose';
-import { fromPickerDay, toPickerDay } from 'helpers/pickerDay';
+import { parsePickerDay, toPickerDay } from 'helpers/pickerDay';
 import type { DateRangePickerProps } from './DateRangePicker.shared';
 import { useMaterialTheme } from 'theme';
 import ThemedHost from 'components/ThemedHost';
@@ -36,8 +36,8 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({
         onDateRangeSelected={({ start, end }) => {
           if (start && end) {
             onConfirm({
-              startDate: fromPickerDay(start),
-              endDate: fromPickerDay(end),
+              startDate: parsePickerDay(start),
+              endDate: parsePickerDay(end),
             });
           } else {
             onDismiss();

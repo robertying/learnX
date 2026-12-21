@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react';
 import { Alert as ReactNativeAlert } from 'react-native';
 import { t } from 'helpers/i18n';
-import { Alert, orderedButtons } from 'web/alert';
+import { Alert, orderButtons } from 'web/alert';
 import FluentRoot from 'web/FluentRoot';
 
 const renderRoot = () => render(<FluentRoot />);
@@ -18,7 +18,7 @@ it('is the Alert React Native Web gives the app', () => {
 
 it('puts Cancel after the actions, as Windows does', () => {
   expect(
-    orderedButtons([
+    orderButtons([
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive' },
       { text: 'Keep' },

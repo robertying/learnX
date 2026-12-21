@@ -46,7 +46,7 @@ export const readBuildInfo = (root: string): BuildInfo => ({
  * which in the dev app is Electron.app's), so there the build number goes
  * there; Windows and Linux show `applicationVersion` alone.
  */
-export const aboutPanelOptions = (
+export const buildAboutPanelOptions = (
   { version, build }: BuildInfo,
   iconPath: string,
   platform: string = process.platform,

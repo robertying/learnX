@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 import * as Notifications from 'expo-notifications';
 import { Assignment, NotificationSettings } from 'data/types/state';
-import { deadlineDayTime } from 'helpers/assignments';
+import { formatDeadlineDayTime } from 'helpers/assignments';
 import { formatDate, t } from 'helpers/i18n';
 import {
   canScheduleExactAlarms,
@@ -11,11 +11,11 @@ import {
 } from 'services/notifications';
 import {
   cancelScheduled,
-  dateTrigger,
+  buildDateTrigger,
   reconcileScheduled,
 } from 'services/scheduledNotifications';
 import { isShownBy } from 'helpers/shown';
-import { upcomingDeadlines, WidgetDeadline } from 'helpers/widgetDeadlines';
+import { getUpcomingDeadlines, WidgetDeadline } from 'helpers/widgetDeadlines';
 
 /** iOS keeps at most 64 pending notifications per app; leave some room. */
 const MAX_REMINDERS = 48;
@@ -78,7 +78,7 @@ export interface PlannedReminder {
  * still open at `now`, or will be: those with a late submission deadline
  * after the deadline, without hidden courses and archived assignments.
  */
-const lateWindows = (
+const findLateWindows = (
   assignments: Assignment[],
   {
     hiddenCourses,
@@ -149,7 +149,7 @@ export const planDeadlineReminders = (
   const max = settings.classReminders
     ? DEADLINE_REMINDERS_WITH_CLASSES
     : MAX_REMINDERS;
-  const { deadlines } = upcomingDeadlines(assignments, {
+  const { deadlines } = getUpcomingDeadlines(assignments, {
     hiddenCourses,
     archived,
     now: now + offset,
@@ -162,7 +162,7 @@ export const planDeadlineReminders = (
     date: deadline.deadline - offset,
     deadline,
   }));
-  const late = lateWindows(assignments, {
+  const late = findLateWindows(assignments, {
     hiddenCourses,
     archived,
     now,
@@ -207,13 +207,13 @@ const reminderDetails: Record<
   ReminderKind,
   (deadline: number, showsAt: number) => string
 > = {
-  due: (deadline, showsAt) => deadlineDayTime(deadline, showsAt),
+  due: (deadline, showsAt) => formatDeadlineDayTime(deadline, showsAt),
   lateOpen: deadline =>
     t('notifyLateUntil', {
       date: formatDate(deadline, 'shortDateTimeFormat'),
     }),
   lateDue: (deadline, showsAt) =>
-    deadlineDayTime(deadline, showsAt, 'lateCloses'),
+    formatDeadlineDayTime(deadline, showsAt, 'lateCloses'),
 };
 
 /**
@@ -223,7 +223,7 @@ const reminderDetails: Record<
  * closes instead. Its data keeps the assignment's name and the kind, so
  * Remind Later can say it again as of its new time.
  */
-export const reminderContent = (
+export const buildReminderContent = (
   { id, title, courseName, deadline }: WidgetDeadline,
   showsAt: number,
   kind: ReminderKind = 'due',
@@ -262,13 +262,13 @@ export const syncDeadlineReminders = async (
   const open =
     granted && options.settings.deadlineReminders
       ? [
-          ...upcomingDeadlines(assignments, {
+          ...getUpcomingDeadlines(assignments, {
             hiddenCourses: options.hiddenCourses,
             archived: options.archived,
             now: options.now,
             limit: Infinity,
           }).deadlines.map(d => d.id),
-          ...lateWindows(assignments, {
+          ...findLateWindows(assignments, {
             hiddenCourses: options.hiddenCourses,
             archived: options.archived,
             now: options.now ?? Date.now(),
@@ -281,8 +281,8 @@ export const syncDeadlineReminders = async (
     isDeadlineReminder,
     plan.map(r => ({
       identifier: r.identifier,
-      content: reminderContent(r.deadline, r.date, r.kind),
-      trigger: dateTrigger(r.date, notificationChannels.deadlines),
+      content: buildReminderContent(r.deadline, r.date, r.kind),
+      trigger: buildDateTrigger(r.date, notificationChannels.deadlines),
     })),
     id => wantedLater.has(id),
   );
@@ -308,7 +308,7 @@ export const cancelDeadlineRemindersOf = (assignmentIds: string[]) => {
  * When Remind Later on a reminder should remind again: in an hour, but not
  * later than a few minutes before the deadline. Null when that has passed.
  */
-export const remindLaterDate = (deadline: number, now = Date.now()) => {
+export const getRemindLaterDate = (deadline: number, now = Date.now()) => {
   const date = Math.min(
     now + LATER_MINUTES * 60 * 1000,
     deadline - LATER_MARGIN_MINUTES * 60 * 1000,
@@ -329,18 +329,18 @@ export const remindLater = async (
     title = '',
   }: { id: string; deadline: number; kind?: ReminderKind; title?: string },
 ) => {
-  const date = remindLaterDate(deadline);
+  const date = getRemindLaterDate(deadline);
   if (date === null) {
     return;
   }
   const { subtitle } = notification.request.content;
   await Notifications.scheduleNotificationAsync({
     identifier: `${LATER_PREFIX}${id}`,
-    content: reminderContent(
+    content: buildReminderContent(
       { id, title, courseName: subtitle ?? '', deadline },
       date,
       kind,
     ),
-    trigger: dateTrigger(date, notificationChannels.deadlines),
+    trigger: buildDateTrigger(date, notificationChannels.deadlines),
   });
 };

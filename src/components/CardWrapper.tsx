@@ -9,8 +9,12 @@ import { SharedValue, useSharedValue } from 'react-native-reanimated';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import DeviceInfo from 'constants/DeviceInfo';
 import { useSettings } from 'data/settings';
-import { CardAction, cardActions, swipeAction } from 'helpers/cardActions';
-import { cardMenuAnchor } from 'helpers/cardMenuAnchor';
+import {
+  CardAction,
+  buildCardActions,
+  findSwipeAction,
+} from 'helpers/cardActions';
+import { getCardMenuAnchor } from 'helpers/cardMenuAnchor';
 import { t } from 'helpers/i18n';
 import { systemIcons } from 'helpers/systemIcons';
 import useBackSwipeEdge, { backSwipeEdgeWidth } from 'hooks/useBackSwipeEdge';
@@ -140,10 +144,10 @@ const CardWrapper: React.FC<PropsWithChildren<CardWrapperProps>> = ({
     return () => clearTimeout(timer);
   }, [menuVisible, menuMounted]);
   const [menuAnchor, setMenuAnchor] = useState<{ x: number; y: number }>();
-  // The card's box, which the menu is placed in (`cardMenuAnchor`).
+  // The card's box, which the menu is placed in (`getCardMenuAnchor`).
   const menuBoxRef = useRef<React.ComponentRef<typeof View>>(null);
 
-  const actions = cardActions({
+  const actions = buildCardActions({
     fav,
     archived,
     hidden,
@@ -156,8 +160,8 @@ const CardWrapper: React.FC<PropsWithChildren<CardWrapperProps>> = ({
   const swipeActions: Record<SwipeSide, CardAction | undefined> = isElectron()
     ? { leading: undefined, trailing: undefined }
     : {
-        leading: swipeAction(actions, swipeSettings.right),
-        trailing: swipeAction(actions, swipeSettings.left),
+        leading: findSwipeAction(actions, swipeSettings.right),
+        trailing: findSwipeAction(actions, swipeSettings.left),
       };
   const rowWidth = useSharedValue(0);
   // The swipe actions mount when a finger first touches the card, or a swipe
@@ -329,7 +333,7 @@ const CardWrapper: React.FC<PropsWithChildren<CardWrapperProps>> = ({
     } else if (actionsEnabled && !contextMenuSupported) {
       playHaptic('longPress');
       setMenuAnchor(
-        cardMenuAnchor(
+        getCardMenuAnchor(
           event?.nativeEvent,
           menuBoxRef.current?.getBoundingClientRect?.(),
         ),

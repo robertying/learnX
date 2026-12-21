@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { MOCK_FILES } from '../files.ts';
 import { expect, mockFilesDir, test } from './fixtures.ts';
-import { text } from './maestroEnv.ts';
-import { openCard, openTab, shown } from './steps.ts';
+import { matchText } from './maestroEnv.ts';
+import { openCard, openTab, getShown } from './steps.ts';
 
 test.beforeEach(async ({ main }) => {
   await main.serveSites({ mockFilesDir });
@@ -39,7 +39,9 @@ test("saves a web view's download where the user picks", async ({
   await expect.poll(() => fs.existsSync(target)).toBe(true);
   // The page says so, under the name it was saved as.
   await expect(
-    shown(window.getByTestId('toast').getByText(text('T_saveFileSucceeded'))),
+    getShown(
+      window.getByTestId('toast').getByText(matchText('T_saveFileSucceeded')),
+    ),
   ).toContainText('Solution.pdf');
   expect(fs.readFileSync(target)).toEqual(
     fs.readFileSync(path.join(mockFilesDir, 'homework-solution.pdf')),

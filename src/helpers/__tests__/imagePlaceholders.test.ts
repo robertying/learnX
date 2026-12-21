@@ -2,7 +2,7 @@
 // (helpers/preval/imagePlaceholders.js, which helpers/html inlines).
 
 const {
-  imageRatio,
+  getImageRatio,
   showImagePlaceholders,
 } = require('helpers/preval/imagePlaceholders.js');
 
@@ -39,7 +39,7 @@ const fakeRoot = (images: ReturnType<typeof fakeImage>[]) => {
   };
 };
 
-describe('imageRatio', () => {
+describe('getImageRatio', () => {
   it.each([
     [{ width: '800px', height: '380px' }, {}, '800 / 380'],
     [{ width: '800', height: '380.5px' }, {}, '800 / 380.5'],
@@ -50,7 +50,7 @@ describe('imageRatio', () => {
     [{ width: '0px', height: '380px' }, {}, null],
     [{}, {}, null],
   ])('%j %j → %s', (style, attributes, expected) => {
-    expect(imageRatio(fakeImage(style, attributes))).toBe(expected);
+    expect(getImageRatio(fakeImage(style, attributes))).toBe(expected);
   });
 });
 

@@ -4,11 +4,11 @@ import dayjs from 'dayjs';
 import { mockAssignments } from 'data/mock';
 import { saveSubmissionDraft } from 'data/submissionDrafts';
 import type { Assignment } from 'data/types/state';
-import { gradeLabel } from 'helpers/assignments';
+import { formatGrade } from 'helpers/assignments';
 import { formatDate, t } from 'helpers/i18n';
 import useDetailNavigator from 'hooks/useDetailNavigator';
 import AssignmentDetail from 'screens/AssignmentDetail';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 jest.mock('data/source', () => ({
   dataSource: { getCSRFToken: () => 'token' },
@@ -47,7 +47,7 @@ const renderScreen = (assignment: Assignment | undefined) => {
   mockAssignment = assignment;
   return render(
     <AssignmentDetail
-      {...screenProps({
+      {...buildScreenProps({
         navigation,
         route: { params: { id: assignment?.id ?? 'gone' } },
       })}
@@ -140,7 +140,7 @@ it('shows a grade level, or the score', async () => {
   await renderScreen(leveled);
   // The detail ends the row's text.
   const detail = (text: string) => new RegExp(` ${text}$`);
-  expect(screen.getByText(detail(gradeLabel(leveled)!))).toBeTruthy();
+  expect(screen.getByText(detail(formatGrade(leveled)!))).toBeTruthy();
 
   const scored = find(a => a.graded && !a.gradeLevel && a.grade !== undefined);
   await renderScreen(scored);

@@ -181,12 +181,12 @@ export const useWindowTitle = (title: string | undefined) => {
     if ((!windowId && !isElectron()) || !navigation || !title || inDetailPane) {
       return;
     }
-    const name = () => {
+    const updateTitle = () => {
       if (navigation.isFocused()) {
         setWindowTitle(windowId, title);
       }
     };
-    name();
-    return navigation.addListener('focus', name);
+    updateTitle();
+    return navigation.addListener('focus', updateTitle);
   }, [windowId, navigation, title, inDetailPane]);
 };

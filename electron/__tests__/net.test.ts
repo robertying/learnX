@@ -1,13 +1,13 @@
 import { EventEmitter } from 'node:events';
 import {
   TIMEOUT_MS,
-  allowedHost,
-  allowedUrl,
-  httpsUrl,
-  mainFetch,
+  isAllowedHost,
+  isAllowedUrl,
+  toHttpsUrl,
+  fetchFromMain,
 } from '../net.ts';
 
-describe('allowedUrl', () => {
+describe('isAllowedUrl', () => {
   it.each([
     ['https://learn.tsinghua.edu.cn/f/login', true],
     ['http://id.tsinghua.edu.cn/do/off', false],
@@ -19,25 +19,25 @@ describe('allowedUrl', () => {
     ['ftp://learn.tsinghua.edu.cn/', false],
     ['not a url', false],
   ])('%s: %s', (url, allowed) => {
-    expect(allowedUrl(url)).toBe(allowed);
+    expect(isAllowedUrl(url)).toBe(allowed);
   });
 
   it('moves plain http on the allowed sites to https', () => {
-    expect(httpsUrl('http://learn.tsinghua.edu.cn/f/x?a=1#b')).toBe(
+    expect(toHttpsUrl('http://learn.tsinghua.edu.cn/f/x?a=1#b')).toBe(
       'https://learn.tsinghua.edu.cn/f/x?a=1#b',
     );
-    expect(httpsUrl('http://zhjw.cic.tsinghua.edu.cn:80/')).toBe(
+    expect(toHttpsUrl('http://zhjw.cic.tsinghua.edu.cn:80/')).toBe(
       'https://zhjw.cic.tsinghua.edu.cn/',
     );
-    expect(httpsUrl('https://learn.tsinghua.edu.cn/')).toBeNull();
-    expect(httpsUrl('http://example.com/')).toBeNull();
-    expect(httpsUrl('http://tsinghua.edu.cn.example.com/')).toBeNull();
-    expect(httpsUrl('not a url')).toBeNull();
+    expect(toHttpsUrl('https://learn.tsinghua.edu.cn/')).toBeNull();
+    expect(toHttpsUrl('http://example.com/')).toBeNull();
+    expect(toHttpsUrl('http://tsinghua.edu.cn.example.com/')).toBeNull();
+    expect(toHttpsUrl('not a url')).toBeNull();
   });
 
   it('matches hosts exactly or as subdomains', () => {
-    expect(allowedHost('mirrors.tuna.tsinghua.edu.cn')).toBe(true);
-    expect(allowedHost('app.tsinghua.app')).toBe(false);
+    expect(isAllowedHost('mirrors.tuna.tsinghua.edu.cn')).toBe(true);
+    expect(isAllowedHost('app.tsinghua.app')).toBe(false);
   });
 });
 
@@ -110,7 +110,7 @@ const session = {} as never;
 
 it('sends the request with the session cookies and follows redirects', async () => {
   const { net, requests } = fakeNet();
-  const pending = mainFetch(net, session, {
+  const pending = fetchFromMain(net, session, {
     url: 'https://learn.tsinghua.edu.cn/f/login',
     method: 'POST',
     headers: [['content-type', 'text/plain']],
@@ -151,7 +151,7 @@ it('sends the request with the session cookies and follows redirects', async () 
 
 it('sends no cookies for a request that omits them', async () => {
   const { net, requests } = fakeNet();
-  const pending = mainFetch(net, session, {
+  const pending = fetchFromMain(net, session, {
     url: 'https://tsinghua.app/api/learnx/courses',
     method: 'POST',
     headers: [],
@@ -166,7 +166,7 @@ it('sends no cookies for a request that omits them', async () => {
 it('refuses a URL off the allowed sites', async () => {
   const { net, requests } = fakeNet();
   await expect(
-    mainFetch(net, session, {
+    fetchFromMain(net, session, {
       url: 'https://example.com/',
       method: 'GET',
       headers: [],
@@ -177,7 +177,7 @@ it('refuses a URL off the allowed sites', async () => {
 
 it('refuses a redirect off the allowed sites', async () => {
   const { net, requests } = fakeNet();
-  const pending = mainFetch(net, session, {
+  const pending = fetchFromMain(net, session, {
     url: 'https://learn.tsinghua.edu.cn/',
     method: 'GET',
     headers: [],
@@ -190,7 +190,7 @@ it('refuses a redirect off the allowed sites', async () => {
 
 it('sends plain http on the allowed sites over https', async () => {
   const { net, requests } = fakeNet();
-  const pending = mainFetch(net, session, {
+  const pending = fetchFromMain(net, session, {
     url: 'http://learn.tsinghua.edu.cn/f/login',
     method: 'GET',
     headers: [],
@@ -207,7 +207,7 @@ it('sends plain http on the allowed sites over https', async () => {
 
 it('follows a redirect to plain http on the allowed sites over https', async () => {
   const { net, requests } = fakeNet();
-  const pending = mainFetch(net, session, {
+  const pending = fetchFromMain(net, session, {
     url: 'https://learn.tsinghua.edu.cn/f/login',
     method: 'POST',
     headers: [
@@ -243,7 +243,7 @@ it('follows a redirect to plain http on the allowed sites over https', async () 
 
 it('keeps the body when a redirect to http keeps the method', async () => {
   const { net, requests } = fakeNet();
-  const pending = mainFetch(net, session, {
+  const pending = fetchFromMain(net, session, {
     url: 'https://learn.tsinghua.edu.cn/f/login',
     method: 'POST',
     headers: [['content-type', 'text/plain']],
@@ -259,7 +259,7 @@ it('keeps the body when a redirect to http keeps the method', async () => {
 
 it('stops sending redirects to http over https after 20', async () => {
   const { net, requests } = fakeNet();
-  const pending = mainFetch(net, session, {
+  const pending = fetchFromMain(net, session, {
     url: 'https://learn.tsinghua.edu.cn/',
     method: 'GET',
     headers: [],
@@ -274,7 +274,7 @@ it('stops sending redirects to http over https after 20', async () => {
 it('aborts with its signal, and rejects on errors', async () => {
   const { net, requests } = fakeNet();
   const controller = new AbortController();
-  const aborted = mainFetch(
+  const aborted = fetchFromMain(
     net,
     session,
     { url: 'https://learn.tsinghua.edu.cn/', method: 'GET', headers: [] },
@@ -284,7 +284,7 @@ it('aborts with its signal, and rejects on errors', async () => {
   await expect(aborted).rejects.toThrow('Aborted');
   expect(requests[0].aborted).toBe(true);
 
-  const failed = mainFetch(net, session, {
+  const failed = fetchFromMain(net, session, {
     url: 'https://learn.tsinghua.edu.cn/',
     method: 'GET',
     headers: [],
@@ -305,7 +305,7 @@ describe('a stalled connection', () => {
 
   it('fails when the server says nothing for a minute', async () => {
     const { net, requests } = fakeNet();
-    const pending = mainFetch(net, session, get);
+    const pending = fetchFromMain(net, session, get);
     jest.advanceTimersByTime(TIMEOUT_MS.idle - 1);
     expect(requests[0].aborted).toBe(false);
     jest.advanceTimersByTime(1);
@@ -317,7 +317,7 @@ describe('a stalled connection', () => {
 
   it('waits a minute between pieces of the answer, however long it all takes', async () => {
     const { net, requests } = fakeNet();
-    const pending = mainFetch(net, session, get);
+    const pending = fetchFromMain(net, session, get);
     const response = Object.assign(new EventEmitter(), {
       statusCode: 200,
       statusMessage: 'OK',
@@ -338,7 +338,7 @@ describe('a stalled connection', () => {
   it('gives an upload longer to send', async () => {
     const { net, requests } = fakeNet();
     const controller = new AbortController();
-    const pending = mainFetch(
+    const pending = fetchFromMain(
       net,
       session,
       { ...get, method: 'POST', body: new Uint8Array(8).buffer },

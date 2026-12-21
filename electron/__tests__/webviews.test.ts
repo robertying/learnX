@@ -2,13 +2,13 @@ import { EventEmitter } from 'node:events';
 import {
   HTML_LOAD_TIMEOUT_MS,
   createWebviews,
-  externalUrl,
+  isExternalUrl,
   hardenWebview,
-  webviewAllowedUrl,
-  webviewPermission,
+  isWebviewAllowedUrl,
+  isWebviewPermissionAllowed,
 } from '../webviews.ts';
 
-describe('webviewAllowedUrl', () => {
+describe('isWebviewAllowedUrl', () => {
   it.each([
     ['https://id.tsinghua.edu.cn/do/off/ui/auth/login/form/x/0', true],
     ['http://learn.tsinghua.edu.cn/f/x', false],
@@ -23,14 +23,14 @@ describe('webviewAllowedUrl', () => {
     ['file:///etc/hosts', false],
     ['not a url', false],
   ])('%s: %s', (url, allowed) => {
-    expect(webviewAllowedUrl(url)).toBe(allowed);
+    expect(isWebviewAllowedUrl(url)).toBe(allowed);
   });
 
   it('hands only web and mail links to the system', () => {
-    expect(externalUrl('https://example.com')).toBe(true);
-    expect(externalUrl('mailto:a@b.c')).toBe(true);
-    expect(externalUrl('file:///etc/hosts')).toBe(false);
-    expect(externalUrl('data:text/html,x')).toBe(false);
+    expect(isExternalUrl('https://example.com')).toBe(true);
+    expect(isExternalUrl('mailto:a@b.c')).toBe(true);
+    expect(isExternalUrl('file:///etc/hosts')).toBe(false);
+    expect(isExternalUrl('data:text/html,x')).toBe(false);
   });
 });
 
@@ -468,7 +468,7 @@ describe('loadHtml', () => {
   });
 });
 
-describe('webviewPermission', () => {
+describe('isWebviewPermissionAllowed', () => {
   const contents = (type: string, destroyed = false) =>
     ({ getType: () => type, isDestroyed: () => destroyed }) as never;
   const notice = 'https://learn.tsinghua.edu.cn/f/notice';
@@ -476,9 +476,9 @@ describe('webviewPermission', () => {
   it.each(['fullscreen', 'clipboard-sanitized-write'])(
     'lets a web view on an allowed site have %s',
     permission => {
-      expect(webviewPermission(contents('webview'), permission, notice)).toBe(
-        true,
-      );
+      expect(
+        isWebviewPermissionAllowed(contents('webview'), permission, notice),
+      ).toBe(true);
     },
   );
 
@@ -490,6 +490,6 @@ describe('webviewPermission', () => {
     ['a web view gone', contents('webview', true), 'fullscreen', notice],
     ['no page', null, 'fullscreen', notice],
   ])('refuses %s', (_name, from, permission, url) => {
-    expect(webviewPermission(from, permission, url)).toBe(false);
+    expect(isWebviewPermissionAllowed(from, permission, url)).toBe(false);
   });
 });

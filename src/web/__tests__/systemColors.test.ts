@@ -3,7 +3,7 @@ import {
   PlatformColor,
   resetSystemColors,
 } from 'web/systemColors';
-import { electronSystemColors } from 'theme/electron';
+import { getElectronSystemColors } from 'theme/electron';
 
 /** Just enough of a document for the style sheet the colors go into. */
 const fakeDocument = () => {
@@ -62,10 +62,10 @@ it('gives a system color as a variable for light and dark', () => {
   expect(PlatformColor('secondaryLabel')).toBe('var(--learnx-secondaryLabel)');
   expect(doc.head.append).toHaveBeenCalledWith(doc.element);
   expect(doc.light()['--learnx-secondaryLabel']).toBe(
-    electronSystemColors(false).secondaryLabel,
+    getElectronSystemColors(false).secondaryLabel,
   );
   expect(doc.dark()['--learnx-secondaryLabel']).toBe(
-    electronSystemColors(true).secondaryLabel,
+    getElectronSystemColors(true).secondaryLabel,
   );
 });
 

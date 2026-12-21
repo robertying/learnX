@@ -48,13 +48,16 @@ function UpNextWidget(
   const current = !!featured && featured.start <= now;
 
   // Days counted in Beijing (UTC+8), as the app's timetable counts them.
-  const beijingDay = (ms: number) =>
+  const toBeijingDay = (ms: number) =>
     Math.floor((ms + 8 * 60 * 60 * 1000) / 86400000);
-  const daysAway = (ms: number) => beijingDay(ms) - beijingDay(now);
+  const countDaysAway = (ms: number) => toBeijingDay(ms) - toBeijingDay(now);
   // Its day (none today, then tomorrow, the weekday within a week, else with
   // the date) and its time: the range, or where that doesn't fit, the start.
-  const when = (c: UpNextWidgetProps['classes'][number], start?: boolean) => {
-    const days = daysAway(c.start);
+  const formatWhen = (
+    c: UpNextWidgetProps['classes'][number],
+    start?: boolean,
+  ) => {
+    const days = countDaysAway(c.start);
     if (days === 0) {
       return start ? c.startTime : c.time;
     }
@@ -69,10 +72,10 @@ function UpNextWidget(
   // Rooms can be long ("建华/经管新楼 A101"): cut in the middle to keep the
   // room number.
   const place = truncationMode('middle');
-  const today = !!featured && daysAway(featured.start) === 0;
+  const today = !!featured && countDaysAway(featured.start) === 0;
   const small = family === 'systemSmall';
   // A class's course, where it's known.
-  const linked = (
+  const renderLinked = (
     c: UpNextWidgetProps['classes'][number],
     key: string,
     content: ReactElement,
@@ -95,7 +98,7 @@ function UpNextWidget(
   // The countdown after its label, in one Text. A small widget has room for
   // its largest unit only ("Starts in 2 hours"). No space typed in Chinese:
   // iOS draws the gap before the digits itself (src/assets/translations).
-  const countdown = (textStyle: 'caption' | 'footnote') =>
+  const renderCountdown = (textStyle: 'caption' | 'footnote') =>
     featured && today ? (
       <Text
         modifiers={[font({ textStyle }), foregroundStyle(accent), lineLimit(1)]}
@@ -131,10 +134,12 @@ function UpNextWidget(
               modifiers={[
                 lineLimit(1),
                 layoutPriority(1),
-                accessibilityLabel(when(featured, true)),
+                accessibilityLabel(formatWhen(featured, true)),
               ]}
             >
-              {today ? `${when(featured, true)} · ` : when(featured, true)}
+              {today
+                ? `${formatWhen(featured, true)} · `
+                : formatWhen(featured, true)}
             </Text>
             {today
               ? kit.countdown({
@@ -178,7 +183,7 @@ function UpNextWidget(
     font({ textStyle: small ? 'caption' : 'subheadline' }),
     kit.secondary,
   ];
-  const featuredClass = (withCountdown: boolean, compact = false) => (
+  const renderFeaturedClass = (withCountdown: boolean, compact = false) => (
     <VStack
       key={`${withCountdown}-${compact}`}
       alignment="leading"
@@ -198,7 +203,9 @@ function UpNextWidget(
       {small && !compact ? (
         // Its time in up to two lines, then its place.
         <VStack alignment="leading" spacing={0}>
-          <Text modifiers={[...detail, lineLimit(2)]}>{when(featured)}</Text>
+          <Text modifiers={[...detail, lineLimit(2)]}>
+            {formatWhen(featured)}
+          </Text>
           {featured.location ? (
             <Text modifiers={[...detail, lineLimit(1), place]}>
               {featured.location}
@@ -209,7 +216,7 @@ function UpNextWidget(
         // Its time and place in a line, where the place shortens first.
         <HStack spacing={0}>
           <Text modifiers={[...detail, lineLimit(1), layoutPriority(1)]}>
-            {when(featured, compact)}
+            {formatWhen(featured, compact)}
           </Text>
           {featured.location ? (
             <Text
@@ -226,12 +233,12 @@ function UpNextWidget(
           <Spacer />
         </HStack>
       )}
-      {withCountdown ? countdown(small ? 'caption' : 'footnote') : null}
+      {withCountdown ? renderCountdown(small ? 'caption' : 'footnote') : null}
     </VStack>
   );
 
   // The label (now or next) and the class on now or next.
-  const topWith = (featuredView: ReactElement) => (
+  const renderTop = (featuredView: ReactElement) => (
     <VStack key="top" alignment="leading" spacing={spacing}>
       <HStack>
         {kit.label(current ? props.now : props.next, accent)}
@@ -244,7 +251,7 @@ function UpNextWidget(
   // A class after the featured one: its course, then when. In a line, with
   // the times lined up at the end and the course shortening first; in a small
   // widget, which is too narrow for both, the start under the course.
-  const laterRow = (c: UpNextWidgetProps['classes'][number]) =>
+  const renderLaterRow = (c: UpNextWidgetProps['classes'][number]) =>
     small ? (
       <VStack
         key={c.key}
@@ -262,11 +269,11 @@ function UpNextWidget(
             lineLimit(1),
           ]}
         >
-          {when(c, true)}
+          {formatWhen(c, true)}
         </Text>
       </VStack>
     ) : (
-      linked(
+      renderLinked(
         c,
         c.key,
         <HStack
@@ -287,7 +294,7 @@ function UpNextWidget(
               layoutPriority(1),
             ]}
           >
-            {when(c)}
+            {formatWhen(c)}
           </Text>
         </HStack>,
       )
@@ -298,9 +305,9 @@ function UpNextWidget(
     // fit under it in short; with none, the countdown when it fits under the
     // class's name and its time and place in full.
     const after = classes.slice(1, 4);
-    const fullTop = (withCountdown: boolean) => ({
+    const buildFullTop = (withCountdown: boolean) => ({
       key: `full-${withCountdown}`,
-      top: topWith(featuredClass(withCountdown)),
+      top: renderTop(renderFeaturedClass(withCountdown)),
       rows: [],
       cut: false,
     });
@@ -310,20 +317,22 @@ function UpNextWidget(
           const count = after.length - i;
           return {
             key: String(count),
-            top: topWith(featuredClass(true, true)),
-            rows: after.slice(0, count).map(laterRow),
+            top: renderTop(renderFeaturedClass(true, true)),
+            rows: after.slice(0, count).map(renderLaterRow),
             cut: count < classes.length - 1,
           };
         }),
-        fullTop(true),
-        fullTop(false),
+        buildFullTop(true),
+        buildFullTop(false),
       ],
       spacing,
       modifiers: [kit.background, ...kit.language(props.locale), ...openToday],
     });
   }
 
-  const top = topWith(linked(featured, 'featured', featuredClass(true)));
+  const top = renderTop(
+    renderLinked(featured, 'featured', renderFeaturedClass(true)),
+  );
 
   // The classes after this one, as many as fit; a large widget names them
   // above the first.
@@ -339,10 +348,10 @@ function UpNextWidget(
             j === 0 && large ? (
               <VStack key={c.key} alignment="leading" spacing={spacing}>
                 {kit.label(props.later, accent)}
-                {laterRow(c)}
+                {renderLaterRow(c)}
               </VStack>
             ) : (
-              laterRow(c)
+              renderLaterRow(c)
             ),
           ),
           cut: count < classes.length - 1,

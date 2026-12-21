@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { getAuth, useLoggedIn, useLoggingIn } from 'data/auth';
 import { isRefusal } from 'helpers/errors';
-import { loginFailedMessage } from 'helpers/loginFailureText';
+import { getLoginFailedMessage } from 'helpers/loginFailureText';
 import { login } from 'data/login';
 import { toast } from 'components/Toast';
 import { t } from 'helpers/i18n';
@@ -50,7 +50,7 @@ const usePullToRefresh = (
         })
         .finally(() => setRefreshing(false));
     } else if (isRefusal(getAuth().failure)) {
-      toast(loginFailedMessage(getAuth().failure), 'error');
+      toast(getLoginFailedMessage(getAuth().failure), 'error');
     } else if (!getAuth().loggingIn) {
       setPulled(true);
       void login({});

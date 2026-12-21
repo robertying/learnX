@@ -1,6 +1,6 @@
 import {
-  characterBoundary,
-  editorText,
+  findCharacterBoundary,
+  toEditorText,
   hash,
   removeTags,
   truncate,
@@ -53,32 +53,34 @@ describe('removeTags', () => {
   });
 });
 
-describe('editorText', () => {
+describe('toEditorText', () => {
   it('puts each block and list item on its own line', () => {
-    expect(editorText('<div>A</div><div>B</div>')).toBe('A\nB');
+    expect(toEditorText('<div>A</div><div>B</div>')).toBe('A\nB');
     expect(
-      editorText('<p>Steps:</p>\n<ol><li>One</li><li>Two</li></ol><p>Done</p>'),
+      toEditorText(
+        '<p>Steps:</p>\n<ol><li>One</li><li>Two</li></ol><p>Done</p>',
+      ),
     ).toBe('Steps:\nOne\nTwo\nDone');
-    expect(editorText('<table><tr><td>a</td><td>b</td></tr></table>')).toBe(
+    expect(toEditorText('<table><tr><td>a</td><td>b</td></tr></table>')).toBe(
       'a\nb',
     );
   });
 
   it('keeps blank paragraphs, also at the end', () => {
-    expect(editorText('<p>A</p><p>&nbsp;</p><p>B</p>')).toBe('A\n\nB');
-    expect(editorText('<p>A</p><p>&nbsp;</p>')).toBe('A\n');
+    expect(toEditorText('<p>A</p><p>&nbsp;</p><p>B</p>')).toBe('A\n\nB');
+    expect(toEditorText('<p>A</p><p>&nbsp;</p>')).toBe('A\n');
   });
 
   it('breaks lines at br and hr', () => {
-    expect(editorText('A<br>B<hr/>C')).toBe('A\nB\nC');
+    expect(toEditorText('A<br>B<hr/>C')).toBe('A\nB\nC');
   });
 
   it('drops the stray comment end', () => {
-    expect(editorText('<p>A</p>-->')).toBe('A');
+    expect(toEditorText('<p>A</p>-->')).toBe('A');
   });
 
   it('is empty for nothing', () => {
-    expect(editorText('')).toBe('');
+    expect(toEditorText('')).toBe('');
   });
 });
 
@@ -96,13 +98,13 @@ describe('truncate', () => {
   });
 });
 
-describe('characterBoundary', () => {
+describe('findCharacterBoundary', () => {
   it('moves a cut inside a surrogate pair to before it', () => {
-    expect(characterBoundary('a📢b', 1)).toBe(1);
-    expect(characterBoundary('a📢b', 2)).toBe(1);
-    expect(characterBoundary('a📢b', 3)).toBe(3);
-    expect(characterBoundary('a📢b', 0)).toBe(0);
-    expect(characterBoundary('ab', 5)).toBe(5);
+    expect(findCharacterBoundary('a📢b', 1)).toBe(1);
+    expect(findCharacterBoundary('a📢b', 2)).toBe(1);
+    expect(findCharacterBoundary('a📢b', 3)).toBe(3);
+    expect(findCharacterBoundary('a📢b', 0)).toBe(0);
+    expect(findCharacterBoundary('ab', 5)).toBe(5);
   });
 });
 

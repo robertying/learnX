@@ -12,7 +12,7 @@ type Props = NativeStackScreenProps<LoginStackParams, 'Welcome'>;
  * What learnX does about deadlines here: the Mac has no widgets, and Windows
  * and Linux have neither widgets nor a calendar to sync to, only an export.
  */
-const deadlinesBody = () =>
+const getDeadlinesBody = () =>
   isElectron()
     ? t('welcomeDeadlinesBodyElectron')
     : DeviceInfo.isMac()
@@ -42,7 +42,7 @@ const Welcome: React.FC<Props> = ({ navigation }) => (
       {
         icon: 'reminder',
         title: t('welcomeDeadlinesTitle'),
-        body: deadlinesBody(),
+        body: getDeadlinesBody(),
       },
     ]}
     action={{

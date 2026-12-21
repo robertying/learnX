@@ -30,7 +30,7 @@ export interface CardSwipeActionProps {
 }
 
 /** The share of the card's width the swipe has covered toward `side` */
-export const swipedShare = (
+export const getSwipedShare = (
   side: SwipeSide,
   translation: number,
   rowWidth: number,
@@ -57,7 +57,7 @@ export const useArmedProgress = ({
 >) => {
   const armedProgress = useSharedValue(0);
   useAnimatedReaction(
-    () => swipedShare(side, translation.get(), rowWidth.get()) > FULL_SWIPE,
+    () => getSwipedShare(side, translation.get(), rowWidth.get()) > FULL_SWIPE,
     (armed, previous) => {
       if (previous !== null && armed !== previous) {
         armedProgress.set(withTiming(armed ? 1 : 0, { duration: 150 }));

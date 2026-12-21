@@ -1,4 +1,4 @@
-import { bridge, type BridgeCookie } from 'web/bridge';
+import { getBridge, type BridgeCookie } from 'web/bridge';
 
 /** A cookie as @preeternal/react-native-cookie-manager gives it. */
 export interface Cookie {
@@ -26,7 +26,7 @@ const toCookie = (c: BridgeCookie): Cookie => ({
 });
 
 const set = async (url: string, cookie: Cookie) => {
-  await bridge().cookies.set({
+  await getBridge().cookies.set({
     url,
     name: cookie.name,
     value: cookie.value,
@@ -51,15 +51,15 @@ const set = async (url: string, cookie: Cookie) => {
 const CookieManager = {
   get: async (url: string) =>
     Object.fromEntries(
-      (await bridge().cookies.get(url)).map(c => [c.name, toCookie(c)]),
+      (await getBridge().cookies.get(url)).map(c => [c.name, toCookie(c)]),
     ),
   set: (url: string, cookie: Cookie) => set(url, cookie),
   clearByName: async (url: string, name: string) => {
-    await bridge().cookies.remove(url, name);
+    await getBridge().cookies.remove(url, name);
     return true;
   },
   clearAllStores: async () => {
-    await bridge().cookies.clearAll();
+    await getBridge().cookies.clearAll();
     return true;
   },
 };

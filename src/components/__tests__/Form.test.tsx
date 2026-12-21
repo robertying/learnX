@@ -24,7 +24,7 @@ import {
   FormView,
   parseNumberInput,
   positionRows,
-  sectionRows,
+  flattenRows,
 } from 'components/Form';
 import { accessibilityValue } from '@expo/ui/swift-ui/modifiers';
 import { NavigationContext } from '@react-navigation/native';
@@ -529,7 +529,7 @@ describe('form helpers', () => {
   });
 
   it('flattens fragments and drops empty rows', () => {
-    const rows = sectionRows(
+    const rows = flattenRows(
       <>
         <FormLink title="A" onPress={jest.fn()} />
         {false}

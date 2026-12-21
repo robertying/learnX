@@ -28,7 +28,7 @@ const clampZoom = (level: unknown): number =>
  * browsers do.
  * @param level the page's zoom level now
  */
-export const zoomForKey = (
+export const getZoomForKey = (
   input: Pick<Electron.Input, 'type' | 'key' | 'control' | 'meta' | 'alt'>,
   level: number,
   platform: string,
@@ -57,7 +57,10 @@ export const zoomForKey = (
  * Chromium zooms for a pinch only).
  * @param level the page's zoom level now
  */
-export const zoomForWheel = (direction: 'in' | 'out', level: number): number =>
+export const getZoomForWheel = (
+  direction: 'in' | 'out',
+  level: number,
+): number =>
   clampZoom(
     direction === 'in' ? level + ZOOM_LIMITS.step : level - ZOOM_LIMITS.step,
   );

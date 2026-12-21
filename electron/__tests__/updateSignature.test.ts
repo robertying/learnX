@@ -1,13 +1,13 @@
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { packageConfig } from '../packageConfig.ts';
+import { buildPackageConfig } from '../packageConfig.ts';
 import {
-  installerForThisComputer,
+  isInstallerForThisComputer,
   isPlaceholderKey,
   signUpdateFile,
-  signatureProblem,
-  signedProvider,
+  checkSignature,
+  createSignedProvider,
 } from '../updateSignature.ts';
 
 const keys = () => {
@@ -29,9 +29,9 @@ it('writes the signature as base64 on a line of its own', () => {
 });
 
 it('accepts a signature by the trusted key', () => {
-  expect(signatureProblem(YML, signed(YML), trusted.publicKey)).toBeNull();
+  expect(checkSignature(YML, signed(YML), trusted.publicKey)).toBeNull();
   expect(
-    signatureProblem(Buffer.from(YML), signed(YML), trusted.publicKey),
+    checkSignature(Buffer.from(YML), signed(YML), trusted.publicKey),
   ).toBeNull();
 });
 
@@ -57,7 +57,7 @@ it.each([
     'unreadable signature',
   ],
 ])('refuses %s', (_name, signature, problem) => {
-  expect(signatureProblem(YML, signature, trusted.publicKey)).toBe(problem);
+  expect(checkSignature(YML, signature, trusted.publicKey)).toBe(problem);
 });
 
 it('trusts only the committed key, and knows a placeholder', () => {
@@ -66,14 +66,14 @@ it('trusts only the committed key, and knows a placeholder', () => {
     'utf8',
   );
   // Nothing a throwaway key signs passes the committed key.
-  expect(signatureProblem(YML, signed(YML), committed)).toBe(
+  expect(checkSignature(YML, signed(YML), committed)).toBe(
     'signature doesn’t match',
   );
   expect(isPlaceholderKey(`PLACEHOLDER: x\n${trusted.publicKey}`)).toBe(true);
   expect(isPlaceholderKey(trusted.publicKey)).toBe(false);
 });
 
-describe('signedProvider', () => {
+describe('createSignedProvider', () => {
   /** electron-updater's generic provider, as far as the subclass uses it. */
   class FakeGenericProvider {
     channel = 'latest';
@@ -100,7 +100,7 @@ describe('signedProvider', () => {
     })),
     path: /^path: (\S+)$/m.exec(data ?? '')?.[1],
   }));
-  const Provider = signedProvider({
+  const Provider = createSignedProvider({
     GenericProvider: FakeGenericProvider,
     parseUpdateInfo,
     getChannelFilename: channel => `${channel}.yml`,
@@ -197,7 +197,7 @@ describe('signedProvider', () => {
   });
 });
 
-describe('installerForThisComputer', () => {
+describe('isInstallerForThisComputer', () => {
   it.each([
     ['learnX-windows-v19.1.0.exe', 'win32', 'x64', true],
     ['learnX-windows-v19.1.0.exe', 'win32', 'arm64', true],
@@ -214,18 +214,18 @@ describe('installerForThisComputer', () => {
     // A Mac dev run's test server.
     ['learnX-99.0.1.zip', 'darwin', 'arm64', true],
   ])('%s on %s %s: %s', (name, platform, arch, expected) => {
-    expect(installerForThisComputer(name, platform, arch)).toBe(expected);
+    expect(isInstallerForThisComputer(name, platform, arch)).toBe(expected);
   });
 
   it('takes the names packaging gives', () => {
-    const config = packageConfig();
+    const config = buildPackageConfig();
     const named = (pattern: string | null | undefined, values: object) =>
       Object.entries({ version: '19.1.0', ...values }).reduce(
         (name, [key, value]) => name.replaceAll(`\${${key}}`, String(value)),
         pattern ?? '',
       );
     expect(
-      installerForThisComputer(
+      isInstallerForThisComputer(
         named(config.nsis?.artifactName, { ext: 'exe' }),
         'win32',
         'arm64',
@@ -242,7 +242,7 @@ describe('installerForThisComputer', () => {
         [deb, 'deb'],
       ]) {
         expect(
-          installerForThisComputer(
+          isInstallerForThisComputer(
             named(config.linux?.artifactName, { arch: cpu, ext }),
             'linux',
             arch,

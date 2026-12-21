@@ -48,7 +48,7 @@ interface FitVersion {
  * only use what a layout can: the @expo/ui components and modifiers, and
  * `PlatformColor`.
  */
-export function widgetKit() {
+export function createWidgetKit() {
   'widget';
   const secondary = foregroundStyle({
     type: 'hierarchical',
@@ -136,7 +136,7 @@ export function widgetKit() {
       widgetEnvironment.colorScheme === 'dark' ? '#C55CD6' : '#660874',
 
     /**
-     * A deadline's color by the app's rule (deadlineUrgency in
+     * A deadline's color by the app's rule (getDeadlineUrgency in
      * helpers/assignments): red under a day left, orange when it's due by the
      * end of tomorrow. The timeline has an entry at each change.
      */
@@ -304,7 +304,7 @@ export function widgetKit() {
   };
 }
 
-export type WidgetKit = ReturnType<typeof widgetKit>;
+export type WidgetKit = ReturnType<typeof createWidgetKit>;
 
 type Layout<P> = (props: P, environment: KitEnvironment) => ReactElement;
 
@@ -321,4 +321,4 @@ export const withWidgetKit = <P,>(
     kit: WidgetKit,
   ) => ReactElement,
 ): Layout<P> =>
-  `(function(){var kit=(${widgetKit as unknown as string})();var layout=(${layout as unknown as string});return function(props,environment){return layout(props,environment,kit);};})()` as unknown as Layout<P>;
+  `(function(){var kit=(${createWidgetKit as unknown as string})();var layout=(${layout as unknown as string});return function(props,environment){return layout(props,environment,kit);};})()` as unknown as Layout<P>;

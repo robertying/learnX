@@ -1,6 +1,6 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 import FilterMenu from 'components/FilterMenu';
-import { filterOptions } from 'helpers/filters';
+import { buildFilterOptions } from 'helpers/filters';
 
 describe('FilterMenu (Android)', () => {
   it('opens from the header button and picks a filter', async () => {
@@ -8,7 +8,7 @@ describe('FilterMenu (Android)', () => {
     await render(
       <FilterMenu
         label="Filter"
-        options={filterOptions({
+        options={buildFilterOptions({
           allCount: 12,
           unreadCount: 3,
           hiddenCount: 0,

@@ -4,8 +4,8 @@ import path from 'node:path';
 import {
   RENAME_RETRY_MS,
   createFileStore,
-  fileName,
-  loggedWrites,
+  toFileName,
+  withLoggedWrites,
 } from '../fileStore.ts';
 
 let root: string;
@@ -18,7 +18,7 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-describe('fileName', () => {
+describe('toFileName', () => {
   it.each([
     ['settings', 'settings'],
     ['persist:auth', 'persist%3Aauth'],
@@ -34,7 +34,7 @@ describe('fileName', () => {
     ['console', 'console'],
     ['', '%'],
   ])('names %j as %j', (key, name) => {
-    expect(fileName(key)).toBe(name);
+    expect(toFileName(key)).toBe(name);
   });
 });
 
@@ -142,11 +142,11 @@ describe('a rename Windows refuses while the file is busy', () => {
   });
 });
 
-describe('loggedWrites', () => {
+describe('withLoggedWrites', () => {
   it('writes through, and logs a failed write instead of throwing', () => {
     const store = createFileStore(root);
     const log = jest.fn();
-    const writes = loggedWrites(store, log);
+    const writes = withLoggedWrites(store, log);
     writes.setItem('settings', 'theme', 'dark');
     expect(store.getItem('settings', 'theme')).toBe('dark');
     writes.removeItem('settings', 'theme');

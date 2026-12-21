@@ -24,7 +24,7 @@ import { isAndroid } from 'helpers/platform';
  * app it launches for an action only a few seconds. The reminders go first;
  * if the rest doesn't finish, the next sync or app launch does it.
  */
-const afterArchivingAssignments = async (ids: string[]) => {
+const finishArchivingAssignments = async (ids: string[]) => {
   await cancelDeadlineRemindersOf(ids);
   await restoreQueryCache();
   await refreshSurfaces();
@@ -64,7 +64,7 @@ export const handleNotificationAction = async (
       if (ids.length > 0) {
         setArchived(data.type, ids, true);
         if (data.type === 'assignment') {
-          await afterArchivingAssignments(ids);
+          await finishArchivingAssignments(ids);
         }
       }
       break;

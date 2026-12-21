@@ -1,4 +1,4 @@
-import { bridge } from 'web/bridge';
+import { getBridge } from 'web/bridge';
 import { runTask } from 'web/packages/taskManager';
 
 /**
@@ -40,9 +40,9 @@ export const registerTaskAsync = async (
   registered = name;
   if (!listening) {
     listening = true;
-    bridge().background.onRun(() => {
+    getBridge().background.onRun(() => {
       void runRegisteredTask();
     });
   }
-  await bridge().background.start(minimumInterval);
+  await getBridge().background.start(minimumInterval);
 };

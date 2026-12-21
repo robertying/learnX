@@ -37,7 +37,7 @@ export type NotificationRequest = {
  * When a trigger goes off (ms), or null for right away. Unknown kinds (the
  * daily and calendar ones the app doesn't use) go off right away too.
  */
-export const dueAt = (
+export const getDueTime = (
   trigger: NotificationRequest['trigger'],
   now: number,
 ): number | null => {
@@ -58,7 +58,7 @@ export const dueAt = (
  * banner shows the body as one line and would run lines together, so the
  * body's own lines are joined with " · " there too.
  */
-export const shownContent = (
+export const formatContent = (
   content: NotificationRequest['content'],
   platform: string,
 ): ShownContent => {
@@ -120,7 +120,7 @@ export const createNotifier = ({
 
   const post = (request: NotificationRequest) => {
     const notification = createNotification(
-      shownContent(request.content, platform),
+      formatContent(request.content, platform),
     );
     shown.add(notification);
     const forget = () => shown.delete(notification);
@@ -163,7 +163,7 @@ export const createNotifier = ({
         throw new Error('A notification needs an identifier');
       }
       pending.delete(request.identifier);
-      const at = dueAt(request.trigger, now());
+      const at = getDueTime(request.trigger, now());
       if (at === null || at <= now()) {
         post(request);
       } else {

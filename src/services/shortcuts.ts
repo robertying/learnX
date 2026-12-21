@@ -5,7 +5,7 @@
 import Shortcuts from 'modules/shortcuts';
 import { Assignment } from 'data/types/state';
 import type { UpcomingClass } from 'helpers/upNext';
-import { upcomingDeadlines } from 'helpers/widgetDeadlines';
+import { getUpcomingDeadlines } from 'helpers/widgetDeadlines';
 
 /** What each intent was last given, so unchanged values are skipped. */
 let savedDeadlines: string | undefined;
@@ -19,7 +19,7 @@ export function saveUpcomingDeadlines(
   if (!Shortcuts) {
     return;
   }
-  const { deadlines } = upcomingDeadlines(assignments, {
+  const { deadlines } = getUpcomingDeadlines(assignments, {
     hiddenCourses,
     archived,
     limit: 20,

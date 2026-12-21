@@ -1,7 +1,10 @@
 import { PlatformColor, StyleSheet } from 'react-native';
 import type * as ReactNative from 'react-native';
 import { render, screen } from '@testing-library/react-native';
-import CardRow, { cardAccessibilityLabel, CardPill } from 'components/CardRow';
+import CardRow, {
+  buildCardAccessibilityLabel,
+  CardPill,
+} from 'components/CardRow';
 import { BrandLightTheme, brandColors } from 'theme';
 
 const RN: typeof ReactNative = require('react-native');
@@ -30,10 +33,10 @@ describe('CardPill', () => {
   });
 });
 
-describe('cardAccessibilityLabel', () => {
+describe('buildCardAccessibilityLabel', () => {
   it('reads a row without flags', () => {
     expect(
-      cardAccessibilityLabel({ title: 'Notice', overline: 'Calculus' }),
+      buildCardAccessibilityLabel({ title: 'Notice', overline: 'Calculus' }),
     ).toBe('Notice, Calculus');
   });
 });

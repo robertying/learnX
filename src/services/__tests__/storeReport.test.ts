@@ -21,7 +21,7 @@ import { resetSettings, setSetting } from 'data/settings';
 import { kvStorage } from 'data/storage';
 import { queueAction, resetUserData, setArchived } from 'data/userData';
 import { buildStoreReport } from 'services/storeReport';
-import { whatsNewContext } from 'helpers/whatsNew';
+import { getWhatsNewContext } from 'helpers/whatsNew';
 
 // The calendar sync reports through it, which loads native modules.
 jest.mock('services/crashReporting', () => ({ setCustomKey: jest.fn() }));
@@ -96,7 +96,7 @@ it('reports the stores without the password or times', async () => {
 });
 
 it("reports no What's New once the running version's is seen", async () => {
-  setWhatsNewSeen(whatsNewContext().version);
+  setWhatsNewSeen(getWhatsNewContext().version);
   mocked.getCalendars.mockResolvedValue([]);
 
   const report = await buildStoreReport();

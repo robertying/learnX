@@ -66,7 +66,7 @@ const HeaderMenu: React.FC<HeaderMenuProps> = ({
       onSelect(toggled);
     }
   };
-  const itemIcon = (item: HeaderMenuItem) =>
+  const renderItemIcon = (item: HeaderMenuItem) =>
     item.icon ? (
       <SystemIcon name={item.icon} size={16} color={theme.colors.onSurface} />
     ) : undefined;
@@ -101,7 +101,7 @@ const HeaderMenu: React.FC<HeaderMenuProps> = ({
         <MenuList>
           {items.map(item => {
             const props = {
-              icon: itemIcon(item),
+              icon: renderItemIcon(item),
               secondaryContent: item.detail,
               'data-testid': testID ? `${testID}-${item.id}` : undefined,
             };

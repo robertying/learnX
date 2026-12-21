@@ -4,8 +4,8 @@ import path from 'node:path';
 import {
   CONTENT_SECURITY_POLICY,
   createServeApp,
-  fromApp,
-  webFileOf,
+  assertFromApp,
+  resolveWebFile,
 } from '../appOrigin.ts';
 
 let webDir: string;
@@ -27,13 +27,15 @@ afterEach(() => {
   fs.rmSync(path.dirname(webDir), { recursive: true, force: true });
 });
 
-describe('webFileOf', () => {
+describe('resolveWebFile', () => {
   it('serves the web build’s files, and index.html for any other path', () => {
-    expect(webFileOf(webDir, '/_expo/app.js')).toBe(
+    expect(resolveWebFile(webDir, '/_expo/app.js')).toBe(
       path.join(webDir, '_expo', 'app.js'),
     );
     for (const route of ['/', '/notices/1', '/_expo', '/missing.js']) {
-      expect(webFileOf(webDir, route)).toBe(path.join(webDir, 'index.html'));
+      expect(resolveWebFile(webDir, route)).toBe(
+        path.join(webDir, 'index.html'),
+      );
     }
   });
 
@@ -48,7 +50,9 @@ describe('webFileOf', () => {
     '/%5c%5cserver%5cshare%5csecret.txt',
     '/%E0%A4%A',
   ])('never leaves the web build for %s', pathname => {
-    expect(webFileOf(webDir, pathname)).toBe(path.join(webDir, 'index.html'));
+    expect(resolveWebFile(webDir, pathname)).toBe(
+      path.join(webDir, 'index.html'),
+    );
   });
 });
 
@@ -104,7 +108,7 @@ describe('createServeApp', () => {
   });
 });
 
-describe('fromApp', () => {
+describe('assertFromApp', () => {
   const event = (
     type: string,
     frame: { url: string; parent?: object | null } | null,
@@ -116,7 +120,7 @@ describe('fromApp', () => {
 
   it('lets the window’s page call', () => {
     expect(() =>
-      fromApp(event('window', { url: 'app://learnx/notices' })),
+      assertFromApp(event('window', { url: 'app://learnx/notices' })),
     ).not.toThrow();
   });
 
@@ -134,6 +138,6 @@ describe('fromApp', () => {
     ['a look-alike', event('window', { url: 'app://learnx.evil/' })],
     ['a frame gone', event('window', null)],
   ])('refuses %s', (_name, from) => {
-    expect(() => fromApp(from)).toThrow('IPC from outside the app');
+    expect(() => assertFromApp(from)).toThrow('IPC from outside the app');
   });
 });

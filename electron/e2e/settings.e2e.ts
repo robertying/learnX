@@ -4,15 +4,15 @@
 // (calendarExport.e2e.ts) and it has no Swipe Actions; Start at Login is its
 // own, and never reaches the system here (mainProcess.ts).
 import { expect, test } from './fixtures.ts';
-import { text } from './maestroEnv.ts';
+import { matchText } from './maestroEnv.ts';
 import {
   backToSettings,
-  byId,
+  getById,
   openSettings,
   openSettingsPage,
-  shown,
+  getShown,
   toggle,
-  toggleOf,
+  getToggle,
 } from './steps.ts';
 
 test('changes every setting', async ({ window, login }) => {
@@ -24,7 +24,7 @@ test('changes every setting', async ({ window, login }) => {
 
   // Another semester, then the current one again.
   await openSettingsPage(window, 'settings-semester', 'semester-selection');
-  const semesters = byId(window, 'semester-selection').locator(
+  const semesters = getById(window, 'semester-selection').locator(
     '[data-testid^="semester-"]',
   );
   const current = semesters.and(window.locator('[aria-checked="true"]'));
@@ -62,12 +62,12 @@ test('changes every setting', async ({ window, login }) => {
     await toggle(window, `notifications-${key}`, true);
     if (key === 'classReminders') {
       await expect(
-        shown(window.getByText(text('T_classReminderOffset'))),
+        getShown(window.getByText(matchText('T_classReminderOffset'))),
       ).toBeVisible();
     }
     if (key === 'deadlineReminders') {
       await expect(
-        shown(window.getByText(text('T_deadlineReminderOffset'))),
+        getShown(window.getByText(matchText('T_deadlineReminderOffset'))),
       ).toBeVisible();
     }
   }
@@ -99,8 +99,8 @@ test('turns Start at Login on and off without a dev run registering it', async (
   await login();
   await openSettings(window);
   // A dev run never changes it: the switch goes back off.
-  await toggleOf(window, 'settings-start-at-login').click();
-  await expect(toggleOf(window, 'settings-start-at-login')).not.toBeChecked();
+  await getToggle(window, 'settings-start-at-login').click();
+  await expect(getToggle(window, 'settings-start-at-login')).not.toBeChecked();
   expect((await main.record()).loginItems).toEqual([]);
   expect(
     await app.evaluate(
@@ -138,7 +138,7 @@ test.describe('where the system takes Start at Login', () => {
     await next.window.reload();
     await openSettings(next.window);
     await expect(
-      toggleOf(next.window, 'settings-start-at-login'),
+      getToggle(next.window, 'settings-start-at-login'),
     ).toBeChecked();
     await toggle(next.window, 'settings-start-at-login', false);
     expect((await next.main.record()).loginItems).toEqual([

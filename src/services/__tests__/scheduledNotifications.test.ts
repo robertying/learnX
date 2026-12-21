@@ -2,33 +2,33 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import {
   cancelScheduled,
-  dateTrigger,
-  immediateTrigger,
-  intervalTrigger,
+  buildDateTrigger,
+  buildImmediateTrigger,
+  buildIntervalTrigger,
   reconcileScheduled,
 } from 'services/scheduledNotifications';
 
 it('puts each trigger on its channel on Android only', () => {
   jest.replaceProperty(Platform, 'OS', 'ios');
-  expect(dateTrigger(1, 'deadlines')).toEqual({ type: 'date', date: 1 });
-  expect(intervalTrigger(10, 'classes')).toEqual({
+  expect(buildDateTrigger(1, 'deadlines')).toEqual({ type: 'date', date: 1 });
+  expect(buildIntervalTrigger(10, 'classes')).toEqual({
     type: 'timeInterval',
     seconds: 10,
   });
-  expect(immediateTrigger('content')).toBeNull();
+  expect(buildImmediateTrigger('content')).toBeNull();
 
   jest.replaceProperty(Platform, 'OS', 'android');
-  expect(dateTrigger(1, 'deadlines')).toEqual({
+  expect(buildDateTrigger(1, 'deadlines')).toEqual({
     type: 'date',
     date: 1,
     channelId: 'deadlines',
   });
-  expect(intervalTrigger(10, 'classes')).toEqual({
+  expect(buildIntervalTrigger(10, 'classes')).toEqual({
     type: 'timeInterval',
     seconds: 10,
     channelId: 'classes',
   });
-  expect(immediateTrigger('content')).toEqual({ channelId: 'content' });
+  expect(buildImmediateTrigger('content')).toEqual({ channelId: 'content' });
 });
 
 it('cancels the scheduled notifications it is asked for, and is over once they are', async () => {
@@ -55,7 +55,7 @@ describe('reconcileScheduled', () => {
   const planned = (identifier: string) => ({
     identifier,
     content: { title: identifier, interruptionLevel: 'timeSensitive' as const },
-    trigger: dateTrigger(1, 'deadlines'),
+    trigger: buildDateTrigger(1, 'deadlines'),
   });
   const scheduled = (identifier: string, interruptionLevel?: string) => ({
     identifier,
@@ -127,7 +127,7 @@ describe('reconcileScheduled', () => {
     const plain = {
       identifier: 'r:old',
       content: { title: 'r:old' },
-      trigger: dateTrigger(1, 'deadlines'),
+      trigger: buildDateTrigger(1, 'deadlines'),
     };
     await reconcileScheduled(id => id.startsWith('r:'), [plain]);
     expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();

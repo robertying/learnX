@@ -2,10 +2,10 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Directory, File, Paths } from 'expo-file-system';
 import { Text as FluentText, tokens } from '@fluentui/react-components';
-import { fluentIcon } from 'web/fluentIcons';
+import { getFluentIcon } from 'web/fluentIcons';
 import { t } from 'helpers/i18n';
 import { sanitizeFileName } from 'helpers/filename';
-import { bridge } from 'web/bridge';
+import { getBridge } from 'web/bridge';
 import { PICKED_DIR } from 'services/files/picked';
 import Spacing from 'constants/Spacing';
 import type { FileDropTargetProps } from './FileDropTarget.shared';
@@ -17,7 +17,7 @@ import type { FileDropTargetProps } from './FileDropTarget.shared';
  */
 export const DROP_CHUNK_BYTES = 4 * 1024 * 1024;
 
-const UploadIcon = fluentIcon('ArrowUploadRegular');
+const UploadIcon = getFluentIcon('ArrowUploadRegular');
 
 /** Whether a drag carries files (not text or a link). */
 const hasFiles = (event: DragEvent) =>
@@ -40,7 +40,7 @@ export const copyDroppedFile = async (file: globalThis.File) => {
     target.writeSync(new Uint8Array());
     for (let start = 0; start < file.size; start += DROP_CHUNK_BYTES) {
       const piece = file.slice(start, start + DROP_CHUNK_BYTES);
-      await bridge().files.append(
+      await getBridge().files.append(
         target.uri,
         new Uint8Array(await piece.arrayBuffer()),
       );

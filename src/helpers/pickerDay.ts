@@ -10,5 +10,5 @@ export const toPickerDay = (date: Date | undefined) =>
     : undefined;
 
 /** A picked UTC-midnight day as the local midnight of the same date. */
-export const fromPickerDay = (date: Date) =>
+export const parsePickerDay = (date: Date) =>
   new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());

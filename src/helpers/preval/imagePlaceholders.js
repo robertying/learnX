@@ -5,7 +5,7 @@ var LOADING_CLASS = 'learnx-image-loading';
 var UNSIZED_CLASS = 'learnx-image-unsized';
 
 /** A length in pixels, as Web Learning's editor writes it (`380px` or `380`). */
-function pixels(value) {
+function parsePixels(value) {
   var match = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/.exec(value || '');
   return match ? Number(match[1]) : 0;
 }
@@ -14,9 +14,11 @@ function pixels(value) {
  * The shape an image will have, from the size the editor gave it inline or in
  * its attributes, or null when it doesn't give both sides in pixels.
  */
-function imageRatio(img) {
-  var width = pixels(img.style.width) || pixels(img.getAttribute('width'));
-  var height = pixels(img.style.height) || pixels(img.getAttribute('height'));
+function getImageRatio(img) {
+  var width =
+    parsePixels(img.style.width) || parsePixels(img.getAttribute('width'));
+  var height =
+    parsePixels(img.style.height) || parsePixels(img.getAttribute('height'));
   return width > 0 && height > 0 ? width + ' / ' + height : null;
 }
 
@@ -34,7 +36,7 @@ function showImagePlaceholders(root) {
     if (img.complete) {
       continue;
     }
-    var ratio = imageRatio(img);
+    var ratio = getImageRatio(img);
     if (ratio) {
       img.style.aspectRatio = ratio;
     } else {
@@ -57,5 +59,5 @@ function showImagePlaceholders(root) {
 }
 
 if (typeof module === 'object' && module.exports) {
-  module.exports = { imageRatio, showImagePlaceholders };
+  module.exports = { getImageRatio, showImagePlaceholders };
 }

@@ -1,5 +1,5 @@
 import type { Bridge, BridgeUpdate } from 'web/bridge';
-import { bridge } from 'web/bridge';
+import { getBridge } from 'web/bridge';
 
 /**
  * The Electron app's update waiting for a restart (electron/updater.ts), as
@@ -12,8 +12,8 @@ let store: {
 } | null = null;
 const listeners = new Set<() => void>();
 
-export const pendingUpdate = (): BridgeUpdate | null => {
-  const current = bridge();
+export const getPendingUpdate = (): BridgeUpdate | null => {
+  const current = getBridge();
   if (store?.bridge !== current) {
     const next = { bridge: current, pending: current.updates.pending() };
     store = next;
@@ -26,7 +26,7 @@ export const pendingUpdate = (): BridgeUpdate | null => {
 };
 
 export const subscribeToUpdates = (listener: () => void) => {
-  pendingUpdate();
+  getPendingUpdate();
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -37,8 +37,8 @@ export const subscribeToUpdates = (listener: () => void) => {
  * Quits, installs the waiting update and opens learnX again; a .deb's opens
  * in the system's installer.
  */
-export const installUpdate = () => bridge().updates.install();
+export const installUpdate = () => getBridge().updates.install();
 
 /** The GitHub release of an Electron app version (its tag's page). */
-export const releaseUrl = (version: string) =>
+export const getReleaseUrl = (version: string) =>
   `https://github.com/robertying/learnX/releases/tag/v${version}`;

@@ -11,7 +11,7 @@ import { Text } from 'react-native';
  * A stand-in for a `create*Navigator` factory, for tests of how the app's
  * navigators are set up: its `Navigator` renders nothing of the screens and
  * shows what it was given instead, as JSON in a Text with testID `navigator`
- * (read it with `navigatorConfig`). `options` that are functions are called
+ * (read it with `parseNavigatorConfig`). `options` that are functions are called
  * with `optionsArgs`, so the titles and flags they set can be checked.
  */
 
@@ -107,10 +107,10 @@ const Navigator = ({
 };
 
 /** The screens the last navigator rendered, with their components. */
-export const lastNavigatorScreens = () => rendered.mock.lastCall![0].screens;
+export const getLastNavigatorScreens = () => rendered.mock.lastCall![0].screens;
 
 /** The props the last navigator was given, functions included. */
-export const lastNavigatorProps = () => rendered.mock.lastCall![0].props;
+export const getLastNavigatorProps = () => rendered.mock.lastCall![0].props;
 
 export const createNavigator = () => ({ Navigator, Screen, Group });
 
@@ -122,6 +122,6 @@ export interface NavigatorConfig {
 }
 
 /** What the `Navigator` with this testID'd Text was given. */
-export const navigatorConfig = (text: {
+export const parseNavigatorConfig = (text: {
   props: { children?: unknown };
 }): NavigatorConfig => JSON.parse(String(text.props.children));

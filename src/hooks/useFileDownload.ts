@@ -4,7 +4,7 @@ import { useSettings } from 'data/settings';
 import { DownloadableFile } from 'data/types/state';
 import { downloadFile } from 'services/files/downloads';
 import { saveFileOnMac, openFile, shareFile } from 'services/files/share';
-import { fileNameOf } from 'helpers/filename';
+import { getFileName } from 'helpers/filename';
 import { t } from 'helpers/i18n';
 import { isAndroid, isElectron } from 'helpers/platform';
 
@@ -12,7 +12,7 @@ import { isAndroid, isElectron } from 'helpers/platform';
  * The Electron app's file actions (services/files/electron), required only
  * there, so the phones' bundles leave them out; null elsewhere.
  */
-const electron = () =>
+const getElectronFiles = () =>
   isElectron()
     ? (require('services/files/electron') as typeof import('services/files/electron'))
     : null;
@@ -91,7 +91,7 @@ const useFileDownload = (file: DownloadableFile) => {
   const save = async () => {
     // Picked outside the `try`, which React Compiler can't compile with a
     // conditional expression inside.
-    const actions = electron();
+    const actions = getElectronFiles();
     const saveAs = actions
       ? () => actions.saveFileAs(downloadable, path)
       : () => saveFileOnMac(downloadable, path);
@@ -99,7 +99,7 @@ const useFileDownload = (file: DownloadableFile) => {
       const saved = await saveAs();
       if (saved) {
         toast(
-          t('saveFileSucceeded', { name: fileNameOf(downloadable) }),
+          t('saveFileSucceeded', { name: getFileName(downloadable) }),
           'success',
         );
       }
@@ -114,7 +114,7 @@ const useFileDownload = (file: DownloadableFile) => {
    */
   const open = async () => {
     try {
-      const actions = electron();
+      const actions = getElectronFiles();
       if (actions) {
         await actions.openInDefaultApp(path);
       } else {
@@ -127,7 +127,7 @@ const useFileDownload = (file: DownloadableFile) => {
 
   /** Shows the downloaded file in the file manager (Electron). */
   const showInFolder = () => {
-    electron()
+    getElectronFiles()
       ?.showInFolder(path)
       .catch(() => toast(t('openFileFailed'), 'error'));
   };

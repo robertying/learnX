@@ -7,8 +7,12 @@ import {
   semesterWeek,
 } from '@robertying/thu-learn-lib';
 import type { Course } from 'data/types/state';
-import { timeRange } from './i18n';
-import { beijingDate, beijingTime, beijingWallClock } from './serverTime';
+import { formatTimeRange } from './i18n';
+import {
+  formatBeijingDate,
+  parseBeijingTime,
+  toBeijingWallClock,
+} from './serverTime';
 
 /** One class meeting. Times are ms since the epoch. */
 export interface ClassSession {
@@ -38,10 +42,13 @@ export const startOfWeek = (date: dayjs.ConfigType) => {
 };
 
 /** `time` on the Beijing day `day`, in ms: class times are Beijing times. */
-const at = (day: Dayjs | string, time: string) =>
-  beijingTime(typeof day === 'string' ? day : day.format('YYYY-MM-DD'), time);
+const toTime = (day: Dayjs | string, time: string) =>
+  parseBeijingTime(
+    typeof day === 'string' ? day : day.format('YYYY-MM-DD'),
+    time,
+  );
 
-const byStart = (a: ClassSession, b: ClassSession) =>
+const compareByStart = (a: ClassSession, b: ClassSession) =>
   a.start - b.start || a.courseName.localeCompare(b.courseName);
 
 /**
@@ -49,7 +56,7 @@ const byStart = (a: ClassSession, b: ClassSession) =>
  * time and location and the term's first day. Unlike the registrar's
  * calendar, this doesn't know about holidays or moved classes.
  */
-export const sessionsFromCourses = (
+export const buildSessionsFromCourses = (
   courses: Course[],
   semesterStart: string,
   from: dayjs.ConfigType,
@@ -87,12 +94,12 @@ export const sessionsFromCourses = (
         courseName: course.name,
         courseId: course.id,
         location: meeting.location,
-        start: at(day, startTime),
-        end: at(day, endTime),
+        start: toTime(day, startTime),
+        end: toTime(day, endTime),
       });
     }
   }
-  return sessions.sort(byStart);
+  return sessions.sort(compareByStart);
 };
 
 const normalize = (name: string) =>
@@ -112,7 +119,7 @@ export const matchCourse = (name: string, courses: Course[]) => {
 };
 
 /** The registrar's calendar entries as sessions, tied to their courses. */
-export const sessionsFromCalendar = (
+export const buildSessionsFromCalendar = (
   classes: CalendarClass[],
   courses: Course[],
 ): ClassSession[] =>
@@ -129,19 +136,19 @@ export const sessionsFromCalendar = (
       };
     })
     .filter(s => !Number.isNaN(s.start) && !Number.isNaN(s.end))
-    .sort(byStart);
+    .sort(compareByStart);
 
 /**
  * The sessions on the Beijing day it is at `time` (ms), earliest first: the
  * timetable follows the school's days, also on a phone in another time zone.
  */
-export const sessionsOn = (sessions: ClassSession[], time: number) => {
-  const day = beijingDate(time);
-  return sessions.filter(s => beijingDate(s.start) === day);
+export const getSessionsOn = (sessions: ClassSession[], time: number) => {
+  const day = formatBeijingDate(time);
+  return sessions.filter(s => formatBeijingDate(s.start) === day);
 };
 
 /** The class going on at `now`, and the next one to start. */
-export const currentAndNext = (sessions: ClassSession[], now: number) => ({
+export const findCurrentAndNext = (sessions: ClassSession[], now: number) => ({
   current: sessions.find(s => s.start <= now && now < s.end),
   next: sessions.find(s => s.start > now),
 });
@@ -151,8 +158,13 @@ export const currentAndNext = (sessions: ClassSession[], now: number) => ({
  * ("9:50–11:25"), also on a phone in another time zone, where the screen says
  * the times are Beijing's.
  */
-export const classTimeRange = (session: Pick<ClassSession, 'start' | 'end'>) =>
-  timeRange(beijingWallClock(session.start), beijingWallClock(session.end));
+export const formatClassTimeRange = (
+  session: Pick<ClassSession, 'start' | 'end'>,
+) =>
+  formatTimeRange(
+    toBeijingWallClock(session.start),
+    toBeijingWallClock(session.end),
+  );
 
 /**
  * Time and room on the second line, as Calendar lists events, so the course
@@ -160,7 +172,7 @@ export const classTimeRange = (session: Pick<ClassSession, 'start' | 'end'>) =>
  * ("六教6A414"), which students know, not the full building name the
  * calendar export adds for maps.
  */
-export const classDetails = (session: ClassSession) =>
-  [classTimeRange(session), session.location.trim()]
+export const formatClassDetails = (session: ClassSession) =>
+  [formatClassTimeRange(session), session.location.trim()]
     .filter(Boolean)
     .join(' · ');

@@ -2,13 +2,13 @@
 // the main process serves it at its base URL instead (webviews.ts,
 // `loadHtml`), as the phones' web views load HTML of any size.
 import { expect, test } from './fixtures.ts';
-import { byId, openCard, openTab } from './steps.ts';
+import { getById, openCard, openTab } from './steps.ts';
 
 test('shows a 3 MB notice body at its base URL', async ({ window, login }) => {
   await login();
   await openTab(window, 'notices');
   await openCard(window, 'MOCK_NOTICE', 'notice-detail');
-  const view = byId(window, 'notice-detail').locator('webview').first();
+  const view = getById(window, 'notice-detail').locator('webview').first();
   await expect(view).toBeAttached();
 
   const shown = () =>

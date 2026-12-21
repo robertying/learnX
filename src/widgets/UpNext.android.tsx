@@ -71,10 +71,10 @@ function UpNextWidget(
   const following = classes.slice(1, 1 + fit);
 
   // Days counted in Beijing (UTC+8), as the app's timetable counts them.
-  const beijingDay = (ms: number) =>
+  const toBeijingDay = (ms: number) =>
     Math.floor((ms + 8 * 60 * 60 * 1000) / 86400000);
-  const when = (c: UpNextWidgetProps['classes'][number]) => {
-    const days = beijingDay(c.start) - beijingDay(now);
+  const formatWhen = (c: UpNextWidgetProps['classes'][number]) => {
+    const days = toBeijingDay(c.start) - toBeijingDay(now);
     return days === 0
       ? c.time
       : days === 1
@@ -98,7 +98,7 @@ function UpNextWidget(
             ...kit.openUrl(featured.url),
             ...kit.spoken(
               featured.courseName,
-              when(featured),
+              formatWhen(featured),
               featured.location,
             ),
           ]}
@@ -112,8 +112,8 @@ function UpNextWidget(
           </Text>
           <Text color={colors.caption} style={{ fontSize: 13 }} maxLines={1}>
             {featured.location
-              ? `${when(featured)} · ${featured.location}`
-              : when(featured)}
+              ? `${formatWhen(featured)} · ${featured.location}`
+              : formatWhen(featured)}
           </Text>
         </Column>
       ) : (
@@ -142,7 +142,7 @@ function UpNextWidget(
             modifiers={[
               fillMaxWidth(),
               ...kit.openUrl(c.url),
-              ...kit.spoken(c.courseName, when(c)),
+              ...kit.spoken(c.courseName, formatWhen(c)),
             ]}
           >
             <Text
@@ -159,7 +159,7 @@ function UpNextWidget(
               maxLines={1}
               modifiers={[padding(8, 0, 0, 0)]}
             >
-              {when(c)}
+              {formatWhen(c)}
             </Text>
           </Row>
         )),

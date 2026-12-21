@@ -11,7 +11,7 @@ import type { HeaderButton } from 'navigation/headerButtons';
  * (Mac), and it waits, while a refresh runs. False elsewhere, for
  * `useHeaderButtons`.
  */
-export const refreshHeaderButton = (
+export const buildRefreshHeaderButton = (
   refreshing: boolean,
   onRefresh: () => unknown,
 ): HeaderButton | false =>
@@ -48,7 +48,7 @@ const useRefreshCommand = (
     },
     isFocused && enabled,
   );
-  return refreshHeaderButton(refreshing, onRefresh);
+  return buildRefreshHeaderButton(refreshing, onRefresh);
 };
 
 export default useRefreshCommand;

@@ -110,7 +110,7 @@ export const FormSection: React.FC<FormSectionProps> = ({
   footer,
   footerHidden,
 }) => {
-  const rows = keyedRows(children);
+  const rows = flattenKeyedRows(children);
   return (
     <View style={styles.section}>
       {title ? (
@@ -144,15 +144,15 @@ export const FormSection: React.FC<FormSectionProps> = ({
 };
 
 /**
- * The section's rows, as `sectionRows` flattens them, keyed by their path
+ * The section's rows, as `flattenRows` flattens them, keyed by their path
  * through any fragments: a row inside a fragment has the fragment's own
  * keys, which can repeat the section's.
  */
-const keyedRows = (children: ReactNode, path = ''): ReactNode[] =>
+const flattenKeyedRows = (children: ReactNode, path = ''): ReactNode[] =>
   Children.toArray(children).flatMap(child =>
     isValidElement<{ children?: ReactNode }>(child)
       ? child.type === Fragment
-        ? keyedRows(child.props.children, `${path}${String(child.key)}/`)
+        ? flattenKeyedRows(child.props.children, `${path}${String(child.key)}/`)
         : [cloneElement(child, { key: `${path}${String(child.key)}` })]
       : [],
   );

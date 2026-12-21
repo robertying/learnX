@@ -19,7 +19,7 @@ import { onTabKey } from 'modules/menus';
 import Login from 'screens/Login';
 import { BrandLightTheme } from 'theme';
 import env from 'test-utils/mocks/env';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 import { Windows } from 'modules/windows';
 import { setWindowLink } from 'services/windows';
 
@@ -53,7 +53,10 @@ const setup = async () => {
   const navigation = { navigate: jest.fn() };
   await render(
     <Login
-      {...screenProps({ navigation, route: { key: 'Login', name: 'Log In' } })}
+      {...buildScreenProps({
+        navigation,
+        route: { key: 'Login', name: 'Log In' },
+      })}
     />,
   );
   return { navigation };

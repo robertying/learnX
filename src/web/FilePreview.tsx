@@ -9,7 +9,7 @@ import electronFileTypes from 'constants/electronFileTypes.json';
  * (electron/fileShell.ts), so a file never runs in the app's page. Null for
  * anything outside the app's folders.
  */
-export const previewUrlOf = (uri: string) => {
+export const getPreviewUrl = (uri: string) => {
   let roots: [string, string][];
   try {
     // expo-file-system's stand-in, which asks the main process once.
@@ -47,7 +47,7 @@ const FilePreview: React.FC<{
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }> = ({ uri, style, testID }) => {
-  const src = previewUrlOf(uri);
+  const src = getPreviewUrl(uri);
   const name = decodeURIComponent(uri.split('/').pop() ?? '');
   const fill = {
     position: 'absolute',

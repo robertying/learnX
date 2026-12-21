@@ -57,7 +57,7 @@ const HoldsReload = ({ children }: PropsWithChildren) => {
   return children;
 };
 
-const overWindowLayout = ({ children }: PropsWithChildren) => (
+const renderOverWindowLayout = ({ children }: PropsWithChildren) => (
   <HoldsReload>{children}</HoldsReload>
 );
 
@@ -71,7 +71,7 @@ const Sheets =
 /** Sheets the main UI opens with (hooks/useLaunchSheet). */
 const renderSheets = () => (
   <Sheets.Group
-    screenLayout={overWindowLayout}
+    screenLayout={renderOverWindowLayout}
     screenOptions={
       // The Mac has no sheet detents: a form sheet there opens and closes
       // without its slide, takes a moment to come and go, and leaves the
@@ -115,7 +115,10 @@ const Modals =
  * here only where there is none.
  */
 const renderModals = () => (
-  <Modals.Group screenLayout={overWindowLayout} screenOptions={sheetOptions}>
+  <Modals.Group
+    screenLayout={renderOverWindowLayout}
+    screenOptions={sheetOptions}
+  >
     <Modals.Screen name="CourseXStack" component={CourseXStack} />
     <Modals.Screen name="SearchStack" component={SearchStack} />
     <Modals.Screen

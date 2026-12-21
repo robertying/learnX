@@ -17,23 +17,29 @@ import { useWeekSchedule } from 'data/schedule';
 import { useUserData } from 'data/userData';
 import { Assignment } from 'data/types/state';
 import {
-  deadlineText,
+  formatDeadline,
   deadlineTone,
-  deadlineUrgency,
+  getDeadlineUrgency,
   isDueSoon,
 } from 'helpers/assignments';
-import { formatDate, relativeTime, t, tCount, timeAgo } from 'helpers/i18n';
+import {
+  formatDate,
+  formatRelativeTime,
+  t,
+  tCount,
+  formatTimeAgo,
+} from 'helpers/i18n';
 import {
   ClassSession,
-  classDetails,
-  currentAndNext,
-  sessionsOn,
+  formatClassDetails,
+  findCurrentAndNext,
+  getSessionsOn,
 } from 'helpers/schedule';
-import { beijingDate, showsBeijingTime } from 'helpers/serverTime';
+import { formatBeijingDate, showsBeijingTime } from 'helpers/serverTime';
 import { isShownBy } from 'helpers/shown';
 import useFirstListDrawn from 'hooks/useFirstListDrawn';
 import useDetailNavigator, {
-  sameDetailRoot,
+  isSameDetailRoot,
   useDetailRoot,
   useShowDetail,
 } from 'hooks/useDetailNavigator';
@@ -65,13 +71,13 @@ const Today: React.FC<Props> = ({ navigation }) => {
   useWindowRestoration({ type: 'today' });
 
   // The timetable follows Beijing days, also on a phone in another time zone.
-  const schedule = useWeekSchedule(beijingDate(now));
-  const classes = sessionsOn(schedule.sessions, now);
-  const { current, next } = currentAndNext(classes, now);
+  const schedule = useWeekSchedule(formatBeijingDate(now));
+  const classes = getSessionsOn(schedule.sessions, now);
+  const { current, next } = findCurrentAndNext(classes, now);
 
   const hiddenIds = useUserData(data => data.hiddenCourses);
   const archived = useUserData(data => data.archived);
-  const visible = <T extends { id: string; courseId: string }>(
+  const filterVisible = <T extends { id: string; courseId: string }>(
     items: T[],
     archivedIds: string[],
   ) => items.filter(isShownBy(hiddenIds, archivedIds));
@@ -80,13 +86,17 @@ const Today: React.FC<Props> = ({ navigation }) => {
   const noticesQuery = useNotices();
   const filesQuery = useFiles();
 
-  const dueSoon = visible(assignmentsQuery.assignments, archived.assignment)
+  const dueSoon = filterVisible(
+    assignmentsQuery.assignments,
+    archived.assignment,
+  )
     .filter(a => !a.submitted && isDueSoon(a.deadline, now))
     .sort((a, b) => dayjs(a.deadline).diff(b.deadline));
-  const unreadNotices = visible(noticesQuery.notices, archived.notice).filter(
-    n => !n.hasRead,
-  ).length;
-  const newFiles = visible(filesQuery.files, archived.file).filter(
+  const unreadNotices = filterVisible(
+    noticesQuery.notices,
+    archived.notice,
+  ).filter(n => !n.hasRead).length;
+  const newFiles = filterVisible(filesQuery.files, archived.file).filter(
     f => f.isNew,
   ).length;
 
@@ -131,7 +141,7 @@ const Today: React.FC<Props> = ({ navigation }) => {
       params: { screen: 'Files', pop: true },
     });
   };
-  const pressOf = (session: ClassSession) =>
+  const getPressHandler = (session: ClassSession) =>
     session.courseId ? () => openCourse(session.courseId!) : undefined;
 
   // Next Item and Previous Item step through the rows that open beside
@@ -146,7 +156,7 @@ const Today: React.FC<Props> = ({ navigation }) => {
     ...dueSoon.map(a => ({ name: 'AssignmentDetail' as const, id: a.id })),
   ].filter(
     // The class now and the next can be of one course.
-    (row, i, rows) => rows.findIndex(r => sameDetailRoot(r, row)) === i,
+    (row, i, rows) => rows.findIndex(r => isSameDetailRoot(r, row)) === i,
   );
   const detailRoot = useDetailRoot();
   // The window is named after what's open beside Today.
@@ -163,8 +173,8 @@ const Today: React.FC<Props> = ({ navigation }) => {
       t(detailRoot?.name === 'Schedule' ? 'schedule' : 'today'),
   );
   // The row whose page is open beside Today shows as selected.
-  const opened = (name: keyof DetailStackParams, id?: string) =>
-    sameDetailRoot(detailRoot, { name, id });
+  const isOpened = (name: keyof DetailStackParams, id?: string) =>
+    isSameDetailRoot(detailRoot, { name, id });
   const isFocused = useIsFocused();
   // Drawn once the lists it counts have their first data (or failed).
   useFirstListDrawn(
@@ -176,7 +186,7 @@ const Today: React.FC<Props> = ({ navigation }) => {
   const detailNavigator = useDetailNavigator();
   useItemStepping(
     detailRows.length,
-    detailRows.findIndex(row => sameDetailRoot(row, detailRoot)),
+    detailRows.findIndex(row => isSameDetailRoot(row, detailRoot)),
     index => {
       const row = detailRows[index];
       if (row.name === 'Schedule') {
@@ -190,7 +200,7 @@ const Today: React.FC<Props> = ({ navigation }) => {
 
   // The timetable's day (Beijing), so the date matches the week and the
   // classes.
-  const dateText = formatDate(beijingDate(now), 'todayDateFormat');
+  const dateText = formatDate(formatBeijingDate(now), 'todayDateFormat');
   const subtitle =
     schedule.week && schedule.week > 0
       ? `${dateText} · ${t('todayWeek', { week: schedule.week })}`
@@ -240,7 +250,7 @@ const Today: React.FC<Props> = ({ navigation }) => {
       ? t('todayFromCourses')
       : schedule.source === 'calendar' && schedule.failed
         ? t('todayCalendarFailed', {
-            time: timeAgo(now, schedule.updatedAt),
+            time: formatTimeAgo(now, schedule.updatedAt),
           })
         : undefined;
   // Class times are Beijing's; a phone elsewhere says so beside them.
@@ -273,25 +283,25 @@ const Today: React.FC<Props> = ({ navigation }) => {
             <ItemRow
               key={current.key}
               overline={`${t('todayNow')} · ${t('todayEndsIn', {
-                time: relativeTime(now, current.end),
+                time: formatRelativeTime(now, current.end),
               })}`}
               title={current.courseName}
-              subtitle={classDetails(current)}
+              subtitle={formatClassDetails(current)}
               progress={(now - current.start) / (current.end - current.start)}
-              onPress={pressOf(current)}
-              opened={opened('CourseDetail', current.courseId)}
+              onPress={getPressHandler(current)}
+              opened={isOpened('CourseDetail', current.courseId)}
             />
           )}
           {next && (
             <ItemRow
               key={next.key}
               overline={`${t('todayNext')} · ${t('todayStartsIn', {
-                time: relativeTime(now, next.start),
+                time: formatRelativeTime(now, next.start),
               })}`}
               title={next.courseName}
-              subtitle={classDetails(next)}
-              onPress={pressOf(next)}
-              opened={opened('CourseDetail', next.courseId)}
+              subtitle={formatClassDetails(next)}
+              onPress={getPressHandler(next)}
+              opened={isOpened('CourseDetail', next.courseId)}
             />
           )}
           <FormLink
@@ -299,7 +309,7 @@ const Today: React.FC<Props> = ({ navigation }) => {
             title={t('schedule')}
             detail={classCount}
             onPress={() => show('Schedule')}
-            opened={opened('Schedule')}
+            opened={isOpened('Schedule')}
             testID="today-schedule"
           />
         </FormSection>
@@ -314,14 +324,14 @@ const Today: React.FC<Props> = ({ navigation }) => {
                 item
                 title={assignment.title}
                 subtitle={assignment.courseName}
-                detail={deadlineText(assignment.deadline, now)}
+                detail={formatDeadline(assignment.deadline, now)}
                 detailTint={
                   deadlineTone[
-                    deadlineUrgency(assignment.deadline, now) ?? 'soon'
+                    getDeadlineUrgency(assignment.deadline, now) ?? 'soon'
                   ]
                 }
                 onPress={() => openAssignment(assignment)}
-                opened={opened('AssignmentDetail', assignment.id)}
+                opened={isOpened('AssignmentDetail', assignment.id)}
               />
             ))
           )}

@@ -10,9 +10,9 @@ import {
 import { SplitViewContext } from 'navigation/SplitView';
 import { t } from 'helpers/i18n';
 import {
-  lastNavigatorProps,
-  lastNavigatorScreens,
-  navigatorConfig,
+  getLastNavigatorProps,
+  getLastNavigatorScreens,
+  parseNavigatorConfig,
 } from 'test-utils/mocks/navigator';
 
 jest.mock('@react-navigation/native-stack', () => ({
@@ -62,7 +62,7 @@ jest.mock('navigation/NativeSplitView', () => ({
   },
 }));
 
-const config = () => navigatorConfig(screen.getByTestId('navigator'));
+const config = () => parseNavigatorConfig(screen.getByTestId('navigator'));
 
 it('starts empty, with the item, submission, CourseX and settings screens', async () => {
   await render(<DetailStack />);
@@ -79,7 +79,7 @@ it('starts empty, with the item, submission, CourseX and settings screens', asyn
 
 it('says nothing is selected in the empty detail pane', async () => {
   await render(<DetailStack />);
-  const Empty = lastNavigatorScreens()[0].component as React.FC;
+  const Empty = getLastNavigatorScreens()[0].component as React.FC;
   await render(<Empty />);
   expect(screen.getByText(t('noSelection'))).toBeTruthy();
   // Its text alone: nothing is missing, so no icon stands for it.
@@ -88,7 +88,7 @@ it('says nothing is selected in the empty detail pane', async () => {
 
 it('opens a screen without animation when asked', async () => {
   await render(<DetailStack />);
-  const screenOptions = lastNavigatorProps().screenOptions as (args: {
+  const screenOptions = getLastNavigatorProps().screenOptions as (args: {
     route: { params?: object };
   }) => object;
   expect(
@@ -114,7 +114,7 @@ it("puts a button to show the list at the start of the first screen's header whi
       <DetailStack />
     </SplitViewContext.Provider>,
   );
-  const screenOptions = lastNavigatorProps().screenOptions as (args: {
+  const screenOptions = getLastNavigatorProps().screenOptions as (args: {
     route: { key: string };
     navigation: { getState: () => { routes: { key: string }[] } };
   }) => { unstable_headerLeftItems?: () => Record<string, any>[] };

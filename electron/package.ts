@@ -32,9 +32,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import {
-  packageConfig,
-  placeholderKeyProblem,
-  testKeyProblem,
+  buildPackageConfig,
+  checkPlaceholderKey,
+  checkTestKey,
 } from './packageConfig.ts';
 import { stripPreloads } from './preloads.ts';
 import { exportWeb } from './webExport.ts';
@@ -63,7 +63,7 @@ if (values.arch && values.arch !== 'x64' && values.arch !== 'arm64') {
   console.error('--arch is x64 or arm64');
   process.exit(1);
 }
-const testKey = testKeyProblem({
+const testKey = checkTestKey({
   updateUrl: values['update-url'],
   updatePublicKey: values['update-public-key'],
 });
@@ -73,7 +73,7 @@ if (testKey) {
 }
 
 // Installers that could never update aren't built (packageConfig.ts).
-const keyProblem = placeholderKeyProblem(
+const keyProblem = checkPlaceholderKey(
   {
     dir: values.dir,
     updateUrl: values['update-url'],
@@ -111,7 +111,7 @@ const { build } = await import('electron-builder');
  * A test build's own update key (--update-public-key), copied under the name
  * the app reads it by into a folder for packageConfig.ts.
  */
-const testKeyDir = () => {
+const createTestKeyDir = () => {
   if (!values['update-public-key']) {
     return undefined;
   }
@@ -126,11 +126,11 @@ const testKeyDir = () => {
 
 const both = !values.win && !values.linux;
 const arch = values.arch as 'x64' | 'arm64' | undefined;
-const config = packageConfig({
+const config = buildPackageConfig({
   version: values.version,
   build: values.build,
   updateUrl: values['update-url'],
-  updateKeyDir: testKeyDir(),
+  updateKeyDir: createTestKeyDir(),
   output: values.output && path.resolve(values.output),
   arch,
 });

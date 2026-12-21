@@ -1,11 +1,11 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 import CardMenu from 'components/CardMenu';
-import { cardActions } from 'helpers/cardActions';
+import { buildCardActions } from 'helpers/cardActions';
 
 describe('CardMenu (Android)', () => {
   it("lists a card's actions while open", async () => {
     const onAction = jest.fn();
-    const actions = cardActions({
+    const actions = buildCardActions({
       fav: false,
       archived: false,
       canHide: false,

@@ -81,8 +81,8 @@ import { systemIcons } from 'helpers/systemIcons';
 import { useTheme } from 'theme';
 import {
   parseNumberInput,
-  sectionRows,
-  stackedDetail,
+  flattenRows,
+  stackDetail,
   type FormButtonProps,
   type FormChoiceButtonProps,
   type FormFileProps,
@@ -163,8 +163,8 @@ const firstSectionModifiers = [
 ];
 
 /** Marks the first and last sections for their margins. */
-const sectionsMarked = (children: ReactNode) =>
-  sectionRows(children).map((section, index, sections) =>
+const markSections = (children: ReactNode) =>
+  flattenRows(children).map((section, index, sections) =>
     index === 0 || index === sections.length - 1
       ? cloneElement(section as ReactElement<FormSectionProps>, {
           first: index === 0,
@@ -213,7 +213,7 @@ export const Form: React.FC<FormProps> = ({ children, onRefresh, testID }) => {
             ...(onRefresh ? [refreshable(onRefresh)] : []),
           ]}
         >
-          {sectionsMarked(children)}
+          {markSections(children)}
         </SwiftUIForm>
       </NumberFieldFocusContext>
     </ThemedHost>
@@ -316,7 +316,7 @@ export const FormSection: React.FC<FormSectionProps> = ({
             ]
       }
     >
-      {sectionRows(children)}
+      {flattenRows(children)}
     </Section>
   );
 };
@@ -460,9 +460,9 @@ const rowEnd = DeviceInfo.isMac()
     ]
   : [];
 
-/** The row's subtitle and detail for the text size (`stackedDetail`). */
+/** The row's subtitle and detail for the text size (`stackDetail`). */
 const useStackedDetail = (subtitle?: string, detail?: string) =>
-  stackedDetail({ subtitle, detail }, useFontScale());
+  stackDetail({ subtitle, detail }, useFontScale());
 
 const RowDetail: React.FC<{
   detail?: string;

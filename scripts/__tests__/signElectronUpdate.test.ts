@@ -3,7 +3,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { signatureProblem } from '../../electron/updateSignature.ts';
+import { checkSignature } from '../../electron/updateSignature.ts';
 import {
   signUpdateFiles,
   updateFileVersion,
@@ -58,7 +58,7 @@ it('writes a signature the app accepts next to each', () => {
   ]);
   for (const name of updateFiles(dir)) {
     expect(
-      signatureProblem(
+      checkSignature(
         fs.readFileSync(path.join(dir, name)),
         fs.readFileSync(path.join(dir, `${name}.sig`), 'utf8'),
         keys.publicKey,

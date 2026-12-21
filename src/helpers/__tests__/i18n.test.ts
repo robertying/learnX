@@ -8,14 +8,14 @@ import {
   formatTime,
   getLocale,
   isLocaleChinese,
-  relativeTime,
-  languageChanged,
+  formatRelativeTime,
+  hasLanguageChanged,
   resetLocale,
   spaceCjk,
   t,
   tCount,
-  timeAgo,
-  timeRange,
+  formatTimeAgo,
+  formatTimeRange,
 } from 'helpers/i18n';
 import { mockClock, mockLocale } from 'test-utils/locale';
 import en from 'assets/translations/en';
@@ -84,24 +84,30 @@ describe('times of day', () => {
   });
 
   it('say how far off a time is', () => {
-    expect(relativeTime(evening, evening.add(3, 'hour'))).toBe('in 3 hours');
-    expect(relativeTime(evening, evening.subtract(2, 'day'))).toBe(
+    expect(formatRelativeTime(evening, evening.add(3, 'hour'))).toBe(
+      'in 3 hours',
+    );
+    expect(formatRelativeTime(evening, evening.subtract(2, 'day'))).toBe(
       '2 days ago',
     );
-    expect(relativeTime(evening, evening.add(2, 'month'), true)).toBe(
+    expect(formatRelativeTime(evening, evening.add(2, 'month'), true)).toBe(
       '2 months',
     );
   });
 
   it('say how far off a time is in Chinese, as iOS and Android do', () => {
     mockLocale.current = 'zh-CN';
-    expect(relativeTime(evening, evening.add(3, 'hour'))).toBe('3小时后');
-    expect(relativeTime(evening, evening.subtract(2, 'day'))).toBe('2天前');
-    expect(relativeTime(evening, evening.add(2, 'month'), true)).toBe('2个月');
+    expect(formatRelativeTime(evening, evening.add(3, 'hour'))).toBe('3小时后');
+    expect(formatRelativeTime(evening, evening.subtract(2, 'day'))).toBe(
+      '2天前',
+    );
+    expect(formatRelativeTime(evening, evening.add(2, 'month'), true)).toBe(
+      '2个月',
+    );
   });
 });
 
-describe('timeAgo', () => {
+describe('formatTimeAgo', () => {
   const now = dayjs('2026-11-12T21:30:00');
 
   afterEach(() => {
@@ -109,28 +115,28 @@ describe('timeAgo', () => {
   });
 
   it('says how long ago a time was', () => {
-    expect(timeAgo(now, now.subtract(3, 'minute'))).toBe('3 minutes ago');
-    expect(timeAgo(now.valueOf(), now.subtract(2, 'day').valueOf())).toBe(
+    expect(formatTimeAgo(now, now.subtract(3, 'minute'))).toBe('3 minutes ago');
+    expect(formatTimeAgo(now.valueOf(), now.subtract(2, 'day').valueOf())).toBe(
       '2 days ago',
     );
   });
 
   // Data fetched after the minute that `useMinute` gives as now.
   it('reads a time ahead of now as just now, not in a few seconds', () => {
-    expect(timeAgo(now, now.add(20, 'second'))).toBe('a few seconds ago');
-    expect(timeAgo(now, now.add(5, 'minute'))).toBe('a few seconds ago');
-    expect(timeAgo(now, now)).toBe('a few seconds ago');
+    expect(formatTimeAgo(now, now.add(20, 'second'))).toBe('a few seconds ago');
+    expect(formatTimeAgo(now, now.add(5, 'minute'))).toBe('a few seconds ago');
+    expect(formatTimeAgo(now, now)).toBe('a few seconds ago');
   });
 
   it('says it in Chinese, never 几秒后', () => {
     mockLocale.current = 'zh-CN';
     dayjs.locale('zh-cn');
-    expect(timeAgo(now, now.add(20, 'second'))).toBe('几秒前');
-    expect(timeAgo(now, now.subtract(3, 'hour'))).toBe('3小时前');
+    expect(formatTimeAgo(now, now.add(20, 'second'))).toBe('几秒前');
+    expect(formatTimeAgo(now, now.subtract(3, 'hour'))).toBe('3小时前');
   });
 });
 
-describe('timeRange', () => {
+describe('formatTimeRange', () => {
   const at = (time: string) => dayjs(`2026-11-12T${time}:00`);
 
   afterEach(() => {
@@ -138,27 +144,29 @@ describe('timeRange', () => {
   });
 
   it('shows both ends on a 24-hour clock', () => {
-    expect(timeRange(at('16:00'), at('17:35'))).toBe('16:00–17:35');
+    expect(formatTimeRange(at('16:00'), at('17:35'))).toBe('16:00–17:35');
   });
 
   it('names a shared half of the day once in English', () => {
     mockClock.uses24hourClock = false;
-    expect(timeRange(at('16:00'), at('17:35'))).toBe('4:00–5:35 PM');
+    expect(formatTimeRange(at('16:00'), at('17:35'))).toBe('4:00–5:35 PM');
   });
 
   it('names both halves of the day when they differ in English', () => {
     mockClock.uses24hourClock = false;
-    expect(timeRange(at('11:00'), at('12:35'))).toBe('11:00 AM–12:35 PM');
+    expect(formatTimeRange(at('11:00'), at('12:35'))).toBe('11:00 AM–12:35 PM');
   });
 
   it('marks only 上午 and 下午 in Chinese, once for a shared half', () => {
     mockClock.uses24hourClock = false;
     mockLocale.current = 'zh-CN';
     dayjs.locale('zh-cn');
-    expect(timeRange(at('16:00'), at('17:35'))).toBe('下午4:00–5:35');
-    expect(timeRange(at('17:00'), at('19:35'))).toBe('下午5:00–7:35');
-    expect(timeRange(at('08:00'), at('09:35'))).toBe('上午8:00–9:35');
-    expect(timeRange(at('09:50'), at('12:15'))).toBe('上午9:50–下午12:15');
+    expect(formatTimeRange(at('16:00'), at('17:35'))).toBe('下午4:00–5:35');
+    expect(formatTimeRange(at('17:00'), at('19:35'))).toBe('下午5:00–7:35');
+    expect(formatTimeRange(at('08:00'), at('09:35'))).toBe('上午8:00–9:35');
+    expect(formatTimeRange(at('09:50'), at('12:15'))).toBe(
+      '上午9:50–下午12:15',
+    );
   });
 });
 
@@ -231,9 +239,9 @@ describe('spacing between Chinese and Latin', () => {
       `11${gap}月${gap}12${gap}日下午${gap}9:30`,
     );
     expect(
-      timeRange(dayjs('2026-11-12T16:00'), dayjs('2026-11-12T17:35')),
+      formatTimeRange(dayjs('2026-11-12T16:00'), dayjs('2026-11-12T17:35')),
     ).toBe(`下午${gap}4:00–5:35`);
-    expect(relativeTime(0, 3 * 60 * 60 * 1000)).toBe(`3${gap}小时后`);
+    expect(formatRelativeTime(0, 3 * 60 * 60 * 1000)).toBe(`3${gap}小时后`);
   });
 
   it('keeps filled-in values as they are on Android', () => {
@@ -358,7 +366,7 @@ describe('getLocale', () => {
   it('says when the system picks the other language than the JS started in', () => {
     prefer('en-US');
     expect(isLocaleChinese()).toBe(false);
-    expect(languageChanged()).toBe(false);
+    expect(hasLanguageChanged()).toBe(false);
 
     const system = jest.requireMock<typeof Localization>('expo-localization');
     const now = (...tags: string[]) =>
@@ -371,9 +379,9 @@ describe('getLocale', () => {
         );
     // Another region of the same language changes no string.
     now('en-GB');
-    expect(languageChanged()).toBe(false);
+    expect(hasLanguageChanged()).toBe(false);
     now('zh-Hans-CN', 'en-US');
-    expect(languageChanged()).toBe(true);
+    expect(hasLanguageChanged()).toBe(true);
     // The strings stay as they started until the JS does again.
     expect(isLocaleChinese()).toBe(false);
   });

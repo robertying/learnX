@@ -6,8 +6,8 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
 import {
-  byId,
-  card,
+  getById,
+  getCard,
   openCard,
   openSettings,
   openTab,
@@ -123,7 +123,7 @@ test('names every control, frame and heading on each screen', async ({
   ] as const;
   for (const [tab, item, detail] of pages) {
     await openTab(window, tab);
-    await expect(card(window, item)).toBeVisible();
+    await expect(getCard(window, item)).toBeVisible();
     await expectNamed(window, tab);
     await openCard(window, item, detail);
     await expectNamed(window, detail);
@@ -168,7 +168,7 @@ test("keeps a course's other pages out of Tab", async ({ window, login }) => {
   await login();
   await openTab(window, 'courses');
   await openCard(window, 'MOCK_COURSE', 'course-detail');
-  const tabs = byId(window, 'course-detail').getByRole('tab');
+  const tabs = getById(window, 'course-detail').getByRole('tab');
   await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
   await tabs.first().focus();
 

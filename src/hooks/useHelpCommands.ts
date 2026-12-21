@@ -1,4 +1,4 @@
-import Urls, { privacyPolicyUrl } from 'constants/Urls';
+import Urls, { getPrivacyPolicyUrl } from 'constants/Urls';
 import useAppCommand from 'hooks/useAppCommand';
 import { openLink } from 'helpers/openLink';
 
@@ -8,7 +8,7 @@ import { openLink } from 'helpers/openLink';
  */
 const useHelpCommands = () => {
   useAppCommand('website', () => openLink(Urls.website));
-  useAppCommand('privacyPolicy', () => openLink(privacyPolicyUrl()));
+  useAppCommand('privacyPolicy', () => openLink(getPrivacyPolicyUrl()));
 };
 
 export default useHelpCommands;

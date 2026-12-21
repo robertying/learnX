@@ -14,7 +14,7 @@ import { SettingsStackParams } from 'navigation/types';
 type Props = NativeStackScreenProps<SettingsStackParams, 'Help'>;
 
 // The template's lines, without the indentation of the translation file.
-const issueTemplate = () =>
+const buildIssueTemplate = () =>
   t('issueTemplateContent')
     .split('\n')
     .map(line => line.trim())
@@ -42,7 +42,7 @@ const Help: React.FC<Props> = () => (
         title={t('issueTemplate')}
         footer={t('issueTemplateDescription')}
       >
-        <FormParagraph text={issueTemplate()} />
+        <FormParagraph text={buildIssueTemplate()} />
       </FormSection>
     </Form>
   </FormScreen>

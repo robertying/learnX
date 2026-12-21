@@ -18,14 +18,14 @@ import type { DateRangePickerProps } from './DateRangePicker.shared';
 export type { DateRangePickerProps } from './DateRangePicker.shared';
 
 /** A date as an `<input type="date">` value, in local time. */
-const inputValue = (date: Date) => dayjs(date).format('YYYY-MM-DD');
+const toInputValue = (date: Date) => dayjs(date).format('YYYY-MM-DD');
 
 /**
  * An `<input type="date">` value as a local date, or nothing while the field
  * is cleared or half typed. The year is set as written: `Date` reads one
  * below 100 as 19xx, and typing 2027 passes through the years 2, 20 and 202.
  */
-const fromInput = (value: string) => {
+const parseInput = (value: string) => {
   const match = /^(\d{4,})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) {
     return undefined;
@@ -69,18 +69,18 @@ const DateRangeSurface: React.FC<DateRangePickerProps> = ({
   // through others (a year of 2, a month of 1 on the way to 12), and a box
   // set back to the last date that fit would lose the digits typed so far.
   const [start, setStart] = useState(() =>
-    inputValue(initialStartDate ?? new Date()),
+    toInputValue(initialStartDate ?? new Date()),
   );
   const [end, setEnd] = useState(() =>
-    initialEndDate ? inputValue(initialEndDate) : start,
+    initialEndDate ? toInputValue(initialEndDate) : start,
   );
-  const startDate = fromInput(start);
-  const endDate = fromInput(end);
+  const startDate = parseInput(start);
+  const endDate = parseInput(end);
   const endFits = !!startDate && !!endDate && endDate >= startDate;
 
   const handleStartChange = (value: string) => {
     setStart(value);
-    const date = fromInput(value);
+    const date = parseInput(value);
     if (date && endDate && endDate < date) {
       setEnd(value);
     }

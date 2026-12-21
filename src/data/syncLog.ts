@@ -60,7 +60,7 @@ export const resetSyncLog = () => {
   useSyncLogStore.setState({ runs: [] });
 };
 
-const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+const formatSeconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
 /**
  * Stalls shorter than this are the timers' own jitter, not worth a mention.
@@ -69,9 +69,9 @@ const NOTABLE_STALL_MS = 2_000;
 
 /** One line for a run, e.g. `synced in 12.3 s, assignments 6/8, out of time`. */
 export const describeSyncRun = (run: SyncRun) => {
-  const parts = [`${run.status} in ${seconds(run.duration)}`];
+  const parts = [`${run.status} in ${formatSeconds(run.duration)}`];
   if (run.loginMs !== undefined) {
-    parts.push(`login ${seconds(run.loginMs)}`);
+    parts.push(`login ${formatSeconds(run.loginMs)}`);
   }
   if (run.courses) {
     for (const [name, { fetched, total }] of Object.entries(run.courses)) {
@@ -86,7 +86,7 @@ export const describeSyncRun = (run: SyncRun) => {
     parts.push('app opened');
   }
   if ((run.stalledMs ?? 0) >= NOTABLE_STALL_MS) {
-    parts.push(`stalled ${seconds(run.stalledMs!)}`);
+    parts.push(`stalled ${formatSeconds(run.stalledMs!)}`);
   }
   return parts.join(', ');
 };
@@ -97,7 +97,7 @@ export const describeSyncRun = (run: SyncRun) => {
  * login took, the longest time it was frozen, and the share of courses that
  * came back over all lists.
  */
-export const syncRunEvent = (run: SyncRun, trigger: SyncTrigger) => {
+export const buildSyncRunEvent = (run: SyncRun, trigger: SyncTrigger) => {
   const event: Record<string, string | number> = {
     trigger,
     status: run.status,

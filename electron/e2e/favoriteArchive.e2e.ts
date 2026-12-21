@@ -3,8 +3,8 @@
 // time. Cards don't swipe on the desktop: the buttons that show while the
 // pointer is on a card stand in for iOS's swipe actions.
 import { expect, test } from './fixtures.ts';
-import { exact } from './maestroEnv.ts';
-import { card, cardAction, filter, openTab } from './steps.ts';
+import { matchExact } from './maestroEnv.ts';
+import { getCard, chooseCardAction, filter, openTab } from './steps.ts';
 
 test('favorites and archives a notice from its context menu', async ({
   window,
@@ -14,22 +14,22 @@ test('favorites and archives a notice from its context menu', async ({
   await login();
   await openTab(window, 'notices');
 
-  await cardAction(window, main, 'MOCK_NOTICE', 'T_favorite');
+  await chooseCardAction(window, main, 'MOCK_NOTICE', 'T_favorite');
   await filter(window, 'T_fav');
-  await expect(card(window, 'MOCK_NOTICE')).toBeVisible();
+  await expect(getCard(window, 'MOCK_NOTICE')).toBeVisible();
 
-  await cardAction(window, main, 'MOCK_NOTICE', 'T_unfavorite');
-  await expect(card(window, 'MOCK_NOTICE')).toBeHidden();
+  await chooseCardAction(window, main, 'MOCK_NOTICE', 'T_unfavorite');
+  await expect(getCard(window, 'MOCK_NOTICE')).toBeHidden();
 
   await filter(window, 'T_all');
-  await cardAction(window, main, 'MOCK_NOTICE', 'T_archive');
-  await expect(card(window, 'MOCK_NOTICE')).toBeHidden();
+  await chooseCardAction(window, main, 'MOCK_NOTICE', 'T_archive');
+  await expect(getCard(window, 'MOCK_NOTICE')).toBeHidden();
   await filter(window, 'T_archived');
-  await expect(card(window, 'MOCK_NOTICE')).toBeVisible();
+  await expect(getCard(window, 'MOCK_NOTICE')).toBeVisible();
 
-  await cardAction(window, main, 'MOCK_NOTICE', 'T_unarchive');
+  await chooseCardAction(window, main, 'MOCK_NOTICE', 'T_unarchive');
   await filter(window, 'T_all');
-  await expect(card(window, 'MOCK_NOTICE')).toBeVisible();
+  await expect(getCard(window, 'MOCK_NOTICE')).toBeVisible();
 });
 
 test('favorites and archives a notice from its hover buttons', async ({
@@ -45,30 +45,30 @@ test('favorites and archives a notice from its hover buttons', async ({
    * and the first visible one in the window may be that card's.
    */
   const hoverButton = async (action: string) => {
-    const notice = card(window, 'MOCK_NOTICE');
+    const notice = getCard(window, 'MOCK_NOTICE');
     await notice.hover();
-    const button = window.getByRole('button', { name: exact(action) });
+    const button = window.getByRole('button', { name: matchExact(action) });
     await window
       .locator('div')
       .filter({ has: notice })
       .filter({ has: button })
       .last()
-      .getByRole('button', { name: exact(action) })
+      .getByRole('button', { name: matchExact(action) })
       .click();
   };
 
   await hoverButton('T_favorite');
   await filter(window, 'T_fav');
-  await expect(card(window, 'MOCK_NOTICE')).toBeVisible();
+  await expect(getCard(window, 'MOCK_NOTICE')).toBeVisible();
   await hoverButton('T_unfavorite');
-  await expect(card(window, 'MOCK_NOTICE')).toBeHidden();
+  await expect(getCard(window, 'MOCK_NOTICE')).toBeHidden();
 
   await filter(window, 'T_all');
   await hoverButton('T_archive');
-  await expect(card(window, 'MOCK_NOTICE')).toBeHidden();
+  await expect(getCard(window, 'MOCK_NOTICE')).toBeHidden();
   await filter(window, 'T_archived');
   await hoverButton('T_unarchive');
-  await expect(card(window, 'MOCK_NOTICE')).toBeHidden();
+  await expect(getCard(window, 'MOCK_NOTICE')).toBeHidden();
   await filter(window, 'T_all');
-  await expect(card(window, 'MOCK_NOTICE')).toBeVisible();
+  await expect(getCard(window, 'MOCK_NOTICE')).toBeVisible();
 });

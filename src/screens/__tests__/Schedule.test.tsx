@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 import type { ClassSession } from 'helpers/schedule';
 import DeviceInfo from 'constants/DeviceInfo';
 import Schedule from 'screens/Schedule';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
@@ -58,7 +58,7 @@ const setup = async () => {
   const navigation = { push: jest.fn(), setOptions: jest.fn() };
   await render(
     <Schedule
-      {...screenProps({
+      {...buildScreenProps({
         navigation,
         route: { key: 'Schedule', name: 'Schedule' },
       })}

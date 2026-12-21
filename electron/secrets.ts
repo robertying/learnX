@@ -42,7 +42,7 @@ const FALLBACK_KEY_TAG = 'v10';
  * run (`allowFallbackKey`) takes that key, on purpose (`--password-store=
  * basic`), to keep its login out of the system's keyring.
  */
-const encryptionOf = (
+const selectEncryption = (
   safeStorage: SafeStorage,
   platform: string,
   allowFallbackKey: boolean,
@@ -61,7 +61,7 @@ const encryptionOf = (
   decrypt: (data: Buffer) => safeStorage.decryptStringAsync(data),
 });
 
-/** What `within` resolves to when the wait ran out first. */
+/** What `waitWithin` resolves to when the wait ran out first. */
 const TIMED_OUT = Symbol('timed out');
 
 export const createSecrets = (
@@ -80,17 +80,17 @@ export const createSecrets = (
     saveWaitMs?: number;
   } = {},
 ) => {
-  const encryption = encryptionOf(safeStorage, platform, allowFallbackKey);
+  const encryption = selectEncryption(safeStorage, platform, allowFallbackKey);
 
   let ready: Promise<boolean> | undefined;
   /** Whether the key store is open: asked once, resolved once it opens. */
-  const keyStore = () =>
+  const checkKeyStore = () =>
     (ready ??= Promise.resolve()
       .then(() => encryption.ready())
       .catch(() => false));
 
   /** The promise's value, or TIMED_OUT if it takes longer than `ms`. */
-  const within = <T>(
+  const waitWithin = <T>(
     promise: Promise<T>,
     ms: number,
   ): Promise<T | typeof TIMED_OUT> => {
@@ -109,7 +109,7 @@ export const createSecrets = (
    * logging in) writes nothing.
    */
   const changes = new Map<string, number>();
-  const changed = (key: string) =>
+  const countChange = (key: string) =>
     changes.set(key, (changes.get(key) ?? 0) + 1);
 
   /** @param at the key's change count when `value` was current */
@@ -143,7 +143,7 @@ export const createSecrets = (
       if (saved == null) {
         return null;
       }
-      if ((await within(keyStore(), unlockWaitMs)) !== true) {
+      if ((await waitWithin(checkKeyStore(), unlockWaitMs)) !== true) {
         return null;
       }
       try {
@@ -167,10 +167,10 @@ export const createSecrets = (
      * saves the value once it opens; until then it's only in memory.
      */
     set: async (key: string, value: string): Promise<void> => {
-      changed(key);
+      countChange(key);
       unsaved.set(key, value);
       const saving = (async () => {
-        const open = await keyStore();
+        const open = await checkKeyStore();
         if (unsaved.get(key) !== value) {
           return;
         }
@@ -185,14 +185,14 @@ export const createSecrets = (
           }
         }
       })();
-      if ((await within(saving, saveWaitMs)) === TIMED_OUT) {
+      if ((await waitWithin(saving, saveWaitMs)) === TIMED_OUT) {
         saving.catch((error: Error) =>
           console.error(`[secrets] not saved: ${error.message}`),
         );
       }
     },
     remove: async (key: string): Promise<void> => {
-      changed(key);
+      countChange(key);
       unsaved.delete(key);
       store.removeItem(DB, key);
     },

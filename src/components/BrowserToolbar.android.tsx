@@ -9,7 +9,7 @@ import { testID } from '@expo/ui/jetpack-compose/modifiers';
 import { iconDrawables } from 'assets/icons';
 import { systemIcons } from 'helpers/systemIcons';
 import {
-  browserToolbarItems,
+  buildBrowserToolbarItems,
   type BrowserToolbarProps,
 } from './BrowserToolbar.shared';
 import ThemedHost from 'components/ThemedHost';
@@ -28,7 +28,7 @@ const BrowserToolbar: React.FC<BrowserToolbarProps> = props => {
     <View style={[styles.container, { paddingBottom: insets.bottom + 12 }]}>
       <ThemedHost matchContents>
         <HorizontalFloatingToolbar>
-          {browserToolbarItems(props).map(item => (
+          {buildBrowserToolbarItems(props).map(item => (
             <IconButton
               key={item.icon}
               enabled={!item.disabled}

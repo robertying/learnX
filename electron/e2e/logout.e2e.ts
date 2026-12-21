@@ -4,8 +4,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from './fixtures.ts';
-import { exact } from './maestroEnv.ts';
-import { backToSettings, byId, openSettings, shown } from './steps.ts';
+import { matchExact } from './maestroEnv.ts';
+import { backToSettings, getById, openSettings, getShown } from './steps.ts';
 
 test('opens settings pages and logs out', async ({
   app,
@@ -17,22 +17,22 @@ test('opens settings pages and logs out', async ({
   await login();
   await openSettings(window);
 
-  await byId(window, 'settings-changelog').click();
+  await getById(window, 'settings-changelog').click();
   await expect(
-    shown(window.getByRole('heading', { name: exact('T_changelog') })),
+    getShown(window.getByRole('heading', { name: matchExact('T_changelog') })),
   ).toBeVisible();
   await backToSettings(window);
-  await byId(window, 'settings-about').click();
-  await expect(shown(window.getByText(/© \d+ Rui Ying/))).toBeVisible();
+  await getById(window, 'settings-about').click();
+  await expect(getShown(window.getByText(/© \d+ Rui Ying/))).toBeVisible();
   await backToSettings(window);
   // The window is named after Settings until logging out.
   const windowTitle = () =>
     app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].title);
   await expect.poll(windowTitle).toMatch(/. - learnX$/);
 
-  await byId(window, 'settings-logout').click();
-  await window.getByRole('button', { name: exact('T_logout') }).click();
-  await expect(byId(window, 'login-username')).toBeVisible();
+  await getById(window, 'settings-logout').click();
+  await window.getByRole('button', { name: matchExact('T_logout') }).click();
+  await expect(getById(window, 'login-username')).toBeVisible();
   // Named learnX again, not after Settings.
   await expect.poll(windowTitle).toBe('learnX');
 
@@ -43,7 +43,7 @@ test('opens settings pages and logs out', async ({
     )
     .toBe(false);
   const relaunched = await relaunch();
-  await expect(byId(relaunched.window, 'login-username')).toBeVisible();
+  await expect(getById(relaunched.window, 'login-username')).toBeVisible();
 });
 
 test('leaves the login page in the accessibility tree after logging out', async ({
@@ -55,17 +55,17 @@ test('leaves the login page in the accessibility tree after logging out', async 
   // it (web/FluentRoot).
   await login();
   await openSettings(window);
-  await byId(window, 'settings-logout').click();
+  await getById(window, 'settings-logout').click();
   await expect(window.locator('#root')).toHaveAttribute('aria-hidden', 'true');
-  await window.getByRole('button', { name: exact('T_logout') }).click();
+  await window.getByRole('button', { name: matchExact('T_logout') }).click();
   await expect(window.locator('#root')).not.toHaveAttribute(
     'aria-hidden',
     'true',
   );
   await expect(
-    window.getByRole('textbox', { name: exact('T_usernameOrId') }),
+    window.getByRole('textbox', { name: matchExact('T_usernameOrId') }),
   ).toBeVisible();
   await expect(
-    window.getByRole('button', { name: exact('T_login') }),
+    window.getByRole('button', { name: matchExact('T_login') }),
   ).toBeVisible();
 });

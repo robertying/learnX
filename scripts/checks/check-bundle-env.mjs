@@ -22,7 +22,7 @@ const MOCK_LOGIN = ['DUMMY_USERNAME', 'DUMMY_PASSWORD'];
  * @param {Record<string, string>} env
  * @returns {string[]}
  */
-export const bundleProblems = (code, env) => {
+export const findBundleProblems = (code, env) => {
   const problems = [];
   const absent = MOCK_LOGIN.filter(
     key => !env[key] || !code.includes(env[key]),
@@ -58,7 +58,7 @@ const main = () => {
   );
   let failed = false;
   for (const bundle of bundles) {
-    for (const problem of bundleProblems(readFileSync(bundle), env)) {
+    for (const problem of findBundleProblems(readFileSync(bundle), env)) {
       console.error(`${bundle} ${problem}`);
       failed = true;
     }

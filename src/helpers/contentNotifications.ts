@@ -2,10 +2,10 @@ import dayjs from 'dayjs';
 import { ContentDiff } from 'data/contentDiff';
 import { BookmarkType } from 'data/userData';
 import { Assignment, NotificationSettings } from 'data/types/state';
-import { deadlineDayTime, gradeLabel } from 'helpers/assignments';
+import { formatDeadlineDayTime, formatGrade } from 'helpers/assignments';
 import { formatDate, t } from 'helpers/i18n';
 import { ItemTarget } from 'helpers/openTarget';
-import { sameServerTime } from 'helpers/serverTime';
+import { isSameServerTime } from 'helpers/serverTime';
 import { hash, removeTags, truncate } from 'helpers/text';
 
 /** Items older than this aren't news, e.g. when an old course comes back. */
@@ -114,20 +114,21 @@ const formatTime = (time: string) => formatDate(time, 'shortDateTimeFormat');
 
 /** About two lines of a notice, as a preview. */
 const PREVIEW_LENGTH = 120;
-const preview = (html?: string) => truncate(removeTags(html), PREVIEW_LENGTH);
+const formatPreview = (html?: string) =>
+  truncate(removeTags(html), PREVIEW_LENGTH);
 
-const joined = (...parts: (string | null | undefined)[]) =>
+const joinParts = (...parts: (string | null | undefined)[]) =>
   parts.filter(Boolean).join(' · ');
 
 /**
  * What a deadline change says: the deadline when it moved, else the late
  * submission deadline, the only other time that counts as a deadline change.
  */
-const deadlineChange = (
+const describeDeadlineChange = (
   before: Assignment,
   after: Assignment,
 ): Pick<ContentItem, 'detail' | 'line'> => {
-  if (!sameServerTime(before.deadline, after.deadline)) {
+  if (!isSameServerTime(before.deadline, after.deadline)) {
     const date = formatTime(after.deadline);
     return {
       detail: t('notifyDeadlineMoved', {
@@ -140,7 +141,7 @@ const deadlineChange = (
   const late = after.lateSubmissionDeadline;
   if (!late) {
     const detail = t('notifyLateClosed');
-    return { detail, line: joined(after.title, detail) };
+    return { detail, line: joinParts(after.title, detail) };
   }
   const date = formatTime(late);
   return {
@@ -150,7 +151,7 @@ const deadlineChange = (
           before: formatTime(before.lateSubmissionDeadline),
         })
       : t('notifyLateUntil', { date }),
-    line: joined(after.title, t('notifyLateUntil', { date })),
+    line: joinParts(after.title, t('notifyLateUntil', { date })),
   };
 };
 
@@ -158,7 +159,7 @@ const deadlineChange = (
  * The key of a group assignment's submission. Submitting from this device
  * adds it to the notified keys, so only someone else's submission is news.
  */
-export const groupSubmittedKey = (assignmentId: string) =>
+export const getGroupSubmittedKey = (assignmentId: string) =>
   `group-submitted:${assignmentId}`;
 
 /**
@@ -172,9 +173,9 @@ export const pickContentItems = (
 ): ContentItem[] => {
   const { settings, notified } = context;
   const now = context.now ?? dayjs();
-  const recent = (time?: string) =>
+  const isRecent = (time?: string) =>
     !!time && dayjs(time).isAfter(now.subtract(RECENT_DAYS, 'day'));
-  const upcoming = (time?: string) => !!time && dayjs(time).isAfter(now);
+  const isUpcoming = (time?: string) => !!time && dayjs(time).isAfter(now);
   const hidden = new Set(context.hiddenCourses);
   const archived = {
     notice: new Set(context.archived.notice),
@@ -192,7 +193,9 @@ export const pickContentItems = (
       items.push(item);
     }
   };
-  const base = <T extends { id: string; courseId: string; courseName: string }>(
+  const buildBase = <
+    T extends { id: string; courseId: string; courseName: string },
+  >(
     kind: ContentKind,
     item: T,
   ) => ({
@@ -204,12 +207,12 @@ export const pickContentItems = (
 
   if (settings.notices) {
     for (const n of diff.notices.added) {
-      if (!n.hasRead && recent(n.publishTime)) {
+      if (!n.hasRead && isRecent(n.publishTime)) {
         add({
-          ...base('notices', n),
+          ...buildBase('notices', n),
           key: `notice:${n.id}`,
           title: n.title,
-          detail: preview(n.content),
+          detail: formatPreview(n.content),
           line: n.title,
         });
       }
@@ -217,12 +220,12 @@ export const pickContentItems = (
   }
   if (settings.files) {
     for (const f of diff.files.added) {
-      if (recent(f.uploadTime)) {
+      if (isRecent(f.uploadTime)) {
         add({
-          ...base('files', f),
+          ...buildBase('files', f),
           key: `file:${f.id}`,
           title: f.title,
-          detail: joined(f.fileType?.toUpperCase(), f.size),
+          detail: joinParts(f.fileType?.toUpperCase(), f.size),
           line: f.title,
         });
       }
@@ -231,34 +234,34 @@ export const pickContentItems = (
   if (settings.assignments) {
     // Assignments have no publish time; one still open is news.
     for (const a of diff.assignments.added) {
-      if (!a.submitted && upcoming(a.deadline)) {
-        const due = deadlineDayTime(a.deadline, now);
+      if (!a.submitted && isUpcoming(a.deadline)) {
+        const due = formatDeadlineDayTime(a.deadline, now);
         add({
-          ...base('assignments', a),
+          ...buildBase('assignments', a),
           key: `assignment:${a.id}`,
           title: a.title,
           detail: due,
-          line: joined(a.title, due),
+          line: joinParts(a.title, due),
         });
       }
     }
   }
   if (settings.grades) {
     for (const { after: a } of diff.assignments.graded) {
-      const label = gradeLabel(a);
+      const label = formatGrade(a);
       const grade = label && t('notifyGrade', { grade: label });
       add({
-        ...base('grades', a),
+        ...buildBase('grades', a),
         key: `graded:${a.id}:${a.grade ?? ''}:${a.gradeLevel ?? ''}`,
         title: a.title,
-        detail: joined(grade, preview(a.gradeContent)),
-        line: joined(a.title, grade),
+        detail: joinParts(grade, formatPreview(a.gradeContent)),
+        line: joinParts(a.title, grade),
       });
     }
     for (const { after: a } of diff.assignments.commented) {
-      const comment = preview(a.gradeContent);
+      const comment = formatPreview(a.gradeContent);
       add({
-        ...base('comments', a),
+        ...buildBase('comments', a),
         key: `comment:${a.id}:${hash(comment)}`,
         title: a.title,
         detail: comment,
@@ -268,12 +271,12 @@ export const pickContentItems = (
   }
   if (settings.deadlineChanges) {
     for (const { before, after: a } of diff.assignments.deadlineChanged) {
-      if (!a.submitted && upcoming(a.lateSubmissionDeadline ?? a.deadline)) {
+      if (!a.submitted && isUpcoming(a.lateSubmissionDeadline ?? a.deadline)) {
         add({
-          ...base('deadlineChanges', a),
+          ...buildBase('deadlineChanges', a),
           key: `deadline:${a.id}:${a.deadline}:${a.lateSubmissionDeadline ?? ''}`,
           title: a.title,
-          ...deadlineChange(before, a),
+          ...describeDeadlineChange(before, a),
         });
       }
     }
@@ -281,8 +284,8 @@ export const pickContentItems = (
   if (settings.groupSubmissions) {
     for (const { after: a } of diff.assignments.groupSubmitted) {
       add({
-        ...base('groupSubmissions', a),
-        key: groupSubmittedKey(a.id),
+        ...buildBase('groupSubmissions', a),
+        key: getGroupSubmittedKey(a.id),
         title: a.title,
         line: a.title,
       });
@@ -340,7 +343,7 @@ export const groupContentItems = (
         courses: new Set(rest.map(n => n.threadId)).size,
       }),
       body: rest
-        .map(n => joined(n.subtitle, n.kind && kindLabels[n.kind]()))
+        .map(n => joinParts(n.subtitle, n.kind && kindLabels[n.kind]()))
         .join('\n'),
       target: { type: rest[0].target.type },
       keys: rest.flatMap(n => n.keys),

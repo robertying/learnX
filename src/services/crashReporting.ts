@@ -3,7 +3,7 @@ import * as Updates from 'expo-updates';
 import Crashlytics, { type StackFrame } from 'modules/crashlytics';
 import { getCredentials, loadCredentials } from 'data/credentials';
 import { watchLoginFailures } from 'data/loginFailures';
-import { loginFailedEvent } from 'helpers/loginFailedEvent';
+import { buildLoginFailedEvent } from 'helpers/loginFailedEvent';
 import { isMockUser } from 'helpers/mock';
 
 // `at fn (file:line:column)`, `at fn (address at file:line:column)` (Hermes)
@@ -129,7 +129,7 @@ export function logEvent(
  * Which JS bundle is running: its update id, which names its source map, and
  * whether it is an over-the-air update or the one built into the app.
  */
-export const jsBundle = ({
+export const getJsBundle = ({
   updateId,
   isEmbeddedLaunch,
 }: Pick<typeof Updates, 'updateId' | 'isEmbeddedLaunch'>) => ({
@@ -145,19 +145,19 @@ export const jsBundle = ({
  */
 export async function logJsBundle() {
   await loadCredentials();
-  logEvent('js_bundle', jsBundle(Updates));
+  logEvent('js_bundle', getJsBundle(Updates));
 }
 
 /**
  * Sends a `login_failed` Analytics event for a login the server answered and
- * didn't let through (`loginFailedEvent`), so a change on the school's servers
+ * didn't let through (`buildLoginFailedEvent`), so a change on the school's servers
  * is seen when it starts. A failure with no thu-learn-lib reason (`UNKNOWN`)
  * came from something else on the way, which the event can't tell: it is also
  * reported to Crashlytics, with its message and stack. Not for `username`'s
  * login when that is the mock account, which fails on purpose.
  */
 export function logLoginFailed(error: unknown, username?: string | null) {
-  const event = loginFailedEvent(error);
+  const event = buildLoginFailedEvent(error);
   if (!event || isMockUser(username)) {
     return;
   }
@@ -186,7 +186,7 @@ export function installGlobalErrorHandler() {
   const defaultHandler = ErrorUtils.getGlobalHandler();
   setCustomKey('js_fatal', 'false');
   // Which JS bundle is running, whose source map decodes the report's frames.
-  setCustomKey('js_bundle', jsBundle(Updates).update_id);
+  setCustomKey('js_bundle', getJsBundle(Updates).update_id);
   ErrorUtils.setGlobalHandler((error, isFatal) => {
     if (isFatal) {
       setCustomKey('js_fatal', 'true');
@@ -232,7 +232,7 @@ export function installRejectionTracker() {
 
 type State = NavigationState | PartialState<NavigationState>;
 
-const currentRouteName = (state: State | undefined): string | undefined => {
+const getCurrentRouteName = (state: State | undefined): string | undefined => {
   let route: State['routes'][number] | undefined;
   while (state) {
     route = state.routes[state.index ?? state.routes.length - 1];
@@ -246,7 +246,7 @@ const currentRouteName = (state: State | undefined): string | undefined => {
  * container. For their `onStateChange`.
  */
 export function trackScreen(state: NavigationState | undefined) {
-  const name = currentRouteName(state);
+  const name = getCurrentRouteName(state);
   if (name) {
     setCustomKey('screen', name);
   }

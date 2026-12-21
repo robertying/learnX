@@ -31,7 +31,7 @@ export const CONTENT_SECURITY_POLICY = [
  * @param webDir an absolute path
  * @param pathname the URL's, percent-encoded
  */
-export const webFileOf = (webDir: string, pathname: string): string => {
+export const resolveWebFile = (webDir: string, pathname: string): string => {
   let file;
   try {
     file = path.join(webDir, decodeURIComponent(pathname));
@@ -71,7 +71,7 @@ export const createServeApp =
       return new Response('Not found', { status: 404 });
     }
     const response = await fetchFile(
-      pathToFileURL(webFileOf(webDir, pathname)).toString(),
+      pathToFileURL(resolveWebFile(webDir, pathname)).toString(),
     );
     const headers = new Headers(response.headers);
     headers.set('Content-Security-Policy', CONTENT_SECURITY_POLICY);
@@ -83,7 +83,7 @@ export const createServeApp =
  * frame on app://learnx/, never a web view it shows or a frame in it.
  * Throws for anything else.
  */
-export const fromApp = (
+export const assertFromApp = (
   event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent,
 ): void => {
   if (

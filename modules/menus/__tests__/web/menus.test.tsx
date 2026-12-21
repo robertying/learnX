@@ -4,7 +4,11 @@ import {
   uninstallBridge,
 } from 'test-utils/mocks/electronBridge';
 import FluentRoot from 'web/FluentRoot';
-import { commandForKey, ContextMenuView, Menus } from 'modules/menus/index.web';
+import {
+  getCommandForKey,
+  ContextMenuView,
+  Menus,
+} from 'modules/menus/index.web';
 import type { BridgeShortcutKey } from 'web/bridge';
 import { isAppShortcut } from '../../../../electron/shortcuts';
 
@@ -26,7 +30,7 @@ describe('commands', () => {
     [{ key: 'ArrowDown' }, null],
   ])('maps %j to %s', (key, command) => {
     expect(
-      commandForKey({
+      getCommandForKey({
         ctrlKey: false,
         metaKey: false,
         altKey: false,
@@ -126,7 +130,7 @@ describe('commands', () => {
       ),
     ),
   )('takes %j from a web view exactly when it is a command but Esc', key => {
-    const command = commandForKey(key);
+    const command = getCommandForKey(key);
     expect(
       isAppShortcut({
         type: 'keyDown',

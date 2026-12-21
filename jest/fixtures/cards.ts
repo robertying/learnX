@@ -5,10 +5,10 @@ import type { Assignment, Course, File, Notice } from 'data/types/state';
 
 export const NOW = new Date('2026-03-10T12:00:00+08:00');
 
-export const daysFromNow = (days: number) =>
+export const formatDaysFromNow = (days: number) =>
   dayjs(NOW).add(days, 'day').toISOString();
 
-export const notice = (overrides: Partial<Notice> = {}) =>
+export const makeNotice = (overrides: Partial<Notice> = {}) =>
   ({
     id: 'n1',
     courseId: 'c1',
@@ -17,13 +17,13 @@ export const notice = (overrides: Partial<Notice> = {}) =>
     title: 'Midterm room change',
     content: '<p>Moved to <b>Room&nbsp;101</b></p>',
     publisher: 'TA Wang',
-    publishTime: daysFromNow(-2),
+    publishTime: formatDaysFromNow(-2),
     markedImportant: false,
     hasRead: true,
     ...overrides,
   }) as Notice;
 
-export const assignment = (overrides: Partial<Assignment> = {}) =>
+export const makeAssignment = (overrides: Partial<Assignment> = {}) =>
   ({
     id: 'a1',
     courseId: 'c1',
@@ -31,13 +31,13 @@ export const assignment = (overrides: Partial<Assignment> = {}) =>
     courseTeacherName: 'Prof. Li',
     title: 'Problem set 3',
     description: '<p>Chapters 4 &amp; 5</p>',
-    deadline: daysFromNow(3),
+    deadline: formatDaysFromNow(3),
     submitted: false,
     graded: false,
     ...overrides,
   }) as Assignment;
 
-export const file = (overrides: Partial<File> = {}) =>
+export const makeFile = (overrides: Partial<File> = {}) =>
   ({
     id: 'f1',
     courseId: 'c1',
@@ -49,7 +49,7 @@ export const file = (overrides: Partial<File> = {}) =>
     fileType: 'pdf',
     markedImportant: false,
     isNew: false,
-    uploadTime: daysFromNow(-1),
+    uploadTime: formatDaysFromNow(-1),
     category: { id: 'cat', title: 'Slides' },
     ...overrides,
   }) as File;

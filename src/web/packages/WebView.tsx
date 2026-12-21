@@ -14,7 +14,7 @@ import type {
   WebViewSourceHtml,
   WebViewSourceUri,
 } from 'react-native-webview/lib/WebViewTypes';
-import { bridge, type WebviewLoadRequest } from 'web/bridge';
+import { getBridge, type WebviewLoadRequest } from 'web/bridge';
 import WebviewTag from 'web/webviewTag';
 import FilePreview from 'web/FilePreview';
 import webviewPartition from 'constants/webviewPartition.json';
@@ -89,7 +89,7 @@ export const WEBVIEW_EVENTS = [
 ] as const;
 
 /** Whether the web view has attached: its methods throw until then. */
-const attached = (view: WebviewElement | null): view is WebviewElement => {
+const isAttached = (view: WebviewElement | null): view is WebviewElement => {
   try {
     view?.getWebContentsId();
     return !!view;
@@ -99,10 +99,10 @@ const attached = (view: WebviewElement | null): view is WebviewElement => {
 };
 
 /** What the web view shows now, for an event's `nativeEvent`. */
-export const navigationStateOf = (
+export const getNavigationState = (
   view: WebviewElement | null,
 ): WebViewNavigation => {
-  const shown = attached(view) ? view : null;
+  const shown = isAttached(view) ? view : null;
   return {
     url: shown?.getURL() ?? '',
     title: shown?.getTitle() ?? '',
@@ -130,7 +130,7 @@ export const matchesOriginWhitelist = (url: string, whitelist: string[]) =>
  * Headers for a URI source as Electron's `extraHeaders`. `Cookie` is left
  * out: the web view already sends the session's own.
  */
-export const extraHeadersOf = (headers: Record<string, string> = {}) =>
+export const formatExtraHeaders = (headers: Record<string, string> = {}) =>
   Object.entries(headers)
     .filter(([name]) => name.toLowerCase() !== 'cookie')
     .map(([name, value]) => `${name}: ${value}\n`)
@@ -156,7 +156,7 @@ export const loadSource = (view: WebviewElement, source?: WebViewSource) => {
   const { uri, headers } = (source ?? {}) as Partial<WebViewSourceUri>;
   if (html !== undefined) {
     const dataUrl = `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
-    const asDataUrl = () =>
+    const loadAsDataUrl = () =>
       view
         .loadURL(dataUrl, { baseURLForDataURL: baseUrl || 'about:blank' })
         .catch(() => {});
@@ -165,19 +165,19 @@ export const loadSource = (view: WebviewElement, source?: WebViewSource) => {
       baseUrl &&
       /^https?:/i.test(baseUrl)
     ) {
-      void bridge()
+      void getBridge()
         .webviews.loadHtml(view.getWebContentsId(), html, baseUrl)
         .catch(() => false)
         .then(loaded => {
           if (!loaded) {
-            void asDataUrl();
+            void loadAsDataUrl();
           }
         });
     } else {
-      void asDataUrl();
+      void loadAsDataUrl();
     }
   } else if (uri && /^https?:/i.test(uri)) {
-    const extraHeaders = extraHeadersOf(
+    const extraHeaders = formatExtraHeaders(
       headers as Record<string, string> | undefined,
     );
     view
@@ -208,7 +208,7 @@ export const handleWebviewEvent = (
   view: WebviewElement | null,
   props: EventProps,
 ) => {
-  const nativeEvent = navigationStateOf(view);
+  const nativeEvent = getNavigationState(view);
   if (
     (!nativeEvent.url || nativeEvent.url === 'about:blank') &&
     event.type !== 'ipc-message'
@@ -216,18 +216,18 @@ export const handleWebviewEvent = (
     return;
   }
   const synthetic = { nativeEvent } as never;
-  const progress = (value: number) =>
+  const buildProgressEvent = (value: number) =>
     ({ nativeEvent: { ...nativeEvent, progress: value } }) as never;
   switch (event.type) {
     case 'did-start-loading':
       props.onLoadStart?.(synthetic);
-      props.onLoadProgress?.(progress(0.1));
+      props.onLoadProgress?.(buildProgressEvent(0.1));
       break;
     case 'did-finish-load':
       props.onLoad?.(synthetic);
       break;
     case 'did-stop-loading':
-      props.onLoadProgress?.(progress(1));
+      props.onLoadProgress?.(buildProgressEvent(1));
       props.onLoadEnd?.(synthetic);
       props.onNavigationStateChange?.(nativeEvent);
       break;
@@ -297,7 +297,7 @@ const answerLoads = () => {
     return;
   }
   answering = true;
-  bridge().webviews.onAsk(request => {
+  getBridge().webviews.onAsk(request => {
     const handler = loadHandlers.get(request.guestId);
     let allow = false;
     try {
@@ -305,7 +305,7 @@ const answerLoads = () => {
     } catch (error) {
       console.warn(`Deciding on a load failed: ${String(error)}`);
     }
-    bridge().webviews.answer(request.requestId, allow);
+    getBridge().webviews.answer(request.requestId, allow);
   });
 };
 
@@ -332,14 +332,14 @@ export const connectWebview = (
   let guestId: number | null = null;
   let connected = true;
   const attach = () => {
-    if (guestId !== null || !attached(view)) {
+    if (guestId !== null || !isAttached(view)) {
       return;
     }
     const id = view.getWebContentsId();
     guestId = id;
     answerLoads();
     loadHandlers.set(id, shouldStart);
-    void bridge()
+    void getBridge()
       .webviews.configure(id, scripts())
       .then(configured => {
         if (configured && connected) {
@@ -411,7 +411,7 @@ const WebPage: React.FC<Props> = ({
     (request: WebviewLoadRequest) =>
       matchesOriginWhitelist(request.url, originWhitelist) &&
       (onShouldStartLoadWithRequest?.({
-        ...navigationStateOf(element.current),
+        ...getNavigationState(element.current),
         url: request.url,
         isTopFrame: request.isTopFrame,
         mainDocumentURL: request.url,
@@ -424,7 +424,7 @@ const WebPage: React.FC<Props> = ({
   const handleEvent = useEffectEvent((event: Event) =>
     handleWebviewEvent(event, element.current, eventProps),
   );
-  const scripts = useEffectEvent(() => ({
+  const getScripts = useEffectEvent(() => ({
     before: injectedJavaScriptBeforeContentLoaded,
     after: injectedJavaScript,
   }));
@@ -435,7 +435,7 @@ const WebPage: React.FC<Props> = ({
       ? connectWebview(view, {
           shouldStart,
           handleEvent,
-          scripts,
+          scripts: getScripts,
           onReady: id => setGuest({ id }),
         })
       : undefined;
@@ -444,7 +444,7 @@ const WebPage: React.FC<Props> = ({
   // Later script changes apply from the next load on, as on the phone.
   useEffect(() => {
     if (guest) {
-      void bridge().webviews.configure(guest.id, {
+      void getBridge().webviews.configure(guest.id, {
         before: injectedJavaScriptBeforeContentLoaded,
         after: injectedJavaScript,
       });

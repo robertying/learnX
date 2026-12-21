@@ -4,7 +4,7 @@ import {
   Text,
 } from '@expo/ui/jetpack-compose';
 import { useMaterialTheme } from 'theme';
-import { percentLabel } from 'helpers/progress';
+import { formatPercent } from 'helpers/progress';
 import type { SpinnerProps } from './Spinner.shared';
 import ThemedHost from 'components/ThemedHost';
 
@@ -14,7 +14,7 @@ import ThemedHost from 'components/ThemedHost';
  */
 const Spinner: React.FC<SpinnerProps> = ({ progress, style }) => {
   const theme = useMaterialTheme();
-  const label = percentLabel(progress);
+  const label = formatPercent(progress);
 
   return (
     <ThemedHost matchContents style={style}>

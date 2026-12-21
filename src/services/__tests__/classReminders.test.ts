@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import {
   cancelClassReminders,
-  classReminderContent,
+  buildClassReminderContent,
   MAX_CLASS_REMINDERS,
   planClassReminders,
   syncClassReminders,
@@ -84,10 +84,10 @@ describe('planClassReminders', () => {
   });
 });
 
-describe('classReminderContent', () => {
+describe('buildClassReminderContent', () => {
   it('says the course, then when and where', () => {
     const start = new Date(2026, 10, 9, 9, 50).valueOf();
-    expect(classReminderContent(upcoming('a', 0, { start }))).toEqual({
+    expect(buildClassReminderContent(upcoming('a', 0, { start }))).toEqual({
       title: 'Class Reminder',
       subtitle: 'Course a',
       body: '09:50 · Room 101',
@@ -96,11 +96,11 @@ describe('classReminderContent', () => {
       interruptionLevel: 'timeSensitive',
     });
     expect(
-      classReminderContent(upcoming('a', 0, { start, location: '' })).body,
+      buildClassReminderContent(upcoming('a', 0, { start, location: '' })).body,
     ).toBe('09:50');
     // Today, when the class matches no course.
     expect(
-      classReminderContent(upcoming('a', 0, { courseId: undefined })).data,
+      buildClassReminderContent(upcoming('a', 0, { courseId: undefined })).data,
     ).toEqual({ type: 'today' });
   });
 
@@ -108,7 +108,7 @@ describe('classReminderContent', () => {
     const start = new Date(2026, 10, 9, 9, 50).valueOf();
     // Los Angeles (UTC-8)
     jest.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(480);
-    expect(classReminderContent(upcoming('a', 0, { start })).body).toBe(
+    expect(buildClassReminderContent(upcoming('a', 0, { start })).body).toBe(
       '09:50 Beijing Time · Room 101',
     );
   });

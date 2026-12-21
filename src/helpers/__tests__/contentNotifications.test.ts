@@ -6,7 +6,7 @@ import { mockAssignments, mockFiles, mockNotices } from 'data/mock';
 import { Assignment, File, Notice } from 'data/types/state';
 import {
   groupContentItems,
-  groupSubmittedKey,
+  getGroupSubmittedKey,
   PickContext,
   pickContentItems,
 } from 'helpers/contentNotifications';
@@ -285,7 +285,7 @@ describe('pickContentItems', () => {
     expect(items).toEqual([
       expect.objectContaining({
         kind: 'groupSubmissions',
-        key: groupSubmittedKey('a'),
+        key: getGroupSubmittedKey('a'),
         title: 'Assignment a',
         line: 'Assignment a',
       }),
@@ -295,7 +295,7 @@ describe('pickContentItems', () => {
         diff,
         context({
           settings: { ...allOn, groupSubmissions: true },
-          notified: new Set([groupSubmittedKey('a')]),
+          notified: new Set([getGroupSubmittedKey('a')]),
         }),
       ),
     ).toEqual([]);

@@ -21,7 +21,7 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { electronExecutable, outDir } from './electronApp.ts';
+import { getElectronExecutable, outDir } from './electronApp.ts';
 import { exportWeb } from './webExport.ts';
 
 const electronDir = import.meta.dirname;
@@ -39,7 +39,7 @@ if (!values['skip-export']) {
   exportWeb(webDir);
 }
 
-const electron = electronExecutable();
+const electron = getElectronExecutable();
 // Linux: the downloaded Electron's chrome-sandbox isn't setuid root, and
 // Ubuntu 24.04 and later block the user namespaces Chromium's sandbox uses
 // otherwise, so a dev run would abort. Dev runs only: the .deb installs an

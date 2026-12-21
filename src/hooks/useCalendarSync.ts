@@ -14,7 +14,7 @@ import {
 import { refreshSurfaces } from 'services/surfaces';
 import { t } from 'helpers/i18n';
 import { isApple } from 'helpers/platform';
-import { defaultCalendarRange } from 'helpers/calendar/range';
+import { getDefaultCalendarRange } from 'helpers/calendar/range';
 
 const show = (message?: ToastMessage) => {
   if (message) {
@@ -54,10 +54,10 @@ export const useCourseScheduleSync = () => {
   };
   const [pickerOpen, setPickerOpen] = useState(false);
   const [startDate, setStartDate] = useState<Date | undefined>(() =>
-    defaultCalendarRange().start.toDate(),
+    getDefaultCalendarRange().start.toDate(),
   );
   const [endDate, setEndDate] = useState<Date | undefined>(() =>
-    defaultCalendarRange().end.toDate(),
+    getDefaultCalendarRange().end.toDate(),
   );
 
   const sync = async (start?: Date, end?: Date) => {
@@ -163,7 +163,7 @@ export const useCalendarExportRange = () => {
   const [range, setRange] = useState<{ startDate: Date; endDate: Date }>();
 
   const openPicker = () => {
-    const { start, end } = defaultCalendarRange();
+    const { start, end } = getDefaultCalendarRange();
     setRange({ startDate: start.toDate(), endDate: end.toDate() });
   };
 

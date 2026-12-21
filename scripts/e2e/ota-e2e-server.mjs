@@ -59,7 +59,7 @@ const sha256 = data => createHash('sha256').update(data).digest('base64url');
 const md5 = data => createHash('md5').update(data).digest('hex');
 
 /** A UUID made from a hash, so the same bundle is always the same update. */
-const uuidFrom = hex =>
+const toUuid = hex =>
   `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 
 /**
@@ -72,7 +72,7 @@ export const loadUpdate = (dist, platform, createdAt) => {
   );
   const { bundle, assets } = metadata.fileMetadata[platform];
   const files = new Map();
-  const asset = (path, ext, contentType) => {
+  const addAsset = (path, ext, contentType) => {
     const data = readFileSync(join(dist, path));
     const urlPath = `/assets/${path}`;
     files.set(urlPath, { data, contentType });
@@ -84,15 +84,15 @@ export const loadUpdate = (dist, platform, createdAt) => {
       url: urlPath,
     };
   };
-  const launchAsset = asset(bundle, '.bundle', 'application/javascript');
+  const launchAsset = addAsset(bundle, '.bundle', 'application/javascript');
   return {
     manifest: {
-      id: uuidFrom(createHash('sha256').update(launchAsset.hash).digest('hex')),
+      id: toUuid(createHash('sha256').update(launchAsset.hash).digest('hex')),
       createdAt,
       runtimeVersion: RUNTIME_VERSION,
       launchAsset,
       assets: assets.map(({ path, ext }) =>
-        asset(
+        addAsset(
           path,
           `.${ext}`,
           contentTypes[`.${ext}`] ?? 'application/octet-stream',
@@ -106,17 +106,17 @@ export const loadUpdate = (dist, platform, createdAt) => {
 };
 
 /** The `expo-signature` header value for `body`. */
-export const signature = (body, privateKey) =>
+export const signBody = (body, privateKey) =>
   `sig="${sign('sha256', Buffer.from(body), privateKey).toString('base64')}", keyid="main"`;
 
 /** A multipart/mixed body with one signed JSON part and the extensions part. */
-export const multipart = (name, json, privateKey) => {
+export const buildMultipart = (name, json, privateKey) => {
   const boundary = `learnx-e2e-${md5(json)}`;
-  const part = (partName, body, headers = '') =>
+  const buildPart = (partName, body, headers = '') =>
     `--${boundary}\r\ncontent-type: application/json; charset=utf-8\r\ncontent-disposition: form-data; name="${partName}"\r\n${headers}\r\n${body}\r\n`;
   const body =
-    part(name, json, `expo-signature: ${signature(json, privateKey)}\r\n`) +
-    part('extensions', JSON.stringify({ assetRequestHeaders: {} })) +
+    buildPart(name, json, `expo-signature: ${signBody(json, privateKey)}\r\n`) +
+    buildPart('extensions', JSON.stringify({ assetRequestHeaders: {} })) +
     `--${boundary}--\r\n`;
   return { boundary, body };
 };
@@ -157,7 +157,7 @@ export const respond = ({ mode, platform, headers, update, origin, keys }) => {
       assets: update.manifest.assets.map(withUrl),
     });
   }
-  const { boundary, body } = multipart(
+  const { boundary, body } = buildMultipart(
     name,
     json,
     mode === 'badsig' ? keys.untrusted : keys.trusted,
@@ -258,7 +258,7 @@ const main = () => {
   let mode = 'update';
   const counts = { manifest: 0, bundle: 0 };
   const waiters = new Set();
-  const currentStatus = () => ({
+  const getStatus = () => ({
     id: update.manifest.id,
     mode,
     manifestRequests: counts.manifest,
@@ -281,14 +281,14 @@ const main = () => {
       return send(
         200,
         { 'content-type': 'application/json' },
-        JSON.stringify(currentStatus()),
+        JSON.stringify(getStatus()),
       );
     }
     const sendStatus = () =>
       send(
         200,
         { 'content-type': 'application/json' },
-        JSON.stringify(currentStatus()),
+        JSON.stringify(getStatus()),
       );
     if (url.pathname === '/status') {
       return sendStatus();

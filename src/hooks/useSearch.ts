@@ -4,7 +4,7 @@ import Fuse, { IFuseOptions } from 'fuse.js';
 import { Assignment, File, Notice } from 'data/types/state';
 import {
   hasHan,
-  queryWords,
+  splitQuery,
   SearchHit,
   SearchSpec,
   SearchTier,
@@ -69,7 +69,7 @@ const fileSpec: SearchSpec<File> = {
  * against the closest stretch of a field. Bodies are left out: long text
  * holds a near match for almost any word.
  */
-const fuzzyOptions = <T>(spec: SearchSpec<T>): IFuseOptions<T> => ({
+const buildFuzzyOptions = <T>(spec: SearchSpec<T>): IFuseOptions<T> => ({
   keys: spec.fields
     .filter(field => field.tier !== SearchTier.Body)
     .map((field, i) => ({
@@ -87,8 +87,8 @@ const fuzzyOptions = <T>(spec: SearchSpec<T>): IFuseOptions<T> => ({
 });
 
 /** Whether a query may have a typo the fuzzy pass could fix. */
-const fuzzyQuery = (query: string) =>
-  !hasHan(query) && queryWords(query).some(word => word.length >= 4);
+const isFuzzyQuery = (query: string) =>
+  !hasHan(query) && splitQuery(query).some(word => word.length >= 4);
 
 export type SearchKind = 'notice' | 'assignment' | 'file';
 
@@ -121,7 +121,7 @@ const noResults: SearchResults = {
   topHits: [],
 };
 
-const items = <T>(hits: SearchHit<T>[]) => hits.map(({ item }) => item);
+const getItems = <T>(hits: SearchHit<T>[]) => hits.map(({ item }) => item);
 
 /** The ids of the items needing attention, of each kind, for one query. */
 interface Attention {
@@ -131,7 +131,7 @@ interface Attention {
   file: Set<string>;
 }
 
-const idsNeedingAttention = <T extends { id: string }>(
+const findIdsNeedingAttention = <T extends { id: string }>(
   list: readonly T[],
   spec: SearchSpec<T>,
   now: number,
@@ -166,20 +166,20 @@ export default function useSearch(
   // What needs attention as the query was made: opening a result marks it
   // read (or seen), and ranking by the live state would move it down the
   // list behind the one coming back to it. A new query ranks afresh.
-  const attentionNow = (): Attention => ({
+  const getAttention = (): Attention => ({
     query: deferredQuery,
-    notice: idsNeedingAttention(notices, noticeSpec, now),
-    assignment: idsNeedingAttention(assignments, assignmentSpec, now),
-    file: idsNeedingAttention(files, fileSpec, now),
+    notice: findIdsNeedingAttention(notices, noticeSpec, now),
+    assignment: findIdsNeedingAttention(assignments, assignmentSpec, now),
+    file: findIdsNeedingAttention(files, fileSpec, now),
   });
-  const [savedAttention, setSavedAttention] = useState(attentionNow);
+  const [savedAttention, setSavedAttention] = useState(getAttention);
   let attention = savedAttention;
   if (attention.query !== deferredQuery) {
-    attention = attentionNow();
+    attention = getAttention();
     setSavedAttention(attention);
   }
 
-  const words = queryWords(deferredQuery);
+  const words = splitQuery(deferredQuery);
   if (!words.length) {
     return noResults;
   }
@@ -218,24 +218,24 @@ export default function useSearch(
       .map(({ kind, item }) => ({ kind, item }) as TopHit);
     return {
       words,
-      notices: items(hits.notice),
-      assignments: items(hits.assignment),
-      files: items(hits.file),
+      notices: getItems(hits.notice),
+      assignments: getItems(hits.assignment),
+      files: getItems(hits.file),
       topHits,
     };
   }
-  if (!fuzzyQuery(deferredQuery)) {
+  if (!isFuzzyQuery(deferredQuery)) {
     return { ...noResults, words };
   }
-  const fuzzy = <T>(list: T[], spec: SearchSpec<T>) =>
-    new Fuse(list, fuzzyOptions(spec))
+  const searchFuzzily = <T>(list: T[], spec: SearchSpec<T>) =>
+    new Fuse(list, buildFuzzyOptions(spec))
       .search(deferredQuery)
       .map(result => result.item);
   return {
     words,
-    notices: fuzzy(notices, noticeSpec),
-    assignments: fuzzy(assignments, assignmentSpec),
-    files: fuzzy(files, fileSpec),
+    notices: searchFuzzily(notices, noticeSpec),
+    assignments: searchFuzzily(assignments, assignmentSpec),
+    files: searchFuzzily(files, fileSpec),
     topHits: [],
   };
 }

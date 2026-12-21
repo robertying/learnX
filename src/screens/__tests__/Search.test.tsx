@@ -13,7 +13,7 @@ import * as navigationOptions from 'navigation/options';
 import Search from 'screens/Search';
 import { resetUserData, setArchived, setCourseHidden } from 'data/userData';
 import { fireLayout } from 'test-utils/layout';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 const mockNotices: Notice[] = [
   {
@@ -76,7 +76,7 @@ const setup = async (query?: string, parent?: object) => {
   };
   await render(
     <Search
-      {...screenProps({
+      {...buildScreenProps({
         navigation,
         route: { key: 'Search', name: 'Search', params: { query } },
       })}
@@ -130,7 +130,7 @@ describe('Search', () => {
     };
     await render(
       <Search
-        {...screenProps({
+        {...buildScreenProps({
           navigation,
           route: { key: 'Search', name: 'Search', params: { query: 'mid' } },
         })}

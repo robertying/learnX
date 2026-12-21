@@ -30,7 +30,7 @@ const maxFontSizeMultiplier = 1.3;
  * tall, so their middles line up with the back button's and the search
  * field's.
  */
-export const headerBarHeight = () => (isAndroid() ? 64 : 44);
+export const getHeaderBarHeight = () => (isAndroid() ? 64 : 44);
 
 const HeaderTitle: React.FC<HeaderTitleProps> = ({
   title,
@@ -45,7 +45,7 @@ const HeaderTitle: React.FC<HeaderTitleProps> = ({
     <View
       style={{
         maxWidth: isAndroid() && !isWide ? 250 : undefined,
-        height: headerBarHeight(),
+        height: getHeaderBarHeight(),
         justifyContent: 'center',
         alignItems: isAndroid() ? 'flex-start' : 'center',
       }}

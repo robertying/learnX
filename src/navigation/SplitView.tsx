@@ -15,7 +15,7 @@ import {
 import type { DetailNavigationContainerRef, DetailStackParams } from './types';
 import SplitSizes from 'constants/SplitSizes';
 import useInert from 'hooks/useInert';
-import { saveMasterWidth, savedMasterWidth } from './paneLayout';
+import { saveMasterWidth, getSavedMasterWidth } from './paneLayout';
 import { useRootNavigation } from './rootNavigation';
 import SplitDivider from './SplitDivider';
 import useBackKeys from './useBackKeys';
@@ -193,7 +193,7 @@ const SplitViewProvider: React.FC<React.PropsWithChildren<SplitViewProps>> = ({
   // The list column's width: the user's (in the Electron app, which drags
   // it), narrowed while the window leaves the detail column too little room.
   const [chosenWidth, setChosenWidth] = useState(
-    () => savedMasterWidth() ?? SplitSizes.masterWidth,
+    () => getSavedMasterWidth() ?? SplitSizes.masterWidth,
   );
   const [rootWidth, setRootWidth] = useState<number | null>(null);
   const maxMasterWidth = Math.max(

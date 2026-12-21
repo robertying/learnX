@@ -3,17 +3,17 @@
  * first character starts an extension: a leading dot (`.bashrc`) starts a
  * hidden name.
  */
-const extensionDot = (filename: string) => filename.lastIndexOf('.');
+const findExtensionDot = (filename: string) => filename.lastIndexOf('.');
 
 /** Text after the last dot; empty when the name has no extension */
 export const getExtension = (filename: string) => {
-  const dot = extensionDot(filename);
+  const dot = findExtensionDot(filename);
   return dot > 0 ? filename.slice(dot + 1) : '';
 };
 
 /** The name without its last extension */
 export const stripExtension = (filename: string) => {
-  const dot = extensionDot(filename);
+  const dot = findExtensionDot(filename);
   return dot > 0 ? filename.slice(0, dot) : filename;
 };
 
@@ -79,7 +79,7 @@ export const sanitizeFileName = (name: string, suffix = '') => {
  * safe by `sanitizeFileName`. Every place that names a file on disk from server
  * data goes through this or `sanitizeFileName`, never a hand-built string.
  */
-export const fileNameOf = ({
+export const getFileName = ({
   title,
   fileType,
 }: {
@@ -109,7 +109,7 @@ export const formatFileSize = (bytes: number) => {
  * number. Bytes alone ("512B", a picked file's) show as `formatFileSize` does;
  * anything else as it is.
  */
-export const displayFileSize = (size: string) => {
+export const formatServerFileSize = (size: string) => {
   const match = /^\s*(\d+(?:\.\d+)?)\s*([KMGT]?)i?B?\s*$/i.exec(size);
   if (!match) {
     return size;

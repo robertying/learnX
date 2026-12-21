@@ -12,11 +12,11 @@ import {
 import { Assignment } from 'data/types/state';
 import type { PickedAttachment } from 'data/submissionDrafts';
 import { getUserData } from 'data/userData';
-import { groupSubmittedKey } from 'helpers/contentNotifications';
+import { getGroupSubmittedKey } from 'helpers/contentNotifications';
 import { isLocaleChinese, t } from 'helpers/i18n';
 import { removePickedCopy } from 'services/files/picked';
 import {
-  defaultAttachmentName,
+  getDefaultAttachmentName,
   sendSubmission,
   uploadAttachment,
 } from 'services/submission';
@@ -36,8 +36,8 @@ export const useAttachmentPicker = (
 
   const [picked, setPicked] = useState<PickedAttachment | null>(initialPicked);
 
-  const defaultName = (mimeType?: string | null) =>
-    defaultAttachmentName(title, mimeType, isLocaleChinese());
+  const getDefaultName = (mimeType?: string | null) =>
+    getDefaultAttachmentName(title, mimeType, isLocaleChinese());
 
   const pickDocument = async () => {
     const result = await DocumentPicker.getDocumentAsync({
@@ -55,7 +55,7 @@ export const useAttachmentPicker = (
     setPicked({
       uri: file.uri,
       type: file.mimeType ?? null,
-      name: file.name ?? defaultName(file.mimeType),
+      name: file.name ?? getDefaultName(file.mimeType),
       size: file.size,
     });
   };
@@ -77,7 +77,7 @@ export const useAttachmentPicker = (
     setPicked({
       uri: photo.uri,
       type: photo.mimeType ?? null,
-      name: defaultName(photo.mimeType),
+      name: getDefaultName(photo.mimeType),
       size: photo.fileSize,
     });
   };
@@ -95,7 +95,7 @@ export const useAttachmentPicker = (
     setPicked({
       uri: pendingAssignmentData.data,
       type: pendingAssignmentData.mimeType,
-      name: defaultName(pendingAssignmentData.mimeType),
+      name: getDefaultName(pendingAssignmentData.mimeType),
     });
   }
   useEffect(() => {
@@ -170,7 +170,7 @@ export const useSubmitAssignment = (
     }
 
     // Submitted here, so a sync doesn't say the group submitted it.
-    addNotifiedKeys([groupSubmittedKey(assignment.id)]);
+    addNotifiedKeys([getGroupSubmittedKey(assignment.id)]);
     // Its own semester's list, also when it's from an earlier semester than
     // the one shown.
     const semesterId =

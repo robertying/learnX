@@ -1,7 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { semesterWeek } from '@robertying/thu-learn-lib';
-import { coursesQuery, schoolSemesterQuery } from 'data/queries';
+import { buildCoursesQuery, schoolSemesterQuery } from 'data/queries';
 import { forgetQueries, queryClient } from 'data/queryClient';
 import { queryKeys } from 'data/queryKeys';
 import { useLoggedIn } from 'data/auth';
@@ -14,11 +14,11 @@ import { Course } from 'data/types/state';
 import {
   CalendarClass,
   ClassSession,
-  sessionsFromCalendar,
-  sessionsFromCourses,
+  buildSessionsFromCalendar,
+  buildSessionsFromCourses,
   startOfWeek,
 } from 'helpers/schedule';
-import { beijingDate } from 'helpers/serverTime';
+import { formatBeijingDate } from 'helpers/serverTime';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -59,8 +59,8 @@ const fetchCalendar = async (
 };
 
 /** The Monday (YYYY-MM-DD) of the Beijing week under way at `now`. */
-export const currentWeekStart = (now = Date.now()) =>
-  startOfWeek(beijingDate(now)).format('YYYY-MM-DD');
+export const getCurrentWeekStart = (now = Date.now()) =>
+  startOfWeek(formatBeijingDate(now)).format('YYYY-MM-DD');
 
 /**
  * Forgets the saved timetable weeks that ended before this one, of either
@@ -68,7 +68,7 @@ export const currentWeekStart = (now = Date.now()) =>
  * this week and later ones, and Sync fetches the days it writes afresh.
  */
 const forgetPastWeeks = (now = Date.now()) => {
-  const thisWeek = currentWeekStart(now);
+  const thisWeek = getCurrentWeekStart(now);
   forgetQueries(
     key =>
       key[0] === queryKeys.calendarAll[0] &&
@@ -83,7 +83,7 @@ const forgetPastWeeks = (now = Date.now()) => {
  * Each week fetched drops the saved weeks that are over (`forgetPastWeeks`),
  * so they don't pile up.
  */
-export const calendarWeekQuery = (weekStart: string, graduate: boolean) =>
+export const buildCalendarWeekQuery = (weekStart: string, graduate: boolean) =>
   queryOptions({
     queryKey: queryKeys.calendar(weekStart, graduate),
     // Timetables rarely change within a day.
@@ -142,12 +142,12 @@ export const fetchCalendarRange = async (
     weeks += 1;
     try {
       const weekClasses = await queryClient.fetchQuery({
-        ...calendarWeekQuery(week.format('YYYY-MM-DD'), graduate),
+        ...buildCalendarWeekQuery(week.format('YYYY-MM-DD'), graduate),
         ...(fresh && { staleTime: 0 }),
       });
       classes.push(
         ...weekClasses.filter(c => {
-          const day = beijingDate(Date.parse(c.start));
+          const day = formatBeijingDate(Date.parse(c.start));
           return day >= first && day <= last;
         }),
       );
@@ -198,7 +198,7 @@ const noSessions: ClassSession[] = [];
  * registrar's calendar when it was fetched, or else worked out from the
  * courses' times and the term's first day; without hidden courses.
  */
-export const weekSessions = ({
+export const getWeekSessions = ({
   calendar,
   courses,
   startDate,
@@ -216,10 +216,10 @@ export const weekSessions = ({
   let sessions = noSessions;
   if (calendar) {
     source = 'calendar';
-    sessions = sessionsFromCalendar(calendar, courses);
+    sessions = buildSessionsFromCalendar(calendar, courses);
   } else if (dayjs(startDate).isValid() && courses.length > 0) {
     source = 'courses';
-    sessions = sessionsFromCourses(courses, startDate, weekStart);
+    sessions = buildSessionsFromCourses(courses, startDate, weekStart);
   }
   if (hiddenCourses.length > 0) {
     sessions = sessions.filter(
@@ -236,13 +236,13 @@ export const weekSessions = ({
 export const getCachedWeekSessions = (date: dayjs.ConfigType) => {
   const weekStart = startOfWeek(date).format('YYYY-MM-DD');
   const semester = queryClient.getQueryData(schoolSemesterQuery.queryKey);
-  return weekSessions({
+  return getWeekSessions({
     calendar: queryClient.getQueryData(
-      calendarWeekQuery(weekStart, getSettings().graduate).queryKey,
+      buildCalendarWeekQuery(weekStart, getSettings().graduate).queryKey,
     ),
     courses:
       (semester &&
-        queryClient.getQueryData(coursesQuery(semester.id).queryKey)) ??
+        queryClient.getQueryData(buildCoursesQuery(semester.id).queryKey)) ??
       [],
     startDate: semester?.startDate ?? '',
     weekStart,
@@ -260,16 +260,16 @@ export const useWeekSchedule = (date: dayjs.ConfigType): WeekSchedule => {
   const semester = useQuery({ ...schoolSemesterQuery, enabled: loggedIn });
   const semesterId = semester.data?.id ?? '';
   const courses = useQuery({
-    ...coursesQuery(semesterId),
+    ...buildCoursesQuery(semesterId),
     enabled: loggedIn && !!semesterId,
   });
   const calendar = useQuery({
-    ...calendarWeekQuery(weekStart, graduate),
+    ...buildCalendarWeekQuery(weekStart, graduate),
     enabled: loggedIn,
   });
 
   const startDate = semester.data?.startDate ?? '';
-  const { sessions, source } = weekSessions({
+  const { sessions, source } = getWeekSessions({
     calendar: calendar.data,
     courses: courses.data ?? [],
     startDate,

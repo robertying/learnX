@@ -21,8 +21,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { type Browser, chromium, type Page } from '@playwright/test';
 import { expect, logIn, test } from './fixtures.ts';
-import { exact } from './maestroEnv.ts';
-import { byId, openSettings } from './steps.ts';
+import { matchExact } from './maestroEnv.ts';
+import { getById, openSettings } from './steps.ts';
 
 /** The installed app (learnX.exe, or the AppImage), from updateE2E.ts. */
 const executable = process.env.LEARNX_UPDATE_E2E_APP;
@@ -209,13 +209,13 @@ test('installs an update and comes back as the new version', async ({
 
   // Checked 10 seconds after launch, then downloaded: the AppImage only
   // the blocks that changed, the installer whole.
-  const row = byId(window, 'settings-update');
+  const row = getById(window, 'settings-update');
   await expect(row).toContainText(to!, { timeout: 3 * 60_000 });
   await row.click();
   const before = new Set(runningInstalled());
   await window
     .getByRole('dialog')
-    .getByRole('button', { name: exact('T_restart') })
+    .getByRole('button', { name: matchExact('T_restart') })
     .click();
   // The app quits into the installer: learnX.exe, or the AppImage's runtime
   // once the app it ran has.

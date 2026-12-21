@@ -168,17 +168,17 @@ const read = (key: keyof LaunchOptions, initialProps?: LaunchOptions) =>
 export const pinClock = (moment: number) => {
   const RealDate = Date;
   const offset = moment - RealDate.now();
-  const now = () => RealDate.now() + offset;
+  const getNow = () => RealDate.now() + offset;
   function PinnedDate(this: unknown, ...args: unknown[]) {
     if (!new.target) {
-      return new RealDate(now()).toString();
+      return new RealDate(getNow()).toString();
     }
     return args.length === 0
-      ? new RealDate(now())
+      ? new RealDate(getNow())
       : new (RealDate as unknown as new (...a: unknown[]) => Date)(...args);
   }
   PinnedDate.prototype = RealDate.prototype;
-  PinnedDate.now = now;
+  PinnedDate.now = getNow;
   PinnedDate.parse = RealDate.parse;
   PinnedDate.UTC = RealDate.UTC;
   globalThis.Date = PinnedDate as unknown as DateConstructor;
@@ -289,8 +289,8 @@ export const withLaunchOptions = (App: ComponentType<WindowProps>) => {
     }
     // Each window on iPad and Mac is a root of its own (`hooks/useWindow`).
     return createElement(Root, {
-      windowId: stringProp(initialProps.windowId),
-      initialURL: stringProp(initialProps.initialURL),
+      windowId: parseStringProp(initialProps.windowId),
+      initialURL: parseStringProp(initialProps.initialURL),
       initialURLRestored: initialProps.initialURLRestored === true,
     });
   };
@@ -303,5 +303,5 @@ interface WindowRootProps {
   initialURLRestored?: unknown;
 }
 
-const stringProp = (value: unknown) =>
+const parseStringProp = (value: unknown) =>
   typeof value === 'string' && value ? value : undefined;

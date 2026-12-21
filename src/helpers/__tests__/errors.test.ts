@@ -1,33 +1,35 @@
 import { FailReason } from '@robertying/thu-learn-lib';
 import {
-  apiReason,
-  errorReason,
+  getApiReason,
+  getErrorReason,
   isNetworkError,
   isRefusal,
-  loginFailureOf,
+  getLoginFailure,
   isServerRejection,
 } from 'helpers/errors';
 
-describe('apiReason', () => {
+describe('getApiReason', () => {
   it('reads the reason of an ApiError only', () => {
-    expect(apiReason({ reason: FailReason.NETWORK_ERROR })).toBe(
+    expect(getApiReason({ reason: FailReason.NETWORK_ERROR })).toBe(
       FailReason.NETWORK_ERROR,
     );
-    expect(apiReason(new Error('boom'))).toBeUndefined();
-    expect(apiReason(null)).toBeUndefined();
+    expect(getApiReason(new Error('boom'))).toBeUndefined();
+    expect(getApiReason(null)).toBeUndefined();
   });
 });
 
-describe('errorReason', () => {
+describe('getErrorReason', () => {
   it('reads the reason of an ApiError without changing it', () => {
     const error = { reason: FailReason.NOT_LOGGED_IN, extra: { code: 401 } };
-    expect(errorReason(error)).toBe(FailReason.NOT_LOGGED_IN);
+    expect(getErrorReason(error)).toBe(FailReason.NOT_LOGGED_IN);
     expect(error.extra).toEqual({ code: 401 });
   });
 
   it('maps any other error to UNEXPECTED_STATUS', () => {
-    expect(errorReason(new Error('boom'))).toBe(FailReason.UNEXPECTED_STATUS);
-    expect(errorReason(null)).toBe(FailReason.UNEXPECTED_STATUS);
+    expect(getErrorReason(new Error('boom'))).toBe(
+      FailReason.UNEXPECTED_STATUS,
+    );
+    expect(getErrorReason(null)).toBe(FailReason.UNEXPECTED_STATUS);
   });
 });
 
@@ -74,7 +76,7 @@ describe('isNetworkError', () => {
   });
 });
 
-describe('loginFailureOf', () => {
+describe('getLoginFailure', () => {
   it.each([
     [{ reason: FailReason.NETWORK_ERROR }, 'offline'],
     [{ reason: FailReason.REQUEST_TIMEOUT }, 'offline'],
@@ -98,7 +100,7 @@ describe('loginFailureOf', () => {
     [{ reason: FailReason.ERROR_SETTING_COOKIES }, 'failed'],
     [new Error('bug'), 'failed'],
   ])('tells %j apart as %s', (error, failure) => {
-    expect(loginFailureOf(error)).toBe(failure);
+    expect(getLoginFailure(error)).toBe(failure);
   });
 });
 

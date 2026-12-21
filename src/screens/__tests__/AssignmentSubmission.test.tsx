@@ -17,7 +17,7 @@ import useSaveSubmissionDraft from 'hooks/useSaveSubmissionDraft';
 import AssignmentSubmission from 'screens/AssignmentSubmission';
 import { OTA_AWAY_MS, updateOnReturn } from 'services/ota';
 import { resetReloadHolds } from 'services/reload';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 jest.mock('components/choiceSheet', () => ({ showChoices: jest.fn() }));
 // The navigator's own (`useBackKeys`' tests hold a page with it).
@@ -63,7 +63,7 @@ const renderScreen = (assignment: Assignment | undefined = unsubmitted) => {
   mockAssignment = assignment;
   return render(
     <AssignmentSubmission
-      {...screenProps({
+      {...buildScreenProps({
         navigation,
         route: { params: { id: assignment?.id ?? 'gone' } },
       })}

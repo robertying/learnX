@@ -72,7 +72,7 @@ export const parseEvents = text =>
  * The names in `text`, which e2e-env.mjs wrote for a regex: split at each `|`
  * that isn't escaped, with the escapes taken off.
  */
-export const namesOf = text => {
+export const decodeNames = text => {
   const names = [''];
   for (let i = 0; i < text.length; i++) {
     if (text[i] === '\\' && i + 1 < text.length) {
@@ -87,11 +87,11 @@ export const namesOf = text => {
 };
 
 /** Whether `event` has one of `names` in its title and `location` in its own. */
-export const eventMatches = (event, names, location) =>
+export const matchesEvent = (event, names, location) =>
   names.some(name => event.title.includes(name)) &&
   event.location.includes(location);
 
-const events = async () =>
+const listEvents = async () =>
   parseEvents(
     await shell(
       'content',
@@ -118,15 +118,16 @@ const poll = async (tries, check) => {
   return false;
 };
 
-const calendarHas = url => {
-  const names = namesOf(url.searchParams.get('title') ?? '');
+const hasCalendarEvent = url => {
+  const names = decodeNames(url.searchParams.get('title') ?? '');
   const location = url.searchParams.get('location') ?? '';
   const found = url.searchParams.get('found') !== 'false';
   return poll(
     15,
     async () =>
-      (await events()).some(event => eventMatches(event, names, location)) ===
-      found,
+      (await listEvents()).some(event =>
+        matchesEvent(event, names, location),
+      ) === found,
   );
 };
 
@@ -147,7 +148,7 @@ const kill = async url => {
  * (later versions); Android 10 names the stack as `StackId=`, and later
  * versions make each task a stack (a root task) of its own.
  */
-const taskStack = async id => {
+const findTaskStack = async id => {
   const line = (await shell('dumpsys', 'activity', 'recents'))
     .split('\n')
     .find(
@@ -177,7 +178,7 @@ const swipeAway = async url => {
     return false;
   }
   return poll(8, async () => {
-    const stack = await taskStack(id);
+    const stack = await findTaskStack(id);
     if (stack) {
       await shell('am', 'stack', 'remove', stack);
       return false;
@@ -197,7 +198,7 @@ const swipeAway = async url => {
  * job's tag before the service). The dump of every app's jobs can be over
  * a megabyte, more than execFile takes, so it asks for the app's only.
  */
-const workJobs = async id =>
+const listWorkJobs = async id =>
   (await shell('dumpsys', 'jobscheduler', id))
     .split('\n')
     .map(line => line.trim().split(/\s+/))
@@ -218,7 +219,7 @@ const runJobs = async url => {
   if (!/^[\w.]+$/.test(id)) {
     return false;
   }
-  const jobs = await workJobs(id);
+  const jobs = await listWorkJobs(id);
   for (const { namespace, job } of jobs) {
     await shell(
       'cmd',
@@ -252,7 +253,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const url = new URL(request.url ?? '/', 'http://localhost');
     let answer = false;
     if (url.pathname === '/events') {
-      answer = await calendarHas(url);
+      answer = await hasCalendarEvent(url);
     } else if (url.pathname === '/kill') {
       answer = await kill(url);
     } else if (url.pathname === '/swipe-away') {

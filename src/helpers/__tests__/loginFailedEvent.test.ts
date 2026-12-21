@@ -1,5 +1,5 @@
 import { FailReason, ROAMING_ENTRY_URL } from '@robertying/thu-learn-lib';
-import { loginFailedEvent } from 'helpers/loginFailedEvent';
+import { buildLoginFailedEvent } from 'helpers/loginFailedEvent';
 
 it.each([
   [
@@ -72,7 +72,7 @@ it.each([
     { reason: 'UNKNOWN', step: 'unknown', http_status: 'none' },
   ],
 ])('describes %j without what the server answered', (error, event) => {
-  expect(loginFailedEvent(error)).toEqual(event);
+  expect(buildLoginFailedEvent(error)).toEqual(event);
 });
 
 it.each([
@@ -85,5 +85,5 @@ it.each([
   ],
   [{ reason: FailReason.NO_CREDENTIAL }],
 ])('has nothing to say about the servers for %j', error => {
-  expect(loginFailedEvent(error)).toBeNull();
+  expect(buildLoginFailedEvent(error)).toBeNull();
 });

@@ -4,7 +4,7 @@
 // Apple platforms (src/widgets/index.ts), a branch release builds fold away.
 // So nothing should reach this module; one that does fails here, by name,
 // rather than drawing nothing.
-const missing = name => {
+const throwMissing = name => {
   throw new Error(
     `@expo/ui's SwiftUI ${name} isn't in the Electron app: give the component a .web.tsx variant`,
   );
@@ -19,6 +19,6 @@ module.exports = new Proxy(
         : // Not a promise, for an `await import()`.
           prop === 'then'
           ? undefined
-          : missing(prop),
+          : throwMissing(prop),
   },
 );

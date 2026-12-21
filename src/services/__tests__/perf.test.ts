@@ -53,12 +53,12 @@ it('marks each point once, on the User Timing clock', () => {
     getEntriesByName: (name: string) =>
       name === 'bundleStart' ? [{ startTime: bundleStart }] : [],
   });
-  const { markPerf, launchMarks } = load('ios');
+  const { markPerf, getLaunchMarks } = load('ios');
   markPerf('storesLoaded');
   markPerf('storesLoaded');
   expect(mark).toHaveBeenCalledTimes(1);
   expect(mark).toHaveBeenCalledWith('storesLoaded');
-  const marks = launchMarks();
+  const marks = getLaunchMarks();
   expect(marks.bundleStart).toBe(Math.round(bundleStart));
   expect(marks.storesLoaded).toBeGreaterThanOrEqual(marks.bundleStart!);
   expect(marks.firstListDrawn).toBeUndefined();
@@ -111,11 +111,11 @@ it('reports only to Android in other builds', () => {
 });
 
 it('runs what waits for the first list once it is drawn, and at once after', () => {
-  const { markPerf, afterFirstListDrawn } = load('android', { e2e: false });
+  const { markPerf, runAfterFirstListDrawn } = load('android', { e2e: false });
   const waiting = jest.fn();
   const cancelled = jest.fn();
-  afterFirstListDrawn(waiting);
-  afterFirstListDrawn(cancelled)();
+  runAfterFirstListDrawn(waiting);
+  runAfterFirstListDrawn(cancelled)();
   markPerf('storesLoaded');
   expect(waiting).not.toHaveBeenCalled();
 
@@ -125,6 +125,6 @@ it('runs what waits for the first list once it is drawn, and at once after', () 
   expect(cancelled).not.toHaveBeenCalled();
 
   const later = jest.fn();
-  afterFirstListDrawn(later);
+  runAfterFirstListDrawn(later);
   expect(later).toHaveBeenCalledTimes(1);
 });

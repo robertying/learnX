@@ -7,7 +7,7 @@ import {
   MaterialColors,
   StatusTone,
   useComposeColorOverrides,
-  webContentColors,
+  getWebContentColors,
 } from 'theme';
 
 // Android: Material 3 roles and custom colors, all plain `rgb(…)` strings.
@@ -57,7 +57,7 @@ describe.each([
   });
 
   it('gives course content the text and brand colors', () => {
-    expect(webContentColors(theme)).toEqual({
+    expect(getWebContentColors(theme)).toEqual({
       textColor: colors.onSurface,
       linkColor: toRgb(brand),
     });

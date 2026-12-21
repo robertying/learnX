@@ -4,17 +4,17 @@ import { defaultSettings } from 'data/settings';
 import { Assignment, Course, SettingsState } from 'data/types/state';
 import {
   AssignmentEventInput,
-  alertBeforeDeadline,
+  buildDeadlineAlert,
   buildAssignmentEventDetails,
   buildAssignmentEventInputs,
   buildAssignmentReminderDetails,
   buildCourseEventDetails,
-  calendarSourceOrder,
+  sortCalendarSources,
   dedupeAndSortICSEvents,
   findSyncedCalendars,
   findWrittenEvent,
   sanitizeLocation,
-  time,
+  toTimestamp,
   toICSEvent,
 } from 'helpers/calendar/details';
 import { hash } from 'helpers/text';
@@ -257,8 +257,8 @@ describe('buildAssignmentEventDetails', () => {
   it('keeps Android alerts at or before the start', () => {
     const { Platform } = require('react-native');
     jest.replaceProperty(Platform, 'OS', 'android');
-    expect(alertBeforeDeadline(15, 60).relativeOffset).toBe(0);
-    expect(alertBeforeDeadline(120, 60).relativeOffset).toBe(-60);
+    expect(buildDeadlineAlert(15, 60).relativeOffset).toBe(0);
+    expect(buildDeadlineAlert(120, 60).relativeOffset).toBe(-60);
   });
 
   it('skips the second alarm without the first', () => {
@@ -350,7 +350,7 @@ describe('buildAssignmentEventInputs', () => {
   });
 });
 
-describe('calendarSourceOrder', () => {
+describe('sortCalendarSources', () => {
   const google = { id: 'google', name: 'Google', type: 'caldav' };
   const iCloud = { id: 'icloud', name: 'iCloud', type: 'caldav' };
   const local = { id: 'local', name: 'Default', type: 'local' };
@@ -358,7 +358,7 @@ describe('calendarSourceOrder', () => {
 
   it("tries the default calendar's account, then iCloud, then the device", () => {
     expect(
-      calendarSourceOrder([birthdays, local, google, iCloud], {
+      sortCalendarSources([birthdays, local, google, iCloud], {
         defaultSource: google,
       }),
     ).toEqual([google, iCloud, local]);
@@ -366,14 +366,14 @@ describe('calendarSourceOrder', () => {
 
   it('lists each account once', () => {
     expect(
-      calendarSourceOrder([local, iCloud], { defaultSource: iCloud }),
+      sortCalendarSources([local, iCloud], { defaultSource: iCloud }),
     ).toEqual([iCloud, local]);
   });
 
   it('tries the accounts that hold lists of the kind first', () => {
     const otherICloud = { id: 'icloud-2', name: 'iCloud', type: 'caldav' };
     expect(
-      calendarSourceOrder([otherICloud, local, iCloud], {
+      sortCalendarSources([otherICloud, local, iCloud], {
         inUse: [iCloud, iCloud],
       }),
     ).toEqual([iCloud, otherICloud, local]);
@@ -382,21 +382,21 @@ describe('calendarSourceOrder', () => {
   it('tries a used account not named iCloud before the device', () => {
     const renamed = { id: 'renamed', name: 'iCloud 云', type: 'caldav' };
     expect(
-      calendarSourceOrder([local, renamed], { inUse: [local, renamed] }),
+      sortCalendarSources([local, renamed], { inUse: [local, renamed] }),
     ).toEqual([local, renamed]);
-    expect(calendarSourceOrder([local, renamed], { inUse: [renamed] })).toEqual(
+    expect(sortCalendarSources([local, renamed], { inUse: [renamed] })).toEqual(
       [renamed, local],
     );
   });
 
   it('ignores a used account the event store no longer lists', () => {
-    expect(calendarSourceOrder([local], { inUse: [iCloud] })).toEqual([local]);
+    expect(sortCalendarSources([local], { inUse: [iCloud] })).toEqual([local]);
   });
 
   it('leaves out what is missing', () => {
-    expect(calendarSourceOrder([local])).toEqual([local]);
+    expect(sortCalendarSources([local])).toEqual([local]);
     expect(
-      calendarSourceOrder([birthdays], {
+      sortCalendarSources([birthdays], {
         defaultSource: { name: 'iCloud', type: 'caldav' },
       }),
     ).toEqual([]);
@@ -473,11 +473,11 @@ describe('findWrittenEvent', () => {
   });
 });
 
-describe('time', () => {
+describe('toTimestamp', () => {
   it('reads dates and strings, NaN for none', () => {
-    expect(time(new Date(5))).toBe(5);
-    expect(time('1970-01-01T00:00:00.007Z')).toBe(7);
-    expect(time(undefined)).toBeNaN();
+    expect(toTimestamp(new Date(5))).toBe(5);
+    expect(toTimestamp('1970-01-01T00:00:00.007Z')).toBe(7);
+    expect(toTimestamp(undefined)).toBeNaN();
   });
 });
 

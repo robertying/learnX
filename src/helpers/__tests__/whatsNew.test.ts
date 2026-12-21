@@ -1,14 +1,14 @@
 import { Platform } from 'react-native';
 import DeviceInfo from 'constants/DeviceInfo';
 import {
-  applicableHighlights,
-  displayVersion,
+  getApplicableHighlights,
+  formatVersion,
   findWhatsNew,
   maxHighlights,
   type Release,
   releases,
-  whatsNewContext,
-  whatsNewSince,
+  getWhatsNewContext,
+  findWhatsNewSince,
 } from 'helpers/whatsNew';
 import packageJson from '../../../package.json';
 import en from 'assets/translations/en';
@@ -52,36 +52,36 @@ const ios = (version: string, nativeVersion = version) => ({
   platform: 'ios' as const,
 });
 
-describe('whatsNewSince', () => {
+describe('findWhatsNewSince', () => {
   it('shows the release an update brings', () => {
-    expect(whatsNewSince('18.0.3', ios('19.0.0'), list)?.version).toBe(
+    expect(findWhatsNewSince('18.0.3', ios('19.0.0'), list)?.version).toBe(
       '19.0.0',
     );
   });
 
   it('shows nothing for a bug-fix release with no highlights', () => {
-    expect(whatsNewSince('19.0.0', ios('19.0.1'), list)).toBeNull();
+    expect(findWhatsNewSince('19.0.0', ios('19.0.1'), list)).toBeNull();
   });
 
   it('shows a release missed before a bug fix', () => {
-    expect(whatsNewSince('18.0.3', ios('19.0.1'), list)?.version).toBe(
+    expect(findWhatsNewSince('18.0.3', ios('19.0.1'), list)?.version).toBe(
       '19.0.0',
     );
   });
 
   it('shows only the newest release when several were skipped', () => {
-    expect(whatsNewSince('18.0.3', ios('20.0.0'), list)?.version).toBe(
+    expect(findWhatsNewSince('18.0.3', ios('20.0.0'), list)?.version).toBe(
       '20.0.0',
     );
   });
 
   it('shows nothing again once seen, or after a rollback', () => {
-    expect(whatsNewSince('20.0.0', ios('20.0.0'), list)).toBeNull();
-    expect(whatsNewSince('20.0.0', ios('19.1.0'), list)).toBeNull();
+    expect(findWhatsNewSince('20.0.0', ios('20.0.0'), list)).toBeNull();
+    expect(findWhatsNewSince('20.0.0', ios('19.1.0'), list)).toBeNull();
   });
 
   it('shows an over-the-air release, leaving out what needs a newer app', () => {
-    const shown = whatsNewSince('19.1.0', ios('20.0.0', '19.1.0'), list);
+    const shown = findWhatsNewSince('19.1.0', ios('20.0.0', '19.1.0'), list);
     expect(shown?.version).toBe('20.0.0');
     expect(shown?.highlights.map(h => h.icon)).toEqual(['afternoon']);
   });
@@ -89,7 +89,7 @@ describe('whatsNewSince', () => {
   it('falls back to an older release when none of a newer one applies', () => {
     // 19.1's only row is for Apple platforms.
     expect(
-      whatsNewSince(
+      findWhatsNewSince(
         '18.0.0',
         { version: '19.1.0', nativeVersion: '19.1.0', platform: 'android' },
         list,
@@ -98,20 +98,25 @@ describe('whatsNewSince', () => {
   });
 
   it('shows a new install the current release', () => {
-    expect(whatsNewSince(null, ios('19.0.0'), list)?.version).toBe('19.0.0');
+    expect(findWhatsNewSince(null, ios('19.0.0'), list)?.version).toBe(
+      '19.0.0',
+    );
   });
 });
 
-describe('applicableHighlights', () => {
+describe('getApplicableHighlights', () => {
   it('needs the native version when a row names one', () => {
     expect(
-      applicableHighlights(list[0], {
+      getApplicableHighlights(list[0], {
         nativeVersion: null,
         platform: 'android',
       }),
     ).toHaveLength(1);
     expect(
-      applicableHighlights(list[0], { nativeVersion: '20.0', platform: 'mac' }),
+      getApplicableHighlights(list[0], {
+        nativeVersion: '20.0',
+        platform: 'mac',
+      }),
     ).toHaveLength(2);
   });
 });
@@ -119,19 +124,20 @@ describe('applicableHighlights', () => {
 describe('platforms', () => {
   it('leaves out rows for other platforms', () => {
     const android = { nativeVersion: '19.1.0', platform: 'android' as const };
-    expect(applicableHighlights(list[1], android)).toEqual([]);
+    expect(getApplicableHighlights(list[1], android)).toEqual([]);
     expect(
-      applicableHighlights(list[1], { ...android, platform: 'mac' }),
+      getApplicableHighlights(list[1], { ...android, platform: 'mac' }),
     ).toHaveLength(1);
     // So Android falls back to the release before.
     expect(
-      whatsNewSince('18.0.0', { version: '19.1.0', ...android }, list)?.version,
+      findWhatsNewSince('18.0.0', { version: '19.1.0', ...android }, list)
+        ?.version,
     ).toBe('19.0.0');
   });
 
   it('gives each platform only the 19 highlights it has', () => {
     const titles = (platform: 'ios' | 'mac' | 'android' | 'electron') =>
-      applicableHighlights(
+      getApplicableHighlights(
         releases.find(r => r.version === '19.0.0')!,
         {
           nativeVersion: '19.0.0',
@@ -170,33 +176,38 @@ describe('platforms', () => {
   });
 
   it('describes this install', () => {
-    expect(whatsNewContext()).toMatchObject({
+    expect(getWhatsNewContext()).toMatchObject({
       version: packageJson.version,
       platform: 'ios',
     });
     const isMac = jest.spyOn(DeviceInfo, 'isMac').mockReturnValue(true);
-    expect(whatsNewContext().platform).toBe('mac');
+    expect(getWhatsNewContext().platform).toBe('mac');
     isMac.mockRestore();
     jest.replaceProperty(Platform, 'OS', 'android');
-    expect(whatsNewContext().platform).toBe('android');
+    expect(getWhatsNewContext().platform).toBe('android');
   });
 
   it('describes the Electron app as itself, not as Android', () => {
     jest.replaceProperty(Platform, 'OS', 'web');
-    expect(whatsNewContext().platform).toBe('electron');
+    expect(getWhatsNewContext().platform).toBe('electron');
   });
 });
 
 describe('versions', () => {
   it('reads short and unreadable versions', () => {
     // "20.0" is 20.0.0
-    expect(whatsNewSince('19.1', ios('20.0'), list)?.version).toBe('20.0.0');
+    expect(findWhatsNewSince('19.1', ios('20.0'), list)?.version).toBe(
+      '20.0.0',
+    );
     // An unreadable native version has none of the native rows.
     expect(
-      applicableHighlights(list[0], { nativeVersion: 'beta', platform: 'ios' }),
+      getApplicableHighlights(list[0], {
+        nativeVersion: 'beta',
+        platform: 'ios',
+      }),
     ).toHaveLength(1);
     // An unreadable seen version counts as never seen.
-    expect(whatsNewSince('unknown', ios('19.0.0'), list)?.version).toBe(
+    expect(findWhatsNewSince('unknown', ios('19.0.0'), list)?.version).toBe(
       '19.0.0',
     );
   });
@@ -209,27 +220,27 @@ describe('findWhatsNew', () => {
   });
 });
 
-describe('displayVersion', () => {
+describe('formatVersion', () => {
   it('drops zeros at the end', () => {
-    expect(displayVersion('19.0.0')).toBe('19');
-    expect(displayVersion('19.1.0')).toBe('19.1');
-    expect(displayVersion('19.1.2')).toBe('19.1.2');
+    expect(formatVersion('19.0.0')).toBe('19');
+    expect(formatVersion('19.1.0')).toBe('19.1');
+    expect(formatVersion('19.1.2')).toBe('19.1.2');
   });
 
   it('reads a short version as its missing parts zero', () => {
-    expect(displayVersion('19')).toBe('19');
-    expect(displayVersion('19.2')).toBe('19.2');
+    expect(formatVersion('19')).toBe('19');
+    expect(formatVersion('19.2')).toBe('19.2');
   });
 });
 
-describe('whatsNewSince the shipped releases', () => {
+describe('findWhatsNewSince the shipped releases', () => {
   it('picks from the releases the app ships with', () => {
     const context = {
       version: releases[0].version,
       nativeVersion: releases[0].version,
       platform: 'ios' as const,
     };
-    expect(whatsNewSince(null, context)).toEqual(
+    expect(findWhatsNewSince(null, context)).toEqual(
       findWhatsNew(context, null, releases),
     );
   });
@@ -243,7 +254,7 @@ describe('releases', () => {
       const { highlights } = release;
       expect(highlights.length).toBeGreaterThan(0);
       for (const platform of ['ios', 'mac', 'android', 'electron'] as const) {
-        const shown = applicableHighlights(release, {
+        const shown = getApplicableHighlights(release, {
           nativeVersion: release.version,
           platform,
         });

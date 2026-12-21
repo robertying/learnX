@@ -251,10 +251,10 @@ export interface FormProfileProps {
 }
 
 /** The rows of a section, without fragments and empty slots. */
-export const sectionRows = (children: ReactNode): ReactElement[] =>
+export const flattenRows = (children: ReactNode): ReactElement[] =>
   Children.toArray(children).flatMap(child =>
     isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
-      ? sectionRows(child.props.children)
+      ? flattenRows(child.props.children)
       : isValidElement(child)
         ? [child]
         : [],
@@ -262,7 +262,7 @@ export const sectionRows = (children: ReactNode): ReactElement[] =>
 
 /** Each row with its place in the section, for the Android row corners. */
 export const positionRows = (children: ReactNode) => {
-  const rows = sectionRows(children);
+  const rows = flattenRows(children);
   return rows.map((row, index) =>
     cloneElement(row as ReactElement<{ position?: FormRowPosition }>, {
       position:
@@ -282,7 +282,7 @@ export const positionRows = (children: ReactNode) => {
  * detail goes under the subtitle instead of at the end of the row, which
  * would squeeze the title into a narrow column.
  */
-export const stackedDetail = (
+export const stackDetail = (
   { subtitle, detail }: { subtitle?: string; detail?: string },
   fontScale: number,
 ) =>

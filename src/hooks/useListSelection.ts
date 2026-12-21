@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { checkedIds, toggleAllSelection } from 'helpers/filters';
+import { getCheckedIds, toggleAllSelection } from 'helpers/filters';
 import useLatest from 'hooks/useLatest';
 
 /**
@@ -11,7 +11,7 @@ const useListSelection = (items: { id: string }[]) => {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selection, setSelection] = useState<Record<string, boolean>>({});
 
-  const checked = checkedIds(selection, items);
+  const checked = getCheckedIds(selection, items);
   const checkedIdsRef = useLatest(checked);
 
   /** Turns selection mode on, or off and clears the selection */

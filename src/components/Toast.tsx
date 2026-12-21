@@ -26,9 +26,13 @@ import { Text, type TextVariant } from 'components/Text';
 import { ToastHUD, ToastSymbol, type TabBarFrame } from 'modules/toast';
 
 import { playHaptic } from 'services/haptics';
-import { targetWindow } from 'services/windows';
+import { getTargetWindow } from 'services/windows';
 import { useWindow } from 'hooks/useWindow';
-import { toastHaptic, type ToastOptions, type ToastType } from './Toast.shared';
+import {
+  getToastHaptic,
+  type ToastOptions,
+  type ToastType,
+} from './Toast.shared';
 
 export type { ToastOptions, ToastType } from './Toast.shared';
 
@@ -95,9 +99,9 @@ export const toast = (
     type,
     duration: options?.duration ?? defaultDurations[type],
     visible: true,
-    windowId: targetWindow(),
+    windowId: getTargetWindow(),
   }));
-  const haptic = toastHaptic(type, options);
+  const haptic = getToastHaptic(type, options);
   if (haptic) {
     playHaptic(haptic);
   }
@@ -152,7 +156,7 @@ const macMetrics: HUDMetrics = {
   maxWidth: 360,
 };
 
-const hudStyles = (metrics: HUDMetrics) =>
+const createHudStyles = (metrics: HUDMetrics) =>
   StyleSheet.create({
     toast: {
       flexDirection: 'row',
@@ -173,8 +177,8 @@ const hudStyles = (metrics: HUDMetrics) =>
     },
   });
 
-const iosStyles = hudStyles(iosMetrics);
-const macStyles = hudStyles(macMetrics);
+const iosStyles = createHudStyles(iosMetrics);
+const macStyles = createHudStyles(macMetrics);
 
 // From iOS 26 the toast floats like the iPhone's tab bar: as far from the
 // window's edges as the tab bar is (21 pt, measured: UIKit doesn't expose it).
@@ -194,7 +198,7 @@ interface Margins {
  * a small, wide display. A bar at the top (iPad's, which UIKit hides anyway)
  * takes none at the bottom.
  */
-const tabBarRoom = (bar: TabBarFrame | null): Margins => {
+const getTabBarRoom = (bar: TabBarFrame | null): Margins => {
   const room = { bottom: 0, left: 0, right: 0 };
   if (!bar) {
     return room;
@@ -216,15 +220,19 @@ const tabBarRoom = (bar: TabBarFrame | null): Margins => {
  * edge it takes, the floating (or standard) margin inside the safe area
  * along the others.
  */
-const toastInsets = (insets: Margins, bar: TabBarFrame | null): Margins => {
-  const room = tabBarRoom(bar);
-  const margin = (inset: number) =>
+const getToastInsets = (insets: Margins, bar: TabBarFrame | null): Margins => {
+  const room = getTabBarRoom(bar);
+  const getMargin = (inset: number) =>
     DeviceInfo.hasLiquidGlass()
       ? Math.max(inset, floatingInset)
       : inset + Spacing.m;
-  const edge = (side: keyof Margins) =>
-    room[side] > 0 ? room[side] + tabBarGap : margin(insets[side]);
-  return { bottom: edge('bottom'), left: edge('left'), right: edge('right') };
+  const getEdge = (side: keyof Margins) =>
+    room[side] > 0 ? room[side] + tabBarGap : getMargin(insets[side]);
+  return {
+    bottom: getEdge('bottom'),
+    left: getEdge('left'),
+    right: getEdge('right'),
+  };
 };
 
 /** The height of the keyboard while it is up, so the toast can sit above it. */
@@ -268,7 +276,7 @@ const ToastView: React.FC<Omit<ToastState, 'duration'>> = ({
       setPlaced(true);
     }
   }, [tabBar]);
-  const margins = toastInsets(insets, tabBar ?? null);
+  const margins = getToastInsets(insets, tabBar ?? null);
   const drag = useSharedValue(0);
 
   // Tap or swipe down to dismiss; pulling up stretches a little and springs

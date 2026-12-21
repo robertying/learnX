@@ -4,17 +4,17 @@ import dayjs from 'dayjs';
 import * as Updates from 'expo-updates';
 import { t } from 'helpers/i18n';
 import { isRefusal } from 'helpers/errors';
-import { loginRetryDelay, retriesOnTimer } from 'helpers/loginRetry';
+import { getLoginRetryDelay, retriesOnTimer } from 'helpers/loginRetry';
 import { toast } from 'components/Toast';
 import {
   hasSavedLogin,
-  refusedLoginRetryDue,
-  savedLoginRefusal,
+  isRefusedLoginRetryDue,
+  getSavedLoginRefusal,
 } from 'data/credentials';
 import { getAuth, useAuthStore } from 'data/auth';
 import { login } from 'data/login';
 import { queryClient } from 'data/queryClient';
-import { retryDelayScale } from 'data/source';
+import { getRetryDelayScale } from 'data/source';
 import { flushServerActionsWithin } from 'data/serverActions';
 import { updateOnReturn } from 'services/ota';
 import { reloadOnLanguageChange } from 'services/reload';
@@ -63,7 +63,7 @@ const canLogIn = () => {
     !auth.ssoInProgress &&
     !auth.loggingIn &&
     !auth.reloginRequested &&
-    (!isRefusal(auth.failure) || refusedLoginRetryDue()) &&
+    (!isRefusal(auth.failure) || isRefusedLoginRetryDue()) &&
     hasSavedLogin()
   );
 };
@@ -103,7 +103,7 @@ const useReLogin = () => {
     if (dayjs().diff(lastActive.time, 'minute') >= 10) {
       // Not for a refused login the server isn't asked about again yet
       // (`data/source`): it fails at once, and its status row says why.
-      if (!savedLoginRefusal() || refusedLoginRetryDue()) {
+      if (!getSavedLoginRefusal() || isRefusedLoginRetryDue()) {
         toast(t('loggingIn'), 'none', { duration: 1 * 1000 });
       }
       // At launch there's no session yet; after a break the session may
@@ -179,7 +179,7 @@ const useReLogin = () => {
     }
     const timer = setTimeout(
       retry,
-      loginRetryDelay(retries.current, failure) * retryDelayScale(),
+      getLoginRetryDelay(retries.current, failure) * getRetryDelayScale(),
     );
     return () => clearTimeout(timer);
   }, [failure, loggingIn, reloginRequested, active]);

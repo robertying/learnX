@@ -17,7 +17,7 @@ export const MARKERS = {
     'Not running in the learnX Electron app',
     // theme/electron
     'buildElectronColors',
-    'electronSystemColors',
+    'getElectronSystemColors',
     // services/calendar/electronExport
     'buildElectronICS',
     // services/files/electron
@@ -28,16 +28,16 @@ export const MARKERS = {
 };
 
 /** What `platform`'s bundle must not contain. */
-export const forbiddenIn = (/** @type {string} */ platform) =>
+export const getForbiddenMarkers = (/** @type {string} */ platform) =>
   platform === 'ios'
     ? [...MARKERS.electron, ...MARKERS.compose]
     : [...MARKERS.electron];
 
 /** The forbidden markers found in a bundle's text. */
-export const problems = (
+export const findProblems = (
   /** @type {string} */ platform,
   /** @type {string} */ bundle,
-) => forbiddenIn(platform).filter(marker => bundle.includes(marker));
+) => getForbiddenMarkers(platform).filter(marker => bundle.includes(marker));
 
 const main = () => {
   const [platform, file] = process.argv.slice(2);
@@ -45,7 +45,7 @@ const main = () => {
     console.error('Usage: check-bundle-platform.mjs <ios|android> <bundle>');
     process.exit(1);
   }
-  const found = problems(platform, readFileSync(file, 'utf8'));
+  const found = findProblems(platform, readFileSync(file, 'utf8'));
   if (found.length > 0) {
     console.error(
       `${file} has another platform's code: ${found.join(', ')}. Require it only in a branch for its platform (isElectron() ? require(…) : …).`,

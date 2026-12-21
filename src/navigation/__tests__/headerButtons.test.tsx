@@ -1,11 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
-import { headerButtons } from 'navigation/headerButtons';
+import { buildHeaderButtons } from 'navigation/headerButtons';
 
 const onPress = jest.fn();
 
-describe('headerButtons', () => {
-  const options = headerButtons('right', [
+describe('buildHeaderButtons', () => {
+  const options = buildHeaderButtons('right', [
     { id: 'share', label: 'Share', icon: 'share', onPress, disabled: true },
     false,
     {
@@ -67,7 +67,7 @@ describe('headerButtons', () => {
   });
 
   it('draws a left side, a button that is on, and skips an entry without an element', async () => {
-    const left = headerButtons('left', [
+    const left = buildHeaderButtons('left', [
       {
         id: 'close',
         label: 'Close',
@@ -88,7 +88,7 @@ describe('headerButtons', () => {
   });
 
   it('draws a text button where the header draws its own, and an icon as a native item', async () => {
-    const submit = headerButtons('right', [
+    const submit = buildHeaderButtons('right', [
       {
         id: 'submit',
         label: 'Submit',

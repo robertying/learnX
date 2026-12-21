@@ -14,15 +14,15 @@ import { dirname, join } from 'node:path';
 import type { Config, FileHookTransformFunction } from '@expo/fingerprint';
 
 const config = require('../../fingerprint.config.js') as Config & {
-  asGlob: (path: string) => string;
+  escapeGlob: (path: string) => string;
   fileHookTransform: FileHookTransformFunction;
   hasNativeCode: (packageJson: object, files: string[]) => boolean;
-  jsOnlyPatches: (root?: string) => string[];
-  patchedPackage: (
+  listJsOnlyPatches: (root?: string) => string[];
+  parsePatchName: (
     fileName: string,
   ) => { name: string; version: string } | null;
 };
-const { fileHookTransform, hasNativeCode, jsOnlyPatches, patchedPackage } =
+const { fileHookTransform, hasNativeCode, listJsOnlyPatches, parsePatchName } =
   config;
 
 /** The text the fingerprint hashes for a file read in `size`-byte chunks. */
@@ -88,10 +88,10 @@ it('passes other files through as they come', () => {
 });
 
 it('escapes what a glob pattern reads as syntax', () => {
-  const { asGlob } = config;
-  expect(asGlob('ios/a b/c.swift')).toBe('ios/a b/c.swift');
-  expect(asGlob('pkgs/@x__y@1.0.0.tgz')).toBe('pkgs/\\@x__y\\@1.0.0.tgz');
-  expect(asGlob(String.raw`ios/[a]{b}(c)*?!+\d`)).toBe(
+  const { escapeGlob } = config;
+  expect(escapeGlob('ios/a b/c.swift')).toBe('ios/a b/c.swift');
+  expect(escapeGlob('pkgs/@x__y@1.0.0.tgz')).toBe('pkgs/\\@x__y\\@1.0.0.tgz');
+  expect(escapeGlob(String.raw`ios/[a]{b}(c)*?!+\d`)).toBe(
     String.raw`ios/\[a\]\{b\}\(c\)\*\?\!\+\\d`,
   );
 });
@@ -108,7 +108,7 @@ describe('patches', () => {
     ['__tests__', null],
     ['no-version.patch', null],
   ])('reads the package a patch named %s is for', (fileName, expected) => {
-    expect(patchedPackage(fileName)).toEqual(expected);
+    expect(parsePatchName(fileName)).toEqual(expected);
   });
 
   it.each([
@@ -181,7 +181,7 @@ describe('patches', () => {
       installed('other-version', '2.0.0', ['lib/index.js']);
       write('node_modules/broken/package.json', '{');
 
-      expect(jsOnlyPatches(root).sort()).toEqual([
+      expect(listJsOnlyPatches(root).sort()).toEqual([
         '@scope__js@2.0.0.patch',
         'js@1.0.0.patch',
       ]);
@@ -199,7 +199,7 @@ describe('patches', () => {
     expect(ignored).not.toContain(
       'patches/react-native-screens\\@4.31.0.patch',
     );
-    expect(jsOnlyPatches()).not.toEqual(
+    expect(listJsOnlyPatches()).not.toEqual(
       expect.arrayContaining(['react-native@0.89.1.patch']),
     );
   });

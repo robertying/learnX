@@ -39,10 +39,10 @@ function DeadlinesWidget(
   const title = props.title || firstRun.deadlines;
   const empty = props.empty || firstRun.noDeadlines;
   const now = Date.now();
-  // The deadline's color by the app's rule (deadlineUrgency in
+  // The deadline's color by the app's rule (getDeadlineUrgency in
   // helpers/assignments): red under a day left, orange when it's due by the
   // end of tomorrow.
-  const dueColor = (d: DeadlineWidgetProps['deadlines'][number]) =>
+  const getDueColor = (d: DeadlineWidgetProps['deadlines'][number]) =>
     now > d.urgentFrom
       ? colors.red
       : now >= d.soonFrom
@@ -98,7 +98,7 @@ function DeadlinesWidget(
                 cut: Android has no live countdown to show beside it. */}
             <Row>
               <Text
-                color={dueColor(item) ?? colors.caption}
+                color={getDueColor(item) ?? colors.caption}
                 style={{ fontSize: 12 }}
                 maxLines={1}
               >

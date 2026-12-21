@@ -5,7 +5,7 @@ import { openNotice } from 'data/serverActions';
 import type { Notice } from 'data/types/state';
 import { formatDate, t } from 'helpers/i18n';
 import NoticeDetail from 'screens/NoticeDetail';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 jest.mock('data/source', () => ({
   dataSource: { getCSRFToken: () => 'token' },
@@ -28,7 +28,7 @@ const renderScreen = (notice: Notice | undefined) => {
   mockNotice = notice;
   return render(
     <NoticeDetail
-      {...screenProps({
+      {...buildScreenProps({
         navigation,
         route: { params: { id: notice?.id ?? 'gone' } },
       })}

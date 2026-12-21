@@ -1,7 +1,7 @@
 // Props comparison for FilterListRow's memo.
 
 /** Whether two objects have the same own keys with identical values */
-export const shallowEqual = (a: object, b: object) => {
+export const isShallowEqual = (a: object, b: object) => {
   if (a === b) {
     return true;
   }
@@ -23,5 +23,7 @@ export const areRowPropsEqual = <P extends { data: object }>(
 ) => {
   const { data: prevData, ...prevRest } = prev;
   const { data: nextData, ...nextRest } = next;
-  return shallowEqual(prevData, nextData) && shallowEqual(prevRest, nextRest);
+  return (
+    isShallowEqual(prevData, nextData) && isShallowEqual(prevRest, nextRest)
+  );
 };

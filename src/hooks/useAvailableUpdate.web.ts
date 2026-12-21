@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import type { Release } from 'services/updateFeed';
 import {
-  pendingUpdate,
-  releaseUrl,
+  getPendingUpdate,
+  getReleaseUrl,
   subscribeToUpdates,
 } from 'services/electronUpdates';
 
@@ -13,9 +13,9 @@ import {
  * system's installer (`useUpdateInstaller`).
  */
 const useAvailableUpdate = (): Release | null => {
-  const update = useSyncExternalStore(subscribeToUpdates, pendingUpdate);
+  const update = useSyncExternalStore(subscribeToUpdates, getPendingUpdate);
   return update
-    ? { version: update.version, url: releaseUrl(update.version) }
+    ? { version: update.version, url: getReleaseUrl(update.version) }
     : null;
 };
 

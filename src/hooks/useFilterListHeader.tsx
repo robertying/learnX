@@ -8,17 +8,20 @@ import FilterMenu from 'components/FilterMenu';
 import OverflowMenu from 'components/OverflowMenu';
 import { getTitleOptions } from 'navigation/options';
 import {
-  filterSubtitle,
-  selectedCountLabel,
+  getFilterSubtitle,
+  formatSelectedCount,
   type FilterOption,
   type FilterSelection,
 } from 'helpers/filters';
 import { t } from 'helpers/i18n';
 import { systemIcons } from 'helpers/systemIcons';
-import { headerButtons, type HeaderButton } from 'navigation/headerButtons';
+import {
+  buildHeaderButtons,
+  type HeaderButton,
+} from 'navigation/headerButtons';
 import { RootStackParams } from 'navigation/types';
 import useLatest from 'hooks/useLatest';
-import { refreshHeaderButton } from 'hooks/useRefreshCommand';
+import { buildRefreshHeaderButton } from 'hooks/useRefreshCommand';
 import { isElectron } from 'helpers/platform';
 
 const TITLES = {
@@ -102,8 +105,8 @@ const useFilterListHeader = ({
 
     if (reorderMode) {
       navigation.setOptions({
-        ...headerButtons('left', [{ ...reorder, pressed: true }]),
-        ...headerButtons('right', []),
+        ...buildHeaderButtons('left', [{ ...reorder, pressed: true }]),
+        ...buildHeaderButtons('right', []),
         ...getTitleOptions(
           t('reorder'),
           // A mouse moves courses with their menu or hover buttons.
@@ -117,7 +120,7 @@ const useFilterListHeader = ({
       const restoring = filterSelected === 'archived';
       const archiveLabel = restoring ? t('unarchive') : t('archive');
       navigation.setOptions({
-        ...headerButtons('left', [
+        ...buildHeaderButtons('left', [
           { ...select, pressed: true },
           {
             id: 'checkAll',
@@ -126,7 +129,7 @@ const useFilterListHeader = ({
             onPress: onCheckAll,
           },
         ]),
-        ...headerButtons('right', [
+        ...buildHeaderButtons('right', [
           {
             id: 'archive',
             label: archiveLabel,
@@ -134,7 +137,7 @@ const useFilterListHeader = ({
             onPress: onArchiveSelected,
           },
         ]),
-        ...getTitleOptions(archiveLabel, selectedCountLabel(selectedCount)),
+        ...getTitleOptions(archiveLabel, formatSelectedCount(selectedCount)),
       });
       return;
     }
@@ -184,7 +187,7 @@ const useFilterListHeader = ({
     const moreActions = [reorder, courseX];
 
     navigation.setOptions({
-      ...headerButtons(
+      ...buildHeaderButtons(
         'left',
         isCourse
           ? [
@@ -224,8 +227,8 @@ const useFilterListHeader = ({
             ]
           : [{ ...select, pressed: false }, filter],
       ),
-      ...headerButtons('right', [
-        refreshHeaderButton(refreshing, onRefresh),
+      ...buildHeaderButtons('right', [
+        buildRefreshHeaderButton(refreshing, onRefresh),
         {
           id: 'search',
           label: t('search'),
@@ -235,7 +238,7 @@ const useFilterListHeader = ({
       ]),
       ...getTitleOptions(
         t(TITLES[type]),
-        filterSubtitle(filterSelected, defaultSubtitle),
+        getFilterSubtitle(filterSelected, defaultSubtitle),
       ),
     });
   }, [

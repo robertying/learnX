@@ -8,12 +8,12 @@ import DeviceInfo from 'constants/DeviceInfo';
  * window's toolbar: keeping clear of it there would leave that much blank
  * above the content.
  */
-export const underHeader = () => !DeviceInfo.isMac();
+export const isUnderHeader = () => !DeviceInfo.isMac();
 
 /**
  * How a scroll view keeps clear of the header (`contentInsetAdjustmentBehavior`):
- * by the safe area where the screen is under the header (`underHeader`).
+ * by the safe area where the screen is under the header (`isUnderHeader`).
  */
-export const scrollInsetBehavior = underHeader()
+export const scrollInsetBehavior = isUnderHeader()
   ? ('automatic' as const)
   : ('never' as const);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { bridge } from 'web/bridge';
+import { getBridge } from 'web/bridge';
 import type { AppLanguage } from 'web/bridgeTypes';
 import type { AppLanguageSetting } from './useAppLanguage';
 
@@ -13,7 +13,7 @@ const useAppLanguage = (): AppLanguageSetting | null => {
 
   useEffect(() => {
     let current = true;
-    bridge()
+    getBridge()
       .language.get()
       .then(
         state => {
@@ -29,7 +29,7 @@ const useAppLanguage = (): AppLanguageSetting | null => {
   }, []);
 
   const set = async (value: AppLanguage) => {
-    const saved = await bridge()
+    const saved = await getBridge()
       .language.set(value)
       .catch(() => false);
     if (saved) {
@@ -40,7 +40,7 @@ const useAppLanguage = (): AppLanguageSetting | null => {
 
   return language === null
     ? null
-    : { language, set, relaunch: () => bridge().relaunch() };
+    : { language, set, relaunch: () => getBridge().relaunch() };
 };
 
 export default useAppLanguage;

@@ -6,7 +6,7 @@
 // the input is sent to the web view as the system sends it.
 import type { ElectronApplication, Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
-import { byId, openCard, openTab } from './steps.ts';
+import { getById, openCard, openTab } from './steps.ts';
 
 type Input =
   | { type: 'key'; keyCode: string; modifiers?: string[] }
@@ -58,16 +58,16 @@ test("takes the app's commands pressed in a notice's body", async ({
     keyCode: 'F',
     modifiers: ['control'],
   });
-  await expect(byId(window, 'search-box')).toBeVisible();
+  await expect(getById(window, 'search-box')).toBeVisible();
   await window.keyboard.press('Escape');
-  await expect(byId(window, 'search-box')).toBeHidden();
+  await expect(getById(window, 'search-box')).toBeHidden();
 
   await sendToWebView(app, {
     type: 'key',
     keyCode: ',',
     modifiers: ['control'],
   });
-  await expect(byId(window, 'settings-list')).toBeVisible();
+  await expect(getById(window, 'settings-list')).toBeVisible();
 });
 
 test("zooms with Ctrl+wheel, also over a notice's body", async ({

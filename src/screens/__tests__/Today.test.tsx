@@ -12,7 +12,7 @@ import { getTitleOptions } from 'navigation/options';
 import Today from 'screens/Today';
 import { getSettings, setSetting } from 'data/settings';
 import { useAuthStore } from 'data/auth';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
@@ -109,7 +109,10 @@ const setup = async () => {
   };
   await render(
     <Today
-      {...screenProps({ navigation, route: { key: 'Today', name: 'Today' } })}
+      {...buildScreenProps({
+        navigation,
+        route: { key: 'Today', name: 'Today' },
+      })}
     />,
   );
   return { navigation };

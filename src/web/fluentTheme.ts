@@ -38,5 +38,5 @@ export const fluentDarkTheme: Theme = {
 };
 
 /** The theme for the system's appearance. */
-export const fluentTheme = (dark: boolean) =>
+export const getFluentTheme = (dark: boolean) =>
   dark ? fluentDarkTheme : fluentLightTheme;

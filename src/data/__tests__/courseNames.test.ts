@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import {
   localizeCachedCourseNames,
-  localizedCourseName,
+  getLocalizedCourseName,
 } from 'data/courseNames';
 import {
   clearQueryCache,
@@ -32,22 +32,24 @@ const course = (id: string, chineseName: string, englishName: string) =>
 const signals = course('c1', '信号与系统', 'Signals and Systems');
 const physics = course('c2', '大学物理', 'University Physics');
 
-describe('localizedCourseName', () => {
+describe('getLocalizedCourseName', () => {
   it("picks the name in the app's language", () => {
     setChinese(true);
-    expect(localizedCourseName({ ...signals, name: 'x' })).toBe('信号与系统');
+    expect(getLocalizedCourseName({ ...signals, name: 'x' })).toBe(
+      '信号与系统',
+    );
     setChinese(false);
-    expect(localizedCourseName(signals)).toBe('Signals and Systems');
+    expect(getLocalizedCourseName(signals)).toBe('Signals and Systems');
   });
 
   it('falls back to the name the server picked', () => {
     setChinese(false);
-    expect(localizedCourseName({ ...signals, englishName: '' })).toBe(
+    expect(getLocalizedCourseName({ ...signals, englishName: '' })).toBe(
       '信号与系统',
     );
     setChinese(true);
     expect(
-      localizedCourseName({
+      getLocalizedCourseName({
         name: 'Signals',
         chineseName: '',
         englishName: 'Signals and Systems',

@@ -92,7 +92,8 @@ const PICKED_TYPES: Record<string, string> = {
   heic: 'image/heic',
 };
 
-const extensionOf = (name: string) => path.extname(name).slice(1).toLowerCase();
+const getExtension = (name: string) =>
+  path.extname(name).slice(1).toLowerCase();
 
 /**
  * Whether opening a file would run a program, by its extension as written
@@ -104,12 +105,12 @@ export const runsAsProgram = (file: string): boolean => {
   const name = path.basename(file);
   const asWindowsReads = name.replace(/:.*$/, '').replace(/[. ]+$/, '');
   return [name, asWindowsReads].some(form =>
-    RUNNABLE_TYPES.has(extensionOf(form)),
+    RUNNABLE_TYPES.has(getExtension(form)),
   );
 };
 
 /** A name for a file the user saves: no folders, nothing the system forbids. */
-export const safeName = (
+export const toSafeName = (
   name: unknown,
   platform: string = process.platform,
 ): string => {
@@ -169,7 +170,7 @@ export const createFileShell = ({
    * The path of one of learnX's own files; throws for a folder or anything
    * outside its folders.
    */
-  const ownFile = (uri: unknown) => {
+  const resolveOwnFile = (uri: unknown) => {
     const file = files.localPath(uri as string);
     if (!fs.statSync(file).isFile()) {
       throw new Error('Not a file');
@@ -202,7 +203,7 @@ export const createFileShell = ({
       uri: unknown,
       labels?: unknown,
     ): Promise<string> => {
-      const file = ownFile(uri);
+      const file = resolveOwnFile(uri);
       if (runsAsProgram(file)) {
         const text = runLabelsOf(labels);
         const options: Electron.MessageBoxOptions = {
@@ -225,7 +226,7 @@ export const createFileShell = ({
     },
 
     showInFolder: (uri: unknown) => {
-      shell.showItemInFolder(ownFile(uri));
+      shell.showItemInFolder(resolveOwnFile(uri));
     },
 
     /**
@@ -237,8 +238,8 @@ export const createFileShell = ({
       uri: unknown,
       name: unknown,
     ): Promise<string | null> => {
-      const source = ownFile(uri);
-      const fileName = safeName(name, platform);
+      const source = resolveOwnFile(uri);
+      const fileName = toSafeName(name, platform);
       const target = await askWhereToSave(win, {
         defaultPath: path.join(defaultDir(), fileName),
       });
@@ -264,7 +265,7 @@ export const createFileShell = ({
       win: Electron.BrowserWindow | null,
       item: WebviewDownload,
     ): Promise<string | null> => {
-      const fileName = safeName(item.getFilename(), platform);
+      const fileName = toSafeName(item.getFilename(), platform);
       const dir = path.join(cacheDir, WEBVIEW_DOWNLOADS_DIR, uniqueId());
       const partial = path.join(dir, fileName);
       fs.mkdirSync(dir, { recursive: true });
@@ -302,8 +303,8 @@ export const createFileShell = ({
       name: unknown,
       content: unknown,
     ): Promise<string | null> => {
-      const fileName = safeName(name, platform);
-      const extension = extensionOf(fileName);
+      const fileName = toSafeName(name, platform);
+      const extension = getExtension(fileName);
       const target = await askWhereToSave(win, {
         defaultPath: path.join(defaultDir(), fileName),
         filters: extension
@@ -390,7 +391,7 @@ export const createFileShell = ({
             uri: pathToFileURL(target).href,
             name,
             size,
-            mimeType: PICKED_TYPES[extensionOf(name)] ?? null,
+            mimeType: PICKED_TYPES[getExtension(name)] ?? null,
           };
         }),
       );
@@ -415,8 +416,8 @@ export const createFileShell = ({
         if (!rootUri || rest.length === 0) {
           throw new Error('Not a file');
         }
-        const file = ownFile(`${rootUri}${rest.join('/')}`);
-        const type = PREVIEW_TYPES[extensionOf(file)];
+        const file = resolveOwnFile(`${rootUri}${rest.join('/')}`);
+        const type = PREVIEW_TYPES[getExtension(file)];
         if (!type) {
           return new Response('Not previewable', { status: 403 });
         }

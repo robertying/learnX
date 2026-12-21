@@ -3,7 +3,7 @@ import { ensureSession } from 'data/source';
 import { fetchCalendarRange } from 'data/schedule';
 import { queryClient } from 'data/queryClient';
 import { assignmentsQuery } from 'data/content';
-import { coursesQuery, schoolSemesterQuery } from 'data/queries';
+import { buildCoursesQuery, schoolSemesterQuery } from 'data/queries';
 import { setCurrentSemester, setArchived, resetUserData } from 'data/userData';
 import { buildElectronICS } from 'services/calendar/electronExport';
 import { CalendarError } from 'services/calendar/errors';
@@ -39,7 +39,7 @@ beforeEach(async () => {
   resetUserData();
   setCurrentSemester(semester.id);
   queryClient.setQueryData(schoolSemesterQuery.queryKey, semester);
-  queryClient.setQueryData(coursesQuery(semester.id).queryKey, [course]);
+  queryClient.setQueryData(buildCoursesQuery(semester.id).queryKey, [course]);
   queryClient.setQueryData(assignmentsQuery(semester.id).queryKey, [
     assignment('1', '2026-11-20T23:59:00+08:00'),
     assignment('past', '2026-11-01T23:59:00+08:00'),

@@ -1,16 +1,16 @@
 import dayjs from 'dayjs';
 import * as Notifications from 'expo-notifications';
 import { postNotification } from 'services/notifications';
-import { immediateTrigger } from 'services/scheduledNotifications';
+import { buildImmediateTrigger } from 'services/scheduledNotifications';
 import { queryClient } from 'data/queryClient';
 import { queryKeys } from 'data/queryKeys';
 import {
   postLaunchNotification,
   postNotificationSamples,
   previewScheduledReminder,
-  sampleContentNotifications,
-  sampleDiff,
-  sampleReminder,
+  buildSampleContentNotifications,
+  buildSampleDiff,
+  buildSampleReminder,
 } from 'services/notificationSamples';
 
 jest.mock('services/notifications', () => ({
@@ -39,7 +39,10 @@ const lists = {
 const now = dayjs('2026-11-11T12:00:00');
 
 it('makes a single and a grouped notification of every kind, and the summary', () => {
-  const notifications = sampleContentNotifications(sampleDiff(lists, now), now);
+  const notifications = buildSampleContentNotifications(
+    buildSampleDiff(lists, now),
+    now,
+  );
   // Seven kinds, twice each, then the summary a sync of all 14 would end with.
   expect(notifications).toHaveLength(15);
   expect(notifications[0]).toEqual(
@@ -78,7 +81,10 @@ it('points every sample at an item that exists, so tapping it opens it', () => {
       items.map(item => item.id),
     ),
   );
-  for (const n of sampleContentNotifications(sampleDiff(lists, now), now)) {
+  for (const n of buildSampleContentNotifications(
+    buildSampleDiff(lists, now),
+    now,
+  )) {
     for (const id of [n.target.id, ...(n.ids ?? [])].filter(Boolean)) {
       expect(ids).toContain(id);
     }
@@ -86,7 +92,7 @@ it('points every sample at an item that exists, so tapping it opens it', () => {
 });
 
 it('makes a deadline reminder an hour ahead', () => {
-  const reminder = sampleReminder(
+  const reminder = buildSampleReminder(
     { id: 'a1', title: 'Essay', courseName: 'Writing' } as never,
     now,
   );
@@ -99,11 +105,15 @@ it('makes a deadline reminder an hour ahead', () => {
 
 it('makes the late submission reminders', () => {
   const assignment = { id: 'a1', title: 'Essay', courseName: 'Writing' };
-  expect(sampleReminder(assignment as never, now, 'lateOpen')).toMatchObject({
+  expect(
+    buildSampleReminder(assignment as never, now, 'lateOpen'),
+  ).toMatchObject({
     title: 'Deadline Passed',
     body: 'Essay\nLate submission until Nov 13, 12:00',
   });
-  expect(sampleReminder(assignment as never, now, 'lateDue')).toMatchObject({
+  expect(
+    buildSampleReminder(assignment as never, now, 'lateDue'),
+  ).toMatchObject({
     title: 'Late Submission Reminder',
     body: 'Essay\nLate submission closes today at 13:00',
   });
@@ -237,7 +247,7 @@ describe('postLaunchNotification', () => {
           title: 'Assignment 1',
         }),
       }),
-      trigger: immediateTrigger('deadlines'),
+      trigger: buildImmediateTrigger('deadlines'),
     });
   });
 

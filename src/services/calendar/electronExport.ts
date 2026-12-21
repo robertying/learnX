@@ -24,7 +24,7 @@ import { CalendarError } from 'services/calendar/errors';
 type EventDetails = ReturnType<typeof buildCourseEventDetails>;
 
 /** An event as the export writes it; the builders set every field it reads. */
-const icsEvent = (id: string, details: EventDetails, isCourse: boolean) =>
+const buildICSEvent = (id: string, details: EventDetails, isCourse: boolean) =>
   toICSEvent(
     { id, allDay: false, ...details } as Parameters<typeof toICSEvent>[0],
     isCourse,
@@ -36,14 +36,17 @@ export interface ExportRange {
   end: dayjs.Dayjs;
 }
 
-const inRange = (time: dayjs.Dayjs, { start, end }: ExportRange) =>
+const isInRange = (time: dayjs.Dayjs, { start, end }: ExportRange) =>
   !time.isBefore(start.startOf('day')) && !time.isAfter(end.endOf('day'));
 
 /**
  * The open assignments the Assignments tab shows (none archived or in a
  * hidden course) due in `range`, as events ending at their deadlines.
  */
-const assignmentEvents = (range: ExportRange, now: dayjs.Dayjs): ICSEvent[] => {
+const buildAssignmentEvents = (
+  range: ExportRange,
+  now: dayjs.Dayjs,
+): ICSEvent[] => {
   const { currentSemester, hiddenCourses, archived } = getUserData();
   const assignments =
     (currentSemester &&
@@ -55,9 +58,9 @@ const assignmentEvents = (range: ExportRange, now: dayjs.Dayjs): ICSEvent[] => {
     getCachedCourses(),
     now,
   )
-    .filter(input => inRange(input.dueDate, range))
+    .filter(input => isInRange(input.dueDate, range))
     .map(input =>
-      icsEvent(
+      buildICSEvent(
         `assignment-${input.assignmentId}`,
         buildAssignmentEventDetails(settings, input),
         false,
@@ -72,7 +75,7 @@ const assignmentEvents = (range: ExportRange, now: dayjs.Dayjs): ICSEvent[] => {
 export type MissingClasses = 'none' | 'someWeeks' | 'all';
 
 /** The classes in `range`, fetched week by week, and whether weeks failed. */
-const classEvents = async ({
+const buildClassEvents = async ({
   start,
   end,
 }: ExportRange): Promise<{ events: ICSEvent[]; someWeeksFailed: boolean }> => {
@@ -85,7 +88,7 @@ const classEvents = async ({
   const courses = getCachedCourses();
   return {
     events: classes.map(c =>
-      icsEvent('', buildCourseEventDetails(c, settings, courses), true),
+      buildICSEvent('', buildCourseEventDetails(c, settings, courses), true),
     ),
     someWeeksFailed: failedRanges.length > 0,
   };
@@ -101,12 +104,12 @@ export const buildElectronICS = async (
   range: ExportRange,
   now = dayjs(),
 ): Promise<{ ics: string; missingClasses: MissingClasses }> => {
-  const assignments = assignmentEvents(range, now);
+  const assignments = buildAssignmentEvents(range, now);
   let classes: ICSEvent[] = [];
   let missingClasses: MissingClasses = 'none';
   try {
     await ensureSession();
-    const fetched = await classEvents(range);
+    const fetched = await buildClassEvents(range);
     classes = fetched.events;
     if (fetched.someWeeksFailed) {
       missingClasses = 'someWeeks';

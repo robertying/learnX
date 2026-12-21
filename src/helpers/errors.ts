@@ -5,13 +5,13 @@ import {
 } from '@robertying/thu-learn-lib';
 
 /** An ApiError's reason, or undefined for any other error. */
-export const apiReason = (err: unknown): FailReason | undefined =>
+export const getApiReason = (err: unknown): FailReason | undefined =>
   (!!err && typeof err === 'object' && (err as Partial<ApiError>).reason) ||
   undefined;
 
 /** An ApiError's reason, or `UNEXPECTED_STATUS` for any other error. */
-export const errorReason = (err: unknown): FailReason =>
-  apiReason(err) ?? FailReason.UNEXPECTED_STATUS;
+export const getErrorReason = (err: unknown): FailReason =>
+  getApiReason(err) ?? FailReason.UNEXPECTED_STATUS;
 
 /**
  * Whether a request got no answer: no connection, or no answer in time
@@ -53,11 +53,11 @@ export type LoginFailure =
   | 'failed';
 
 /** Which `LoginFailure` a failed login's error is. */
-export const loginFailureOf = (err: unknown): LoginFailure => {
+export const getLoginFailure = (err: unknown): LoginFailure => {
   if (isNetworkError(err)) {
     return 'offline';
   }
-  switch (apiReason(err)) {
+  switch (getApiReason(err)) {
     case FailReason.BAD_CREDENTIAL:
       return 'badCredential';
     case FailReason.DEVICE_NOT_TRUSTED:
@@ -90,7 +90,7 @@ export const isRefusal = (failure: LoginFailure | null | undefined) =>
  * doesn't know answers HTTP 500, like a server that's down.
  */
 export const isServerRejection = (err: unknown): boolean => {
-  const reason = apiReason(err);
+  const reason = getApiReason(err);
   return (
     reason === FailReason.UNEXPECTED_STATUS ||
     reason === FailReason.OPERATION_FAILED

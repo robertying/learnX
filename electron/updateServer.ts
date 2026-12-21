@@ -43,7 +43,7 @@ const parseRange = (spec: string, size: number): Range | null => {
  * once are how electron-updater's differential downloads read the parts of
  * an installer that changed.
  */
-export const byteRanges = (
+export const parseByteRanges = (
   header: string | undefined,
   size: number,
 ): Range[] | null | 'invalid' => {
@@ -83,7 +83,7 @@ export const createUpdateServer = (
       return;
     }
     const { size } = statSync(file);
-    const ranges = byteRanges(req.headers.range, size);
+    const ranges = parseByteRanges(req.headers.range, size);
     if (ranges === 'invalid') {
       res.writeHead(416, { 'content-range': `bytes */${size}` }).end();
       return;

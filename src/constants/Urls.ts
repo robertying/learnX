@@ -17,7 +17,7 @@ export default Urls;
  * The privacy policy in the app's language: the files in docs/, which the
  * store listings link to as well.
  */
-export const privacyPolicyUrl = () =>
+export const getPrivacyPolicyUrl = () =>
   `${Urls.repo}/blob/main/docs/PRIVACY_POLICY_${isLocaleChinese() ? 'CN' : 'EN'}.md`;
 
 /** Where feedback and maintainer offers go (Help, Become a Maintainer). */

@@ -14,7 +14,7 @@ import { openSystemSettings } from 'helpers/systemSettings';
 import useNotificationPermission from 'hooks/useNotificationPermission';
 import NotificationSettings from 'screens/NotificationSettings';
 import { checksForUpdates } from 'services/updateNotifications';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 jest.mock('components/Toast', () => ({ toast: jest.fn() }));
 jest.mock('hooks/useNotificationPermission', () => jest.fn());
@@ -37,7 +37,8 @@ const permission = (
     ...overrides,
   });
 
-const renderScreen = () => render(<NotificationSettings {...screenProps()} />);
+const renderScreen = () =>
+  render(<NotificationSettings {...buildScreenProps()} />);
 
 const toggle = (key: string, value: boolean) =>
   fireEvent(screen.getByTestId(`notifications-${key}`), 'valueChange', value);

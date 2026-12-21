@@ -13,7 +13,7 @@ import BadgeDot from 'components/Badge';
 import { systemIcons } from 'helpers/systemIcons';
 import {
   PADDING,
-  spokenLabel,
+  getSpokenLabel,
   type IconButtonProps,
 } from './IconButton.shared';
 import ThemedHost from 'components/ThemedHost';
@@ -42,7 +42,7 @@ const IconButton: React.FC<IconButtonProps> = ({
       <ThemedHost matchContents>
         <Button
           systemImage={systemIcons[icon].ios}
-          label={spokenLabel({ accessibilityLabel, badge }) ?? ''}
+          label={getSpokenLabel({ accessibilityLabel, badge }) ?? ''}
           onPress={onPress}
           testID={testID}
           modifiers={[

@@ -11,7 +11,7 @@ import { isAndroid, isApple } from 'helpers/platform';
 /** Closes the card whose actions are open, so only one is open at a time, as in Mail */
 let closeOpenCard: (() => void) | null = null;
 
-const sideOf = (direction: SwipeDirection): SwipeSide =>
+const getSide = (direction: SwipeDirection): SwipeSide =>
   direction === SwipeDirection.RIGHT ? 'leading' : 'trailing';
 
 /**
@@ -86,7 +86,7 @@ const useCardSwipe = ({
     closeOthers();
     openRef.current = true;
     openedAtRef.current = Date.now();
-    const side = sideOf(direction);
+    const side = getSide(direction);
     if (isApple() && armedRef.current[side]) {
       commit(side);
     }
@@ -94,7 +94,7 @@ const useCardSwipe = ({
 
   const onOpen = (direction: SwipeDirection) => {
     if (isAndroid()) {
-      commit(sideOf(direction));
+      commit(getSide(direction));
     }
   };
 

@@ -1,4 +1,4 @@
-import { type SyncRun, describeSyncRun, syncRunEvent } from 'data/syncLog';
+import { type SyncRun, describeSyncRun, buildSyncRunEvent } from 'data/syncLog';
 
 const run: SyncRun = {
   startedAt: 0,
@@ -45,9 +45,9 @@ describe('describeSyncRun', () => {
   });
 });
 
-describe('syncRunEvent', () => {
+describe('buildSyncRunEvent', () => {
   it('has the run’s numbers and the share of courses that came back', () => {
-    expect(syncRunEvent(run, 'system')).toEqual({
+    expect(buildSyncRunEvent(run, 'system')).toEqual({
       trigger: 'system',
       status: 'synced',
       stopped: 'time',
@@ -60,7 +60,10 @@ describe('syncRunEvent', () => {
 
   it('says a run that didn’t stop early stopped for nothing', () => {
     expect(
-      syncRunEvent({ startedAt: 0, duration: 5, status: 'skipped' }, 'timer'),
+      buildSyncRunEvent(
+        { startedAt: 0, duration: 5, status: 'skipped' },
+        'timer',
+      ),
     ).toEqual({
       trigger: 'timer',
       status: 'skipped',

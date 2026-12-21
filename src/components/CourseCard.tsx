@@ -41,7 +41,7 @@ const Count: React.FC<{ icon: CountIcon; count: number }> = ({
   );
 };
 
-const countText = (count: number, one: TextKey, other: TextKey) =>
+const formatCount = (count: number, one: TextKey, other: TextKey) =>
   count === 0 ? undefined : tCount(one, other, count);
 
 const CourseCard: React.FC<CourseCardProps> = ({
@@ -62,17 +62,17 @@ const CourseCard: React.FC<CourseCardProps> = ({
     accessibilityLabel={[
       name,
       teacherName,
-      countText(
+      formatCount(
         unreadNoticeCount,
         'todayOneUnreadNotice',
         'todayUnreadNotices',
       ),
-      countText(
+      formatCount(
         unfinishedAssignmentCount,
         'courseOneUnfinishedAssignment',
         'courseUnfinishedAssignments',
       ),
-      countText(unreadFileCount, 'todayOneNewFile', 'todayNewFiles'),
+      formatCount(unreadFileCount, 'todayOneNewFile', 'todayNewFiles'),
     ]
       .filter(Boolean)
       .join(', ')}

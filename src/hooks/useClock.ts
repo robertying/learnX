@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { AppState, type NativeEventSubscription } from 'react-native';
 import dayjs from 'dayjs';
-import { beijingDate } from 'helpers/serverTime';
-import { dayPart } from 'helpers/dayPart';
+import { formatBeijingDate } from 'helpers/serverTime';
+import { getDayPart } from 'helpers/dayPart';
 
 // Clocks for text that changes with time. They share one timer, which wakes
 // at the start of each minute, and tick again when the app comes back to the
@@ -17,14 +17,14 @@ const notify = () => listeners.forEach(listener => listener());
 
 // A little past the minute, so a timer that fires a few ms early doesn't
 // read the old minute.
-const untilNextMinute = () => 60_000 - (Date.now() % 60_000) + 50;
+const getDelayToNextMinute = () => 60_000 - (Date.now() % 60_000) + 50;
 
 const schedule = () => {
   clearTimeout(timer);
   timer = setTimeout(() => {
     notify();
     schedule();
-  }, untilNextMinute());
+  }, getDelayToNextMinute());
 };
 
 const subscribe = (listener: () => void) => {
@@ -65,7 +65,7 @@ const getToday = () => dayjs(getMinute()).startOf('day').valueOf();
  */
 export const useToday = () => useSyncExternalStore(subscribe, getToday);
 
-const getBeijingDay = () => beijingDate(getMinute());
+const getBeijingDay = () => formatBeijingDate(getMinute());
 
 /**
  * The day it is in Beijing (YYYY-MM-DD), which the timetable follows, also on
@@ -74,10 +74,11 @@ const getBeijingDay = () => beijingDate(getMinute());
 export const useBeijingDay = () =>
   useSyncExternalStore(subscribe, getBeijingDay);
 
-const getDayPart = () => dayPart(getMinute());
+const getCurrentDayPart = () => getDayPart(getMinute());
 
 /**
  * The part of the day on the device's clock (`helpers/dayPart`), for the
  * Today tab's icon. Re-renders when it changes.
  */
-export const useDayPart = () => useSyncExternalStore(subscribe, getDayPart);
+export const useDayPart = () =>
+  useSyncExternalStore(subscribe, getCurrentDayPart);

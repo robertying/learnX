@@ -236,7 +236,7 @@ describe('importing user data saved by 18.0.x', () => {
     const m = await launch();
     await m.legacy.importLegacyUserData();
     expect(m.settings.getSettings()).toEqual(m.settings.defaultSettings);
-    expect(m.userData.getUserData()).toEqual(m.userData.emptyUserData());
+    expect(m.userData.getUserData()).toEqual(m.userData.createEmptyUserData());
     expect(m.kv.get(m.legacy.LEGACY_IMPORTED_KEY)).toBe('1');
   });
 
@@ -287,13 +287,13 @@ describe('importing user data saved by 18.0.x', () => {
       openFileAfterDownload: true,
     });
     expect(m.calendarSync.getCalendarSync()).toEqual(
-      m.calendarSync.emptyCalendarSync(),
+      m.calendarSync.createEmptyCalendarSync(),
     );
     expect(m.appState.useAppStateStore.getState().courseSharingSeen).toBe(
       false,
     );
     expect(m.userData.getUserData()).toEqual({
-      ...m.userData.emptyUserData(),
+      ...m.userData.createEmptyUserData(),
       pendingActions: [favorite('notice', 'n1')],
     });
   });
@@ -307,7 +307,7 @@ describe('importing user data saved by 18.0.x', () => {
     });
     await m.legacy.importLegacyUserData();
     expect(m.settings.getSettings()).toEqual(m.settings.defaultSettings);
-    expect(m.userData.getUserData()).toEqual(m.userData.emptyUserData());
+    expect(m.userData.getUserData()).toEqual(m.userData.createEmptyUserData());
     expect(m.kv.get(m.legacy.LEGACY_IMPORTED_KEY)).toBe('1');
   });
 
@@ -326,7 +326,7 @@ describe('importing user data saved by 18.0.x', () => {
 
     expect(await m.AsyncStorage.getItem('persist:settings')).toBeNull();
     expect(await m.AsyncStorage.getItem('persist:root')).toBeNull();
-    expect(m.userData.getUserData()).toEqual(m.userData.emptyUserData());
+    expect(m.userData.getUserData()).toEqual(m.userData.createEmptyUserData());
     expect(m.settings.getSettings()).toEqual(m.settings.defaultSettings);
   });
 });

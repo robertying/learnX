@@ -18,9 +18,9 @@ let locale: string | undefined;
  * list has neither. Traditional Chinese counts as Chinese: the app (and its
  * native strings, through their zh-Hant fallbacks) has only Simplified.
  */
-export const getLocale = () => (locale ??= preferredLocale());
+export const getLocale = () => (locale ??= getPreferredLocale());
 
-const preferredLocale = () =>
+const getPreferredLocale = () =>
   getLocales()
     .map(({ languageTag }) => languageTag)
     .find(tag => /^(en|zh)(-|$)/i.test(tag)) ?? 'en';
@@ -36,8 +36,8 @@ const isChinese = (tag: string) => tag.startsWith('zh');
  * stay in the old language until the JS starts again (`services/reload`). iOS
  * and the Mac end the app to change its language.
  */
-export const languageChanged = () =>
-  isChinese(preferredLocale()) !== isLocaleChinese();
+export const hasLanguageChanged = () =>
+  isChinese(getPreferredLocale()) !== isLocaleChinese();
 
 let hour24: boolean | undefined;
 
@@ -121,7 +121,7 @@ const usesSentenceCase = () =>
   !isLocaleChinese() && (isAndroid() || isElectron());
 
 /** The translations for a locale, Chinese or English. */
-export const translationsFor = (chinese: boolean) => (chinese ? zh : en);
+export const getTranslations = (chinese: boolean) => (chinese ? zh : en);
 
 /** Fills `{name}` placeholders with `params.name`. */
 export const interpolate = (
@@ -151,26 +151,26 @@ export const spaceCjk = (text: string) =>
  * The dayjs format of a time of day: 24-hour or 12-hour as the device shows
  * times, in the app's language ("21:30", "9:30 PM", "下午9:30").
  */
-const timeFormat = () =>
+const getTimeFormat = () =>
   uses24HourClock()
     ? 'HH:mm'
-    : translationsFor(isLocaleChinese()).time12HourFormat;
+    : getTranslations(isLocaleChinese()).time12HourFormat;
 
 /** `time` in dayjs, in the app's language whatever locale it came with. */
-const inAppLanguage = (time: dayjs.ConfigType) =>
+const toAppLanguage = (time: dayjs.ConfigType) =>
   dayjs(time).locale(isLocaleChinese() ? 'zh-cn' : 'en');
 
 /** The dayjs format `key`, its literal text in this platform's case. */
-const dateFormatOf = (key: FormatKey) => {
-  const format = translationsFor(isLocaleChinese())[key];
+const getDateFormat = (key: FormatKey) => {
+  const format = getTranslations(isLocaleChinese())[key];
   return usesSentenceCase() ? formatToSentenceCase(format) : format;
 };
 
 /**
  * `time` written with the format `key` in the app's language ("周一 下午9:30"):
- * its `{time}` is the time of day as the device shows it (`timeFormat()`),
+ * its `{time}` is the time of day as the device shows it (`getTimeFormat()`),
  * and other placeholders take `params` (wrap free text in `formatLiteral`).
- * This, `formatTime`, `timeRange` and `relativeTime` are the only ways dates
+ * This, `formatTime`, `formatTimeRange` and `formatRelativeTime` are the only ways dates
  * and times become text, so each gets the gaps `spaceCjk` adds.
  */
 export const formatDate = (
@@ -179,9 +179,9 @@ export const formatDate = (
   params?: Record<string, string | number>,
 ) =>
   spaceCjk(
-    inAppLanguage(time).format(
-      interpolate(dateFormatOf(key), {
-        time: timeFormat(),
+    toAppLanguage(time).format(
+      interpolate(getDateFormat(key), {
+        time: getTimeFormat(),
         ...params,
       }),
     ),
@@ -189,17 +189,17 @@ export const formatDate = (
 
 /** The time of day of `time`, as the device shows times ("21:30", "下午9:30"). */
 export const formatTime = (time: dayjs.ConfigType) =>
-  spaceCjk(inAppLanguage(time).format(timeFormat()));
+  spaceCjk(toAppLanguage(time).format(getTimeFormat()));
 
 /**
  * How far `to` is from `from`, in the app's language: "in 3 hours" / "3小时后",
  * "2 days ago" / "2天前", or with `withoutSuffix` just "3 hours" / "3小时".
  */
-export const relativeTime = (
+export const formatRelativeTime = (
   from: dayjs.ConfigType,
   to: dayjs.ConfigType,
   withoutSuffix?: boolean,
-) => spaceCjk(inAppLanguage(from).to(to, withoutSuffix));
+) => spaceCjk(toAppLanguage(from).to(to, withoutSuffix));
 
 /**
  * How long ago `past` was from `now` ("3 minutes ago" / "3分钟前"), for times
@@ -208,10 +208,13 @@ export const relativeTime = (
  * `useMinute`, so data fetched since then is up to a minute ahead of it, and
  * would otherwise read "in a few seconds" / "几秒后".
  */
-export const timeAgo = (now: dayjs.ConfigType, past: dayjs.ConfigType) => {
+export const formatTimeAgo = (
+  now: dayjs.ConfigType,
+  past: dayjs.ConfigType,
+) => {
   const from = dayjs(now);
   const to = dayjs(past);
-  return relativeTime(from, to.isAfter(from) ? from : to);
+  return formatRelativeTime(from, to.isAfter(from) ? from : to);
 };
 
 /**
@@ -219,10 +222,13 @@ export const timeAgo = (now: dayjs.ConfigType, past: dayjs.ConfigType) => {
  * when both times share it, as Calendar does ("4:00–5:35 PM", "下午4:00–5:35"),
  * so the range fits where space is tight (the lock screen widget).
  */
-export const timeRange = (start: dayjs.ConfigType, end: dayjs.ConfigType) => {
-  const from = inAppLanguage(start);
-  const to = inAppLanguage(end);
-  const format = timeFormat();
+export const formatTimeRange = (
+  start: dayjs.ConfigType,
+  end: dayjs.ConfigType,
+) => {
+  const from = toAppLanguage(start);
+  const to = toAppLanguage(end);
+  const format = getTimeFormat();
   if (uses24HourClock() || from.format('A') !== to.format('A')) {
     return spaceCjk(`${from.format(format)}–${to.format(format)}`);
   }
@@ -245,7 +251,7 @@ export function t(
   key: TextKey,
   params?: Record<string, string | number>,
 ): string {
-  const written = translationsFor(isLocaleChinese())[key];
+  const written = getTranslations(isLocaleChinese())[key];
   const text = usesSentenceCase() ? toSentenceCase(written) : written;
   const pieces: string[] = [];
   let rest = 0;

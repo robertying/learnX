@@ -9,7 +9,7 @@ import { isLocaleChinese } from 'helpers/i18n';
  * fetched in; `name` (the one the server picked) is for a course without
  * them.
  */
-export const localizedCourseName = (
+export const getLocalizedCourseName = (
   course: Pick<Course, 'name' | 'chineseName' | 'englishName'>,
 ) =>
   (isLocaleChinese() ? course.chineseName : course.englishName) || course.name;
@@ -42,7 +42,7 @@ export const localizeCachedCourseNames = (client: QueryClient) => {
 
   const names = new Map<string, string>();
   renameAll<Course>(queryKeys.coursesAll, course => {
-    const name = localizedCourseName(course);
+    const name = getLocalizedCourseName(course);
     names.set(course.id, name);
     return name === course.name ? course : { ...course, name };
   });

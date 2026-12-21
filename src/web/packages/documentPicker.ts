@@ -1,4 +1,4 @@
-import { bridge } from 'web/bridge';
+import { getBridge } from 'web/bridge';
 
 /**
  * Stands in for expo-document-picker in the Electron app: the system's open
@@ -24,7 +24,7 @@ export const getDocumentAsync = async ({
   multiple?: boolean;
   copyToCacheDirectory?: boolean;
 } = {}): Promise<DocumentPickerResult> => {
-  const picked = await bridge().shell.pickFiles({ multiple });
+  const picked = await getBridge().shell.pickFiles({ multiple });
   if (!picked) {
     return { canceled: true, assets: null };
   }

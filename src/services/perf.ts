@@ -10,13 +10,13 @@ import { isApple } from 'helpers/platform';
  * after `bundleStart`, which `setupEnv` marks as the bundle starts running.
  * Each is marked once per JS runtime, as a User Timing mark (React Native
  * DevTools and the Electron app's DevTools show them). The first list drawn
- * also starts what waits for the first screen (`afterFirstListDrawn`).
+ * also starts what waits for the first screen (`runAfterFirstListDrawn`).
  */
 export type PerfMark = 'storesLoaded' | 'firstListDrawn';
 
 const marks: Partial<Record<PerfMark, number>> = {};
 
-/** What waits for the first list to be drawn (`afterFirstListDrawn`). */
+/** What waits for the first list to be drawn (`runAfterFirstListDrawn`). */
 const drawnCallbacks = new Set<() => void>();
 
 /** React Native's own startup timing, on `performance.now()`'s clock. */
@@ -52,7 +52,7 @@ export const markPerf = (name: PerfMark) => {
  * (`firstListDrawn`), or right away if it has: for work the launch's first
  * screen shouldn't wait for. Returns a function that cancels it.
  */
-export const afterFirstListDrawn = (callback: () => void) => {
+export const runAfterFirstListDrawn = (callback: () => void) => {
   if (marks.firstListDrawn !== undefined) {
     callback();
     return () => {};
@@ -67,22 +67,22 @@ export const afterFirstListDrawn = (callback: () => void) => {
  * The launch's marks in ms since React Native started (since the page started
  * in the Electron app), and the JS heap then.
  */
-export const launchMarks = () => {
+export const getLaunchMarks = () => {
   const timing = (performance as { rnStartupTiming?: StartupTiming })
     .rnStartupTiming;
   const start = timing?.startTime ?? 0;
-  const since = (time: number | null | undefined) =>
+  const getElapsed = (time: number | null | undefined) =>
     typeof time === 'number' ? Math.round(time - start) : undefined;
   const memory = (performance as { memory?: { usedJSHeapSize?: number } })
     .memory;
   return {
     at: new Date().toISOString(),
-    runtimeStart: since(timing?.initializeRuntimeStart),
-    bundleStart: since(
+    runtimeStart: getElapsed(timing?.initializeRuntimeStart),
+    bundleStart: getElapsed(
       performance.getEntriesByName?.('bundleStart', 'mark')[0]?.startTime,
     ),
-    storesLoaded: since(marks.storesLoaded),
-    firstListDrawn: since(marks.firstListDrawn),
+    storesLoaded: getElapsed(marks.storesLoaded),
+    firstListDrawn: getElapsed(marks.firstListDrawn),
     jsHeapMB:
       memory?.usedJSHeapSize !== undefined
         ? Math.round(memory.usedJSHeapSize / 1e5) / 10
@@ -98,7 +98,7 @@ export const launchMarks = () => {
  * (`perfLaunches`, JSON), since release builds don't log there.
  */
 const report = () => {
-  const launch = launchMarks();
+  const launch = getLaunchMarks();
   console.info(`learnX perf ${JSON.stringify(launch)}`);
   if (isApple()) {
     const saved: unknown = Settings.get('perfLaunches');

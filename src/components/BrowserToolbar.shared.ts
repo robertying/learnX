@@ -26,7 +26,7 @@ export interface BrowserToolbarItem {
 }
 
 /** The toolbar's buttons in order: back, forward, reload, open in browser. */
-export const browserToolbarItems = ({
+export const buildBrowserToolbarItems = ({
   canGoBack,
   canGoForward,
   loading,

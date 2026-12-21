@@ -6,8 +6,8 @@ import Navigation from 'navigation';
 import { OTA_AWAY_MS, updateOnReturn } from 'services/ota';
 import { resetReloadHolds } from 'services/reload';
 import {
-  lastNavigatorScreens,
-  navigatorConfig,
+  getLastNavigatorScreens,
+  parseNavigatorConfig,
 } from 'test-utils/mocks/navigator';
 
 jest.mock('@react-navigation/native-stack', () => ({
@@ -41,7 +41,7 @@ jest.mock('navigation/layout', () => ({
 }));
 
 const config = () =>
-  navigatorConfig(screen.getAllByTestId('navigator').at(-1)!);
+  parseNavigatorConfig(screen.getAllByTestId('navigator').at(-1)!);
 const names = () => config().screens.map(s => s.name);
 
 afterEach(() => {
@@ -54,7 +54,7 @@ afterEach(() => {
 it('lets no update start on return while a page over the window is open', async () => {
   jest.replaceProperty(Updates, 'isEnabled', true);
   await render(<Navigation showMain />);
-  const screens = lastNavigatorScreens();
+  const screens = getLastNavigatorScreens();
   expect(screens.filter(s => s.layout).map(s => s.name)).toEqual([
     'CourseXStack',
     'SearchStack',
@@ -142,7 +142,7 @@ describe('on Android', () => {
 
   const renderMain = async (width: number) => {
     await render(<Navigation showMain />);
-    const AndroidMain = lastNavigatorScreens()[0].component as React.FC;
+    const AndroidMain = getLastNavigatorScreens()[0].component as React.FC;
     await render(
       <SafeAreaFrameContext.Provider value={{ x: 0, y: 0, width, height: 800 }}>
         <AndroidMain />

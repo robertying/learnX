@@ -4,7 +4,7 @@ import { Assignment } from 'data/types/state';
 import {
   formatDate,
   formatTime,
-  relativeTime,
+  formatRelativeTime,
   t,
   tCount,
   type TextKey,
@@ -14,7 +14,7 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
 /** Assignments whose deadline is still ahead of `now`. */
-export const upcomingAssignments = (
+export const getUpcomingAssignments = (
   assignments: Assignment[],
   now?: dayjs.ConfigType,
 ) => {
@@ -35,11 +35,11 @@ const isFarOff = (deadline: dayjs.Dayjs, now: dayjs.Dayjs) =>
  * always means tomorrow. A deadline more than a year away (some teachers set
  * one decades ahead) shows its date instead.
  */
-export const deadlineText = (deadline: string, now?: dayjs.ConfigType) => {
+export const formatDeadline = (deadline: string, now?: dayjs.ConfigType) => {
   const n = dayjs(now);
   const dl = dayjs(deadline);
   if (!dl.isAfter(n)) {
-    return t('deadlinePassed', { time: relativeTime(n, dl) });
+    return t('deadlinePassed', { time: formatRelativeTime(n, dl) });
   }
   if (isFarOff(dl, n)) {
     return t('deadlineAt', { date: formatDate(dl, 'deadlineDateFormat') });
@@ -58,28 +58,28 @@ export const deadlineText = (deadline: string, now?: dayjs.ConfigType) => {
   }
   const days = dl.startOf('day').diff(n.startOf('day'), 'day');
   return days > 25
-    ? t('deadlineIn', { time: relativeTime(n, dl, true) })
+    ? t('deadlineIn', { time: formatRelativeTime(n, dl, true) })
     : tCount('deadlineInOneDay', 'deadlineInDays', days);
 };
 
 /**
  * How far off a deadline is, beside its full date (assignment detail, the
- * submission screen). Nothing for one over a year away, which `deadlineText`
+ * submission screen). Nothing for one over a year away, which `formatDeadline`
  * gives as its date: the full date already says it.
  */
-export const deadlineTextBesideDate = (
+export const formatDeadlineBesideDate = (
   deadline: string,
   now?: dayjs.ConfigType,
 ) =>
   isFarOff(dayjs(deadline), dayjs(now))
     ? undefined
-    : deadlineText(deadline, now);
+    : formatDeadline(deadline, now);
 
 /**
  * When an open deadline turns orange (the start of the day before it) and
  * when it turns red (a day before it), in milliseconds.
  */
-export const deadlineUrgencyTimes = (deadline: dayjs.ConfigType) => {
+export const getDeadlineUrgencyTimes = (deadline: dayjs.ConfigType) => {
   const dl = dayjs(deadline);
   return {
     soonFrom: dl.subtract(1, 'day').startOf('day').valueOf(),
@@ -95,7 +95,7 @@ export const deadlineUrgencyTimes = (deadline: dayjs.ConfigType) => {
  */
 export type DeadlineUrgency = 'urgent' | 'soon';
 
-export const deadlineUrgency = (
+export const getDeadlineUrgency = (
   deadline: string,
   now?: dayjs.ConfigType,
   submitted = false,
@@ -105,7 +105,7 @@ export const deadlineUrgency = (
   if (submitted || dl <= n) {
     return undefined;
   }
-  const { soonFrom, urgentFrom } = deadlineUrgencyTimes(dl);
+  const { soonFrom, urgentFrom } = getDeadlineUrgencyTimes(dl);
   return n > urgentFrom ? 'urgent' : n >= soonFrom ? 'soon' : undefined;
 };
 
@@ -117,7 +117,7 @@ export const deadlineTone = {
 
 /** Whether an open deadline is due by the end of tomorrow (Today's list). */
 export const isDueSoon = (deadline: string, now?: dayjs.ConfigType) =>
-  deadlineUrgency(deadline, now) !== undefined;
+  getDeadlineUrgency(deadline, now) !== undefined;
 
 const dayTimeKeys = {
   due: ['deadlineToday', 'deadlineTomorrow', 'deadlineAt'],
@@ -130,7 +130,7 @@ const dayTimeKeys = {
  * submission closes, with `lateCloses`), for text that stays put once
  * written, like a reminder.
  */
-export const deadlineDayTime = (
+export const formatDeadlineDayTime = (
   deadline: dayjs.ConfigType,
   now?: dayjs.ConfigType,
   phrase: keyof typeof dayTimeKeys = 'due',
@@ -190,7 +190,7 @@ const gradeLevelKeys: Partial<Record<HomeworkGradeLevel, TextKey>> = {
  * notifications): its level in the app's language (a letter grade as it is),
  * else its score, else nothing when the grader gave neither.
  */
-export const gradeLabel = ({
+export const formatGrade = ({
   grade,
   gradeLevel,
 }: Pick<Assignment, 'grade' | 'gradeLevel'>): string | undefined => {

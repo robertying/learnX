@@ -1,4 +1,4 @@
-import { characterBoundary } from 'helpers/text';
+import { findCharacterBoundary } from 'helpers/text';
 
 /**
  * Matching and ranking for search, built for Chinese first.
@@ -70,7 +70,7 @@ export const normalize = (text: string) =>
   text.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
 
 /** The words of a query, split at spaces and where Han text starts or ends. */
-export const queryWords = (query: string) =>
+export const splitQuery = (query: string) =>
   normalize(query)
     .split(' ')
     .flatMap(part => part.match(hanRun) ?? [])
@@ -152,7 +152,7 @@ const matchKind = (word: string, text: string, abbreviations: boolean) => {
 };
 
 /** The best score of `word` over the fields: tier × 10 + kind, or 0. */
-const wordScore = (word: string, fields: PreparedField[]) => {
+const scoreWord = (word: string, fields: PreparedField[]) => {
   let best = 0;
   for (const field of fields) {
     for (const text of field.texts) {
@@ -170,7 +170,7 @@ const wordScore = (word: string, fields: PreparedField[]) => {
  * or more characters that fields hold (the last piece may be one character,
  * as it's still being typed): the weakest piece's score less one, or 0.
  */
-const piecesScore = (word: string, fields: PreparedField[]) => {
+const scorePieces = (word: string, fields: PreparedField[]) => {
   if (!hanOnly.test(word) || word.length < 3) {
     return 0;
   }
@@ -188,7 +188,7 @@ const piecesScore = (word: string, fields: PreparedField[]) => {
       if (end - start === word.length) {
         continue;
       }
-      const score = wordScore(word.slice(start, end), fields);
+      const score = scoreWord(word.slice(start, end), fields);
       if (score) {
         best[end] = Math.max(best[end], Math.min(best[start], score));
       }
@@ -215,7 +215,7 @@ export const searchHits = <T extends object>(
   spec: SearchSpec<T>,
   now: number,
 ): SearchHit<T>[] => {
-  const words = queryWords(query);
+  const words = splitQuery(query);
   if (!words.length) {
     return [];
   }
@@ -224,7 +224,7 @@ export const searchHits = <T extends object>(
     const fields = prepare(item, spec);
     let score = 0;
     for (const word of words) {
-      const best = wordScore(word, fields) || piecesScore(word, fields);
+      const best = scoreWord(word, fields) || scorePieces(word, fields);
       if (!best) {
         score = 0;
         break;
@@ -271,7 +271,7 @@ const fold = (text: string) => {
 };
 
 /**
- * Where `words` (from `queryWords`) appear in `text`, as sorted, merged
+ * Where `words` (from `splitQuery`) appear in `text`, as sorted, merged
  * `[start, end)` ranges of `text`. Words match as `searchItems` matches them:
  * in the text's usual forms (full-width letters and digits as ASCII), and a
  * Han word that the text doesn't hold whole in pieces of two or more
@@ -322,7 +322,7 @@ export const matchRanges = (text: string, words: readonly string[]) => {
  * ellipsis, when the match is past the first `shown` characters (about what
  * a card's two-line preview shows), so the card shows why it matched.
  */
-export const snippet = (
+export const extractSnippet = (
   text: string,
   words: readonly string[],
   shown = 40,
@@ -332,5 +332,5 @@ export const snippet = (
   if (!first || first[0] < shown) {
     return text;
   }
-  return `…${text.slice(characterBoundary(text, first[0] - lead)).trimStart()}`;
+  return `…${text.slice(findCharacterBoundary(text, first[0] - lead)).trimStart()}`;
 };

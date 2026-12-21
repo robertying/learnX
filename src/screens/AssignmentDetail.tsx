@@ -14,14 +14,14 @@ import useDetailNavigator from 'hooks/useDetailNavigator';
 import useHeaderButtons from 'hooks/useHeaderButtons';
 import { useMinute } from 'hooks/useClock';
 import { removeTags } from 'helpers/text';
-import { displayFileSize } from 'helpers/filename';
-import { attachmentFile } from 'helpers/attachments';
+import { formatServerFileSize } from 'helpers/filename';
+import { toAttachmentFile } from 'helpers/attachments';
 import { formatDate, formatLiteral, t } from 'helpers/i18n';
 import {
-  deadlineTextBesideDate,
+  formatDeadlineBesideDate,
   deadlineTone,
-  deadlineUrgency,
-  gradeLabel,
+  getDeadlineUrgency,
+  formatGrade,
 } from 'helpers/assignments';
 import { Assignment } from 'data/types/state';
 import { useAssignment, useExcellentHomeworkDetail } from 'data/content';
@@ -125,7 +125,7 @@ const AssignmentDetailContent: React.FC<{
   } = assignment;
 
   const now = useMinute();
-  const urgency = deadlineUrgency(deadline, now, submitted);
+  const urgency = getDeadlineUrgency(deadline, now, submitted);
   const closed = dayjs(now).isAfter(dayjs(deadline));
   // Past the deadline but still taking late submissions.
   const lateOpen =
@@ -140,7 +140,7 @@ const AssignmentDetailContent: React.FC<{
   const handleFileOpen = (remoteFile?: RemoteFile) => {
     if (remoteFile) {
       navigation.push('FileDetail', {
-        attachment: attachmentFile(assignment, remoteFile),
+        attachment: toAttachmentFile(assignment, remoteFile),
       });
     }
   };
@@ -201,7 +201,7 @@ const AssignmentDetailContent: React.FC<{
           <FormText
             title={t('deadline')}
             subtitle={formatDate(deadline, 'dateTimeFormat')}
-            detail={deadlineTextBesideDate(deadline, now)}
+            detail={formatDeadlineBesideDate(deadline, now)}
             detailTint={urgency && deadlineTone[urgency]}
             icon="deadline"
           />
@@ -222,7 +222,7 @@ const AssignmentDetailContent: React.FC<{
                     })
                   : formatDate(gradeTime, 'gradedAtFormat')
               }
-              detail={gradeLabel({ grade, gradeLevel }) ?? t('graded')}
+              detail={formatGrade({ grade, gradeLevel }) ?? t('graded')}
               detailTint="accent"
               icon="grade"
             />
@@ -261,7 +261,7 @@ const AssignmentDetailContent: React.FC<{
           {attachment ? (
             <FormFile
               title={attachment.name}
-              detail={displayFileSize(attachment.size)}
+              detail={formatServerFileSize(attachment.size)}
               icon="file"
               onPress={() => handleFileOpen(attachment)}
             />
@@ -280,7 +280,7 @@ const AssignmentDetailContent: React.FC<{
             {submittedAttachment ? (
               <FormFile
                 title={submittedAttachment.name}
-                detail={displayFileSize(submittedAttachment.size)}
+                detail={formatServerFileSize(submittedAttachment.size)}
                 icon="file"
                 onPress={() => handleFileOpen(submittedAttachment)}
               />
@@ -293,7 +293,7 @@ const AssignmentDetailContent: React.FC<{
             {gradeAttachment ? (
               <FormFile
                 title={gradeAttachment.name}
-                detail={displayFileSize(gradeAttachment.size)}
+                detail={formatServerFileSize(gradeAttachment.size)}
                 icon="file"
                 onPress={() => handleFileOpen(gradeAttachment)}
               />
@@ -306,7 +306,7 @@ const AssignmentDetailContent: React.FC<{
             {answerAttachment ? (
               <FormFile
                 title={answerAttachment.name}
-                detail={displayFileSize(answerAttachment.size)}
+                detail={formatServerFileSize(answerAttachment.size)}
                 icon="answer"
                 onPress={() => handleFileOpen(answerAttachment)}
               />

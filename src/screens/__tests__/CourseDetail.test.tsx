@@ -22,7 +22,7 @@ import useDetailNavigator from 'hooks/useDetailNavigator';
 import * as options from 'navigation/options';
 import CourseDetail from 'screens/CourseDetail';
 import { fireLayout } from 'test-utils/layout';
-import { screenProps } from 'test-utils/screenProps';
+import { buildScreenProps } from 'test-utils/screenProps';
 
 const mockPush = jest.fn();
 jest.mock('@react-navigation/native', () => ({
@@ -98,7 +98,10 @@ const navigation = { setOptions: jest.fn(), navigate: jest.fn() };
 const renderScreen = () =>
   render(
     <CourseDetail
-      {...screenProps({ navigation, route: { params: { id: course.id } } })}
+      {...buildScreenProps({
+        navigation,
+        route: { params: { id: course.id } },
+      })}
     />,
   );
 

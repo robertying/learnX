@@ -32,7 +32,7 @@ export const SSO_DEVICE_NAME_MAX_LENGTH = 50;
  * The name learnX gives its trusted browser, `<model>,learnX/<version>` like
  * the page's own `ios,Safari/18.0`, with the model cut short to fit.
  */
-export const ssoDeviceName = (model: string, appVersion: string) => {
+export const buildSSODeviceName = (model: string, appVersion: string) => {
   const suffix = `,learnX/${appVersion}`;
   return (
     model

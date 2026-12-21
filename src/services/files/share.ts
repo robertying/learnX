@@ -5,7 +5,7 @@ import mime from 'mime';
 import ShareModule from 'modules/share';
 import { DownloadableFile } from 'data/types/state';
 import DeviceInfo from 'constants/DeviceInfo';
-import { fileNameOf, sanitizeFileName } from 'helpers/filename';
+import { getFileName, sanitizeFileName } from 'helpers/filename';
 import { t } from 'helpers/i18n';
 import { downloadFile, SHARED_DIR } from 'services/files/downloads';
 import { isElectron } from 'helpers/platform';
@@ -46,7 +46,7 @@ export const saveFileOnMac = (
   file: Pick<DownloadableFile, 'title' | 'fileType'>,
   fromPath: string,
 ) =>
-  saveOnMac(fileNameOf(file), staged =>
+  saveOnMac(getFileName(file), staged =>
     new File(fromPath).copy(staged, { overwrite: true }),
   );
 
@@ -54,7 +54,7 @@ export const shareFile = async (file: DownloadableFile) => {
   const path = await downloadFile(file);
 
   await Share.open({
-    filename: fileNameOf(file),
+    filename: getFileName(file),
     url: path,
     type:
       (file.fileType && mime.getType(file.fileType)) ||

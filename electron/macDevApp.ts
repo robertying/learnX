@@ -24,7 +24,7 @@ const HELPER_SUFFIXES = ['', ' (GPU)', ' (Renderer)', ' (Plugin)'];
  * What changes in the copy: the main executable and each helper app's
  * folder and executable (relative to Contents), and each Info.plist's keys.
  */
-export const renames = () => ({
+export const getRenames = () => ({
   executable: { from: 'MacOS/Electron', to: `MacOS/${APP_NAME}` },
   plist: {
     CFBundleName: APP_NAME,
@@ -83,7 +83,7 @@ const setPlist = (file: string, values: Record<string, string>) => {
  * Makes `<outDir>/learnX.app` from `electronApp` unless the one there was
  * made from the same Electron version and icon, and returns its executable.
  */
-export const macDevApp = ({
+export const prepareMacDevApp = ({
   electronApp,
   electronVersion,
   iconSource,
@@ -118,7 +118,7 @@ export const macDevApp = ({
   execFileSync('ditto', [electronApp, app]);
 
   const contents = path.join(app, 'Contents');
-  const plan = renames();
+  const plan = getRenames();
   fs.renameSync(
     path.join(contents, plan.executable.from),
     path.join(contents, plan.executable.to),

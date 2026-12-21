@@ -2,9 +2,9 @@ import dayjs from 'dayjs';
 import ItemRow from 'components/ItemRow';
 import { Form, FormScreen, FormSection, FormText } from 'components/Form';
 import { useWeekSchedule } from 'data/schedule';
-import { formatDate, t, timeAgo } from 'helpers/i18n';
-import { classDetails } from 'helpers/schedule';
-import { beijingDate, showsBeijingTime } from 'helpers/serverTime';
+import { formatDate, t, formatTimeAgo } from 'helpers/i18n';
+import { formatClassDetails } from 'helpers/schedule';
+import { formatBeijingDate, showsBeijingTime } from 'helpers/serverTime';
 import { useMinute } from 'hooks/useClock';
 import useHeaderButtons from 'hooks/useHeaderButtons';
 import usePullToRefresh from 'hooks/usePullToRefresh';
@@ -25,7 +25,7 @@ const Schedule: React.FC<Props> = ({ navigation }) => {
 
   // Beijing days, as the timetable follows the school's days. Seven days from
   // today reach into next week.
-  const today = dayjs(beijingDate(now));
+  const today = dayjs(formatBeijingDate(now));
   const thisWeek = useWeekSchedule(today);
   const nextWeek = useWeekSchedule(today.add(7, 'day'));
   const sessions = [...thisWeek.sessions, ...nextWeek.sessions];
@@ -45,7 +45,7 @@ const Schedule: React.FC<Props> = ({ navigation }) => {
       ]
         .filter(Boolean)
         .join(' · '),
-      classes: sessions.filter(s => beijingDate(s.start) === date),
+      classes: sessions.filter(s => formatBeijingDate(s.start) === date),
     };
   }).filter((day, i) => i === 0 || day.classes.length > 0);
 
@@ -70,7 +70,7 @@ const Schedule: React.FC<Props> = ({ navigation }) => {
     ? t('todayFromCourses')
     : stale.length > 0
       ? t('todayCalendarFailed', {
-          time: timeAgo(now, Math.min(...stale.map(w => w.updatedAt))),
+          time: formatTimeAgo(now, Math.min(...stale.map(w => w.updatedAt))),
         })
       : undefined;
 
@@ -98,7 +98,7 @@ const Schedule: React.FC<Props> = ({ navigation }) => {
                 <ItemRow
                   key={session.key}
                   title={session.courseName}
-                  subtitle={classDetails(session)}
+                  subtitle={formatClassDetails(session)}
                   done={session.end <= now}
                   onPress={
                     session.courseId

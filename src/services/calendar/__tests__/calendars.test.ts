@@ -8,7 +8,7 @@ import {
 } from 'data/calendarSync';
 import { Assignment } from 'data/types/state';
 import {
-  assignmentEntriesMissing,
+  hasMissingAssignmentEntries,
   exportSyncedCalendarsToICS,
   getAssignmentCalendar,
   getAndRequestPermission,
@@ -845,7 +845,7 @@ describe('more of the sync', () => {
   });
 });
 
-describe('assignmentEntriesMissing', () => {
+describe('hasMissingAssignmentEntries', () => {
   const assignment = (id: string, days = 1) =>
     ({
       id,
@@ -882,9 +882,9 @@ describe('assignmentEntriesMissing', () => {
   it('is false while every event is there, listing once around the deadlines', async () => {
     const a1 = assignment('a1');
     const a2 = assignment('a2', 3);
-    await expect(assignmentEntriesMissing('calendar', [a1, a2])).resolves.toBe(
-      false,
-    );
+    await expect(
+      hasMissingAssignmentEntries('calendar', [a1, a2]),
+    ).resolves.toBe(false);
     expect(events.listEvents).toHaveBeenCalledTimes(1);
     expect(events.listEvents).toHaveBeenCalledWith(
       new Date(new Date(a1.deadline).getTime() - 24 * 60 * 60 * 1000),
@@ -896,7 +896,7 @@ describe('assignmentEntriesMissing', () => {
   it('is true when the user deleted an event', async () => {
     events.listEvents.mockResolvedValue([{ id: 'e1' }]);
     await expect(
-      assignmentEntriesMissing('calendar', [
+      hasMissingAssignmentEntries('calendar', [
         assignment('a1'),
         assignment('a2'),
       ]),
@@ -905,7 +905,7 @@ describe('assignmentEntriesMissing', () => {
 
   it('is true for an assignment with no event yet', async () => {
     await expect(
-      assignmentEntriesMissing('calendar', [assignment('a3')]),
+      hasMissingAssignmentEntries('calendar', [assignment('a3')]),
     ).resolves.toBe(true);
     expect(events.listEvents).not.toHaveBeenCalled();
   });
@@ -913,33 +913,35 @@ describe('assignmentEntriesMissing', () => {
   it('is true when the whole calendar was deleted, without making it', async () => {
     mocked.getCalendars.mockResolvedValue([]);
     await expect(
-      assignmentEntriesMissing('calendar', [assignment('a1')]),
+      hasMissingAssignmentEntries('calendar', [assignment('a1')]),
     ).resolves.toBe(true);
     expect(mocked.createCalendar).not.toHaveBeenCalled();
   });
 
   it('checks the reminders on iOS, done ones too', async () => {
     await expect(
-      assignmentEntriesMissing('reminder', [assignment('a1')]),
+      hasMissingAssignmentEntries('reminder', [assignment('a1')]),
     ).resolves.toBe(false);
     expect(reminders.listReminders).toHaveBeenCalledWith();
     reminders.listReminders.mockResolvedValue([]);
     await expect(
-      assignmentEntriesMissing('reminder', [assignment('a1')]),
+      hasMissingAssignmentEntries('reminder', [assignment('a1')]),
     ).resolves.toBe(true);
   });
 
   it('is false with nothing to write, without the access, or when listing fails', async () => {
-    await expect(assignmentEntriesMissing('calendar', [])).resolves.toBe(false);
+    await expect(hasMissingAssignmentEntries('calendar', [])).resolves.toBe(
+      false,
+    );
 
     events.listEvents.mockRejectedValue(new Error('gone'));
     await expect(
-      assignmentEntriesMissing('calendar', [assignment('a1')]),
+      hasMissingAssignmentEntries('calendar', [assignment('a1')]),
     ).resolves.toBe(false);
 
     grant('denied');
     await expect(
-      assignmentEntriesMissing('calendar', [assignment('a3')]),
+      hasMissingAssignmentEntries('calendar', [assignment('a3')]),
     ).resolves.toBe(false);
     expect(mocked.requestCalendarPermissions).not.toHaveBeenCalled();
   });

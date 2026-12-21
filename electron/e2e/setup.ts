@@ -4,14 +4,14 @@
 // (`spawn ETXTBSY`), and strips the preloads, so the dev apps the workers
 // launch find them as stripped and never replace a file another app has open
 // (preloads.ts). A packaged app needs none of it.
-import { electronExecutable } from '../electronApp.ts';
+import { getElectronExecutable } from '../electronApp.ts';
 import { stripPreloads } from '../preloads.ts';
 
 export default function setup() {
   // fixtures.ts's packagedApp; importing it here would load Playwright's
   // fixtures outside a test run.
   if (!process.env.LEARNX_E2E_APP) {
-    electronExecutable();
+    getElectronExecutable();
     stripPreloads();
   }
 }
