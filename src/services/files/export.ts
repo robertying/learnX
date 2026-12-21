@@ -35,17 +35,18 @@ const childDirectory = (dir: Directory, name: string) =>
 
 /**
  * `name`, or `name (2)`, `name (3)`… before the extension when a file of the
- * course already took it. Compared ignoring case, as Apple's and Android's
- * file systems do.
+ * course already took it. Compare without case or Unicode composition
+ * differences, which the destination file system may ignore.
  */
 const uniqueName = (name: string, taken: Set<string>) => {
   const base = stripExtension(name);
   const extension = getExtension(name);
+  const key = (value: string) => value.toLowerCase().normalize();
   let candidate = name;
-  for (let n = 2; taken.has(candidate.toLowerCase()); n++) {
-    candidate = withExtension(`${base} (${n})`, extension);
+  for (let n = 2; taken.has(key(candidate)); n++) {
+    candidate = sanitizeFileName(base, withExtension(` (${n})`, extension));
   }
-  taken.add(candidate.toLowerCase());
+  taken.add(key(candidate));
   return candidate;
 };
 
