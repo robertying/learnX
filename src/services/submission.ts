@@ -106,7 +106,8 @@ export const sendSubmission = async ({
   }
   await dataSource.submitAssignment(studentHomeworkId, {
     content: submissionHtml(content, submittedContent),
-    attachment,
+    // Removing the uploaded file hides any replacement until Undo.
+    attachment: removeAttachment ? undefined : attachment,
     onProgress,
     remove: removeAttachment,
   });
