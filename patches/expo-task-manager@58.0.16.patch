@@ -1,0 +1,82 @@
+diff --git a/android/build.gradle b/android/build.gradle
+index eb149e57bb441daed4719b7ac58a6c02222b194f..75687b715cbc65cdfb58398f649f77f755dded8e 100644
+--- a/android/build.gradle
++++ b/android/build.gradle
+@@ -16,7 +16,7 @@ android {
+ }
+ 
+ dependencies {
+-  implementation project(':unimodules-app-loader')
++  implementation expoModule.getExpoDependency("unimodules-app-loader")
+   api "androidx.core:core:1.17.0"
+   compileOnly "com.facebook.react:react-android"
+   testImplementation 'junit:junit:4.13.2'
+diff --git a/android/src/main/java/expo/modules/taskmanager/TaskService.java b/android/src/main/java/expo/modules/taskmanager/TaskService.java
+index 864edc66528836be1e4df62bba136c01fbdde63f..8ce61ffd48e3d9ed144a0a2dbdaba049f7d157f2 100644
+--- a/android/src/main/java/expo/modules/taskmanager/TaskService.java
++++ b/android/src/main/java/expo/modules/taskmanager/TaskService.java
+@@ -243,7 +243,7 @@ public class TaskService implements SingletonModule, TaskServiceInterface {
+ 
+     Log.i(TAG, "Finished task '" + taskName + "' with eventId '" + eventId + "'.");
+ 
+-    finishEvent(eventId, response);
++    finishEvent(eventId, response, true);
+   }
+ 
+   @Override
+@@ -546,7 +546,11 @@ public class TaskService implements SingletonModule, TaskServiceInterface {
+     });
+   }
+ 
+-  private void finishEvent(String eventId, Map<String, Object> response) {
++  /**
++   * Finishes the event and answers its callback. With `invalidateApp`, the app record is invalidated
++   * (a headless app destroyed) once its last event finishes.
++   */
++  private void finishEvent(String eventId, Map<String, Object> response, boolean invalidateApp) {
+     EventState state;
+     TaskExecutionCallback taskCallback;
+     boolean isLastAppEvent = false;
+@@ -572,7 +576,9 @@ public class TaskService implements SingletonModule, TaskServiceInterface {
+ 
+     if (isLastAppEvent) {
+       maybeFinishHeadlessTask(state.appScopeKey);
++    }
+ 
++    if (isLastAppEvent && invalidateApp) {
+       // Invalidate app record but after 2 seconds delay so we can still take batched events.
+       sMainHandler.postDelayed(() -> {
+         boolean hasEvents;
+@@ -599,13 +605,22 @@ public class TaskService implements SingletonModule, TaskServiceInterface {
+   //endregion
+   //region helpers
+ 
++  /**
++   * Keeps the app record: its JavaScript may still be loading (a process the system froze in the background loads
++   * for minutes), and destroying a React instance while its bundle runs fails the modules it sets up, which crashes
++   * the app. The instance takes the app's later events once it loads.
++   */
+   private void failIfUndelivered(String eventId) {
+     failEventNow(eventId, null, ERR_TASK_NOT_DELIVERED, "did not run, because its event '" + eventId
+       + "' did not reach JavaScript in " + EVENT_DELIVERY_TIMEOUT_MS / 1000 + " seconds. "
+-      + "Make sure that a module the app imports at startup calls TaskManager.defineTask in the global scope.");
++      + "Make sure that a module the app imports at startup calls TaskManager.defineTask in the global scope.", false);
+   }
+ 
+   private void failEventNow(String eventId, @Nullable Object owner, String code, String reason) {
++    failEventNow(eventId, owner, code, reason, true);
++  }
++
++  private void failEventNow(String eventId, @Nullable Object owner, String code, String reason, boolean invalidateApp) {
+     String taskName;
+     synchronized (sEvents) {
+       EventState state = sEventStates.get(eventId);
+@@ -626,7 +641,7 @@ public class TaskService implements SingletonModule, TaskServiceInterface {
+     response.put("eventId", eventId);
+     response.put("result", null);
+     response.put("error", error);
+-    finishEvent(eventId, response);
++    finishEvent(eventId, response, invalidateApp);
+   }
+ 
+   private HeadlessAppLoader getAppLoader() {

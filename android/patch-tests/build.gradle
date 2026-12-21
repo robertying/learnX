@@ -36,6 +36,7 @@ dependencies {
   testImplementation project(':expo-ui')
   testImplementation project(':expo-document-picker')
   testImplementation project(':expo-widgets')
+  testImplementation project(':expo-task-manager')
   // What those libraries use without exposing it to their dependents.
   testImplementation 'com.facebook.react:react-android'
   testImplementation 'androidx.glance:glance-appwidget:1.2.0'

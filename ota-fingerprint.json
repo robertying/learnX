@@ -1,7 +1,7 @@
 {
-  "runtimeVersion": "19.5.0",
-  "ios": "a30849cbc837c00fc520a45937dc6117e60b1c4c",
-  "android": "ece2e73908eb6659516fa37832fe79b824d82b5d",
+  "runtimeVersion": "19.6.0",
+  "ios": "4ffabdcf46a52a0f6f6298423d0f076c74c57b92",
+  "android": "6f4b3ff344985cfb6f04acb8f705eb9b33d113e3",
   "sources": {
     "ios": {
       "file src/data/storeVersions.json": "46529c4a96147c7b238c1fb8a460668086e2e2d6",
@@ -18,7 +18,7 @@
       "dir modules/spotlight/ios": "9cd858f4e07078b17f67cd96d7ddcef67233d2d0",
       "dir modules/toast/ios": "fd3a222a3e13e4a1658ee95eb9e4e1c4ed8dee9a",
       "dir modules/windows/ios": "f0e773e2d45adc0e6906b6bf43459ccf451914f0",
-      "dir patches": "a8686aa0387dfc31bdff84d861507a63d4bfa285",
+      "dir patches": "7aad480bb2e2b58549922826312ca74d76148d8e",
       "contents expoAutolinkingConfig:ios": "e9c444d4dc92d2ba96e2e4b475bf1a96c2bab3a2",
       "contents rncoreAutolinkingConfig:ios": "dd6adac1a24ec290e21f0d5500b6abaee3007860",
       "package node_modules/@expo/log-box/package.json": "a4963c75013b61b6abc0f40200d829e98e5a303d",
@@ -76,8 +76,8 @@
       "dir modules/share/android": "69760341fd85cb091ac06c209f12d905b601c4d9",
       "dir modules/updater/android": "c2422b46ebbcf500c20bae712a54fe8f633be043",
       "dir modules/windows/android": "1951aca51b81c8d478056a9604eae343905dba94",
-      "dir patches": "a8686aa0387dfc31bdff84d861507a63d4bfa285",
-      "contents expoAutolinkingConfig:android": "a57a06674292dd5e590f6f030d5735ba20df8f7e",
+      "dir patches": "7aad480bb2e2b58549922826312ca74d76148d8e",
+      "contents expoAutolinkingConfig:android": "171cd61396f8cfa7c5bb5059449aad8ed4a1ed73",
       "contents rncoreAutolinkingConfig:android": "03b07c26195e01cfe88e7dbfcab86980e7d9f1c8",
       "package node_modules/@expo/log-box/package.json": "a4963c75013b61b6abc0f40200d829e98e5a303d",
       "package node_modules/@expo/ui/package.json": "cbdf81f12fcc661359340a47b3f2b998e77eeb5d",
