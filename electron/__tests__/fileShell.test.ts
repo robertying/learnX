@@ -24,8 +24,9 @@ const dialog = {
 };
 const shell = { openPath: jest.fn(), showItemInFolder: jest.fn() };
 
-const shellFor = () =>
+const shellFor = (platform?: string) =>
   createFileShell({
+    platform,
     dialog: dialog as never,
     shell: shell as never,
     files,
@@ -78,6 +79,24 @@ it('names saved files without folders or forbidden characters', () => {
   expect(safeName('a/b:c?.pdf')).toBe('b_c_.pdf');
   expect(safeName('  ')).toBe('learnX');
   expect(safeName(undefined)).toBe('learnX');
+});
+
+it('avoids Windows device names even with extensions', () => {
+  for (const name of [
+    'CON',
+    'prn.txt',
+    'Aux.tar.gz',
+    'NUL .pdf',
+    'com1',
+    'LPT9.doc',
+    'COM².txt',
+  ]) {
+    expect(safeName(name, 'win32')).toBe(`_${name}`);
+    expect(safeName(name, 'linux')).toBe(name);
+  }
+  for (const name of ['console.txt', 'com10.pdf', 'notes.aux']) {
+    expect(safeName(name, 'win32')).toBe(name);
+  }
 });
 
 it('reads its file types from the list the page shares', () => {
@@ -357,6 +376,18 @@ describe("a web view's download", () => {
     };
     return { downloadItem, finish, savePath: () => savePath };
   };
+
+  it('uses the Windows-safe name in both the cache and the save dialog', async () => {
+    const { downloadItem, savePath } = item('CON.pdf');
+    dialog.showSaveDialog.mockResolvedValueOnce({ canceled: true });
+    await expect(
+      shellFor('win32').saveDownload(null, downloadItem as never),
+    ).resolves.toBeNull();
+    expect(path.basename(savePath())).toBe('_CON.pdf');
+    expect(dialog.showSaveDialog).toHaveBeenCalledWith({
+      defaultPath: path.join(elsewhere, '_CON.pdf'),
+    });
+  });
 
   it('downloads into the cache and moves where the user picked', async () => {
     const { downloadItem, finish, savePath } = item('../slides.pdf');
