@@ -87,10 +87,12 @@ struct SharedFileInbox {
   /// The attachment's name, with the type's extension (or the file's) if it has none. The sending app picks the
   /// suggested name, so it can't name a path: slashes and colons become `_` and leading dots go.
   static func fileName(suggested: String?, url: URL, type: UTType) -> String {
-    var name = safeName(suggested) ?? url.deletingPathExtension().lastPathComponent
-    if let ext = type.preferredFilenameExtension ?? (url.pathExtension.isEmpty ? nil : url.pathExtension),
-      (name as NSString).pathExtension.isEmpty
-    {
+    let suggestedName = safeName(suggested)
+    if let suggestedName, !(suggestedName as NSString).pathExtension.isEmpty {
+      return suggestedName
+    }
+    var name = suggestedName ?? url.deletingPathExtension().lastPathComponent
+    if let ext = type.preferredFilenameExtension ?? (url.pathExtension.isEmpty ? nil : url.pathExtension) {
       name += ".\(ext)"
     }
     return name

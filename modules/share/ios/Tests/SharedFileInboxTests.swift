@@ -140,6 +140,10 @@ func temporaryFile(named name: String, contents: String = "contents") throws -> 
     ("Report.final.docx", UTType.pdf, "/tmp/x.pdf", "Report.final.docx"),
     // No suggested name: the file's own, with the type's extension.
     (nil, UTType.png, "/tmp/IMG_0001.HEIC", "IMG_0001.png"),
+    // A version number in the stem isn't the file's extension.
+    (nil, UTType.pdf, "/tmp/Report.v2.pdf", "Report.v2.pdf"),
+    (nil, UTType.data, "/tmp/lab.1.2.zip", "lab.1.2.zip"),
+    ("..", UTType.png, "/tmp/photo.final.HEIC", "photo.final.png"),
     // A type without an extension: the file's.
     (nil, UTType.data, "/tmp/notes.xyz", "notes.xyz"),
     // Neither has one.

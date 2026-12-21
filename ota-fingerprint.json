@@ -1,6 +1,6 @@
 {
   "runtimeVersion": "19.6.0",
-  "ios": "4ffabdcf46a52a0f6f6298423d0f076c74c57b92",
+  "ios": "6bfbc7a9ddf396a271aa35463102627f538d02a3",
   "android": "6f4b3ff344985cfb6f04acb8f705eb9b33d113e3",
   "sources": {
     "ios": {
@@ -12,7 +12,7 @@
       "dir modules/menus/ios": "d70b6c3a7b666ff16b97d59e6a6dc1e851f50897",
       "dir modules/pdf/ios": "1a8adeff5aa55fd42770e66b2a907ddef1ddbb9f",
       "dir modules/quicklook/ios": "772d10aeb7e37cfc0f009637f03105cd9eadd7e8",
-      "dir modules/share/ios": "bb8ffb3f3a07c9d6208a01c908c9632e44e4348f",
+      "dir modules/share/ios": "a8aa0024804e6edd6fdf2203b13ba106a63c7d6a",
       "dir modules/shortcuts/ios": "77f8113c1737ea6fef56118e978807bcf4eac572",
       "dir modules/sidebar/ios": "da0e6916e77e28500abfff4bb8e7620f0030fcdc",
       "dir modules/spotlight/ios": "9cd858f4e07078b17f67cd96d7ddcef67233d2d0",
