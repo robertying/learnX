@@ -23,6 +23,23 @@ const picked: PickedAttachment = {
 };
 
 describe('initialSubmissionContent', () => {
+  it('keeps paragraphs and blank lines when an answer is edited and resubmitted', () => {
+    const submitted = '<p>First</p><p>&nbsp;</p><p>Second</p>';
+    const text = initialSubmissionContent(submitted);
+    expect(text).toBe('First\n\nSecond');
+    expect(submissionHtml(text + '!', submitted)).toBe(
+      '<p>First</p><p>&nbsp;</p><p>Second!</p>',
+    );
+  });
+
+  it('keeps explicit breaks without splitting hidden text or changing unedited HTML', () => {
+    const submitted =
+      '<p>A<br />B</p>\n<p class="answer"><b>C</b> &amp; D</p><script>x<br>y</script><!-- hidden<br>comment -->';
+    const text = initialSubmissionContent(submitted);
+    expect(text).toBe('A\nB\nC & D');
+    expect(submissionHtml(text, submitted)).toBe(submitted);
+  });
+
   it('strips tags and the stray comment end', () => {
     expect(initialSubmissionContent('<p>My <b>answer</b></p>-->')).toBe(
       'My answer',

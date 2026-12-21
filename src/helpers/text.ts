@@ -8,6 +8,9 @@ const HIDDEN_ELEMENTS =
 const LINE_BREAKS =
   /<(?:br|hr|\/?(?:p|div|li|ul|ol|dl|dt|dd|tr|td|th|table|h[1-6]|blockquote|pre|section|article|header|footer))\b[^>]*>/gi;
 
+const visibleHtml = (html: string) =>
+  html.replace(/<!--[\s\S]*?-->/g, '').replace(HIDDEN_ELEMENTS, '');
+
 /**
  * Plain text from an HTML snippet: comments, styles and scripts dropped, a
  * space where a paragraph, line or cell ends, other tags dropped, entities
@@ -20,9 +23,7 @@ export const removeTags = (html?: string) => {
 
   try {
     return decode(
-      html
-        .replace(/<!--[\s\S]*?-->/g, '')
-        .replace(HIDDEN_ELEMENTS, '')
+      visibleHtml(html)
         .replace(LINE_BREAKS, ' ')
         .replace(/<[^>]*>/g, ''),
     )
@@ -32,6 +33,14 @@ export const removeTags = (html?: string) => {
     return '';
   }
 };
+
+/** Keep the editor's paragraph boundaries and explicit breaks, including blank lines. */
+export const editorText = (html: string) =>
+  visibleHtml(html)
+    .replace(/-->\s*$/, '')
+    .split(/<\/p>\s*<p\b[^>]*>|<br\b[^>]*>/gi)
+    .map(removeTags)
+    .join('\n');
 
 /**
  * Where to cut `text` at `index` (UTF-16 code units) without splitting an
