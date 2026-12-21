@@ -9,7 +9,7 @@ buildscript {
         compileSdkMinorVersion = 2
         targetSdkVersion = 37
         ndkVersion = "30.0.16248370"
-        cmakeVersion = "4.1.2"
+        cmakeVersion = "4.4.5"
         javaVersion = JavaVersion.VERSION_17
         // Held at 2.4.20: Expo's module plugin applies pika-gradle 1.1.0, which
         // asks for the Kotlin compiler plugin pika-compiler:1.1.0-<kotlin>, and
