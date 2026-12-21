@@ -114,6 +114,22 @@ describe('sendSubmission', () => {
     });
   });
 
+  it('does not upload a hidden replacement when removing the old file', async () => {
+    await sendSubmission({
+      studentHomeworkId: 'hw',
+      content: '',
+      attachment,
+      removeAttachment: true,
+      onProgress,
+    });
+    expect(dataSource.submitAssignment).toHaveBeenCalledWith('hw', {
+      content: '',
+      attachment: undefined,
+      onProgress,
+      remove: true,
+    });
+  });
+
   it('sends content and the attachment', async () => {
     await sendSubmission({
       studentHomeworkId: 'hw',
