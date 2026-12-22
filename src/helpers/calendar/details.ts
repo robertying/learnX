@@ -9,7 +9,7 @@ import { Assignment, Course, SettingsState } from 'data/types/state';
 import type { CalendarSyncState } from 'data/calendarSync';
 import { hash, removeTags } from 'helpers/text';
 import { ICSEvent } from './ics';
-import locationMappings from '../../assets/locationMappings.json';
+import { addBuildingName } from 'helpers/location';
 import { formatDate, t } from 'helpers/i18n';
 import { isApple } from 'helpers/platform';
 
@@ -37,25 +37,6 @@ type ReminderDetails = Omit<
   Partial<Calendar.ExpoCalendarReminder>,
   'id' | 'calendarId'
 >;
-
-/** Prefixes the building's full name from locationMappings, if known */
-export function sanitizeLocation(location: string): string {
-  location = location.trim();
-
-  // Match building (Chinese chars / letters) + unit
-  const match = location.match(/^([一-龥A-Za-z]+)(.*)$/);
-  if (!match) return location;
-
-  const rawBuilding = match[1];
-  const fullName = (locationMappings as Record<string, string | undefined>)[
-    rawBuilding
-  ];
-  if (fullName) {
-    return fullName + ' ' + location;
-  }
-
-  return location;
-}
 
 /** What the optional calendar settings (in minutes) are until they're set. */
 export const calendarDefaults = {
@@ -87,7 +68,7 @@ export const buildCourseEventDetails = (
     timeZone: TZ,
     location: settings.courseEventOmitLocation
       ? undefined
-      : sanitizeLocation(e.location),
+      : addBuildingName(e.location),
     notes: e.location,
     alarms: alarms.courseAlarm
       ? [
