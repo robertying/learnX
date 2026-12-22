@@ -1128,6 +1128,7 @@ describe('the class Live Activity', () => {
     phase: ClassActivityProps['phase'],
     isStale: boolean,
     props: Partial<ClassActivityProps> = {},
+    environment: object = {},
   ) =>
     layout(
       {
@@ -1147,7 +1148,7 @@ describe('the class Live Activity', () => {
         endsIn: 'Ends in',
         ...props,
       },
-      { colorScheme: 'light', isStale },
+      { colorScheme: 'light', isStale, ...environment },
     );
 
   const isHidden = (node: Node) =>
@@ -1245,6 +1246,19 @@ describe('the class Live Activity', () => {
     expect(isGray(render('during', false).banner)).toBe(false);
   });
 
+  it('grays out the place only from the start of the class', () => {
+    const isPlaceGray = (activity: Record<string, Node>) =>
+      [activity.banner, activity.bannerSmall, activity.expandedBottom].map(
+        node =>
+          modifier(
+            all(node).find(n => texts(n).join() === '六教6A414')!,
+            'foregroundStyle',
+          ) !== undefined,
+      );
+    expect(isPlaceGray(render('before', false))).toEqual([false, false, false]);
+    expect(isPlaceGray(render('during', false))).toEqual([true, true, true]);
+  });
+
   it("keeps the last line's height in every state", () => {
     for (const activity of [
       render('before', false),
@@ -1272,5 +1286,51 @@ describe('the class Live Activity', () => {
       room: '',
     });
     expect(words(activity.compactLeading)).toEqual(['studentdesk Next Class']);
+  });
+
+  describe('in a compact island limited in width', () => {
+    const renderLimited = (
+      phase: ClassActivityProps['phase'],
+      isStale: boolean,
+      props?: Partial<ClassActivityProps>,
+    ) => render(phase, isStale, props, { isDynamicIslandLimitedInWidth: true });
+
+    it('shows the room without its building, or the icon when it is long', () => {
+      expect(words(renderLimited('before', false).compactLeading)).toEqual([
+        '6A414',
+      ]);
+      for (const props of [{ room: '' }, { room: '报告厅 A101' }]) {
+        expect(
+          words(renderLimited('before', false, props).compactLeading),
+        ).toEqual(['studentdesk Next Class']);
+      }
+    });
+
+    it('counts down in minutes and seconds alone', () => {
+      const { compactTrailing } = renderLimited('during', false);
+      expect(words(compactTrailing)).toEqual([untilEnd]);
+      expect(compactTrailing.props.showsHours).toBe(false);
+      expect(render('during', false).compactTrailing.props.showsHours).toBe(
+        true,
+      );
+    });
+
+    it('keeps text within its 28 points', () => {
+      const widths = [
+        renderLimited('before', false),
+        renderLimited('during', false),
+        renderLimited('during', true),
+      ]
+        .flatMap(activity => [
+          activity.compactLeading,
+          activity.compactTrailing,
+        ])
+        .filter(node => node.type !== 'Image')
+        .map(
+          node => (modifier(node, 'frame') as { maxWidth: number }).maxWidth,
+        );
+      // The room leaves a gap before the timer.
+      expect(widths).toEqual([25, 28, 28, 28]);
+    });
   });
 });

@@ -265,10 +265,23 @@ index cc1efce0ce87337ac55d41a66659048c26698870..078bf734c2059c338a8ef6425e783dc9
     * Returns all currently active instances of this Live Activity type.
     * @platform ios
 diff --git a/build/Widgets.types.d.ts b/build/Widgets.types.d.ts
-index 4c474bb2730376c8e182159c096a6031da4864de..64d0d70f24687384a7bde2bb1f6cb116cf6bf1ba 100644
+index 4c474bb2730376c8e182159c096a6031da4864de..a583311b56d61bc264a8af297f88cb4b4e44b1c2 100644
 --- a/build/Widgets.types.d.ts
 +++ b/build/Widgets.types.d.ts
-@@ -306,10 +306,19 @@ export declare class NativeWidgetObject extends SharedObject {
+@@ -132,6 +132,12 @@ export type LiveActivityEnvironment = {
+      * @platform iOS 26+
+      */
+     levelOfDetail?: LevelOfDetail;
++    /**
++     * learnX: whether each side of the compact Dynamic Island has only 28 points: on iPhone 18 Pro with two
++     * activities, in landscape and on iPhone Duo. Known in the compact sections alone.
++     * @platform iOS 27+
++     */
++    isDynamicIslandLimitedInWidth?: boolean;
+ };
+ /**
+  * @platform ios
+@@ -306,10 +312,19 @@ export declare class NativeWidgetObject extends SharedObject {
  export declare class NativeLiveActivityFactory extends SharedObject {
      constructor(name: string, layout: string);
      start(props?: string, url?: string, staleDate?: number): NativeLiveActivity;
@@ -565,7 +578,7 @@ index 3e6ff0b55c0b6d57ddeb1ba6605536adae2ca62d..0ac8618fa3c6959af86526cd17cc77f2
  }
 +#endif
 diff --git a/ios/Widgets/Utils.swift b/ios/Widgets/Utils.swift
-index 76b2199c2d3f879463fed5d2bd49038b0428a2e7..d3130e19431e0c524e59c3f12ae1f41fd88aff1b 100644
+index 76b2199c2d3f879463fed5d2bd49038b0428a2e7..81d3d702d8ac9bb97bb2d38a46c1ee92141ee787 100644
 --- a/ios/Widgets/Utils.swift
 +++ b/ios/Widgets/Utils.swift
 @@ -100,7 +100,9 @@ public func getWidgetEnvironment(environment: EnvironmentValues) -> [String: Any
@@ -594,8 +607,13 @@ index 76b2199c2d3f879463fed5d2bd49038b0428a2e7..d3130e19431e0c524e59c3f12ae1f41f
      "isStale": context.isStale
    ]
  
-@@ -134,3 +138,4 @@ func getLiveActivityEnvironment(for environment: EnvironmentValues, in context:
+@@ -132,5 +136,9 @@ func getLiveActivityEnvironment(for environment: EnvironmentValues, in context:
+   if #available(iOS 26.0, *) {
+     env["levelOfDetail"] = environment.levelOfDetail == .simplified ? "simplified" : environment.levelOfDetail == .default ? "default" : nil
    }
++  if #available(iOS 27.0, *) {
++    env["isDynamicIslandLimitedInWidth"] = environment.isDynamicIslandLimitedInWidth
++  }
    return env
  }
 +#endif
@@ -651,7 +669,7 @@ index 0000000000000000000000000000000000000000..3c9a494368066699ba7dbaf1c77dc58f
 +  }
 +}
 diff --git a/ios/Widgets/WidgetLiveActivity.swift b/ios/Widgets/WidgetLiveActivity.swift
-index 4d135c4e4eb1f846315654ed9d835a935d120d42..a68defb2b9f48f72484c2d61d64c63df7cab03e7 100644
+index 4d135c4e4eb1f846315654ed9d835a935d120d42..21a6a8c3f18a52506cdb3523f587b9bab643e91b 100644
 --- a/ios/Widgets/WidgetLiveActivity.swift
 +++ b/ios/Widgets/WidgetLiveActivity.swift
 @@ -1,3 +1,4 @@
@@ -704,9 +722,41 @@ index 4d135c4e4eb1f846315654ed9d835a935d120d42..a68defb2b9f48f72484c2d61d64c63df
        if let url = context.attributes.url.flatMap(URL.init(string:)) {
          banner.widgetURL(url)
        } else {
-@@ -91,10 +99,16 @@ private struct LiveActivitySectionView: View {
+@@ -61,9 +69,9 @@ public struct WidgetLiveActivity: Widget {
+           LiveActivitySectionView(context: context, nodes: nodes, sectionName: "expandedBottom")
+         }
+       } compactLeading: {
+-        LiveActivitySectionView(context: context, nodes: nodes, sectionName: "compactLeading")
++        LiveActivityCompactView(context: context, sectionName: "compactLeading")
+       } compactTrailing: {
+-        LiveActivitySectionView(context: context, nodes: nodes, sectionName: "compactTrailing")
++        LiveActivityCompactView(context: context, sectionName: "compactTrailing")
+       } minimal: {
+         LiveActivitySectionView(context: context, nodes: nodes, sectionName: "minimal")
+       }
+@@ -90,11 +98,36 @@ private struct LiveActivitySectionView: View {
+   }
  }
  
++// learnX: a side of the compact Dynamic Island, whose width is known only in its own view's environment.
++private struct LiveActivityCompactView: View {
++  @Environment(\.self) private var env
++  let context: ActivityViewContext<LiveActivityAttributes>
++  let sectionName: String
++
++  var body: some View {
++    LiveActivitySectionView(
++      context: context,
++      nodes: getLiveActivityNodes(
++        forName: context.state.name,
++        props: context.state.props,
++        environment: getLiveActivityEnvironment(for: env, in: context)
++      ),
++      sectionName: sectionName
++    )
++  }
++}
++
  private struct LiveActivityBannerView: View {
 +  // learnX: read in a view, as the configuration's own environment always has the light color scheme.
 +  @Environment(\.self) private var env
@@ -722,7 +772,7 @@ index 4d135c4e4eb1f846315654ed9d835a935d120d42..a68defb2b9f48f72484c2d61d64c63df
      if #available(iOS 18.0, *) {
        LiveActivityBanner(context: context, nodes: nodes)
      } else if let node = nodes["banner"] as? [String: Any] {
-@@ -114,3 +128,4 @@ extension WidgetConfiguration {
+@@ -114,3 +147,4 @@ extension WidgetConfiguration {
      }
    }
  }

@@ -55,6 +55,22 @@ import UIKit
     try image(node).pngData() == image(expected).pngData()
   }
 
+  @Test func aTimerLeavesOutHours() throws {
+    let lower = Date().timeIntervalSince1970.rounded() * 1000
+    func timer(showsHours: Bool?) -> [String: Any] {
+      var props: [String: Any] = [
+        "timerInterval": ["lower": lower, "upper": lower + 81 * 60_000],
+        "pauseTime": lower,
+        "countsDown": true,
+        "modifiers": [["$type": "monospacedDigit"]],
+      ]
+      props["showsHours"] = showsHours
+      return ["type": "TextView", "props": props]
+    }
+    #expect(try same(timer(showsHours: false), digits("81:00")))
+    #expect(try same(timer(showsHours: nil), digits("1:21:00")))
+  }
+
   @Test func leavesOutSeconds() throws {
     guard #available(iOS 18, *) else { return }
     // The relative date style would say "42 min, 30 sec".
