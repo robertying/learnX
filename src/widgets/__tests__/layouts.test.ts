@@ -1246,6 +1246,19 @@ describe('the class Live Activity', () => {
     expect(isGray(render('during', false).banner)).toBe(false);
   });
 
+  it('grays out the place only from the start of the class', () => {
+    const isPlaceGray = (activity: Record<string, Node>) =>
+      [activity.banner, activity.bannerSmall, activity.expandedBottom].map(
+        node =>
+          modifier(
+            all(node).find(n => texts(n).join() === '六教6A414')!,
+            'foregroundStyle',
+          ) !== undefined,
+      );
+    expect(isPlaceGray(render('before', false))).toEqual([false, false, false]);
+    expect(isPlaceGray(render('during', false))).toEqual([true, true, true]);
+  });
+
   it("keeps the last line's height in every state", () => {
     for (const activity of [
       render('before', false),

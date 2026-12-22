@@ -135,7 +135,8 @@ function ClassActivity(
               textStyle: small ? 'caption2' : 'subheadline',
               weight: 'medium',
             }),
-            kit.secondary,
+            // Where to go matters most before the class.
+            ...(before ? [] : [kit.secondary]),
             lineLimit(1),
             // Cut in the middle to keep the room number.
             truncationMode('middle'),
