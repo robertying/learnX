@@ -15,7 +15,6 @@ import {
   foregroundStyle,
   frame,
   hidden,
-  labelsHidden,
   lineLimit,
   minimumScaleFactor,
   monospacedDigit,
@@ -292,8 +291,8 @@ function ClassActivity(
           modifiers={[
             progressViewStyle('circular'),
             tint(islandAccent),
-            // Its own label is the time left.
-            labelsHidden(),
+            // Hides the time iOS writes in the ring, which takes the tint.
+            foregroundStyle('transparent'),
           ]}
         />
         {renderIcon(9)}
