@@ -8,6 +8,7 @@ import {
 } from 'services/classActivities';
 import { getClassActivityFactory } from 'widgets';
 import type { ClassActivityProps } from 'widgets/props';
+import { mockLocale } from 'test-utils/locale';
 
 const now = Date.parse('2026-11-09T00:00:00Z');
 const minute = 60 * 1000;
@@ -122,6 +123,22 @@ it('leaves what is scheduled as it is', async () => {
     'Course a before pending',
     'Course a during pending',
   ]);
+});
+
+it('schedules them again in another language only while the app is open', async () => {
+  await syncClassActivities([upcoming('a', 60)], on);
+  const written = held[0].props.next;
+  mockLocale.current = 'zh';
+
+  setAppState('background');
+  expect(await syncClassActivities([upcoming('a', 60)], on)).toEqual(
+    new Set(['a']),
+  );
+  expect(held.map(({ props }) => props.next)).toEqual([written, written]);
+
+  setAppState('active');
+  await syncClassActivities([upcoming('a', 60)], on);
+  expect(held.map(({ props }) => props.next)).toEqual(['下一节课', '下一节课']);
 });
 
 it('ends a second copy of a scheduled one', async () => {

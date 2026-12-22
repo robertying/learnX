@@ -28,6 +28,17 @@ const SILENCE = 'silence.wav';
 const end = (activities: LiveActivity<ClassActivityProps>[]) =>
   Promise.all(activities.map(activity => activity.end('immediate')));
 
+/** A scheduled activity's class and times, without the text it shows them in. */
+const buildTimesKey = ({
+  phase,
+  courseName,
+  location,
+  from,
+  start,
+  end: endsAt,
+}: ClassActivityProps) =>
+  JSON.stringify([phase, courseName, location, from, start, endsAt]);
+
 /**
  * Makes the scheduled activities match the classes ahead, and ends the ones
  * showing whose class is over, moved or gone. Returns the keys of the classes
@@ -60,7 +71,14 @@ export const syncClassActivities = async (
     : [];
 
   const now = Date.now();
-  const wanted = new Set(plan.map(({ props }) => JSON.stringify(props)));
+  let hasRoom = AppState.currentState === 'active';
+  // Text in another language or clock format is worth a new activity only
+  // while the app is open: in the background, which iOS starts the app in for
+  // each activity, one that's ended can't be scheduled again.
+  const toKey = hasRoom
+    ? (props: ClassActivityProps) => JSON.stringify(props)
+    : buildTimesKey;
+  const wanted = new Set(plan.map(({ props }) => toKey(props)));
   const scheduled = new Set<string>();
   const unwanted = factory.getInstances().filter(activity => {
     const props = activity.getProps();
@@ -68,7 +86,7 @@ export const syncClassActivities = async (
       return false;
     }
     if (activity.getState() === 'pending') {
-      const key = JSON.stringify(props);
+      const key = toKey(props);
       const keep = wanted.has(key) && !scheduled.has(key);
       scheduled.add(key);
       return !keep;
@@ -87,9 +105,8 @@ export const syncClassActivities = async (
   });
   await end(unwanted);
 
-  let hasRoom = AppState.currentState === 'active';
   for (const { props, upcoming, from, staleAt, replacesReminder } of plan) {
-    if (!scheduled.has(JSON.stringify(props))) {
+    if (!scheduled.has(toKey(props))) {
       if (!hasRoom) {
         continue;
       }
