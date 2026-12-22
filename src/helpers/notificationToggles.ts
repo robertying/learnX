@@ -2,10 +2,13 @@ import type { NotificationSettings } from 'data/types/state';
 import { t } from './i18n';
 import type { SystemIconName } from './systemIcons';
 
-/** A notification setting that is on or off (not an offset). */
+/**
+ * A notification setting that is on or off: not an offset, nor how class
+ * reminders show.
+ */
 export type NotificationToggle = Exclude<
   keyof NotificationSettings,
-  'deadlineReminderOffset' | 'classReminderOffset'
+  'deadlineReminderOffset' | 'classReminderOffset' | 'classLiveActivity'
 >;
 
 /**

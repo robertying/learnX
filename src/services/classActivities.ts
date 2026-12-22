@@ -1,0 +1,156 @@
+// The next class as a Live Activity (iOS 26 and later): iOS starts each one by
+// itself at the time it's scheduled for, so they show without the app. They
+// can be scheduled only while the app is open, and only so many at a time, so
+// a class without one keeps its reminder (`services/classReminders`).
+import { AppState } from 'react-native';
+import type { LiveActivity } from 'expo-widgets';
+import DeviceInfo from 'constants/DeviceInfo';
+import type { NotificationSettings } from 'data/types/state';
+import { planClassActivities } from 'helpers/classActivities';
+import { getTargetUrl } from 'helpers/openTarget';
+import type { UpcomingClass } from 'helpers/upNext';
+import { buildClassReminderContent } from 'services/classReminders';
+import { buildClassActivityProps, getClassActivityFactory } from 'widgets';
+import type { ClassActivityProps } from 'widgets/props';
+
+/**
+ * How many classes ahead get theirs, at most. iOS doesn't say how many
+ * activities it takes (five on iOS 27), and refuses the rest.
+ */
+export const MAX_CLASSES_WITH_ACTIVITIES = 8;
+
+/**
+ * No sound (`ios/learnX/silence.wav`), for an activity that comes with no
+ * reminder: iOS wants an alert for each one it starts.
+ */
+const SILENCE = 'silence.wav';
+
+const end = (activities: LiveActivity<ClassActivityProps>[]) =>
+  Promise.all(activities.map(activity => activity.end('immediate')));
+
+/** A scheduled activity's class and times, without the text it shows them in. */
+const buildTimesKey = ({
+  phase,
+  courseName,
+  location,
+  from,
+  start,
+  end: endsAt,
+}: ClassActivityProps) =>
+  JSON.stringify([phase, courseName, location, from, start, endsAt]);
+
+/**
+ * Makes the scheduled activities match the classes ahead, and ends the ones
+ * showing whose class is over, moved or gone. Returns the keys of the classes
+ * whose activity comes in place of their reminder.
+ */
+export const syncClassActivities = async (
+  classes: UpcomingClass[],
+  settings: Pick<
+    NotificationSettings,
+    'classReminders' | 'classReminderOffset' | 'classLiveActivity'
+  >,
+): Promise<Set<string>> => {
+  const reminded = new Set<string>();
+  if (!DeviceInfo.hasScheduledLiveActivities()) {
+    return reminded;
+  }
+  const factory = getClassActivityFactory();
+  const enabled =
+    settings.classReminders &&
+    settings.classLiveActivity &&
+    factory.canSchedule();
+  const plan = enabled
+    ? planClassActivities(classes, {
+        offset: settings.classReminderOffset,
+        max: MAX_CLASSES_WITH_ACTIVITIES,
+      }).map(planned => ({
+        ...planned,
+        props: buildClassActivityProps(planned),
+      }))
+    : [];
+
+  const now = Date.now();
+  let hasRoom = AppState.currentState === 'active';
+  // Text in another language or clock format is worth a new activity only
+  // while the app is open: in the background, which iOS starts the app in for
+  // each activity, one that's ended can't be scheduled again.
+  const toKey = hasRoom
+    ? (props: ClassActivityProps) => JSON.stringify(props)
+    : buildTimesKey;
+  const wanted = new Set(plan.map(({ props }) => toKey(props)));
+  const scheduled = new Map<string, LiveActivity<ClassActivityProps>>();
+  const unwanted = factory.getInstances().filter(activity => {
+    const props = activity.getProps();
+    if (!props) {
+      return false;
+    }
+    if (activity.getState() === 'pending') {
+      const key = toKey(props);
+      if (!wanted.has(key) || scheduled.has(key)) {
+        return true;
+      }
+      scheduled.set(key, activity);
+      return false;
+    }
+    return !(
+      enabled &&
+      classes.some(
+        c =>
+          c.courseName === props.courseName &&
+          c.location === props.location &&
+          c.start === props.start &&
+          c.end === props.end &&
+          c.end > now,
+      )
+    );
+  });
+  await end(unwanted);
+
+  for (const upcoming of new Set(plan.map(planned => planned.upcoming))) {
+    const own = plan.filter(planned => planned.upcoming === upcoming);
+    for (const { props, from, staleAt, replacesReminder } of own) {
+      if (!hasRoom || scheduled.has(toKey(props))) {
+        continue;
+      }
+      const { title, subtitle, body } = buildClassReminderContent(upcoming);
+      try {
+        scheduled.set(
+          toKey(props),
+          factory.schedule(props, {
+            startDate: new Date(from),
+            staleDate: new Date(staleAt),
+            alert: {
+              title,
+              body: `${subtitle} · ${body}`,
+              ...(!replacesReminder && { sound: SILENCE }),
+            },
+            url: getTargetUrl(
+              upcoming.courseId
+                ? { type: 'course', id: upcoming.courseId }
+                : { type: 'today' },
+            ),
+          }),
+        );
+      } catch {
+        // iOS takes no more; the classes left keep their reminders.
+        hasRoom = false;
+      }
+    }
+    const held = own.flatMap(({ props }) => scheduled.get(toKey(props)) ?? []);
+    if (held.length < own.length) {
+      // One before a class without the one during it would never turn gray.
+      await end(held);
+    } else if (own.some(({ replacesReminder }) => replacesReminder)) {
+      reminded.add(upcoming.key);
+    }
+  }
+  return reminded;
+};
+
+/** Ends every class's activities, e.g. when logging out. */
+export const cancelClassActivities = async () => {
+  if (DeviceInfo.hasScheduledLiveActivities()) {
+    await end(getClassActivityFactory().getInstances());
+  }
+};

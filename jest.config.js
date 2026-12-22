@@ -92,7 +92,7 @@ module.exports = {
     // directive), so their code never runs as itself (and counters added to
     // it would be missing where it runs); src/widgets/__tests__/layouts.test.ts
     // runs that text instead.
-    '!src/widgets/{Deadlines,UpNext}{,.android}.tsx',
+    '!src/widgets/{ClassActivity,Deadlines,UpNext}{,.android}.tsx',
     '!src/widgets/kit{,.android}.tsx',
     // The Electron app's main process (the `tooling` project's tests). The
     // dev runner, its Mac app, the packaging and clean-up scripts and the

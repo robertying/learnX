@@ -57,9 +57,9 @@ export function createWidgetKit() {
 
   // SwiftUI's ViewThatFits, from our expo-widgets patch (@expo/ui doesn't have
   // it). The layout makes its element itself.
-  /** Shows the first of its children that fits, here in height. */
+  /** Shows the first of its children that fits in height or width. */
   const ViewThatFits = (props: {
-    axes: 'vertical';
+    axes: 'vertical' | 'horizontal';
     modifiers: unknown[];
     children: ReactNode;
   }) =>
@@ -132,8 +132,8 @@ export function createWidgetKit() {
           },
     /* oxlint-enable learnx/no-han-outside-translations */
     /** The brand color (brandColors in src/theme), which a widget can't import. */
-    accent: (widgetEnvironment: WidgetEnvironment) =>
-      widgetEnvironment.colorScheme === 'dark' ? '#C55CD6' : '#660874',
+    accent: ({ colorScheme }: Pick<WidgetEnvironment, 'colorScheme'>) =>
+      colorScheme === 'dark' ? '#C55CD6' : '#660874',
 
     /**
      * A deadline's color by the app's rule (getDeadlineUrgency in
@@ -306,19 +306,16 @@ export function createWidgetKit() {
 
 export type WidgetKit = ReturnType<typeof createWidgetKit>;
 
-type Layout<P> = (props: P, environment: KitEnvironment) => ReactElement;
-
 /**
  * Gives a widget layout the kit as its third argument. Both are source text
  * by the time this runs (the `widget` directive), and the widget runtime
  * evaluates the layout as an expression, so the result is one that makes the
  * kit once and returns the layout called with it.
  */
-export const withWidgetKit = <P,>(
-  layout: (
+export const withWidgetKit = <P, E, R>(
+  layout: (props: P, environment: E, kit: WidgetKit) => R,
+) =>
+  `(function(){var kit=(${createWidgetKit as unknown as string})();var layout=(${layout as unknown as string});return function(props,environment){return layout(props,environment,kit);};})()` as unknown as (
     props: P,
-    environment: KitEnvironment,
-    kit: WidgetKit,
-  ) => ReactElement,
-): Layout<P> =>
-  `(function(){var kit=(${createWidgetKit as unknown as string})();var layout=(${layout as unknown as string});return function(props,environment){return layout(props,environment,kit);};})()` as unknown as Layout<P>;
+    environment: E,
+  ) => R;

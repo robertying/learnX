@@ -1,4 +1,8 @@
-import type { DeadlineWidgetProps, UpNextWidgetProps } from 'widgets/props';
+import type {
+  ClassActivityProps,
+  DeadlineWidgetProps,
+  UpNextWidgetProps,
+} from 'widgets/props';
 
 /**
  * The widget layouts run in the widget runtime: the `widget` directive turns
@@ -12,8 +16,6 @@ interface Node {
   type: string;
   props: { children?: unknown; [prop: string]: unknown };
 }
-
-type Layout<P> = (props: P, environment: object) => Node;
 
 const scope = new Proxy({} as Record<string, unknown>, {
   // Only the layout's free names: its imports and the JSX runtime.
@@ -42,12 +44,21 @@ const scope = new Proxy({} as Record<string, unknown>, {
   },
 });
 
-const layoutOf = <P>(load: () => unknown): Layout<P> => {
+/** The source text of the layout that a module registers. */
+const sourceOf = (load: () => unknown): string => {
+  const { createLiveActivity, createWidget } = require('expo-widgets');
+  load();
+  return [createWidget, createLiveActivity]
+    .flatMap(create => jest.mocked(create).mock.calls)
+    .at(-1)![1];
+};
+
+const layoutOf = <P, R = Node>(
+  load: () => unknown,
+): ((props: P, environment: object) => R) => {
   let source = '';
   jest.isolateModules(() => {
-    const { createWidget } = require('expo-widgets');
-    load();
-    source = jest.mocked(createWidget).mock.calls.at(-1)![1];
+    source = sourceOf(load);
   });
   // oxlint-disable-next-line no-new-func, typescript/no-implied-eval -- runs the layout as the widget runtime does
   return new Function('scope', `with (scope) { return (${source}); }`)(scope);
@@ -279,11 +290,10 @@ describe('iOS layouts', () => {
     for (const load of [
       () => require('widgets/UpNext'),
       () => require('widgets/Deadlines'),
+      () => require('widgets/ClassActivity'),
     ]) {
       jest.isolateModules(() => {
-        const { createWidget } = require('expo-widgets');
-        load();
-        const source: string = jest.mocked(createWidget).mock.calls.at(-1)![1];
+        const source = sourceOf(load);
         // Calls to underscored names other than the JSX runtime's, such as
         // _slicedToArray for array destructuring.
         expect(
@@ -1104,5 +1114,163 @@ describe('Up Next on Android', () => {
       '下一节课',
       '打开 learnX 后，这里会显示接下来的课',
     ]);
+  });
+});
+
+describe('the class Live Activity', () => {
+  const layout = layoutOf<ClassActivityProps, Record<string, Node>>(() =>
+    require('widgets/ClassActivity'),
+  );
+  const start = at('09:50');
+  const end = at('11:25');
+  const from = at('09:35');
+  const render = (
+    phase: ClassActivityProps['phase'],
+    isStale: boolean,
+    props: Partial<ClassActivityProps> = {},
+  ) =>
+    layout(
+      {
+        phase,
+        courseName: 'Physics',
+        location: '六教6A414',
+        building: '六教',
+        room: '6A414',
+        time: '9:50–11:25',
+        from,
+        start,
+        end,
+        next: 'Next Class',
+        now: 'Now',
+        ended: 'Ended',
+        startsIn: 'Starts in',
+        endsIn: 'Ends in',
+        ...props,
+      },
+      { colorScheme: 'light', isStale },
+    );
+
+  const isHidden = (node: Node) =>
+    ((node.props.modifiers ?? []) as object[]).some(m => 'hidden' in m);
+  /** What a node shows, with a live timer as its first and last times. */
+  const words = (node: Node): string[] => {
+    if (isHidden(node)) {
+      return [];
+    }
+    const timer = node.props.timerInterval as
+      | { lower: Date; upper: Date }
+      | undefined;
+    if (timer) {
+      return [`${iso(timer.lower.getTime())} ${iso(timer.upper.getTime())}`];
+    }
+    if (node.type === 'Image') {
+      return [`${String(node.props.systemName)} ${texts(node, true)[0]}`];
+    }
+    return childrenOf(node).length
+      ? childrenOf(node).flatMap(words)
+      : texts(node).filter(text => text !== '');
+  };
+  const untilStart = `${iso(from)} ${iso(start)}`;
+  const untilEnd = `${iso(start)} ${iso(end)}`;
+  // The top line is offered with and without the time.
+  const top = (label: string) => [label, '9:50–11:25', label];
+  const isGray = (node: Node) =>
+    all(node)
+      .filter(n => modifier(n, 'foregroundStyle') !== undefined)
+      .every(
+        n =>
+          (modifier(n, 'foregroundStyle') as { style?: string }).style ===
+          'secondary',
+      );
+
+  it('counts down to the class before it', () => {
+    const activity = render('before', false);
+    expect(words(activity.banner)).toEqual([
+      ...top('Next Class'),
+      'Physics',
+      '六教6A414',
+      'Starts in  ',
+      untilStart,
+    ]);
+    // Without the words before the countdown, for want of room.
+    expect(words(activity.bannerSmall)).toEqual([
+      ...top('Next Class'),
+      'Physics',
+      '六教6A414',
+      untilStart,
+    ]);
+    expect(words(activity.expandedLeading)).toEqual(['Next Class']);
+    expect(words(activity.expandedTrailing)).toEqual(['9:50–11:25']);
+    expect(words(activity.expandedBottom)).toEqual([
+      'Physics',
+      '六教6A414',
+      'Starts in  ',
+      untilStart,
+    ]);
+    expect(words(activity.compactLeading)).toEqual(['六教', '6A414']);
+    expect(words(activity.compactTrailing)).toEqual([untilStart]);
+    expect(words(activity.minimal)).toEqual([untilStart]);
+  });
+
+  it('counts down to the end during the class', () => {
+    const activity = render('during', false);
+    expect(words(activity.banner)).toEqual([
+      ...top('Now'),
+      'Physics',
+      '六教6A414',
+      'Ends in  ',
+      untilEnd,
+    ]);
+    expect(words(activity.compactLeading)).toEqual(['studentdesk Now']);
+    expect(words(activity.compactTrailing)).toEqual([untilEnd]);
+    // A ring around the icon.
+    expect(words(activity.minimal)).toEqual([untilEnd, 'studentdesk Now']);
+  });
+
+  it('shows the class on now by itself when the second one never came', () => {
+    expect(render('before', true)).toEqual(render('during', false));
+  });
+
+  it('turns gray without a countdown once the class is over', () => {
+    const activity = render('during', true);
+    expect(words(activity.banner)).toEqual([
+      ...top('Ended'),
+      'Physics',
+      '六教6A414',
+    ]);
+    expect(words(activity.compactLeading)).toEqual(['studentdesk Ended']);
+    expect(words(activity.compactTrailing)).toEqual(['Ended']);
+    expect(words(activity.minimal)).toEqual(['studentdesk Ended']);
+    expect(Object.values(activity).every(isGray)).toBe(true);
+    expect(isGray(render('during', false).banner)).toBe(false);
+  });
+
+  it("keeps the last line's height in every state", () => {
+    for (const activity of [
+      render('before', false),
+      render('during', false),
+      render('during', true),
+    ]) {
+      for (const node of [
+        activity.banner,
+        activity.bannerSmall,
+        activity.expandedBottom,
+      ]) {
+        expect(
+          all(node)
+            .filter(isHidden)
+            .map(n => texts(n)),
+        ).toEqual([['0']]);
+      }
+    }
+  });
+
+  it('shows the icon before a class without a place', () => {
+    const activity = render('before', false, {
+      location: '',
+      building: '',
+      room: '',
+    });
+    expect(words(activity.compactLeading)).toEqual(['studentdesk Next Class']);
   });
 });

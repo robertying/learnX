@@ -1,0 +1,246 @@
+import { AppState, type AppStateStatus } from 'react-native';
+import DeviceInfo from 'constants/DeviceInfo';
+import type { UpcomingClass } from 'helpers/upNext';
+import {
+  cancelClassActivities,
+  MAX_CLASSES_WITH_ACTIVITIES,
+  syncClassActivities,
+} from 'services/classActivities';
+import { getClassActivityFactory } from 'widgets';
+import type { ClassActivityProps } from 'widgets/props';
+import { mockLocale } from 'test-utils/locale';
+
+const now = Date.parse('2026-11-09T00:00:00Z');
+const minute = 60 * 1000;
+
+const upcoming = (
+  key: string,
+  startsIn: number,
+  overrides: Partial<UpcomingClass> = {},
+): UpcomingClass => ({
+  key,
+  courseName: `Course ${key}`,
+  courseId: key,
+  location: '六教6A414',
+  start: now + startsIn * minute,
+  end: now + (startsIn + 95) * minute,
+  ...overrides,
+});
+
+const on = {
+  classReminders: true,
+  classReminderOffset: 15,
+  classLiveActivity: true,
+};
+
+const factory = jest.mocked(getClassActivityFactory());
+
+/** What the system holds, as `schedule` adds to it and `end` takes away. */
+let held: {
+  props: ClassActivityProps;
+  state: 'pending' | 'active' | 'stale';
+}[] = [];
+
+const list = () =>
+  held.map(({ props, state }) => `${props.courseName} ${props.phase} ${state}`);
+
+const setAppState = (state: AppStateStatus) => {
+  AppState.currentState = state;
+};
+
+beforeEach(() => {
+  jest.useFakeTimers({ now });
+  held = [];
+  jest.spyOn(DeviceInfo, 'hasScheduledLiveActivities').mockReturnValue(true);
+  setAppState('active');
+  factory.canSchedule.mockReturnValue(true);
+  const toActivity = (item: (typeof held)[number]) =>
+    ({
+      getProps: () => item.props,
+      getState: () => item.state,
+      end: async () => {
+        held = held.filter(other => other !== item);
+      },
+    }) as never;
+  factory.schedule.mockReset().mockImplementation(props => {
+    held.push({ props, state: 'pending' });
+    return toActivity(held.at(-1)!);
+  });
+  factory.getInstances.mockImplementation(() => held.map(toActivity));
+});
+
+it('schedules both activities of a class, the first in place of its reminder', async () => {
+  const reminded = await syncClassActivities([upcoming('a', 60)], on);
+
+  expect(reminded).toEqual(new Set(['a']));
+  expect(factory.schedule).toHaveBeenCalledTimes(2);
+  const [[before, first], [during, second]] = factory.schedule.mock.calls;
+  expect(before).toMatchObject({
+    phase: 'before',
+    courseName: 'Course a',
+    location: '六教6A414',
+    building: '六教',
+    room: '6A414',
+    from: now + 45 * minute,
+    start: now + 60 * minute,
+    end: now + 155 * minute,
+  });
+  expect(first).toMatchObject({
+    startDate: new Date(now + 45 * minute),
+    staleDate: new Date(now + 60 * minute),
+    url: 'learnx://course/a',
+  });
+  // The reminder's sound, then none.
+  expect(first.alert).not.toHaveProperty('sound');
+  expect(first.alert.body).toContain('Course a');
+  expect(during.phase).toBe('during');
+  expect(second).toMatchObject({
+    startDate: new Date(now + 60 * minute),
+    staleDate: new Date(now + 155 * minute),
+    alert: { sound: 'silence.wav' },
+  });
+});
+
+it('opens Today for a class without a course', async () => {
+  await syncClassActivities([upcoming('a', 60, { courseId: undefined })], on);
+  expect(factory.schedule.mock.calls[0][1].url).toBe('learnx://today');
+});
+
+it('leaves what is scheduled as it is', async () => {
+  await syncClassActivities([upcoming('a', 60)], on);
+  factory.schedule.mockClear();
+  // In the background too, where nothing can be scheduled.
+  setAppState('background');
+
+  expect(await syncClassActivities([upcoming('a', 60)], on)).toEqual(
+    new Set(['a']),
+  );
+  expect(factory.schedule).not.toHaveBeenCalled();
+  expect(list()).toEqual([
+    'Course a before pending',
+    'Course a during pending',
+  ]);
+});
+
+it('schedules them again in another language only while the app is open', async () => {
+  await syncClassActivities([upcoming('a', 60)], on);
+  const written = held[0].props.next;
+  mockLocale.current = 'zh';
+
+  setAppState('background');
+  expect(await syncClassActivities([upcoming('a', 60)], on)).toEqual(
+    new Set(['a']),
+  );
+  expect(held.map(({ props }) => props.next)).toEqual([written, written]);
+
+  setAppState('active');
+  await syncClassActivities([upcoming('a', 60)], on);
+  expect(held.map(({ props }) => props.next)).toEqual(['下一节课', '下一节课']);
+});
+
+it('ends a second copy of a scheduled one', async () => {
+  await syncClassActivities([upcoming('a', 60)], on);
+  held.push({ ...held[0] });
+  await syncClassActivities([upcoming('a', 60)], on);
+  expect(list()).toHaveLength(2);
+});
+
+it('gives a class moved in the background its reminder until the app opens', async () => {
+  await syncClassActivities([upcoming('a', 60)], on);
+  setAppState('background');
+
+  const moved = [upcoming('a', 300)];
+  expect(await syncClassActivities(moved, on)).toEqual(new Set());
+  expect(list()).toEqual([]);
+
+  setAppState('active');
+  expect(await syncClassActivities(moved, on)).toEqual(new Set(['a']));
+  expect(list()).toHaveLength(2);
+});
+
+it('gives a class both activities or its reminder when iOS takes no more', async () => {
+  const add = factory.schedule.getMockImplementation()!;
+  factory.schedule.mockImplementation((...args) => {
+    if (held.length === 3) {
+      throw new Error('targetMaximumExceeded');
+    }
+    return add(...args);
+  });
+  expect(
+    await syncClassActivities(
+      [upcoming('a', 60), upcoming('b', 300), upcoming('c', 600)],
+      on,
+    ),
+  ).toEqual(new Set(['a']));
+  // The first of the second class's is taken back, and iOS isn't asked again
+  // for the class left.
+  expect(list()).toEqual([
+    'Course a before pending',
+    'Course a during pending',
+  ]);
+  expect(factory.schedule).toHaveBeenCalledTimes(4);
+});
+
+it('keeps the ones showing until their class is over', async () => {
+  await syncClassActivities([upcoming('a', 60)], on);
+  held[0].state = 'stale';
+  held[1].state = 'active';
+  jest.setSystemTime(now + 70 * minute);
+  await syncClassActivities([upcoming('a', 60)], on);
+  expect(list()).toEqual(['Course a before stale', 'Course a during active']);
+
+  jest.setSystemTime(now + 156 * minute);
+  await syncClassActivities([upcoming('a', 60)], on);
+  expect(list()).toEqual([]);
+});
+
+it('ends one showing whose class moved', async () => {
+  await syncClassActivities([upcoming('a', 60)], on);
+  held[0].state = 'active';
+  jest.setSystemTime(now + 46 * minute);
+  await syncClassActivities([upcoming('a', 60, { location: '六教6B101' })], on);
+  expect(list()).toEqual(['Course a during pending']);
+  expect(held[0].props.room).toBe('6B101');
+});
+
+it.each([
+  ['the switch is off', () => ({ ...on, classLiveActivity: false })],
+  ['class reminders are off', () => ({ ...on, classReminders: false })],
+  [
+    'Live Activities are off in Settings',
+    () => {
+      factory.canSchedule.mockReturnValue(false);
+      return on;
+    },
+  ],
+])('ends them all when %s', async (_, turnOff) => {
+  await syncClassActivities([upcoming('a', 60)], on);
+  held[0].state = 'active';
+  expect(await syncClassActivities([upcoming('a', 60)], turnOff())).toEqual(
+    new Set(),
+  );
+  expect(list()).toEqual([]);
+});
+
+it('schedules only the next classes', async () => {
+  const many = Array.from({ length: 20 }, (_, i) =>
+    upcoming(`c${i}`, 60 + i * 200),
+  );
+  await syncClassActivities(many, on);
+  expect(held).toHaveLength(MAX_CLASSES_WITH_ACTIVITIES * 2);
+});
+
+it('ends them all when logging out', async () => {
+  await syncClassActivities([upcoming('a', 60)], on);
+  await cancelClassActivities();
+  expect(list()).toEqual([]);
+});
+
+it('does nothing before iOS 26 and on Mac', async () => {
+  jest.spyOn(DeviceInfo, 'hasScheduledLiveActivities').mockReturnValue(false);
+  factory.getInstances.mockClear();
+  expect(await syncClassActivities([upcoming('a', 60)], on)).toEqual(new Set());
+  await cancelClassActivities();
+  expect(factory.getInstances).not.toHaveBeenCalled();
+  expect(factory.schedule).not.toHaveBeenCalled();
+});

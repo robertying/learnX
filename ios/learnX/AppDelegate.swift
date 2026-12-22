@@ -1,4 +1,5 @@
 internal import Expo
+internal import ExpoWidgets
 internal import LearnXMenuBar
 internal import LearnXMenus
 internal import LearnXWindows
@@ -33,6 +34,10 @@ class AppDelegate: ExpoAppDelegate, @MainActor ExpoReactNativeFactoryProvider {
     WindowTracker.start(application)
     TargetWindowPresenting.start()
     NotificationTapWindow.start()
+    #if !targetEnvironment(macCatalyst)
+    // Files are readable while a device with a passcode is unlocked, and for a few seconds after it locks.
+    LiveActivitySuccession.start(isDeviceUnlocked: { UIApplication.shared.isProtectedDataAvailable })
+    #endif
 
     let delegate = ReactNativeDelegate()
     let factory = ExpoReactNativeFactory(delegate: delegate)

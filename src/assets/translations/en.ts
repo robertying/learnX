@@ -9,6 +9,7 @@ export default {
   widgetLater: 'Later Classes',
   widgetStartsIn: 'Starts in',
   widgetEndsIn: 'Ends in',
+  classEnded: 'Ended',
   widgetNoClasses: 'No upcoming classes',
   widgetClassTomorrowFormat: '[Tomorrow] {time}',
   widgetClassWeekdayFormat: 'ddd {time}',
@@ -491,6 +492,9 @@ export default {
   classStartsAtBeijing: '{time} Beijing Time',
   notifyClassRemindersCaption:
     'Reminds you before each class on your schedule. Opening learnX keeps them up to date for the next week or so.',
+  liveActivity: 'Live Activities',
+  liveActivityCaption:
+    "With Live Activities on, the Lock Screen and Dynamic Island show the class's room and a countdown in place of its reminder.",
   notifySummary: '{count} Updates in {courses} Courses',
   notifyDeadlineRemindersCaption:
     "Reminds you of unsubmitted assignments before they're due, and when they can still be submitted late. Works alongside Calendar and Reminders alerts.",

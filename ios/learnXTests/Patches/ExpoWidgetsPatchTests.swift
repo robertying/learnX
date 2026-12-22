@@ -5,8 +5,9 @@ import UIKit
 @testable internal import ExpoWidgets
 
 /// What patches/expo-widgets@58.0.34.patch adds to widget layouts on iOS: a `ViewThatFitsView` node (SwiftUI's
-/// ViewThatFits) and the extension's locale in a layout's environment. Nodes are rendered by their type name, as a
-/// widget's layout is, and compared as images with what they should show.
+/// ViewThatFits), the extension's locale in a layout's environment, and which scheduled Live Activities a later one
+/// takes over from. Nodes are rendered by their type name, as a widget's layout is, and compared as images with what
+/// they should show.
 @MainActor
 @Suite struct ExpoWidgetsPatchTests {
   private let size = CGSize(width: 200, height: 40)
@@ -52,5 +53,36 @@ import UIKit
     let locale = getWidgetEnvironment(environment: environment)["locale"] as? String
     #expect(locale == environment.locale.identifier)
     #expect(locale?.hasPrefix("zh") == true)
+  }
+
+  private func running(
+    _ id: String, name: String = "Class", at seconds: TimeInterval?
+  ) -> LiveActivitySuccession.Running {
+    .init(id: id, name: name, startDate: seconds.map(Date.init(timeIntervalSince1970:)))
+  }
+
+  @Test func theLatestScheduledActivityReplacesTheOnesBeforeIt() {
+    let activities = [running("second", at: 20), running("third", at: 30), running("first", at: 10)]
+    #expect(LiveActivitySuccession.replaced(activities) == ["second", "first"])
+  }
+
+  @Test func activitiesOfAnotherNameOrWithoutAStartAreKept() {
+    let activities = [running("a", at: 10), running("b", name: "Other", at: 20), running("c", at: nil)]
+    #expect(LiveActivitySuccession.replaced(activities).isEmpty)
+  }
+
+  private func heldBack(_ activities: [LiveActivitySuccession.Running], at seconds: TimeInterval) -> [String] {
+    LiveActivitySuccession.heldBack(activities, at: Date(timeIntervalSince1970: seconds))
+  }
+
+  @Test func onlyTheActivityThatJustTookOverAlertsAgain() {
+    let activities = [running("first", at: 10), running("second", at: 20)]
+    #expect(heldBack(activities, at: 21) == ["second"])
+    #expect(heldBack(activities, at: 80).isEmpty)
+  }
+
+  @Test func anActivityThatReplacesNoneKeepsItsOwnAlert() {
+    let activities = [running("a", at: 20), running("b", name: "Other", at: 10), running("c", at: nil)]
+    #expect(heldBack(activities, at: 21).isEmpty)
   }
 }
