@@ -28,6 +28,10 @@ const SILENCE = 'silence.wav';
 const end = (activities: LiveActivity<ClassActivityProps>[]) =>
   Promise.all(activities.map(activity => activity.end('immediate')));
 
+/** Inactive counts too: on the way out of the app. */
+const isInForeground = () =>
+  AppState.currentState === 'active' || AppState.currentState === 'inactive';
+
 /** A scheduled activity's class and times, without the text it shows them in. */
 const buildTimesKey = ({
   phase,
@@ -71,9 +75,7 @@ export const syncClassActivities = async (
     : [];
 
   const now = Date.now();
-  // Inactive is still in the foreground: on the way out of the app.
-  let hasRoom =
-    AppState.currentState === 'active' || AppState.currentState === 'inactive';
+  let hasRoom = isInForeground();
   // Text in another language or clock format is worth a new activity only
   // while the app is open: in the background, which iOS starts the app in for
   // each activity, one that's ended can't be scheduled again.
@@ -109,34 +111,53 @@ export const syncClassActivities = async (
   });
   await end(unwanted);
 
+  /**
+   * Ends the last scheduled one planned after `props`, to make room for it.
+   * False when there's none, or iOS refused because the app has just left the
+   * foreground.
+   */
+  const makeRoom = async (props: ClassActivityProps) => {
+    const later = plan
+      .slice(plan.findIndex(planned => planned.props === props) + 1)
+      .map(planned => toKey(planned.props))
+      .findLast(key => scheduled.has(key));
+    if (!later || !isInForeground()) {
+      return false;
+    }
+    await end([scheduled.get(later)!]);
+    scheduled.delete(later);
+    return true;
+  };
+
   for (const upcoming of new Set(plan.map(planned => planned.upcoming))) {
     const own = plan.filter(planned => planned.upcoming === upcoming);
     for (const { props, from, staleAt, replacesReminder } of own) {
-      if (!hasRoom || scheduled.has(toKey(props))) {
-        continue;
-      }
       const { title, subtitle, body } = buildClassReminderContent(upcoming);
-      try {
-        scheduled.set(
-          toKey(props),
-          factory.schedule(props, {
-            startDate: new Date(from),
-            staleDate: new Date(staleAt),
-            alert: {
-              title,
-              body: `${subtitle} · ${body}`,
-              ...(!replacesReminder && { sound: SILENCE }),
-            },
-            url: getTargetUrl(
-              upcoming.courseId
-                ? { type: 'course', id: upcoming.courseId }
-                : { type: 'today' },
-            ),
-          }),
-        );
-      } catch {
-        // iOS takes no more; the classes left keep their reminders.
-        hasRoom = false;
+      while (hasRoom && !scheduled.has(toKey(props))) {
+        try {
+          scheduled.set(
+            toKey(props),
+            factory.schedule(props, {
+              startDate: new Date(from),
+              staleDate: new Date(staleAt),
+              alert: {
+                title,
+                body: `${subtitle} · ${body}`,
+                ...(!replacesReminder && { sound: SILENCE }),
+              },
+              url: getTargetUrl(
+                upcoming.courseId
+                  ? { type: 'course', id: upcoming.courseId }
+                  : { type: 'today' },
+              ),
+            }),
+          );
+        } catch {
+          // iOS takes no more. The nearest classes come first: with a longer
+          // reminder time, later classes may hold the places theirs now need.
+          // The classes left keep their reminders.
+          hasRoom = await makeRoom(props);
+        }
       }
     }
     const held = own.filter(({ props }) => scheduled.has(toKey(props)));

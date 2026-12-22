@@ -213,6 +213,52 @@ it('gives a class both activities or its reminder when iOS takes no more', async
   expect(factory.schedule).toHaveBeenCalledTimes(4);
 });
 
+describe('with five places', () => {
+  const classes = Array.from({ length: 6 }, (_, i) =>
+    upcoming(`c${i}`, 200 + i * 300),
+  );
+
+  beforeEach(() => {
+    const add = factory.schedule.getMockImplementation()!;
+    factory.schedule.mockImplementation((...args) => {
+      if (held.length === 5) {
+        throw new Error('targetMaximumExceeded');
+      }
+      return add(...args);
+    });
+  });
+
+  it('gives the nearest classes the places later ones held', async () => {
+    // As when typing 130 slowly: too short for one before a class at first.
+    await syncClassActivities(classes, { ...on, classReminderOffset: 1 });
+    expect(list()).toEqual(
+      [0, 1, 2, 3, 4].map(i => `Course c${i} during pending`),
+    );
+
+    expect(
+      await syncClassActivities(classes, { ...on, classReminderOffset: 130 }),
+    ).toEqual(new Set(['c0', 'c1']));
+    expect(list().sort()).toEqual([
+      'Course c0 before pending',
+      'Course c0 during pending',
+      'Course c1 before pending',
+      'Course c1 during pending',
+    ]);
+  });
+
+  it('ends no later ones when the app has just left', async () => {
+    await syncClassActivities(classes, { ...on, classReminderOffset: 1 });
+    factory.schedule.mockImplementation(() => {
+      setAppState('background');
+      throw new Error('Target is not foreground');
+    });
+    expect(
+      await syncClassActivities(classes, { ...on, classReminderOffset: 130 }),
+    ).toEqual(new Set());
+    expect(list()).toHaveLength(5);
+  });
+});
+
 it('keeps the ones showing until their class is over', async () => {
   await syncClassActivities([upcoming('a', 60)], on);
   held[0].state = 'stale';
