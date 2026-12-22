@@ -109,14 +109,20 @@ function ClassActivity(
 
   // The room, and the time left at the end. A timer takes the width it's
   // offered, so it's aligned to its end. A hidden digit keeps the line's height
-  // where the timer shrinks to fit or, once the class is over, is gone.
+  // where the timer shrinks to fit or, once the class is over, is gone. Digits
+  // leave the bottom of their line blank, which is taken off the space below so
+  // that it looks the same as the space above the first line.
   const renderLast = (small: boolean) => {
     const timerFont = font({
       textStyle: small ? 'title3' : 'title',
       weight: 'semibold',
     });
     return (
-      <HStack alignment="firstTextBaseline" spacing={0}>
+      <HStack
+        alignment="firstTextBaseline"
+        spacing={0}
+        modifiers={[padding({ bottom: -3 })]}
+      >
         <Text
           modifiers={[timerFont, fixedSize(), frame({ width: 0 }), hidden()]}
         >
