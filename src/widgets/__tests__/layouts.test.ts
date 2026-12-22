@@ -1315,6 +1315,15 @@ describe('the class Live Activity', () => {
       );
     });
 
+    it('sets the room and the timer beside it in the same font', () => {
+      const { compactLeading, compactTrailing } = renderLimited(
+        'before',
+        false,
+      );
+      const [room] = [compactLeading.props.children].flat() as Node[];
+      expect(modifier(room, 'font')).toEqual(modifier(compactTrailing, 'font'));
+    });
+
     it('keeps text within its 28 points', () => {
       const widths = [
         renderLimited('before', false),
