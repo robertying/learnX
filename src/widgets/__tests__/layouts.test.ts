@@ -1150,8 +1150,13 @@ describe('the class Live Activity', () => {
       { colorScheme: 'light', isStale },
     );
 
-  /** What a node says, with a live timer as its first and last times. */
+  const isHidden = (node: Node) =>
+    ((node.props.modifiers ?? []) as object[]).some(m => 'hidden' in m);
+  /** What a node shows, with a live timer as its first and last times. */
   const words = (node: Node): string[] => {
+    if (isHidden(node)) {
+      return [];
+    }
     const timer = node.props.timerInterval as
       | { lower: Date; upper: Date }
       | undefined;
@@ -1232,21 +1237,32 @@ describe('the class Live Activity', () => {
       ...top('Ended'),
       'Physics',
       '六教6A414',
-      // Hidden, for the line's height.
-      '0:00',
     ]);
-    const placeholder = all(activity.banner).find(
-      n => texts(n).join('') === '0:00' && n.type === 'Text',
-    )!;
-    expect(modifier(placeholder, 'hidden')).toBeUndefined();
-    expect(
-      (placeholder.props.modifiers as object[]).some(m => 'hidden' in m),
-    ).toBe(true);
     expect(words(activity.compactLeading)).toEqual(['studentdesk Ended']);
     expect(words(activity.compactTrailing)).toEqual(['Ended']);
     expect(words(activity.minimal)).toEqual(['studentdesk Ended']);
     expect(Object.values(activity).every(isGray)).toBe(true);
     expect(isGray(render('during', false).banner)).toBe(false);
+  });
+
+  it("keeps the last line's height in every state", () => {
+    for (const activity of [
+      render('before', false),
+      render('during', false),
+      render('during', true),
+    ]) {
+      for (const node of [
+        activity.banner,
+        activity.bannerSmall,
+        activity.expandedBottom,
+      ]) {
+        expect(
+          all(node)
+            .filter(isHidden)
+            .map(n => texts(n)),
+        ).toEqual([['0']]);
+      }
+    }
   });
 
   it('shows the icon before a class without a place', () => {

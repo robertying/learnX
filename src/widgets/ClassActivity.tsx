@@ -10,6 +10,7 @@ import {
 import {
   accessibilityElement,
   accessibilityLabel,
+  fixedSize,
   font,
   foregroundStyle,
   frame,
@@ -108,15 +109,20 @@ function ClassActivity(
   );
 
   // The room, and the time left at the end. A timer takes the width it's
-  // offered, so it's aligned to its end. Once the class is over, a hidden one
-  // keeps the line's height.
+  // offered, so it's aligned to its end. A hidden digit keeps the line's height
+  // where the timer shrinks to fit or, once the class is over, is gone.
   const renderLast = (small: boolean) => {
     const timerFont = font({
       textStyle: small ? 'title3' : 'title',
       weight: 'semibold',
     });
     return (
-      <HStack alignment="firstTextBaseline" spacing={8}>
+      <HStack alignment="firstTextBaseline" spacing={0}>
+        <Text
+          modifiers={[timerFont, fixedSize(), frame({ width: 0 }), hidden()]}
+        >
+          0
+        </Text>
         <Text
           modifiers={[
             font({
@@ -127,14 +133,14 @@ function ClassActivity(
             lineLimit(1),
             // Cut in the middle to keep the room number.
             truncationMode('middle'),
+            // A short one fits whole beside the timer on a small Watch.
+            minimumScaleFactor(small ? 0.8 : 1),
           ]}
         >
           {props.location || ' '}
         </Text>
-        <Spacer minLength={0} />
-        {over ? (
-          <Text modifiers={[timerFont, hidden()]}>0:00</Text>
-        ) : (
+        <Spacer minLength={8} />
+        {over ? null : (
           <Text
             modifiers={[
               multilineTextAlignment('trailing'),
@@ -190,18 +196,32 @@ function ClassActivity(
       modifiers={[...(over ? [kit.secondary] : []), accessibilityLabel(label)]}
     />
   );
+  const islandInset = 6;
   const places = [props.building, props.room].filter(place => !!place);
 
   return {
     banner: renderCard(false),
     bannerSmall: renderCard(true),
-    expandedLeading: renderLabel(islandAccent),
-    expandedTrailing: renderTime(),
+    // Inset with the lines below them: the island's round corners cut into
+    // what's at the ends of its first line.
+    expandedLeading: (
+      <HStack modifiers={[padding({ leading: islandInset })]}>
+        {renderLabel(islandAccent)}
+      </HStack>
+    ),
+    expandedTrailing: (
+      <HStack modifiers={[padding({ trailing: islandInset })]}>
+        {renderTime()}
+      </HStack>
+    ),
     expandedBottom: (
       <VStack
         alignment="leading"
         spacing={2}
-        modifiers={[accessibilityElement('combine')]}
+        modifiers={[
+          padding({ horizontal: islandInset }),
+          accessibilityElement('combine'),
+        ]}
       >
         {renderCourse('title3')}
         {renderLast(false)}
