@@ -71,7 +71,9 @@ export const syncClassActivities = async (
     : [];
 
   const now = Date.now();
-  let hasRoom = AppState.currentState === 'active';
+  // Inactive is still in the foreground: on the way out of the app.
+  let hasRoom =
+    AppState.currentState === 'active' || AppState.currentState === 'inactive';
   // Text in another language or clock format is worth a new activity only
   // while the app is open: in the background, which iOS starts the app in for
   // each activity, one that's ended can't be scheduled again.
@@ -137,11 +139,11 @@ export const syncClassActivities = async (
         hasRoom = false;
       }
     }
-    const held = own.flatMap(({ props }) => scheduled.get(toKey(props)) ?? []);
-    if (held.length < own.length) {
+    const held = own.filter(({ props }) => scheduled.has(toKey(props)));
+    if (!held.some(({ phase }) => phase === 'during')) {
       // One before a class without the one during it would never turn gray.
-      await end(held);
-    } else if (own.some(({ replacesReminder }) => replacesReminder)) {
+      await end(held.map(({ props }) => scheduled.get(toKey(props))!));
+    } else if (held.some(({ replacesReminder }) => replacesReminder)) {
       reminded.add(upcoming.key);
     }
   }

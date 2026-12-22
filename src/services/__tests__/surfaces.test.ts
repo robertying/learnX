@@ -594,6 +594,24 @@ describe('watchSurfaces', () => {
     );
   });
 
+  it('follows a setting changed just before leaving the app right away', async () => {
+    cacheAssignments();
+    await new Promise(resolve => setTimeout(resolve, SETTINGS_SETTLE_MS));
+    await settle();
+    jest.mocked(syncDeadlineReminders).mockClear();
+    setSetting('notifications', {
+      ...jest.requireActual('data/settings').getSettings().notifications,
+      deadlineReminderOffset: 45,
+    });
+    const wait = () => new Promise(resolve => setTimeout(resolve, 50));
+    await wait();
+    expect(syncDeadlineReminders).not.toHaveBeenCalled();
+
+    onChange('inactive');
+    await wait();
+    expect(syncDeadlineReminders).toHaveBeenCalledTimes(1);
+  });
+
   it('syncs the reminders again when the app comes back', async () => {
     cacheAssignments();
     await refreshSurfaces();

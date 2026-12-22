@@ -158,6 +158,38 @@ it('gives a class moved in the background its reminder until the app opens', asy
   expect(list()).toHaveLength(2);
 });
 
+it('schedules them for a new reminder time on the way out of the app', async () => {
+  await syncClassActivities([upcoming('a', 60)], on);
+  setAppState('inactive');
+  expect(
+    await syncClassActivities([upcoming('a', 60)], {
+      ...on,
+      classReminderOffset: 30,
+    }),
+  ).toEqual(new Set(['a']));
+  expect(held.map(({ props }) => props.from)).toEqual([
+    now + 60 * minute,
+    now + 30 * minute,
+  ]);
+});
+
+it('keeps the one during a class when the reminder time changes in the background', async () => {
+  await syncClassActivities([upcoming('a', 60)], on);
+  setAppState('background');
+  const earlier = { ...on, classReminderOffset: 30 };
+  // The one before it can't be scheduled again, so its reminder comes.
+  expect(await syncClassActivities([upcoming('a', 60)], earlier)).toEqual(
+    new Set(),
+  );
+  expect(list()).toEqual(['Course a during pending']);
+
+  setAppState('active');
+  expect(await syncClassActivities([upcoming('a', 60)], earlier)).toEqual(
+    new Set(['a']),
+  );
+  expect(list()).toHaveLength(2);
+});
+
 it('gives a class both activities or its reminder when iOS takes no more', async () => {
   const add = factory.schedule.getMockImplementation()!;
   factory.schedule.mockImplementation((...args) => {

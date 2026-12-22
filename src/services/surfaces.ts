@@ -516,10 +516,13 @@ const schedule = (delay = 0) => {
   }
   clearTimeout(timer);
   due = at;
-  timer = setTimeout(() => {
-    timer = undefined;
-    void refreshSurfaces();
-  }, delay);
+  timer = setTimeout(refreshNow, delay);
+};
+
+const refreshNow = () => {
+  clearTimeout(timer);
+  timer = undefined;
+  void refreshSurfaces();
 };
 
 let watching = false;
@@ -560,6 +563,10 @@ export const watchSurfaces = () => {
     if (state === 'active') {
       resumes += 1;
       schedule();
+    } else if (timer !== undefined) {
+      // A setting changed just before leaving: class Live Activities can be
+      // scheduled again only until the app is in the background.
+      refreshNow();
     }
   });
   schedule();

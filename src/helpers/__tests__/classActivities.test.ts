@@ -59,9 +59,13 @@ it('goes straight to the next class when there is no time between', () => {
   ]);
 });
 
-it('counts down for at most two hours, however early the reminder is', () => {
+it('starts with the reminder hours ahead, up to the eight iOS shows one for', () => {
+  expect(plan([upcoming('a', 600)], 180)).toEqual([
+    ['a', 'before', 420, 600, true],
+    ['a', 'during', 600, 695, false],
+  ]);
   expect(plan([upcoming('a', 600)], 24 * 60)).toEqual([
-    ['a', 'before', 480, 600, false],
+    ['a', 'before', 120, 600, false],
     ['a', 'during', 600, 695, false],
   ]);
 });
