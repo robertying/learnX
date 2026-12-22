@@ -243,19 +243,25 @@ function ClassActivity(
       </VStack>
     ),
     // Where to go before the class: its building over its room, each cut to
-    // the width beside the camera.
+    // the width beside the camera. Two islands side by side leave no gap
+    // between the room and the timer, so the room keeps one of its own.
     compactLeading:
       before && compactPlaces.length ? (
         <VStack
           alignment="leading"
           spacing={0}
-          modifiers={[frame({ maxWidth: compactWidth, alignment: 'leading' })]}
+          modifiers={[
+            frame({
+              maxWidth: limited ? 25 : compactWidth,
+              alignment: 'leading',
+            }),
+          ]}
         >
           {compactPlaces.map(place => (
             <Text
               key={place}
               modifiers={[
-                font({ size: 11, weight: 'semibold' }),
+                font({ size: limited ? 9 : 11, weight: 'semibold' }),
                 lineLimit(1),
                 minimumScaleFactor(limited ? 0.65 : 0.8),
               ]}

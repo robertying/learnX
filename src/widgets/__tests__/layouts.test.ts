@@ -1329,7 +1329,8 @@ describe('the class Live Activity', () => {
         .map(
           node => (modifier(node, 'frame') as { maxWidth: number }).maxWidth,
         );
-      expect(widths).toEqual([28, 28, 28, 28]);
+      // The room leaves a gap before the timer.
+      expect(widths).toEqual([25, 28, 28, 28]);
     });
   });
 });
