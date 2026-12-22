@@ -14,8 +14,8 @@ import { buildClassActivityProps, getClassActivityFactory } from 'widgets';
 import type { ClassActivityProps } from 'widgets/props';
 
 /**
- * How many classes ahead get theirs. iOS doesn't say how many it takes, and
- * refuses the rest.
+ * How many classes ahead get theirs, at most. iOS doesn't say how many
+ * activities it takes (five on iOS 27), and refuses the rest.
  */
 export const MAX_CLASSES_WITH_ACTIVITIES = 8;
 
@@ -79,7 +79,7 @@ export const syncClassActivities = async (
     ? (props: ClassActivityProps) => JSON.stringify(props)
     : buildTimesKey;
   const wanted = new Set(plan.map(({ props }) => toKey(props)));
-  const scheduled = new Set<string>();
+  const scheduled = new Map<string, LiveActivity<ClassActivityProps>>();
   const unwanted = factory.getInstances().filter(activity => {
     const props = activity.getProps();
     if (!props) {
@@ -87,9 +87,11 @@ export const syncClassActivities = async (
     }
     if (activity.getState() === 'pending') {
       const key = toKey(props);
-      const keep = wanted.has(key) && !scheduled.has(key);
-      scheduled.add(key);
-      return !keep;
+      if (!wanted.has(key) || scheduled.has(key)) {
+        return true;
+      }
+      scheduled.set(key, activity);
+      return false;
     }
     return !(
       enabled &&
@@ -105,34 +107,41 @@ export const syncClassActivities = async (
   });
   await end(unwanted);
 
-  for (const { props, upcoming, from, staleAt, replacesReminder } of plan) {
-    if (!scheduled.has(toKey(props))) {
-      if (!hasRoom) {
+  for (const upcoming of new Set(plan.map(planned => planned.upcoming))) {
+    const own = plan.filter(planned => planned.upcoming === upcoming);
+    for (const { props, from, staleAt, replacesReminder } of own) {
+      if (!hasRoom || scheduled.has(toKey(props))) {
         continue;
       }
       const { title, subtitle, body } = buildClassReminderContent(upcoming);
       try {
-        factory.schedule(props, {
-          startDate: new Date(from),
-          staleDate: new Date(staleAt),
-          alert: {
-            title,
-            body: `${subtitle} · ${body}`,
-            ...(!replacesReminder && { sound: SILENCE }),
-          },
-          url: getTargetUrl(
-            upcoming.courseId
-              ? { type: 'course', id: upcoming.courseId }
-              : { type: 'today' },
-          ),
-        });
+        scheduled.set(
+          toKey(props),
+          factory.schedule(props, {
+            startDate: new Date(from),
+            staleDate: new Date(staleAt),
+            alert: {
+              title,
+              body: `${subtitle} · ${body}`,
+              ...(!replacesReminder && { sound: SILENCE }),
+            },
+            url: getTargetUrl(
+              upcoming.courseId
+                ? { type: 'course', id: upcoming.courseId }
+                : { type: 'today' },
+            ),
+          }),
+        );
       } catch {
         // iOS takes no more; the classes left keep their reminders.
         hasRoom = false;
-        continue;
       }
     }
-    if (replacesReminder) {
+    const held = own.flatMap(({ props }) => scheduled.get(toKey(props)) ?? []);
+    if (held.length < own.length) {
+      // One before a class without the one during it would never turn gray.
+      await end(held);
+    } else if (own.some(({ replacesReminder }) => replacesReminder)) {
       reminded.add(upcoming.key);
     }
   }

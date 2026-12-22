@@ -54,22 +54,19 @@ beforeEach(() => {
   jest.spyOn(DeviceInfo, 'hasScheduledLiveActivities').mockReturnValue(true);
   setAppState('active');
   factory.canSchedule.mockReturnValue(true);
+  const toActivity = (item: (typeof held)[number]) =>
+    ({
+      getProps: () => item.props,
+      getState: () => item.state,
+      end: async () => {
+        held = held.filter(other => other !== item);
+      },
+    }) as never;
   factory.schedule.mockReset().mockImplementation(props => {
     held.push({ props, state: 'pending' });
-    return undefined as never;
+    return toActivity(held.at(-1)!);
   });
-  factory.getInstances.mockImplementation(() =>
-    held.map(
-      item =>
-        ({
-          getProps: () => item.props,
-          getState: () => item.state,
-          end: async () => {
-            held = held.filter(other => other !== item);
-          },
-        }) as never,
-    ),
-  );
+  factory.getInstances.mockImplementation(() => held.map(toActivity));
 });
 
 it('schedules both activities of a class, the first in place of its reminder', async () => {
@@ -161,10 +158,10 @@ it('gives a class moved in the background its reminder until the app opens', asy
   expect(list()).toHaveLength(2);
 });
 
-it('leaves the classes iOS takes no more of their reminders', async () => {
+it('gives a class both activities or its reminder when iOS takes no more', async () => {
   const add = factory.schedule.getMockImplementation()!;
   factory.schedule.mockImplementation((...args) => {
-    if (held.length === 2) {
+    if (held.length === 3) {
       throw new Error('targetMaximumExceeded');
     }
     return add(...args);
@@ -175,8 +172,13 @@ it('leaves the classes iOS takes no more of their reminders', async () => {
       on,
     ),
   ).toEqual(new Set(['a']));
-  // It asks once more, not for every class left.
-  expect(factory.schedule).toHaveBeenCalledTimes(3);
+  // The first of the second class's is taken back, and iOS isn't asked again
+  // for the class left.
+  expect(list()).toEqual([
+    'Course a before pending',
+    'Course a during pending',
+  ]);
+  expect(factory.schedule).toHaveBeenCalledTimes(4);
 });
 
 it('keeps the ones showing until their class is over', async () => {
