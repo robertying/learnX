@@ -39,7 +39,7 @@ describe('settings', () => {
        "notifications": {
          "appUpdates": true,
          "assignments": false,
-         "classLiveActivity": false,
+         "classLiveActivity": true,
          "classReminderOffset": 15,
          "classReminders": false,
          "deadlineChanges": false,
@@ -99,6 +99,24 @@ describe('settings', () => {
         notice: 'fav',
       },
       swipeActions: { right: 'archive', left: 'none' },
+    });
+  });
+
+  it.each([
+    ['starts the Live Activity on for saved class reminders', {}, true],
+    ['keeps a Live Activity turned off', { classLiveActivity: false }, false],
+  ])('%s', async (_, saved, expected) => {
+    kv.set(
+      SETTINGS_KEY,
+      JSON.stringify({
+        state: { notifications: { classReminders: true, ...saved } },
+        version: 3,
+      }),
+    );
+    await useSettingsStore.persist.rehydrate();
+    expect(getSettings().notifications).toMatchObject({
+      classReminders: true,
+      classLiveActivity: expected,
     });
   });
 });
