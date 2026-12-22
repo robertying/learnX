@@ -250,7 +250,7 @@ index b81f0e2f91e3638a3d2a40f4a05a853a1580e093..917593c6eea621ec84fcc06f170da6ad
          ...modifiers ? createViewModifierEventListener(modifiers) : undefined,
          onButtonPress: onPress
 diff --git a/build/swift-ui/Text/index.d.ts b/build/swift-ui/Text/index.d.ts
-index 2a5e57bc85660a666fc95f42b5a284ba16ebaf53..91b94ed76c30980c4d0e50eaaad0ba7e5843d33c 100644
+index 2a5e57bc85660a666fc95f42b5a284ba16ebaf53..7cafaa9622d9474ed19beaf6ea56bdaefeb3848d 100644
 --- a/build/swift-ui/Text/index.d.ts
 +++ b/build/swift-ui/Text/index.d.ts
 @@ -3,7 +3,7 @@ import { type ClosedRangeDate, type CommonViewModifierProps } from '../types';
@@ -275,6 +275,17 @@ index 2a5e57bc85660a666fc95f42b5a284ba16ebaf53..91b94ed76c30980c4d0e50eaaad0ba7e
      /**
       * A time interval to display as a live-updating timer.
       * @platform ios 16.0+
+@@ -41,5 +47,10 @@ export interface TextProps extends CommonViewModifierProps {
+      * @platform tvos 16.0+
+      */
+     pauseTime?: Date;
++    /**
++     * Whether a `timerInterval` shows hours (learnX): without them, an hour is 60:00.
++     * @default true
++     */
++    showsHours?: boolean;
+ }
+ export declare function Text(props: TextProps): React.JSX.Element | null;
 diff --git a/build/swift-ui/modifiers/index.d.ts b/build/swift-ui/modifiers/index.d.ts
 index 6151bec02adc45b2c18dab602f369204c7751ee6..57be5f8c4b4044b048831b1cd8f0f9d867d1a344 100644
 --- a/build/swift-ui/modifiers/index.d.ts
@@ -471,7 +482,7 @@ index af2dac884df10ffcbb1e5fef368c74db878969a1..91c0e42349d6004370a617de49271341
        #if DEBUG
        return Text(" ['\(type)' not supported for nested Text]").foregroundColor(.red)
 diff --git a/ios/TextView.swift b/ios/TextView.swift
-index 7dfe0a9dc9fafb625067dbb29f80d82f767d63e1..84b42ca789b63f06850e58faa66f50664bb16ab2 100644
+index 7dfe0a9dc9fafb625067dbb29f80d82f767d63e1..a3b9c9e37319e745458477e8cc8de5034442f5cd 100644
 --- a/ios/TextView.swift
 +++ b/ios/TextView.swift
 @@ -4,12 +4,13 @@ import SwiftUI
@@ -490,16 +501,18 @@ index 7dfe0a9dc9fafb625067dbb29f80d82f767d63e1..84b42ca789b63f06850e58faa66f5066
      case .offset: return .offset
      case .date: return .date
      case .time: return .time
-@@ -25,6 +26,8 @@ public final class TextViewProps: UIBaseViewProps {
+@@ -25,6 +26,10 @@ public final class TextViewProps: UIBaseViewProps {
    @Field public var timerInterval: ClosedRangeDate?
    @Field public var countsDown: Bool?
    @Field public var pauseTime: Date?
++  // learnX: whether a timer shows hours; without them, an hour is 60:00.
++  @Field public var showsHours: Bool?
 +  // learnX: the most units a countdown shows (2 by default).
 +  @Field public var maxFieldCount: Int?
  
    // Override default frame alignment for text views
    override var defaultFrameAlignment: Alignment { .leading }
-@@ -32,17 +35,41 @@ public final class TextViewProps: UIBaseViewProps {
+@@ -32,17 +37,41 @@ public final class TextViewProps: UIBaseViewProps {
  
  public struct TextView: ExpoSwiftUI.View {
    @ObservedObject public var props: TextViewProps
@@ -543,16 +556,20 @@ index 7dfe0a9dc9fafb625067dbb29f80d82f767d63e1..84b42ca789b63f06850e58faa66f5066
      let text: Text
  
      if #available(iOS 16.0, tvOS 16.0, *),
-@@ -55,6 +82,8 @@ public struct TextView: ExpoSwiftUI.View {
+@@ -53,8 +82,11 @@ public struct TextView: ExpoSwiftUI.View {
+       text = Text(
+         timerInterval: ClosedRange(uncheckedBounds: (lower: lower, upper: upper)),
          pauseTime: props.pauseTime,
-         countsDown: props.countsDown ?? true
+-        countsDown: props.countsDown ?? true
++        countsDown: props.countsDown ?? true,
++        showsHours: props.showsHours ?? true
        )
 +    } else if let date = props.date, props.dateStyle == .countdown {
 +      text = Text.countdown(to: date, maxFieldCount: props.maxFieldCount, locale: locale)
      } else if let date = props.date {
        text = Text(date, style: props.dateStyle?.toSwiftUI() ?? .date)
      } else {
-@@ -67,9 +96,48 @@ public struct TextView: ExpoSwiftUI.View {
+@@ -67,9 +99,48 @@ public struct TextView: ExpoSwiftUI.View {
  
      if let children = props.children {
        result = children
@@ -648,7 +665,7 @@ index 41df9325424c31c0c0eb728796bd835c4db2ba09..ad3c3db83913e39bc1d4ef75107005b1
      ...(modifiers ? createViewModifierEventListener(modifiers) : undefined),
      onButtonPress: onPress,
 diff --git a/src/swift-ui/Text/index.tsx b/src/swift-ui/Text/index.tsx
-index 788da8626d019e9b861bc712e0c8d8db968a98ae..de7acbeadf55e9f3a74053d0c752104fd3efbefc 100644
+index 788da8626d019e9b861bc712e0c8d8db968a98ae..7490d22a141b624bd8814322c0b90a1ac5d73aa0 100644
 --- a/src/swift-ui/Text/index.tsx
 +++ b/src/swift-ui/Text/index.tsx
 @@ -8,7 +8,7 @@ import { type ClosedRangeDate, type CommonViewModifierProps } from '../types';
@@ -673,6 +690,18 @@ index 788da8626d019e9b861bc712e0c8d8db968a98ae..de7acbeadf55e9f3a74053d0c752104f
  
    /**
     * A time interval to display as a live-updating timer.
+@@ -53,6 +59,11 @@ export interface TextProps extends CommonViewModifierProps {
+    * @platform tvos 16.0+
+    */
+   pauseTime?: Date;
++  /**
++   * Whether a `timerInterval` shows hours (learnX): without them, an hour is 60:00.
++   * @default true
++   */
++  showsHours?: boolean;
+ }
+ 
+ type NativeTextProps = CommonViewModifierProps & {
 diff --git a/src/swift-ui/modifiers/index.ts b/src/swift-ui/modifiers/index.ts
 index 27985c8ebf12232ee9f1459cbfebd42581ba0641..bb9cf21e0ad21fa387163e7f7b40bd096b773889 100644
 --- a/src/swift-ui/modifiers/index.ts

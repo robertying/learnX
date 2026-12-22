@@ -62,10 +62,11 @@ function ClassActivity(
   const interval = before
     ? { lower: new Date(props.from), upper: new Date(props.start) }
     : { lower: new Date(props.start), upper: new Date(props.end) };
-  const renderTimer = (modifiers: Modifiers) => (
+  const renderTimer = (modifiers: Modifiers, showsHours = true) => (
     <Text
       timerInterval={interval}
       countsDown
+      showsHours={showsHours}
       modifiers={[monospacedDigit(), ...modifiers]}
     />
   );
@@ -203,6 +204,14 @@ function ClassActivity(
   );
   const islandInset = 6;
   const places = [props.building, props.room].filter(place => !!place);
+  // Two islands side by side, landscape and iPhone Duo leave each side of the
+  // compact island 28 points, too few for a building's name or an hour with
+  // its minutes and seconds.
+  const limited = !!environment.isDynamicIslandLimitedInWidth;
+  const compactWidth = limited ? 28 : 52;
+  const compactPlaces = limited
+    ? places.filter(place => place === props.room && place.length <= 6)
+    : places;
 
   return {
     banner: renderCard(false),
@@ -235,19 +244,19 @@ function ClassActivity(
     // Where to go before the class: its building over its room, each cut to
     // the width beside the camera.
     compactLeading:
-      before && places.length ? (
+      before && compactPlaces.length ? (
         <VStack
           alignment="leading"
           spacing={0}
-          modifiers={[frame({ maxWidth: 52, alignment: 'leading' })]}
+          modifiers={[frame({ maxWidth: compactWidth, alignment: 'leading' })]}
         >
-          {places.map(place => (
+          {compactPlaces.map(place => (
             <Text
               key={place}
               modifiers={[
                 font({ size: 11, weight: 'semibold' }),
                 lineLimit(1),
-                minimumScaleFactor(0.8),
+                minimumScaleFactor(limited ? 0.65 : 0.8),
               ]}
             >
               {place}
@@ -260,22 +269,36 @@ function ClassActivity(
     compactTrailing: over ? (
       <Text
         modifiers={[
-          font({ textStyle: 'footnote', weight: 'semibold' }),
+          font(
+            limited
+              ? { size: 11, weight: 'semibold' }
+              : { textStyle: 'footnote', weight: 'semibold' },
+          ),
           kit.secondary,
           lineLimit(1),
+          ...(limited
+            ? [minimumScaleFactor(0.65), frame({ maxWidth: compactWidth })]
+            : []),
         ]}
       >
         {label}
       </Text>
     ) : (
-      renderTimer([
-        font({ textStyle: 'subheadline', weight: 'semibold' }),
-        foregroundStyle(islandAccent),
-        multilineTextAlignment('trailing'),
-        lineLimit(1),
-        minimumScaleFactor(0.7),
-        frame({ maxWidth: 52 }),
-      ])
+      renderTimer(
+        [
+          font(
+            limited
+              ? { size: 11, weight: 'semibold' }
+              : { textStyle: 'subheadline', weight: 'semibold' },
+          ),
+          foregroundStyle(islandAccent),
+          multilineTextAlignment('trailing'),
+          lineLimit(1),
+          minimumScaleFactor(limited ? 0.65 : 0.7),
+          frame({ maxWidth: compactWidth }),
+        ],
+        !limited,
+      )
     ),
     // Shared with another app: the time left before the class, a ring that
     // fills until it ends, then the icon alone.
