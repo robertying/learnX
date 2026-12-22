@@ -190,6 +190,104 @@ index 1ffad5e5a9b07c06e28269c53023d295f80a1396..af8bca5dd886ae7d02ccc5bbaf5553a2
  private fun Context.colorScheme(): String {
    val nightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
    return if (nightMode == Configuration.UI_MODE_NIGHT_YES) {
+diff --git a/build/Widgets.d.ts b/build/Widgets.d.ts
+index fb37d5dd61d34768907ac397d4a6ddfce675bccb..e951cb8efe17e46381c39154d06df84adb683a09 100644
+--- a/build/Widgets.d.ts
++++ b/build/Widgets.d.ts
+@@ -63,6 +63,10 @@ export declare class LiveActivity<T extends object = object> {
+      * @platform ios
+      */
+     end(dismissalPolicy?: LiveActivityDismissalPolicy, props?: T, contentDate?: Date): Promise<void>;
++    /** learnX: what the activity shows, or null once it has ended. */
++    getProps(): T | null;
++    /** learnX: `pending` until a scheduled activity starts; null once it has ended. */
++    getState(): 'pending' | 'active' | 'stale' | null;
+     /**
+      * Returns the push token for this Live Activity, used to send push notification updates via APNs.
+      * Returns `null` if push notifications are not enabled or the token is not yet available.
+@@ -95,7 +99,22 @@ export declare class LiveActivityFactory<T extends object = object> {
+      * @platform ios
+      */
+     start(props: T, url?: string, staleDate?: Date): LiveActivity<T>;
++    /** learnX: whether activities can be scheduled now: iOS 26 and later, with Live Activities allowed. */
++    canSchedule(): boolean;
+     /**
++     * learnX: schedules an activity that iOS starts by itself, even when the app isn't running. Only works while the
++     * app is in the foreground, and throws when the system's limit is reached. Once it starts, the activities of
++     * this type that were scheduled to start before it end (`LiveActivitySuccession`).
++     */
++    schedule(props: T, options: {
++        startDate: Date;
++        /** iOS requires one. `sound` is a file in the app's bundle; the default sound when left out. */
++        alert: { title: string; body: string; sound?: string };
++        url?: string;
++        staleDate?: Date;
++    }): LiveActivity<T>;
++    /**
++     * learnX: this type's activities, scheduled ones included.
+      * Returns all currently active instances of this Live Activity type.
+      * @platform ios
+      */
+diff --git a/build/Widgets.js b/build/Widgets.js
+index cc1efce0ce87337ac55d41a66659048c26698870..078bf734c2059c338a8ef6425e783dc9a7b01660 100644
+--- a/build/Widgets.js
++++ b/build/Widgets.js
+@@ -93,6 +93,13 @@ import ExpoWidgetsModule from './ExpoWidgets';
+         }
+         return this.nativeLiveActivity.end(dismissalPolicy, undefined, serializedProps, contentDate?.getTime());
+     }
++    /** learnX: what the activity shows, or null once it has ended. */ getProps() {
++        const props = this.nativeLiveActivity.getProps();
++        return props ? JSON.parse(props) : null;
++    }
++    /** learnX: whether the activity has started, or null once it has ended. */ getState() {
++        return this.nativeLiveActivity.getState() ?? null;
++    }
+     /**
+    * Returns the push token for this Live Activity, used to send push notification updates via APNs.
+    * Returns `null` if push notifications are not enabled or the token is not yet available.
+@@ -128,6 +135,17 @@ import ExpoWidgetsModule from './ExpoWidgets';
+    */ start(props, url, staleDate) {
+         return new LiveActivity(this.nativeLiveActivityFactory.start(JSON.stringify(props), url, staleDate?.getTime()));
+     }
++    /** learnX: whether activities can be scheduled now: iOS 26 and later, with Live Activities allowed. */ canSchedule() {
++        return this.nativeLiveActivityFactory.canSchedule();
++    }
++    /** learnX: schedules an activity that starts by itself. */ schedule(props, { startDate, alert, url, staleDate }) {
++        return new LiveActivity(this.nativeLiveActivityFactory.schedule(JSON.stringify(props), url, staleDate?.getTime(), {
++            startDate: startDate.getTime(),
++            alertTitle: alert.title,
++            alertBody: alert.body,
++            alertSound: alert.sound
++        }));
++    }
+     /**
+    * Returns all currently active instances of this Live Activity type.
+    * @platform ios
+diff --git a/build/Widgets.types.d.ts b/build/Widgets.types.d.ts
+index 4c474bb2730376c8e182159c096a6031da4864de..64d0d70f24687384a7bde2bb1f6cb116cf6bf1ba 100644
+--- a/build/Widgets.types.d.ts
++++ b/build/Widgets.types.d.ts
+@@ -306,10 +306,19 @@ export declare class NativeWidgetObject extends SharedObject {
+ export declare class NativeLiveActivityFactory extends SharedObject {
+     constructor(name: string, layout: string);
+     start(props?: string, url?: string, staleDate?: number): NativeLiveActivity;
++    canSchedule(): boolean;
++    schedule(props: string | undefined, url: string | undefined, staleDate: number | undefined, schedule: {
++        startDate: number;
++        alertTitle: string;
++        alertBody: string;
++        alertSound?: string;
++    }): NativeLiveActivity;
+     getInstances(): NativeLiveActivity[];
+ }
+ export declare class NativeLiveActivity extends SharedObject<LiveActivityEvents> {
+     getId(): string;
++    getProps(): string | null;
++    getState(): 'pending' | 'active' | 'stale' | null;
+     update(props?: string, staleDate?: number): Promise<void>;
+     end(dismissalPolicy?: string, afterDate?: number, state?: string, contentDate?: number): Promise<void>;
+     getPushToken(): Promise<string | null>;
 diff --git a/ios/ExpoWidgets.podspec b/ios/ExpoWidgets.podspec
 index ad96b6aab2173cd32514b7b409960fca21791cbd..06fafe3651c194663bdad5e611cd5847cb6b90ee 100644
 --- a/ios/ExpoWidgets.podspec
@@ -217,21 +315,54 @@ index ad96b6aab2173cd32514b7b409960fca21791cbd..06fafe3651c194663bdad5e611cd5847
    }
    # :always_out_of_date is only available in CocoaPods 1.13.0 and later
 diff --git a/ios/LiveActivity.swift b/ios/LiveActivity.swift
-index b80655d974acbdd764b7b476fdc9a56b6aa4dcca..57de329cb8ceacfe7cdc0cbf7a254f840bb8732a 100644
+index b80655d974acbdd764b7b476fdc9a56b6aa4dcca..7ba9aa0b7ed277b281b34faa1c67751d61c009f8 100644
 --- a/ios/LiveActivity.swift
 +++ b/ios/LiveActivity.swift
-@@ -1,3 +1,4 @@
+@@ -1,6 +1,21 @@
 +#if !targetEnvironment(macCatalyst)
  import ExpoModulesCore
  import ActivityKit
  
-@@ -75,3 +76,4 @@ final class LiveActivity: SharedObject {
++// learnX: a Live Activity's state for JS; nil for one that has ended.
++func liveActivityStateName(_ state: ActivityState) -> String? {
++  switch state {
++  case .active: return "active"
++  case .stale: return "stale"
++  case .ended, .dismissed: return nil
++  default:
++    if #available(iOS 26.0, *), state == .pending {
++      return "pending"
++    }
++    return nil
++  }
++}
++
+ final class LiveActivity: SharedObject {
+   let id: String
+   let name: String
+@@ -40,6 +55,15 @@ final class LiveActivity: SharedObject {
+     await activity.end(content, dismissalPolicy: dismissalPolicy?.toDismissalPolicy(date: afterDate) ?? .default, timestamp: contentDate)
+   }
+ 
++  // learnX: what the activity shows, as JSON, and whether it has started; nil once it has ended.
++  func getProps() -> String? {
++    Activity<LiveActivityAttributes>.activities.first { $0.id == id }?.content.state.props
++  }
++
++  func getState() -> String? {
++    Activity<LiveActivityAttributes>.activities.first { $0.id == id }.flatMap { liveActivityStateName($0.activityState) }
++  }
++
+   func getPushToken() throws -> String? {
+     guard let activity = Activity<LiveActivityAttributes>.activities.first(where: { $0.id == id }) else {
+       throw LiveActivityNotFoundException(id)
+@@ -75,3 +99,4 @@ final class LiveActivity: SharedObject {
      pushTokenObserverTask = nil
    }
  }
 +#endif
 diff --git a/ios/LiveActivityFactory.swift b/ios/LiveActivityFactory.swift
-index 29e4f1566d188665e301d32bc1ad85640f83e68c..fdbffad2a76c7c578edabdfb7f2b573f9e50199c 100644
+index 29e4f1566d188665e301d32bc1ad85640f83e68c..e82ef1ee438372b5546215884594edb91ed81206 100644
 --- a/ios/LiveActivityFactory.swift
 +++ b/ios/LiveActivityFactory.swift
 @@ -1,3 +1,4 @@
@@ -239,10 +370,145 @@ index 29e4f1566d188665e301d32bc1ad85640f83e68c..fdbffad2a76c7c578edabdfb7f2b573f
  import ExpoModulesCore
  import ActivityKit
  
-@@ -63,3 +64,4 @@ final class LiveActivityFactory: SharedObject {
+@@ -36,13 +37,56 @@ final class LiveActivityFactory: SharedObject {
+     }
+   }
+ 
++  // learnX: whether an activity can be scheduled: iOS 26 and later, with Live Activities allowed for the app.
++  func canSchedule() -> Bool {
++    if #available(iOS 26.0, *) {
++      return ActivityAuthorizationInfo().areActivitiesEnabled
++    }
++    return false
++  }
++
++  // learnX: schedules an activity that iOS starts by itself, even when the app isn't running. Only while the app is in
++  // the foreground. The one that starts last gets the Dynamic Island, and takes the place of the ones before it
++  // (LiveActivitySuccession).
++  func schedule(props: String?, url: URL?, staleDate: Date?, schedule: LiveActivityScheduleRecord) throws -> LiveActivity {
++    guard #available(iOS 26.0, *), ActivityAuthorizationInfo().areActivitiesEnabled else {
++      throw LiveActivitiesNotSupportedException()
++    }
++
++    do {
++      let activity = try Activity.request(
++        attributes: LiveActivityAttributes(url: url?.absoluteString, startDate: schedule.startDate),
++        content: ActivityContent(
++          state: LiveActivityAttributes.ContentState(name: name, props: props),
++          staleDate: staleDate,
++          relevanceScore: schedule.startDate.timeIntervalSince1970
++        ),
++        pushType: nil,
++        style: .standard,
++        alertConfiguration: AlertConfiguration(
++          title: "\(schedule.alertTitle)",
++          body: "\(schedule.alertBody)",
++          sound: schedule.alertSound.map { .named($0) } ?? .default
++        ),
++        start: schedule.startDate
++      )
++
++      let instance = LiveActivity(id: activity.id, name: name)
++      instances[activity.id] = instance
++      return instance
++    } catch {
++      throw StartLiveActivityException(error.localizedDescription)
++    }
++  }
++
+   func getInstances() throws -> [LiveActivity] {
+     let activities = Activity<LiveActivityAttributes>.activities
+       // Filter LiveActivity instances for activities that don't match the factory's name.
+       .filter { $0.content.state.name == name }
+       // A stale activity is still visible and updatable; only ended/dismissed ones are gone.
+-      .filter { $0.activityState == .active || $0.activityState == .stale }
+-      
++      // learnX: and scheduled ones, which `getState` tells apart.
++      .filter { liveActivityStateName($0.activityState) != nil }
++
+     let activeIDs = Set(activities.map(\.id))
+     instances = instances.filter { activeIDs.contains($0.key) }
+ 
+@@ -63,3 +107,4 @@ final class LiveActivityFactory: SharedObject {
      instances.removeAll()
    }
  }
++#endif
+diff --git a/ios/LiveActivitySuccession.swift b/ios/LiveActivitySuccession.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..be5e6b7276632c70be5e7e4e16b7fae9d1eb37da
+--- /dev/null
++++ b/ios/LiveActivitySuccession.swift
+@@ -0,0 +1,70 @@
++#if !targetEnvironment(macCatalyst)
++import ActivityKit
++import Foundation
++
++// learnX: when a scheduled Live Activity starts, ends the ones of the same name that started before it. iOS has no way
++// to end or replace an activity at a set time, but it launches (or resumes) the app in the background when a scheduled
++// one starts, which is when this runs. Native, since JS starts too late in such a launch, and hears nothing when a
++// suspended app resumes.
++public enum LiveActivitySuccession {
++  struct Running: Equatable {
++    let id: String
++    let name: String
++    let startDate: Date?
++  }
++
++  @MainActor private static var observer: Task<Void, Never>?
++
++  /// Call at launch, before the app has finished launching.
++  @MainActor public static func start() {
++    guard #available(iOS 26.0, *), observer == nil else {
++      return
++    }
++    observer = Task {
++      await endReplaced()
++      await withTaskGroup(of: Void.self) { group in
++        var observed = Set<String>()
++        for activity in Activity<LiveActivityAttributes>.activities where observed.insert(activity.id).inserted {
++          group.addTask { await observe(activity) }
++        }
++        for await activity in Activity<LiveActivityAttributes>.activityUpdates
++        where observed.insert(activity.id).inserted {
++          group.addTask { await observe(activity) }
++        }
++      }
++    }
++  }
++
++  private static func observe(_ activity: Activity<LiveActivityAttributes>) async {
++    for await state in activity.activityStateUpdates where state == .active {
++      await endReplaced()
++    }
++  }
++
++  private static func endReplaced() async {
++    let running = Activity<LiveActivityAttributes>.activities.filter {
++      $0.activityState == .active || $0.activityState == .stale
++    }
++    let replaced = Set(
++      Self.replaced(
++        running.map { Running(id: $0.id, name: $0.content.state.name, startDate: $0.attributes.startDate) }
++      )
++    )
++    for activity in running where replaced.contains(activity.id) {
++      await activity.end(nil, dismissalPolicy: .immediate)
++    }
++  }
++
++  /// The ids of the scheduled activities that a later one of the same name has taken over from.
++  static func replaced(_ running: [Running]) -> [String] {
++    running.filter { activity in
++      guard let startDate = activity.startDate else {
++        return false
++      }
++      return running.contains { other in
++        other.name == activity.name && (other.startDate.map { $0 > startDate } ?? false)
++      }
++    }.map(\.id)
++  }
++}
 +#endif
 diff --git a/ios/Widgets/LiveActivityBanner.swift b/ios/Widgets/LiveActivityBanner.swift
 index 3e6ff0b55c0b6d57ddeb1ba6605536adae2ca62d..0ac8618fa3c6959af86526cd17cc77f23f01a7f8 100644
@@ -345,7 +611,7 @@ index 0000000000000000000000000000000000000000..3c9a494368066699ba7dbaf1c77dc58f
 +  }
 +}
 diff --git a/ios/Widgets/WidgetLiveActivity.swift b/ios/Widgets/WidgetLiveActivity.swift
-index 4d135c4e4eb1f846315654ed9d835a935d120d42..7c4bd9dc9dcf7ec9b31b23f2bbb4bbc3804ed574 100644
+index 4d135c4e4eb1f846315654ed9d835a935d120d42..2ae57011bd82a7818709b320bc6105cdeb54d3b5 100644
 --- a/ios/Widgets/WidgetLiveActivity.swift
 +++ b/ios/Widgets/WidgetLiveActivity.swift
 @@ -1,3 +1,4 @@
@@ -353,13 +619,32 @@ index 4d135c4e4eb1f846315654ed9d835a935d120d42..7c4bd9dc9dcf7ec9b31b23f2bbb4bbc3
  import SwiftUI
  import WidgetKit
  import ExpoModulesCore
-@@ -114,3 +115,4 @@ extension WidgetConfiguration {
+@@ -7,14 +8,17 @@ struct LiveActivityAttributes: ActivityAttributes {
+   // The deep link URL passed to start(). Stored in the static attributes so it is
+   // scoped to this activity and survives content updates, unlike ContentState.
+   var url: String?
++  // learnX: when a scheduled activity starts, which decides the one that stays (LiveActivitySuccession).
++  var startDate: Date?
+ 
+   public struct ContentState: Codable, Hashable {
+     var name: String
+     var props: String?
+   }
+ 
+-  init(url: String? = nil) {
++  init(url: String? = nil, startDate: Date? = nil) {
+     self.url = url
++    self.startDate = startDate
+   }
+ }
+ 
+@@ -114,3 +118,4 @@ extension WidgetConfiguration {
      }
    }
  }
 +#endif
 diff --git a/ios/WidgetsModule.swift b/ios/WidgetsModule.swift
-index 285136b3774e531b35c1a3e832506f93f61654be..69250146e84d79d0bf6bb198454fea8c1c6e0fa0 100644
+index 285136b3774e531b35c1a3e832506f93f61654be..485d88ba9e16e87487af4ea5ac063050dd4e6d7e 100644
 --- a/ios/WidgetsModule.swift
 +++ b/ios/WidgetsModule.swift
 @@ -85,6 +85,7 @@ public final class WidgetsModule: Module {
@@ -370,7 +655,37 @@ index 285136b3774e531b35c1a3e832506f93f61654be..69250146e84d79d0bf6bb198454fea8c
      Class("LiveActivityFactory", LiveActivityFactory.self) {
        Constructor { (name: String, layout: String) in
          LiveActivityFactory(name: name, layout: layout)
-@@ -116,6 +117,7 @@ public final class WidgetsModule: Module {
+@@ -94,6 +95,14 @@ public final class WidgetsModule: Module {
+         return try liveActivity.start(props: props, url: url, staleDate: staleDate)
+       }
+ 
++      Function("canSchedule") { (liveActivity: LiveActivityFactory) in
++        liveActivity.canSchedule()
++      }
++
++      Function("schedule") { (liveActivity: LiveActivityFactory, props: String?, url: URL?, staleDate: Date?, schedule: LiveActivityScheduleRecord) in
++        return try liveActivity.schedule(props: props, url: url, staleDate: staleDate, schedule: schedule)
++      }
++
+       Function("getInstances") { (liveActivity: LiveActivityFactory) in
+         try liveActivity.getInstances()
+       }
+@@ -104,6 +113,14 @@ public final class WidgetsModule: Module {
+         instance.id
+       }
+ 
++      Function("getProps") { (instance: LiveActivity) in
++        instance.getProps()
++      }
++
++      Function("getState") { (instance: LiveActivity) in
++        instance.getState()
++      }
++
+       AsyncFunction("update") { (instance: LiveActivity, props: String?, staleDate: Date?) in
+         try await instance.update(props: props, staleDate: staleDate)
+       }
+@@ -116,6 +133,7 @@ public final class WidgetsModule: Module {
          try instance.getPushToken()
        }
      }
@@ -378,7 +693,7 @@ index 285136b3774e531b35c1a3e832506f93f61654be..69250146e84d79d0bf6bb198454fea8c
    }
  
    @objc func handleUserInteractionNotification(_ notification: Notification) {
-@@ -135,6 +137,7 @@ public final class WidgetsModule: Module {
+@@ -135,6 +153,7 @@ public final class WidgetsModule: Module {
    }
  
    private func observePushToStartToken() {
@@ -386,7 +701,7 @@ index 285136b3774e531b35c1a3e832506f93f61654be..69250146e84d79d0bf6bb198454fea8c
      guard #available(iOS 17.2, *), ActivityAuthorizationInfo().areActivitiesEnabled else { return }
      pushToStartTokenObserverTask = Task {
        let initialToken = (Activity<LiveActivityAttributes>.pushToStartToken?.reduce("") { $0 + String(format: "%02x", $1) })
-@@ -149,6 +152,7 @@ public final class WidgetsModule: Module {
+@@ -149,6 +168,7 @@ public final class WidgetsModule: Module {
          }
        }
      }
@@ -395,18 +710,27 @@ index 285136b3774e531b35c1a3e832506f93f61654be..69250146e84d79d0bf6bb198454fea8c
  
    private var pushNotificationsEnabled: Bool {
 diff --git a/ios/WidgetsRecords.swift b/ios/WidgetsRecords.swift
-index f1e1fee9ca6d2d96b041bb5e0f940bdfc817962b..61c7e283299dee1b0f9f8aaa0148425aacd05bf9 100644
+index f1e1fee9ca6d2d96b041bb5e0f940bdfc817962b..31f3564f8b4a6717e437b3cad704376d6614f7ba 100644
 --- a/ios/WidgetsRecords.swift
 +++ b/ios/WidgetsRecords.swift
-@@ -23,6 +23,7 @@ struct WidgetConfigurationOptionRecord: Record {
+@@ -23,6 +23,16 @@ struct WidgetConfigurationOptionRecord: Record {
    }
  }
  
 +#if !targetEnvironment(macCatalyst)
++// learnX: when a scheduled Live Activity starts, and the alert iOS requires for it.
++struct LiveActivityScheduleRecord: Record {
++  @Field var startDate: Date = Date()
++  @Field var alertTitle: String = ""
++  @Field var alertBody: String = ""
++  // A sound file in the app's bundle; the default sound when unset.
++  @Field var alertSound: String?
++}
++
  internal enum LiveActivityDismissalPolicy: String, Enumerable {
    case `default`
    case immediate
-@@ -36,3 +37,4 @@ internal enum LiveActivityDismissalPolicy: String, Enumerable {
+@@ -36,3 +46,4 @@ internal enum LiveActivityDismissalPolicy: String, Enumerable {
      }
    }
  }

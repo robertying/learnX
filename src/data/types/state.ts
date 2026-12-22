@@ -41,6 +41,11 @@ export interface NotificationSettings {
   /** Minutes before a class starts to remind the user. */
   classReminderOffset: number;
   /**
+   * Shows the next class as a Live Activity in place of its reminder, where
+   * iOS can start one by itself (iOS 26 and later, not on a Mac).
+   */
+  classLiveActivity: boolean;
+  /**
    * A new version of learnX, where the app updates itself: the APKs and the
    * Windows and Linux app.
    */

@@ -40,6 +40,8 @@ const NotificationSettings: React.FC<Props> = () => {
   const notifications = useSettings(settings => settings.notifications);
   const { permission, request, exactAlarms, requestExact, backgroundRefresh } =
     useNotificationPermission();
+  const showLiveActivity =
+    notifications.classReminders && DeviceInfo.hasScheduledLiveActivities();
   const showExact =
     (notifications.deadlineReminders || notifications.classReminders) &&
     exactAlarms === false;
@@ -153,7 +155,12 @@ const NotificationSettings: React.FC<Props> = () => {
         {/* Classes before assignments, as in Settings › Calendar. */}
         <FormSection
           title={t('schedule')}
-          footer={t('notifyClassRemindersCaption')}
+          footer={[
+            t('notifyClassRemindersCaption'),
+            showLiveActivity && t('liveActivityCaption'),
+          ]
+            .filter(Boolean)
+            .join('\n\n')}
         >
           {renderToggle('classReminders')}
           {notifications.classReminders && (
@@ -161,6 +168,14 @@ const NotificationSettings: React.FC<Props> = () => {
               title={t('classReminderOffset')}
               value={notifications.classReminderOffset}
               onValueChange={value => set('classReminderOffset', value)}
+            />
+          )}
+          {showLiveActivity && (
+            <FormToggle
+              testID="notifications-classLiveActivity"
+              title={t('liveActivity')}
+              value={notifications.classLiveActivity}
+              onValueChange={value => set('classLiveActivity', value)}
             />
           )}
         </FormSection>

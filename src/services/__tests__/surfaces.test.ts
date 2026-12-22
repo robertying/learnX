@@ -13,6 +13,10 @@ import {
   setCurrentSemester,
 } from 'data/userData';
 import {
+  cancelClassActivities,
+  syncClassActivities,
+} from 'services/classActivities';
+import {
   cancelClassReminders,
   syncClassReminders,
 } from 'services/classReminders';
@@ -70,6 +74,10 @@ jest.mock('services/deadlineReminders', () => ({
 jest.mock('services/classReminders', () => ({
   syncClassReminders: jest.fn(async () => {}),
   cancelClassReminders: jest.fn(async () => {}),
+}));
+jest.mock('services/classActivities', () => ({
+  syncClassActivities: jest.fn(async () => new Set()),
+  cancelClassActivities: jest.fn(async () => {}),
 }));
 jest.mock('services/calendar/actions', () => ({
   syncAssignments: jest.fn(async () => undefined),
@@ -351,6 +359,31 @@ it('feeds Up Next once the week is known', async () => {
   );
 });
 
+it('reminds only of classes without a Live Activity in its place', async () => {
+  cacheAssignments();
+  const start = Date.now() + 60 * 60 * 1000;
+  const session = (key: string) =>
+    ({
+      key,
+      courseName: key,
+      location: 'Room',
+      start,
+      end: start + 1,
+    }) as never;
+  jest.mocked(getCachedWeekSessions).mockReturnValue({
+    source: 'courses',
+    sessions: [session('a'), session('b')],
+  });
+  jest
+    .mocked(syncClassActivities)
+    .mockImplementationOnce(async ([{ key }]) => new Set([key]));
+  await refreshSurfaces();
+  expect(syncClassReminders).toHaveBeenCalledWith(
+    [expect.objectContaining({ courseName: 'b' })],
+    expect.anything(),
+  );
+});
+
 it('keeps the class reminders until the week is known', async () => {
   jest
     .mocked(getCachedWeekSessions)
@@ -358,11 +391,13 @@ it('keeps the class reminders until the week is known', async () => {
   cacheAssignments();
   await refreshSurfaces();
   expect(syncClassReminders).not.toHaveBeenCalled();
+  expect(syncClassActivities).not.toHaveBeenCalled();
 });
 
 it('cancels the class reminders when cleared', async () => {
   await clearSurfaces();
   expect(cancelClassReminders).toHaveBeenCalled();
+  expect(cancelClassActivities).toHaveBeenCalled();
 });
 
 it('is cleared only once the reminders are cancelled', async () => {

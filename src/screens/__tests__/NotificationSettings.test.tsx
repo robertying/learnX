@@ -162,6 +162,18 @@ it('turns class reminders on and changes their offset', async () => {
   expect(getSettings().notifications.classReminderOffset).toBe(10);
 });
 
+it('offers the Live Activity with class reminders, where iOS can schedule it', async () => {
+  jest.spyOn(DeviceInfo, 'hasScheduledLiveActivities').mockReturnValue(true);
+  await renderScreen();
+  expect(screen.queryByLabelText(t('liveActivity'))).toBeNull();
+  await toggle('classReminders', true);
+  await toggle('classLiveActivity', true);
+  expect(getSettings().notifications.classLiveActivity).toBe(true);
+  expect(
+    screen.getByText(t('liveActivityCaption'), { exact: false }),
+  ).toBeTruthy();
+});
+
 it('offers exact reminders for class reminders too', async () => {
   permission({ exactAlarms: false });
   setSetting('notifications', {

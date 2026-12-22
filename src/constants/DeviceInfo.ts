@@ -35,6 +35,8 @@ export default {
    * header subtitles.
    */
   hasLiquidGlass: () => ios26,
+  /** Where iOS starts a scheduled Live Activity by itself. */
+  hasScheduledLiveActivities: () => ios26 && !isMac,
   // On a Mac, expo-device names the CPU ("arm64" reads as "Simulator iOS").
   model: () => (isMac ? 'Mac' : modelName || osName || Platform.OS),
 };

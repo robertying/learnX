@@ -31,6 +31,10 @@ import {
 import { uploadCourses } from 'services/coursex';
 import { recordError } from 'services/crashReporting';
 import {
+  cancelClassActivities,
+  syncClassActivities,
+} from 'services/classActivities';
+import {
   cancelClassReminders,
   syncClassReminders,
 } from 'services/classReminders';
@@ -239,15 +243,28 @@ const surfaces: Surface[] = [
       i.classes,
       i.settings.notifications.classReminders,
       i.settings.notifications.classReminderOffset,
+      i.settings.notifications.classLiveActivity,
+      // The Live Activities' times are written in the device's clock format,
+      // and they can be scheduled only while the app is open.
+      i.hour24,
       i.resumes,
     ],
     // Until this week's classes are known, the scheduled ones stay.
-    update: ({ classes, settings }) =>
-      classes
-        ? syncClassReminders(JSON.parse(classes) as UpcomingClass[], {
-            settings: settings.notifications,
-          })
-        : undefined,
+    update: async ({ classes, settings }) => {
+      if (!classes) {
+        return;
+      }
+      const upcoming = JSON.parse(classes) as UpcomingClass[];
+      // A class whose Live Activity couldn't be scheduled keeps its reminder.
+      const reminded = await syncClassActivities(
+        upcoming,
+        settings.notifications,
+      );
+      await syncClassReminders(
+        upcoming.filter(c => !reminded.has(c.key)),
+        { settings: settings.notifications },
+      );
+    },
   },
   {
     name: 'Spotlight',
@@ -463,6 +480,7 @@ export const clearSurfaces = () => {
     await Promise.all([
       cancelDeadlineReminders().catch(() => {}),
       cancelClassReminders().catch(() => {}),
+      cancelClassActivities().catch(() => {}),
     ]);
   });
   return running;

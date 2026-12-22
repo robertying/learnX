@@ -84,3 +84,29 @@ export interface UpNextWidgetProps {
   /** As in DeadlineWidgetProps. */
   locale?: string;
 }
+
+/**
+ * What a class's Live Activity shows. Each class has two (see
+ * `helpers/classActivities`), since iOS redraws one by itself only once, when
+ * its content goes stale: the first shows the class ahead, then on now if the
+ * second never came, and the second shows it on now, then over.
+ */
+export interface ClassActivityProps {
+  phase: 'before' | 'during';
+  courseName: string;
+  location: string;
+  /** `location` in two parts, for the Dynamic Island; either may be empty. */
+  building: string;
+  room: string;
+  /** Start and end, such as "9:50–11:25". */
+  time: string;
+  /** When this activity starts, and the class's start and end (ms). */
+  from: number;
+  start: number;
+  end: number;
+  next: string;
+  now: string;
+  ended: string;
+  startsIn: string;
+  endsIn: string;
+}

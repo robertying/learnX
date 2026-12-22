@@ -136,6 +136,7 @@ export const buildSampleContentNotifications = (
       classReminders: true,
       appUpdates: true,
       classReminderOffset: 15,
+      classLiveActivity: false,
     },
     notified: new Set(),
     hiddenCourses: [],

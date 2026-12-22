@@ -39,6 +39,7 @@ describe('settings', () => {
        "notifications": {
          "appUpdates": true,
          "assignments": false,
+         "classLiveActivity": false,
          "classReminderOffset": 15,
          "classReminders": false,
          "deadlineChanges": false,

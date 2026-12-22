@@ -11,6 +11,7 @@ const zh: typeof en = {
   widgetLater: '之后的课',
   widgetStartsIn: '距上课',
   widgetEndsIn: '距下课',
+  classEnded: '已下课',
   widgetNoClasses: '近期无课',
   widgetClassTomorrowFormat: '[明天]{time}',
   widgetClassWeekdayFormat: 'ddd {time}',
@@ -461,6 +462,9 @@ const zh: typeof en = {
   classStartsAtBeijing: '北京时间{time}',
   notifyClassRemindersCaption:
     '在课表上每节课开始前提醒你。打开learnX会更新接下来约一周的提醒。',
+  liveActivity: '实时活动',
+  liveActivityCaption:
+    '开启“实时活动”后，锁屏和灵动岛会显示教室和倒计时，代替这节课的提醒通知。',
   notifySummary: '{courses}门课程有{count}条更新',
   notifyDeadlineRemindersCaption:
     '在未提交的作业截止前提醒你，截止后仍可补交时也会提醒。可与日历和提醒事项的提醒同时使用。',

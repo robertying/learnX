@@ -1,4 +1,4 @@
-import type { Widget } from 'expo-widgets';
+import type { LiveActivityFactory, Widget } from 'expo-widgets';
 import { Assignment } from 'data/types/state';
 import {
   formatDate,
@@ -18,7 +18,13 @@ import {
   getUpcomingDeadlines,
   UpcomingDeadlines,
 } from 'helpers/widgetDeadlines';
-import type { DeadlineWidgetProps, UpNextWidgetProps } from 'widgets/props';
+import type { PlannedClassActivity } from 'helpers/classActivities';
+import { splitLocation } from 'helpers/location';
+import type {
+  ClassActivityProps,
+  DeadlineWidgetProps,
+  UpNextWidgetProps,
+} from 'widgets/props';
 import { isAndroid, isApple } from 'helpers/platform';
 
 // Each layout imports only its own platform's @expo/ui components.
@@ -189,3 +195,32 @@ export function updateUpNextWidget(classes: UpcomingClass[] = []) {
   }
   lastUpNext = key;
 }
+
+/** The next class's Live Activities; only where iOS has them. */
+export const getClassActivityFactory =
+  (): LiveActivityFactory<ClassActivityProps> =>
+    require('./ClassActivity').default;
+
+/** What a class's Live Activity shows, in the Next Class widget's words. */
+export const buildClassActivityProps = ({
+  phase,
+  upcoming,
+  from,
+}: Pick<
+  PlannedClassActivity,
+  'phase' | 'upcoming' | 'from'
+>): ClassActivityProps => ({
+  phase,
+  courseName: upcoming.courseName,
+  location: upcoming.location,
+  ...splitLocation(upcoming.location),
+  time: formatClassTimeRange(upcoming),
+  from,
+  start: upcoming.start,
+  end: upcoming.end,
+  next: t('widgetNextClass'),
+  now: t('todayNow'),
+  ended: t('classEnded'),
+  startsIn: t('widgetStartsIn'),
+  endsIn: t('widgetEndsIn'),
+});

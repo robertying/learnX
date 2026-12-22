@@ -90,6 +90,8 @@
 	<string>learnX syncs assignments to Reminders, and can delete the list it created.</string>
 	<key>NSRemovableVolumesUsageDescription</key>
 	<string>Choose files to attach to an assignment submission.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIAppFonts</key>

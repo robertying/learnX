@@ -1,4 +1,5 @@
 internal import Expo
+internal import ExpoWidgets
 internal import LearnXMenuBar
 internal import LearnXMenus
 internal import LearnXWindows
@@ -33,6 +34,9 @@ class AppDelegate: ExpoAppDelegate, @MainActor ExpoReactNativeFactoryProvider {
     WindowTracker.start(application)
     TargetWindowPresenting.start()
     NotificationTapWindow.start()
+    #if !targetEnvironment(macCatalyst)
+    LiveActivitySuccession.start()
+    #endif
 
     let delegate = ReactNativeDelegate()
     let factory = ExpoReactNativeFactory(delegate: delegate)
