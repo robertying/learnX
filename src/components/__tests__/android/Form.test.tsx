@@ -311,10 +311,13 @@ describe('Form (Android)', () => {
     );
     const field = screen.getByDisplayValue('60');
     await fireEvent.changeText(field, '0');
-    await fireEvent.changeText(field, 'abc');
+    await fireEvent(field, 'blur');
     expect(onValueChange).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue('60')).toBeTruthy();
     await fireEvent.changeText(field, '30');
-    expect(onValueChange).toHaveBeenCalledWith(30);
+    expect(onValueChange).not.toHaveBeenCalled();
+    await fireEvent(field, 'blur');
+    expect(onValueChange.mock.calls).toEqual([[30]]);
   });
 
   it('shows Done in the header while a number is typed, and lets go of the field with it or the keyboard', async () => {

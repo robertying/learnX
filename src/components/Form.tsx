@@ -77,10 +77,10 @@ import useNumberFieldDone, {
   NumberFieldFocusContext,
   useNumberFieldFocus,
 } from 'hooks/useNumberFieldDone';
+import useNumberDraft from 'hooks/useNumberDraft';
 import { systemIcons } from 'helpers/systemIcons';
 import { useTheme } from 'theme';
 import {
-  parseNumberInput,
   flattenRows,
   stackDetail,
   type FormButtonProps,
@@ -856,18 +856,22 @@ export const FormNumberField: React.FC<FormNumberFieldProps> = ({
   onValueChange,
 }) => {
   const reportFocus = useNumberFieldFocus();
+  const text = useNativeState(String(value));
+  const finish = useNumberDraft(text, value, onValueChange);
   return (
     <LabeledContent
       label={<RowLabel title={title} icon={icon} plain />}
       modifiers={rowEnd}
     >
       <TextInput
-        defaultValue={String(value)}
-        onChangeText={parseNumberInput(onValueChange)}
+        value={text}
         keyboardType="number-pad"
         textAlign="right"
         onFocus={() => reportFocus?.(() => Keyboard.dismiss())}
-        onBlur={() => reportFocus?.(null)}
+        onBlur={() => {
+          reportFocus?.(null);
+          finish();
+        }}
         // Narrow, so the label keeps the rest of the row.
         style={styles.numberField}
         accessibilityLabel={title}

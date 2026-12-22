@@ -565,13 +565,13 @@ describe('watchSurfaces', () => {
     expect(syncDeadlineReminders).toHaveBeenCalledTimes(1);
     jest.useFakeTimers();
     try {
-      // Typing 30 in a number field sets 3, then 30.
+      // Two changes in a row.
       setSetting('notifications', {
         ...jest.requireActual('data/settings').getSettings().notifications,
         deadlineReminderOffset: 3,
       });
       jest.advanceTimersByTime(SETTINGS_SETTLE_MS - 1);
-      // A list fetched meanwhile doesn't catch the setting halfway typed.
+      // A list fetched meanwhile doesn't cut the wait short.
       setArchived('assignment', [assignments[0].id], true);
       jest.advanceTimersByTime(0);
       setSetting('notifications', {
@@ -610,6 +610,17 @@ describe('watchSurfaces', () => {
     onChange('inactive');
     await wait();
     expect(syncDeadlineReminders).toHaveBeenCalledTimes(1);
+
+    // So is one changed on the way out: a number still being typed.
+    const { currentState } = AppState;
+    AppState.currentState = 'inactive';
+    setSetting('notifications', {
+      ...jest.requireActual('data/settings').getSettings().notifications,
+      deadlineReminderOffset: 60,
+    });
+    await wait();
+    AppState.currentState = currentState;
+    expect(syncDeadlineReminders).toHaveBeenCalledTimes(2);
   });
 
   it('syncs the reminders again when the app comes back', async () => {

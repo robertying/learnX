@@ -495,8 +495,8 @@ const watchedQueries = new Set<string>([
 ]);
 
 /**
- * How long a settings change waits for the next before the surfaces follow:
- * a number typed in Settings changes the setting with each digit.
+ * How long a settings change waits for the next before the surfaces follow,
+ * as when several switches are changed in a row.
  */
 export const SETTINGS_SETTLE_MS = 1000;
 
@@ -507,7 +507,7 @@ let due = 0;
 /**
  * Refreshes once after the changes made in this tick, or `delay` ms after
  * the last of a run of changes. A refresh that's due later isn't moved
- * earlier, so a change elsewhere doesn't catch a setting halfway typed.
+ * earlier, so a change elsewhere doesn't cut short a run of settings changes.
  */
 const schedule = (delay = 0) => {
   const at = Date.now() + delay;
@@ -524,6 +524,10 @@ const refreshNow = () => {
   timer = undefined;
   void refreshSurfaces();
 };
+
+const isLeaving = () =>
+  AppState.currentState === 'inactive' ||
+  AppState.currentState === 'background';
 
 let watching = false;
 
@@ -558,7 +562,11 @@ export const watchSurfaces = () => {
       schedule();
     }
   });
-  useSettingsStore.subscribe(() => schedule(SETTINGS_SETTLE_MS));
+  // No waiting on the way out of the app, when a number still being typed is
+  // applied: class Live Activities can be scheduled only in the foreground.
+  useSettingsStore.subscribe(() =>
+    schedule(isLeaving() ? 0 : SETTINGS_SETTLE_MS),
+  );
   AppState.addEventListener('change', state => {
     if (state === 'active') {
       resumes += 1;
