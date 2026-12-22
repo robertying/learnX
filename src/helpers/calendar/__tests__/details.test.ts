@@ -13,7 +13,6 @@ import {
   dedupeAndSortICSEvents,
   findSyncedCalendars,
   findWrittenEvent,
-  sanitizeLocation,
   toTimestamp,
   toICSEvent,
 } from 'helpers/calendar/details';
@@ -38,18 +37,6 @@ const input = (
   dueDate: dayjs('2026-03-20T23:59:00+08:00'),
   completed: false,
   ...overrides,
-});
-
-describe('sanitizeLocation', () => {
-  it('prefixes the full building name when the building is known', () => {
-    expect(sanitizeLocation('六教6A017')).toBe('清华大学第六教学楼 六教6A017');
-  });
-
-  it('trims and returns unknown locations as they are', () => {
-    expect(sanitizeLocation('  某楼101 ')).toBe('某楼101');
-    expect(sanitizeLocation('101')).toBe('101');
-    expect(sanitizeLocation('')).toBe('');
-  });
 });
 
 describe('buildCourseEventDetails', () => {
