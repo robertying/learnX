@@ -121,7 +121,7 @@ function ClassActivity(
       <HStack
         alignment="firstTextBaseline"
         spacing={0}
-        modifiers={[padding({ bottom: -3 })]}
+        modifiers={[padding({ bottom: small ? -1.5 : -3 })]}
       >
         <Text
           modifiers={[timerFont, fixedSize(), frame({ width: 0 }), hidden()]}
