@@ -158,7 +158,7 @@ export interface FormToggleProps extends FormRowProps {
 export interface FormNumberFieldProps extends FormRowProps {
   /** Only the first value is shown; later changes come from the field. */
   value: number;
-  /** Called with each positive whole number typed. */
+  /** Called with a new positive whole number once the user is done typing. */
   onValueChange: (value: number) => void;
 }
 
@@ -293,11 +293,8 @@ export const stackDetail = (
       }
     : { subtitle, detail };
 
-/** Calls `apply` with positive whole numbers typed, and ignores the rest. */
-export const parseNumberInput =
-  (apply: (value: number) => void) => (text: string) => {
-    const value = parseInt(text, 10);
-    if (value > 0) {
-      apply(value);
-    }
-  };
+/** The positive whole number typed, or null for anything else. */
+export const parseNumberInput = (text: string) => {
+  const value = parseInt(text, 10);
+  return value > 0 ? value : null;
+};

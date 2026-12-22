@@ -9,7 +9,7 @@ import {
   FormToggle,
 } from 'components/Form';
 import { SyncKind, useCalendarSyncStore } from 'data/calendarSync';
-import { setSetting, useSettings } from 'data/settings';
+import { getSettings, setSetting, useSettings } from 'data/settings';
 import { AlarmSettings } from 'data/types/state';
 import { calendarDefaults } from 'helpers/calendar/details';
 import { formatDate, t } from 'helpers/i18n';
@@ -105,10 +105,11 @@ const SyncCalendarSettings: React.FC<Props> = () => {
   } = useAssignmentSync();
   const { exporting, exportToICS } = useCalendarExport();
 
+  // On the settings as they are now, as in `NotificationSettings`.
   const setAlarm = <K extends keyof AlarmSettings>(
     key: K,
     value: AlarmSettings[K],
-  ) => setSetting('alarms', { ...alarms, [key]: value });
+  ) => setSetting('alarms', { ...getSettings().alarms, [key]: value });
 
   const lastSynced = useCalendarSyncStore(state => state.lastSynced);
   const now = useMinute();

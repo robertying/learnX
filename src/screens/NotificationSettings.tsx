@@ -8,7 +8,7 @@ import {
   FormToggle,
 } from 'components/Form';
 import { toast } from 'components/Toast';
-import { setSetting, useSettings } from 'data/settings';
+import { getSettings, setSetting, useSettings } from 'data/settings';
 import { NotificationSettings as Settings } from 'data/types/state';
 import { t } from 'helpers/i18n';
 import {
@@ -46,8 +46,13 @@ const NotificationSettings: React.FC<Props> = () => {
     (notifications.deadlineReminders || notifications.classReminders) &&
     exactAlarms === false;
 
+  // On the settings as they are now: a number field can apply its number while
+  // another row is changed.
   const set = <K extends keyof Settings>(key: K, value: Settings[K]) =>
-    setSetting('notifications', { ...notifications, [key]: value });
+    setSetting('notifications', {
+      ...getSettings().notifications,
+      [key]: value,
+    });
 
   /**
    * Turning one on asks for the permission. It stays on even if that's

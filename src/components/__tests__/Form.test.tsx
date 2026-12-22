@@ -325,7 +325,7 @@ describe('Form', () => {
     expect(closed.props.modifiers).toBeUndefined();
   });
 
-  it('applies positive whole numbers typed in a number field', async () => {
+  it('applies the number typed in a number field once done with it', async () => {
     const onValueChange = jest.fn();
     await render(
       <FormNumberField
@@ -335,12 +335,12 @@ describe('Form', () => {
       />,
     );
     const field = screen.getByLabelText('Minutes before');
-    expect(field.props.defaultValue).toBe('15');
-    await fireEvent.changeText(field, '');
-    await fireEvent.changeText(field, '0');
+    expect(field.props.value).toBe('15');
+    await fireEvent.changeText(field, '3');
     await fireEvent.changeText(field, '30');
-    expect(onValueChange).toHaveBeenCalledTimes(1);
-    expect(onValueChange).toHaveBeenCalledWith(30);
+    expect(onValueChange).not.toHaveBeenCalled();
+    await fireEvent(field, 'blur');
+    expect(onValueChange.mock.calls).toEqual([[30]]);
   });
 
   it('shows Done in the header while a number is typed, except on the Mac', async () => {
@@ -521,11 +521,13 @@ describe('Form', () => {
 
 describe('form helpers', () => {
   it('ignores input that is not a positive number', () => {
-    const apply = jest.fn();
-    ['', 'abc', '0', '-5'].forEach(parseNumberInput(apply));
-    expect(apply).not.toHaveBeenCalled();
-    parseNumberInput(apply)('12');
-    expect(apply).toHaveBeenCalledWith(12);
+    expect(['', 'abc', '0', '-5'].map(parseNumberInput)).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
+    expect(parseNumberInput('12')).toBe(12);
   });
 
   it('flattens fragments and drops empty rows', () => {

@@ -617,10 +617,13 @@ export const FormNumberField: React.FC<FormNumberFieldProps> = ({
   onValueChange,
 }) => {
   const [shown, setShown] = useState<number>(value);
-  const apply = parseNumberInput(number => {
-    setShown(number);
-    onValueChange(number);
-  });
+  const apply = (text: string) => {
+    const number = parseNumberInput(text);
+    if (number !== null) {
+      setShown(number);
+      onValueChange(number);
+    }
+  };
   return (
     <Card testID={testID}>
       <View style={styles.row}>

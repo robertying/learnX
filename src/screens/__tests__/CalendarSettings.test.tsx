@@ -149,7 +149,9 @@ it('asks how long before a class to alarm once class alarms are on', async () =>
   expect(screen.queryByText(t('calendarAlertBefore'))).toBeNull();
   await toggle(t('calendarAlert'), true);
   expect(getSettings().alarms.courseAlarm).toBe(true);
-  await fireEvent.changeText(screen.getByDisplayValue('15'), '30');
+  const field = screen.getByDisplayValue('15');
+  await fireEvent.changeText(field, '30');
+  await fireEvent(field, 'blur');
   expect(getSettings().alarms.courseAlarmOffset).toBe(30);
 });
 
@@ -210,9 +212,11 @@ it('saves the alert times typed in, and hides them once their alert is off', asy
   await renderScreen();
   // The Calendar and Reminders sections may give their alerts the same label:
   // the Calendar's comes first.
-  const type = (label: string, text: string, last = false) => {
+  const type = async (label: string, text: string, last = false) => {
     const fields = screen.getAllByLabelText(label);
-    return fireEvent.changeText(fields[last ? fields.length - 1 : 0], text);
+    const field = fields[last ? fields.length - 1 : 0];
+    await fireEvent.changeText(field, text);
+    await fireEvent(field, 'blur');
   };
   await type(t('assignmentCalendarAlarmOffset'), '120');
   await type(t('assignmentCalendarSecondAlarmOffset'), '10');

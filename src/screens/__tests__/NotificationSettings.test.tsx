@@ -162,6 +162,21 @@ it('turns class reminders on and changes their offset', async () => {
   expect(getSettings().notifications.classReminderOffset).toBe(10);
 });
 
+it('keeps a number still being typed when its row goes', async () => {
+  await renderScreen();
+  await toggle('classReminders', true);
+  await fireEvent.changeText(
+    screen.getByLabelText(t('classReminderOffset')),
+    '130',
+  );
+  expect(getSettings().notifications.classReminderOffset).toBe(15);
+  await toggle('classReminders', false);
+  expect(getSettings().notifications).toMatchObject({
+    classReminders: false,
+    classReminderOffset: 130,
+  });
+});
+
 it('turns the Live Activity on with class reminders, where iOS can schedule it', async () => {
   jest.spyOn(DeviceInfo, 'hasScheduledLiveActivities').mockReturnValue(true);
   await renderScreen();

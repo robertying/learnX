@@ -46,8 +46,8 @@ import useNumberFieldDone, {
   NumberFieldFocusContext,
   useNumberFieldFocus,
 } from 'hooks/useNumberFieldDone';
+import useNumberDraft from 'hooks/useNumberDraft';
 import {
-  parseNumberInput,
   positionRows,
   stackDetail,
   type FormButtonProps,
@@ -626,6 +626,7 @@ export const FormNumberField: React.FC<FormNumberFieldProps> = ({
   const text = useNativeState(String(value));
   const field = useRef<TextFieldRef>(null);
   const reportFocus = useNumberFieldFocus();
+  const finish = useNumberDraft(text, value, onValueChange);
   // Letting go of the focus also puts the keyboard away.
   const release = () => {
     void field.current?.blur();
@@ -641,11 +642,15 @@ export const FormNumberField: React.FC<FormNumberFieldProps> = ({
           // The keyboard's ✓ key, as Done in the header.
           keyboardOptions={{ keyboardType: 'number', imeAction: 'done' }}
           keyboardActions={{ onDone: release }}
-          onFocusChanged={focused => reportFocus?.(focused ? release : null)}
+          onFocusChanged={focused => {
+            reportFocus?.(focused ? release : null);
+            if (!focused) {
+              finish();
+            }
+          }}
           // The body size: in the row's trailing slot, the field would take
           // the slot's caption-sized text.
           textStyle={{ ...numberText, textAlign: 'right' }}
-          onValueChange={parseNumberInput(onValueChange)}
           modifiers={[width(96)]}
         />
       }

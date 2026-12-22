@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import {
   Pressable,
   Text,
@@ -6,6 +6,7 @@ import {
   View,
   ViewProps,
 } from 'react-native';
+import type { useNativeState } from './expoSwiftUi';
 
 /**
  * Stand-ins for the @expo/ui views the app uses, which render SwiftUI or
@@ -73,20 +74,25 @@ export const Switch = ({
   />
 );
 
+/** A plain text input showing the native state's text. */
 export const TextInput = ({
-  defaultValue,
-  onChangeText,
+  value,
+  onFocus,
+  onBlur,
   accessibilityLabel,
   testID,
 }: {
-  defaultValue?: string;
-  onChangeText?: (text: string) => void;
+  value: ReturnType<typeof useNativeState<string>>;
+  onFocus?: () => void;
+  onBlur?: () => void;
   accessibilityLabel?: string;
   testID?: string;
 }) => (
   <RNTextInput
-    defaultValue={defaultValue}
-    onChangeText={onChangeText}
+    value={useSyncExternalStore(value.subscribe, value.get)}
+    onChangeText={value.set}
+    onFocus={onFocus}
+    onBlur={onBlur}
     accessibilityLabel={accessibilityLabel}
     testID={testID}
   />
