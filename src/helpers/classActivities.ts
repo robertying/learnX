@@ -19,8 +19,8 @@ export interface PlannedClassActivity {
 /** An activity that would show for less than this isn't worth its alert. */
 const SHORTEST_MS = 2 * 60 * 1000;
 
-/** Longer before a class than this is for the reminder, not a countdown. */
-const LONGEST_BEFORE_MS = 2 * 60 * 60 * 1000;
+/** iOS ends an activity that has run for eight hours. */
+const LONGEST_MS = 8 * 60 * 60 * 1000;
 
 /**
  * The activities of the next `max` classes, in the order they start. The one
@@ -47,7 +47,7 @@ export const planClassActivities = (
       const reminder = upcoming.start - offset * 60 * 1000;
       const from = Math.max(
         reminder,
-        upcoming.start - LONGEST_BEFORE_MS,
+        upcoming.start - LONGEST_MS,
         ...sorted.slice(0, i).map(c => c.end),
       );
       return { upcoming, from, replacesReminder: from === reminder };
