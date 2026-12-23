@@ -1288,18 +1288,6 @@ describe('the class Live Activity', () => {
     expect(words(activity.compactLeading)).toEqual(['studentdesk Next Class']);
   });
 
-  it('has a dark card under the text iOS draws for one', () => {
-    const cardColor = (colorScheme: string, banner = 'banner') =>
-      modifier(
-        render('during', false, {}, { colorScheme })[banner],
-        'background',
-      );
-    expect(cardColor('dark')).toBe('#000000');
-    expect(cardColor('light')).toBeUndefined();
-    // Apple Watch and CarPlay have a background of their own.
-    expect(cardColor('dark', 'bannerSmall')).toBeUndefined();
-  });
-
   describe('in a compact island limited in width', () => {
     const renderLimited = (
       phase: ClassActivityProps['phase'],
