@@ -117,6 +117,24 @@ name: Change every setting
             ID: notifications-classReminders
             ON: 'true'
       - assertVisible: '.*(${T_classReminderOffset}).*'
+      # Live Activities, on by default, show under Class Reminders where iOS
+      # can schedule them.
+      - runFlow:
+          when:
+            true: ${IOS_MAJOR >= 26}
+          commands:
+            - runFlow:
+                file: subflows/toggle.yaml
+                env:
+                  LIST: notification-settings
+                  ID: notifications-classLiveActivity
+                  ON: 'false'
+            - runFlow:
+                file: subflows/toggle.yaml
+                env:
+                  LIST: notification-settings
+                  ID: notifications-classLiveActivity
+                  ON: 'true'
       - runFlow:
           file: subflows/toggle.yaml
           env:

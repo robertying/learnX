@@ -114,7 +114,7 @@ Android: a background task event that JavaScript doesn't take within the 2 minut
 
 **Drop when:** Upstream supports these.
 
-**Tested by:** `ios/learnXTests/Patches/ExpoWidgetsPatchTests.swift`, `android/patch-tests/src/test/java/io/robertying/learnx/patches/ExpoWidgetsPatchTest.kt`, `scripts/__tests__/expoWidgetsPodspec.test.ts`; the Mac build
+**Tested by:** `ios/learnXTests/Patches/ExpoWidgetsPatchTests.swift`, `ios/learnXTests/Patches/ExpoWidgetsLiveActivityTests.swift`, `android/patch-tests/src/test/java/io/robertying/learnx/patches/ExpoWidgetsPatchTest.kt`, `scripts/__tests__/expoWidgetsPodspec.test.ts`; the Mac build
 
 ## `react-native`
 
