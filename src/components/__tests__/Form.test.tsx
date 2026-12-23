@@ -11,6 +11,7 @@ import {
   Form,
   FormButton,
   FormChoiceButton,
+  FormEmpty,
   FormFile,
   FormLink,
   FormNumberField,
@@ -184,6 +185,17 @@ describe('Form', () => {
     expect(
       screen.getByText('Read before class.\nBring questions.'),
     ).toBeTruthy();
+  });
+
+  it('grays what an empty section says', async () => {
+    await render(
+      <FormSection title="Due soon">
+        <FormEmpty text="Nothing due" />
+      </FormSection>,
+    );
+    expect(screen.getByText('Nothing due').props.modifiers).toContainEqual(
+      foregroundStyle(PlatformColor('secondaryLabel')),
+    );
   });
 
   it('puts a button at the end of a text row', async () => {

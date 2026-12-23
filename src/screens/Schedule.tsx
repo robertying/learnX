@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import ItemRow from 'components/ItemRow';
-import { Form, FormScreen, FormSection, FormText } from 'components/Form';
+import { Form, FormEmpty, FormScreen, FormSection } from 'components/Form';
 import { useWeekSchedule } from 'data/schedule';
 import { formatDate, t, formatTimeAgo } from 'helpers/i18n';
 import { formatClassDetails } from 'helpers/schedule';
@@ -86,8 +86,8 @@ const Schedule: React.FC<Props> = ({ navigation }) => {
             footer={i === days.length - 1 ? note : undefined}
           >
             {day.classes.length === 0 ? (
-              <FormText
-                title={
+              <FormEmpty
+                text={
                   days.length === 1
                     ? t('scheduleNothingAhead')
                     : t('todayNoClasses')

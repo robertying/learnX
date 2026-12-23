@@ -52,6 +52,7 @@ import {
   stackDetail,
   type FormButtonProps,
   type FormChoiceButtonProps,
+  type FormEmptyProps,
   type FormFileProps,
   type FormIcon,
   type FormItemRowProps,
@@ -671,6 +672,18 @@ export const FormParagraph: React.FC<FormParagraphProps> = ({
         <Text style={{ typography: headline ? 'titleMedium' : 'bodyLarge' }}>
           {text}
         </Text>
+      </ListItem.HeadlineContent>
+    </SectionItem>
+  );
+};
+
+/** What a section says when it has nothing to show. */
+export const FormEmpty: React.FC<FormEmptyProps> = ({ text, position }) => {
+  const colors = useMaterialColors();
+  return (
+    <SectionItem position={position}>
+      <ListItem.HeadlineContent>
+        <Text color={colors.onSurfaceVariant}>{text}</Text>
       </ListItem.HeadlineContent>
     </SectionItem>
   );

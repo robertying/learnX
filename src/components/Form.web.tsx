@@ -39,6 +39,7 @@ import {
   parseNumberInput,
   type FormButtonProps,
   type FormChoiceButtonProps,
+  type FormEmptyProps,
   type FormFileProps,
   type FormIcon,
   type FormItemRowProps,
@@ -658,6 +659,16 @@ export const FormParagraph: React.FC<FormParagraphProps> = ({
     )}
   </Card>
 );
+
+/** What a section says when it has nothing to show. */
+export const FormEmpty: React.FC<FormEmptyProps> = ({ text }) => {
+  const theme = useTheme();
+  return (
+    <Card>
+      <Text style={{ color: theme.colors.onSurfaceMedium }}>{text}</Text>
+    </Card>
+  );
+};
 
 /** The title of a detail page, above its rows. */
 export const FormTitle: React.FC<FormTitleProps> = ({

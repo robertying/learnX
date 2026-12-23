@@ -4,6 +4,7 @@ import {
   Form,
   FormButton,
   FormChoiceButton,
+  FormEmpty,
   FormFile,
   FormLink,
   FormNumberField,
@@ -291,6 +292,19 @@ it('shows paragraphs, titles, views and the profile', () => {
   ]) {
     expect(screen.getByText(text)).toBeTruthy();
   }
+});
+
+it('grays what an empty section says', () => {
+  renderForm(
+    <FormSection>
+      <FormText title="Row" detail="Detail" />
+      <FormEmpty text="Nothing due" />
+    </FormSection>,
+  );
+  const color = (text: string) =>
+    getComputedStyle(screen.getByText(text)).color;
+  expect(color('Nothing due')).toBe(color('Detail'));
+  expect(color('Nothing due')).not.toBe(color('Row'));
 });
 
 it('refreshes a Form screen once per refresh shortcut: the screen has the command', async () => {

@@ -14,10 +14,10 @@ import useHeaderTitle from 'hooks/useHeaderTitle';
 import { useMinute } from 'hooks/useClock';
 import {
   Form,
+  FormEmpty,
   FormFile,
   FormScreen,
   FormSection,
-  FormParagraph,
   FormTitle,
 } from 'components/Form';
 import { useItemRestoration, useWindowTitle } from 'hooks/useWindow';
@@ -101,7 +101,7 @@ const NoticeDetailContent: React.FC<{
           {content?.trim() ? (
             <FormWebView content={content} accessibilityLabel={title} />
           ) : (
-            <FormParagraph text={t('noNoticeContent')} />
+            <FormEmpty text={t('noNoticeContent')} />
           )}
         </FormSection>
       </Form>

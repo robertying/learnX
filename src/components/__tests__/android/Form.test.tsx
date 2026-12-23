@@ -14,6 +14,7 @@ import {
   Form,
   FormButton,
   FormChoiceButton,
+  FormEmpty,
   FormFile,
   FormLink,
   FormNumberField,
@@ -446,6 +447,15 @@ describe('Form (Android)', () => {
   });
   const style = (text: string) =>
     StyleSheet.flatten(screen.getByText(text).props.style);
+
+  it('grays what an empty section says', async () => {
+    await render(
+      <FormSection>
+        <FormEmpty text="Nothing due" />
+      </FormSection>,
+    );
+    expect(style('Nothing due').color).toBe('onSurfaceVariant');
+  });
 
   it('tints a detail by its kind, and grays out a row that is over', async () => {
     setFontScale(1);
