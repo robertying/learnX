@@ -5,7 +5,7 @@ import Testing
 internal import ExpoModulesCore
 internal import ExpoTaskManager
 
-/// What patches/expo-task-manager@58.0.16.patch changes on iOS: a background task that finishes on another thread
+/// What patches/expo-task-manager@58.0.17.patch changes on iOS: a background task that finishes on another thread
 /// while the service still starts the tasks answers the system once, instead of the service reading the request as
 /// it is released (crash). Each test repeats a race, which without the patch crashes the run or answers twice.
 @Suite(.serialized) struct ExpoTaskManagerPatchTests {

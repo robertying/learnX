@@ -28,7 +28,7 @@ index 39478bb55f0d96e4208b5d4047cb85b7a7410b29..9ef921275ed096f50af52e6a4f5c83d0
    public static let EVENT_WORK_DONE = "onWorkDone"
  
 diff --git a/ios/BackgroundTaskModule.swift b/ios/BackgroundTaskModule.swift
-index f0f4e414124b17a86f8e0a57dabf8f76afd6ce09..59f4ab73e253074dcd06aebfed93c59ae645c776 100644
+index 5bdbc123345cc222e81e9e00762456f1acf1acfe..c0f677bfb15b50a21f100331705ea5b0d7366d76 100644
 --- a/ios/BackgroundTaskModule.swift
 +++ b/ios/BackgroundTaskModule.swift
 @@ -38,7 +38,7 @@ public class BackgroundTaskModule: Module {

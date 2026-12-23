@@ -20,7 +20,7 @@ import org.robolectric.Shadows.shadowOf
 import java.time.Duration
 
 /**
- * What patches/expo-task-manager@58.0.16.patch changes on Android: an event whose JavaScript doesn't take it in time
+ * What patches/expo-task-manager@58.0.17.patch changes on Android: an event whose JavaScript doesn't take it in time
  * fails without destroying the headless app, whose bundle may still be loading (a background process the system
  * froze); destroying a React instance while its bundle runs crashed the app. An event that ran still ends with the
  * headless app destroyed.

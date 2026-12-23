@@ -1,5 +1,5 @@
 diff --git a/android/build.gradle b/android/build.gradle
-index b85dc829da50435d2df7a4a7e2a5600bc7d0aa99..46101d8211479a76e79c45e5ab3ab2a285c0fc47 100644
+index a40fd89e150226afde99df56788c2b5726b13bf9..346c7b97068d40e6f605bd67548ad30356471804 100644
 --- a/android/build.gradle
 +++ b/android/build.gradle
 @@ -39,10 +39,10 @@ dependencies {

@@ -34,7 +34,7 @@ PODS:
   - EXJSONUtils (58.0.1)
   - EXManifests (58.0.1):
     - ExpoModulesCore
-  - Expo (58.1.4):
+  - Expo (58.1.5):
     - ExpoModulesCore
     - ExpoModulesJSI
     - hermes-engine
@@ -66,7 +66,7 @@ PODS:
     - ExpoModulesCore
   - ExpoAsset (58.0.21):
     - ExpoModulesCore
-  - ExpoBackgroundTask (58.0.15):
+  - ExpoBackgroundTask (58.0.16):
     - ExpoModulesCore
     - ExpoTaskManager
   - ExpoCalendar (58.0.8):
@@ -91,7 +91,7 @@ PODS:
     - ExpoModulesCore
   - ExpoLogBox (58.0.16):
     - React-Core
-  - ExpoModulesCore (58.2.3):
+  - ExpoModulesCore (58.2.4):
     - ExpoModulesJSI
     - hermes-engine
     - RCTRequired
@@ -120,10 +120,10 @@ PODS:
   - ExpoModulesJSI (58.0.24):
     - React-Core
     - ReactCommon
-  - ExpoModulesWorklets (58.2.3):
+  - ExpoModulesWorklets (58.2.4):
     - ExpoModulesCore
     - ExpoModulesJSI
-  - ExpoModulesWorkletsAdapter (58.2.3):
+  - ExpoModulesWorkletsAdapter (58.2.4):
     - ExpoModulesCore
     - ExpoModulesJSI
     - ExpoModulesWorklets
@@ -132,22 +132,22 @@ PODS:
     - ExpoModulesCore
   - ExpoSecureStore (58.0.4):
     - ExpoModulesCore
-  - ExpoSQLite (58.0.19):
+  - ExpoSQLite (58.0.20):
     - ExpoModulesCore
   - ExpoSymbols (58.0.5):
     - ExpoModulesCore
-  - ExpoTaskManager (58.0.16):
+  - ExpoTaskManager (58.0.17):
     - ExpoModulesCore
     - UMAppLoader
-  - ExpoUI (58.2.0):
+  - ExpoUI (58.2.1):
     - ExpoModulesCore
     - ExpoModulesWorklets
     - React-RCTFabric
-  - ExpoWidgets (58.0.34):
+  - ExpoWidgets (58.0.35):
     - ExpoModulesCore
     - ExpoUI
   - EXStructuredHeaders (58.0.1)
-  - EXUpdates (58.0.24):
+  - EXUpdates (58.0.25):
     - EASClient
     - EXManifests
     - ExpoModulesCore
@@ -1817,7 +1817,7 @@ PODS:
     - ReactNativeDependencies
     - SwiftUIIntrospect (~> 1.0)
     - Yoga
-  - react-native-pager-view (10.0.3):
+  - react-native-pager-view (10.0.4):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -3172,10 +3172,10 @@ SPEC CHECKSUMS:
   EXConstants: aeda76f4be923fc719522ae162dd0b8c6483f9cc
   EXJSONUtils: d59bf6b18639752631a81818559b2675a46f99e2
   EXManifests: b0b83ad894166f7e080b18814c5e73aed46e366e
-  Expo: 993ed5455e42efd4f9686e9fcdcb225739cd509c
+  Expo: 389bdfd02a6eb9c481dd7d77d68aa2236f8fa36e
   ExpoApplication: c83355b2f69f996b5d26b64fef39228e7f1e1208
   ExpoAsset: eda9e4844b55b78d4e71a0e2de767a038f3a0806
-  ExpoBackgroundTask: 03ba7d8bcbcdd4fe8728aed46571f5c23d9098b0
+  ExpoBackgroundTask: 755b4a32a44c019e3d882d12f662bc88bdd8dc5f
   ExpoCalendar: 4f52d459141cfb69b9a3d82c46321c8190127007
   ExpoCrypto: 49e5fad004c5aa19f9fda1266315f3a50d6d5a68
   ExpoDevice: 77a9816436a09a0bfc00f5ace649c6ccb219b96d
@@ -3187,19 +3187,19 @@ SPEC CHECKSUMS:
   ExpoKeepAwake: 3dc7cce59bdc13796f772ac54d3af1ca6b6954cd
   ExpoLocalization: ed930f5d68e7b3c2073a04787358839e1a8e1680
   ExpoLogBox: c7e2e4bca00b75284c188d39c6c3b951ea3430c0
-  ExpoModulesCore: 48483a691dcc1ef102ca7de87376189996d5367f
+  ExpoModulesCore: 4384ae3071e6be364f62bcef6e3ffb6f704addf6
   ExpoModulesJSI: bb7cee52e0461934e852c23383c36a5d11168c00
-  ExpoModulesWorklets: cbf1f681d196eeda8b23f1f3285645433cebfb2f
-  ExpoModulesWorkletsAdapter: db4bfb9f10cd93c05ed85f5ffa75bb2eb2f10db8
+  ExpoModulesWorklets: b642e3cb4ceb059c0b86af5856445b25d0e289df
+  ExpoModulesWorkletsAdapter: bd8b8934d74749e0855a3d9dfe5d61128e0d6543
   ExpoNotifications: 893ced405549d508c8682ce6175c5d9eaee18e66
   ExpoSecureStore: d2b79661c39643665b44a2fb1369031badb9fccd
-  ExpoSQLite: ab8bf5403a510847899328c1447da8338a14f838
+  ExpoSQLite: def75ff86e272003fad1ccbd7e954c343d7b67bf
   ExpoSymbols: 43a42871f937948a752814aaf3b0f9f0957a71c6
-  ExpoTaskManager: c9c0b4491741964579fcfe4b67feb88a0784ee74
-  ExpoUI: dfb807b483408d6a9305c1c172f594818b673a1a
-  ExpoWidgets: a27e165dae6f4904c66f18bbd74fbdad77d4741a
+  ExpoTaskManager: 0e0965a924756a80ee3ccd46ef87a4c806438a92
+  ExpoUI: e4e62d3504075ca0805f55deaf529cd9eb4d4660
+  ExpoWidgets: 05c31a1879f91bfaf79953a20eb9da83d8e42657
   EXStructuredHeaders: d38b81fb2ff838c15bf28135deb247e76293d2b9
-  EXUpdates: 2729969786a6e546f0b4c819726bf27a867092ac
+  EXUpdates: 147297bd9b3d48b870101e65f41aa6a8d26ee090
   EXUpdatesInterface: 1c6a522d0eb0485f4de3fa55d0316288763b3f10
   fast_float: 7c925d1cebf8328d4018d061f49377e9f887e3b4
   FBLazyVector: e64a34cec007e2e5867ee26ec5297ed91d060dda
@@ -3259,7 +3259,7 @@ SPEC CHECKSUMS:
   React-microtasksnativemodule: 714e653e73b1624f697ca36bbeb3dbd3bc2f7c5b
   React-mutationobservernativemodule: 095a6cb5dc0363931cfaefd9c90139c35f970332
   react-native-bottom-tabs: 6f2be929b6d5b7fafd51b6f85ad572ebeaf4143f
-  react-native-pager-view: fe5570393fe8778b0c54e5834642f06241d623e9
+  react-native-pager-view: a27f61d5c9750aec3f578632a29dd22187dd204b
   react-native-safe-area-context: 34aa4b91762aaa179094dfd26ee1834dca3aab82
   react-native-webview: 9ac9e6b045f73f754db22ba151d33b79d381bf51
   React-NativeModulesApple: 6710336db4e7f681d0c6a5c5348afc4705b0b38e

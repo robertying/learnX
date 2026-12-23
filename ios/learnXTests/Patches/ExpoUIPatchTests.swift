@@ -6,7 +6,7 @@ import UIKit
 
 @testable internal import ExpoWidgets
 
-/// What patches/@expo__ui@58.2.0.patch changes on iOS: a `Button` takes its role from `buttonRole`, which JS sends
+/// What patches/@expo__ui@58.2.1.patch changes on iOS: a `Button` takes its role from `buttonRole`, which JS sends
 /// because React Native reads a host view's `role` prop as an accessibility role and logs "Unsupported Role value" for
 /// SwiftUI's roles. `role` still works for widget layouts, which send it as is. And an `alignmentGuide` can count from a
 /// view's trailing edge.
