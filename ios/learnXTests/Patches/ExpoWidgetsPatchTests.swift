@@ -45,6 +45,23 @@ import UIKit
     #expect(try same(node, text("Short")))
   }
 
+  @Test func viewThatFitsInWidthAloneShowsAChildTooTall() throws {
+    // Fits in width, but not in height with its five lines.
+    let tall = text("1\n2\n3\n4\n5")
+    var props: [String: Any] = ["children": [tall, text("Short")]]
+    #expect(try same(["type": "ViewThatFitsView", "props": props], text("Short")))
+    props["axes"] = "horizontal"
+    #expect(try same(["type": "ViewThatFitsView", "props": props], tall))
+  }
+
+  @Test func viewThatFitsInWidthLeavesOutAChildTooWide() throws {
+    let long = text("A line far too long for the width it has")
+    let node: [String: Any] = [
+      "type": "ViewThatFitsView", "props": ["axes": "horizontal", "children": [long, text("Short")]],
+    ]
+    #expect(try same(node, text("Short")))
+  }
+
   @Test func environmentHasTheLocale() {
     var environment = EnvironmentValues()
     environment.locale = Locale(identifier: "zh-Hans_CN")
