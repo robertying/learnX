@@ -1,10 +1,16 @@
+// AndroidPdfViewer keeps its document `internal`.
+@file:Suppress("INVISIBLE_REFERENCE", "INVISIBLE_MEMBER")
+
 package io.robertying.learnx.pdf
 
 import android.app.Activity
 import android.os.Looper
+import android.util.SizeF
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.widget.FrameLayout
+import com.github.barteksc.pdfviewer.PdfFile
 import expo.modules.kotlin.AppContext
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkClass
 import io.mockk.spyk
@@ -81,6 +87,101 @@ class PdfiumViewTest {
     root.removeView(view)
     shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
     assertEquals(0, resized)
+  }
+
+  /** Lays the view out at a size its parent gives it again on its own layout passes. */
+  private fun PdfiumView.resize(width: Int, height: Int) {
+    layoutParams = FrameLayout.LayoutParams(width, height)
+    idle()
+    layout(0, 0, width, height)
+  }
+
+  /** PDFView would load, or refit, its pages to nothing and crash on them. */
+  @Test
+  fun waitsForASize() {
+    val view = PdfiumView(activity)
+    var resized = 0
+    view.onResize = { resized++ }
+    val hasSize = view.javaClass.superclass.getDeclaredField("hasSize").apply { isAccessible = true }
+    root.addView(view, 0, 800)
+    view.resize(0, 800)
+    assertFalse(hasSize.getBoolean(view))
+    assertFalse(view.hasCollapsed)
+
+    view.resize(400, 800)
+    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+    assertTrue(hasSize.getBoolean(view))
+    assertEquals(0, resized)
+  }
+
+  @Test
+  fun loadsAgainAfterCollapsing() {
+    val view = PdfiumView(activity)
+    var resized = 0
+    view.onResize = { resized++ }
+    root.addView(view, 400, 800)
+    view.resize(400, 800)
+    view.resize(0, 800)
+    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+    assertTrue(view.hasCollapsed)
+    assertEquals(0, resized)
+
+    view.resize(400, 800)
+    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+    assertEquals(1, resized)
+  }
+
+  private fun document(vararg sizes: SizeF) =
+    mockk<PdfFile>(relaxed = true).also { document ->
+      every { document.pagesCount } returns sizes.size
+      sizes.forEachIndexed { index, size -> every { document.getPageSize(index) } returns size }
+    }
+
+  /** The viewer of a view that opened a file, with [document] as what it loaded. */
+  private fun PdfView.load(document: PdfFile): PdfiumView {
+    root.addView(this)
+    setUri(file().toURI().toString())
+    return (viewer as PdfiumView).also { it.pdfFile = document }
+  }
+
+  @Test
+  fun keepsADocumentWhosePagesFit() {
+    val view = pdfView()
+    val document = document(SizeF(400f, 500f), SizeF(300f, 1f))
+    val viewer = view.load(document)
+    view.pdfiumLoaded(viewer)
+    assertSame(document, viewer.pdfFile)
+    assertNull(view.failure)
+  }
+
+  @Test
+  fun failsOnAPageWithoutASize() {
+    for (size in listOf(SizeF(0f, 0f), SizeF(400f, 0f), SizeF(0f, 500f))) {
+      val view = pdfView()
+      val document = document(SizeF(400f, 500f), size)
+      val viewer = view.load(document)
+      view.pdfiumLoaded(viewer)
+      idle()
+      assertNull(viewer.pdfFile)
+      verify(exactly = 1) { document.dispose() }
+      assertEquals(PdfFailure.UNREADABLE, view.failure)
+    }
+  }
+
+  /** Pages fitted to a view that has no size anymore say nothing about the file, which loads again. */
+  @Test
+  fun doesNotBlameTheFileForACollapsedView() {
+    val view = pdfView()
+    val document = document(SizeF(0f, 0f))
+    val viewer = view.load(document)
+    // Without the load that waits for a size, which would open the file for real.
+    viewer.recycle()
+    viewer.layout(0, 0, 400, 800)
+    viewer.layout(0, 0, 0, 800)
+    viewer.pdfFile = document
+    view.pdfiumLoaded(viewer)
+    assertNull(viewer.pdfFile)
+    assertNull(view.failure)
   }
 
   /** A document the view leaves the window with is closed after the renderer's work, not by the recycling. */

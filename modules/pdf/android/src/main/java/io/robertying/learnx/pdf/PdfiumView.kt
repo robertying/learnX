@@ -36,13 +36,38 @@ class PdfiumView(context: Context) : PDFView(context, null) {
 
   private val resized = Runnable { onResize?.invoke() }
 
+  private var hadSize = false
+
+  /** Whether it shrank to nothing since it had a size. Its document may be fitted to that: [onResize] follows. */
+  var hasCollapsed = false
+    private set
+
   override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+    removeCallbacks(resized)
+    if (w == 0 || h == 0) {
+      // PDFView loads at its first size and refits to later ones, and crashes on pages fitted to nothing.
+      hasCollapsed = hadSize
+      return
+    }
     super.onSizeChanged(w, h, oldw, oldh)
-    if (oldw > 0 && oldh > 0) {
+    if (hadSize) {
       // A rotation or a layout switch resizes it several times in a row.
-      removeCallbacks(resized)
       postDelayed(resized, RESIZE_SETTLE_MS)
     }
+    hadSize = true
+  }
+
+  /**
+   * Lets go of the document just loaded when one of its pages comes out with no width or height, and says whether it
+   * did. PDFView divides by a page's size to find what to render, and crashes on such a page.
+   */
+  fun discardUnfittedDocument(): Boolean {
+    if (!hasPageWithoutSize()) {
+      return false
+    }
+    takeDocument()?.let { closeAfterRendering(renderer(), it) }
+    recycle()
+    return true
   }
 
   /** The file's name, said with the page. */

@@ -7,6 +7,7 @@ import XCTest
 @MainActor
 class SimulatorUITestCase: XCTestCase {
   var app: XCUIApplication!
+  let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
   /// The emulated server's delay (`services/launchOptions.ts`): none, normal or slow.
   var mockLatency: String { "none" }
@@ -98,6 +99,20 @@ class SimulatorUITestCase: XCTestCase {
     try self.tab(id).tap()
   }
 
+  func openNotificationSettings() throws {
+    try open(tab: "tab-today")
+    try wait(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "设置")).firstMatch, "设置", 10).tap()
+    try waitFor(id: "settings-notifications").tap()
+  }
+
+  /// Answers the system's alert that turning a notification on brings up; once allowed, it doesn't come again.
+  func allowNotificationsIfAsked() {
+    let allow = springboard.alerts.buttons.matching(NSPredicate(format: "label IN %@", ["Allow", "允许"])).firstMatch
+    if allow.waitForExistence(timeout: 5) {
+      allow.tap()
+    }
+  }
+
   /// Opens a `learnx://` link in the app as it runs. `XCUIApplication.open(_:)` would end the app and launch it again
   /// with the link, and the new launch logs in and catches up again, with whatever the link set.
   func open(link: String) throws {
@@ -178,6 +193,12 @@ class SimulatorUITestCase: XCTestCase {
       element(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)), "text \(text)", timeout)
   }
 
+  func waitForValue(_ value: String, of element: XCUIElement, timeout: TimeInterval = 10) throws {
+    let reached = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
+    XCTAssertEqual(XCTWaiter().wait(for: [reached], timeout: timeout), .completed, "\(element) isn't \(value)")
+  }
+
+  @discardableResult
   func wait(_ element: XCUIElement, _ what: String, _ timeout: TimeInterval) throws -> XCUIElement {
     XCTAssertTrue(element.waitForExistence(timeout: timeout), "\(what) didn't show up")
     return element

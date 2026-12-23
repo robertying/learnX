@@ -6,6 +6,7 @@ import {
   MOCK_TIMEOUT_MS,
   mockSource,
   mockSubmitAssignment,
+  setMockClassStartsIn,
   setMockNetworkConfig,
   setMockNewNotice,
   setMockScale,
@@ -431,6 +432,86 @@ describe('mockSource', () => {
     expect(onProgress).toHaveBeenCalled();
     setMockNetworkConfig({ failure: 'offline' });
     await expect(mockSource.markNoticeRead('n')).rejects.toBeTruthy();
+  });
+});
+
+describe('the class that starts soon', () => {
+  const [course] = mockCourses;
+  // The Monday of the mock semester's second week, a week with classes.
+  const monday = mockSemesterStart.add(1, 'week');
+  const at = (day: number, time: string) =>
+    Date.parse(`${monday.add(day, 'day').format('YYYY-MM-DD')}T${time}+08:00`);
+  const getWeek = async (week = 0) =>
+    (
+      await mockSource.getCalendar(
+        monday.add(week, 'week').format('YYYYMMDD'),
+        monday.add(week, 'week').add(6, 'day').format('YYYYMMDD'),
+      )
+    ).events;
+
+  afterEach(() => {
+    setMockClassStartsIn(null);
+  });
+
+  it('is the first course at the next whole minute, in its usual room', async () => {
+    jest.useFakeTimers({ now: at(1, '02:10:20') });
+    const before = await getWeek();
+    setMockClassStartsIn(4);
+    const added = (await getWeek()).filter(
+      event => !before.some(e => e.start === event.start),
+    );
+    const day = monday.add(1, 'day').format('YYYY-MM-DD');
+    expect(added).toEqual([
+      expect.objectContaining({
+        courseName: course.name,
+        location: '六教6A118',
+        start: `${day}T02:15:00+08:00`,
+        end: `${day}T03:00:00+08:00`,
+      }),
+    ]);
+
+    // Another window asks for it a minute later.
+    jest.setSystemTime(at(1, '02:11:20'));
+    setMockClassStartsIn(4);
+    expect(await getWeek()).toEqual(expect.arrayContaining(added));
+    expect(await getWeek()).toHaveLength(before.length + 1);
+
+    setMockClassStartsIn(null);
+    expect(await getWeek()).toEqual(before);
+  });
+
+  it('takes the place of the classes on until it ends', async () => {
+    // Monday's first class, which runs from 8:00, is on.
+    jest.useFakeTimers({ now: at(0, '08:30:00') });
+    const before = await getWeek();
+    setMockClassStartsIn(4);
+    const week = await getWeek();
+    const own = week.find(e => Date.parse(e.start!) === at(0, '08:34:00'))!;
+    const others = week.filter(e => e !== own);
+    expect(others.length).toBeLessThan(before.length);
+    for (const e of others) {
+      expect(
+        Date.parse(e.end!) <= at(0, '08:30:00') ||
+          Date.parse(e.start!) >= Date.parse(own.end!),
+      ).toBe(true);
+    }
+  });
+
+  it("goes over midnight into the next day's week", async () => {
+    jest.useFakeTimers({ now: at(6, '23:58:00') });
+    setMockClassStartsIn(4);
+    const start = `${monday.add(7, 'day').format('YYYY-MM-DD')}T00:02:00+08:00`;
+    expect((await getWeek()).map(e => e.start)).not.toContain(start);
+    expect((await getWeek(1)).map(e => e.start)).toContain(start);
+
+    // One that starts before midnight ends on the next day.
+    setMockClassStartsIn(null);
+    jest.setSystemTime(at(6, '23:40:00'));
+    setMockClassStartsIn(4);
+    const last = (await getWeek()).find(
+      e => Date.parse(e.start!) === at(6, '23:44:00'),
+    );
+    expect(Date.parse(last!.end!)).toBe(at(7, '00:29:00'));
   });
 });
 
