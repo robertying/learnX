@@ -80,3 +80,121 @@ index 864edc66528836be1e4df62bba136c01fbdde63f..8ce61ffd48e3d9ed144a0a2dbdaba049
    }
  
    private HeadlessAppLoader getAppLoader() {
+diff --git a/ios/EXTaskManager/EXTaskExecutionRequest.m b/ios/EXTaskManager/EXTaskExecutionRequest.m
+index aabdb68f878bbe1ec39a819697cd10a65fa8937a..f0e9579318da26fcb6b5a8bb58e7ec76d774c334 100644
+--- a/ios/EXTaskManager/EXTaskExecutionRequest.m
++++ b/ios/EXTaskManager/EXTaskExecutionRequest.m
+@@ -11,6 +11,7 @@
+ @end
+ 
+ 
++// Tasks are added on the thread that runs them and finish on others, so the state is only used while locked on self.
+ @implementation EXTaskExecutionRequest
+ 
+ - (instancetype)initWithCallback:(void(^)(NSArray *results))callback
+@@ -25,50 +26,47 @@
+ 
+ - (void)addTask:(nonnull id<EXTaskInterface>)task
+ {
+-  [_tasks addObject:task];
++  @synchronized (self) {
++    [_tasks addObject:task];
++  }
+ }
+ 
+ - (void)task:(nonnull id<EXTaskInterface>)task didFinishWithResult:(id)result
+ {
+-  [_tasks removeObject:task];
+-  [_results addObject:result];
++  @synchronized (self) {
++    [_tasks removeObject:task];
++    [_results addObject:result];
++  }
+   [self maybeEvaluate];
+ }
+ 
+ - (BOOL)isIncludingTask:(nullable id<EXTaskInterface>)task
+ {
+-  return task && [_tasks containsObject:task];
+-}
+-
+-- (void)maybeEvaluate
+-{
+-  if ([_tasks count] == 0) {
+-    [self _maybeExecuteCallback];
++  @synchronized (self) {
++    return task && [_tasks containsObject:task];
+   }
+ }
+ 
+-# pragma mark - helpers
+-
+-- (void)_maybeExecuteCallback
++- (void)maybeEvaluate
+ {
+-  if (_callback) {
+-    // Make a strong pointer to self before executing a callback as the request may be deallocated there,
+-    // due to this fact `_callback = nil;` was crashing on older versions of iOS (below 12.0).
+-    __strong EXTaskExecutionRequest *strongSelf = self;
+-
+-    // Capture the callback and results, then clear the request state before invoking. The callback is a
+-    // one-shot completion that unregisters this request and breaks the retain cycle keeping its captured
+-    // state alive, so a re-entrant or duplicated evaluation (e.g. a task finishing during a foreground
+-    // transition) must not pass the `_callback` guard again and fire against freed memory.
+-    void (^callback)(NSArray *) = _callback;
+-    NSArray *results = _results;
++  void (^callback)(NSArray *);
++  NSArray *results;
++
++  // The callback is a one-shot completion that unregisters this request and breaks the retain cycle keeping its
++  // captured state alive, so it is taken out of the request before it runs: a re-entrant, duplicated or concurrent
++  // evaluation finds none.
++  @synchronized (self) {
++    if ([_tasks count] > 0 || !_callback) {
++      return;
++    }
++    callback = _callback;
++    results = _results;
+     _callback = nil;
+     _tasks = nil;
+     _results = nil;
+-
+-    callback(results);
+-    strongSelf = nil;
+   }
++
++  callback(results);
+ }
+ 
+ @end
+diff --git a/ios/EXTaskManager/EXTaskService.m b/ios/EXTaskManager/EXTaskService.m
+index 1fc73e88d18529a38156452fff6b358f8716a8dd..f6a74e46dd8a729c7f4cf3142414be629fda35df 100644
+--- a/ios/EXTaskManager/EXTaskService.m
++++ b/ios/EXTaskManager/EXTaskService.m
+@@ -572,18 +572,21 @@
+                                userInfo:(nullable NSDictionary *)userInfo
+                                callback:(void(^)(NSArray * _Nonnull results))callback
+ {
+-  __block EXTaskExecutionRequest *request;
+-  
+-  request = [[EXTaskExecutionRequest alloc] initWithCallback:^(NSArray * _Nonnull results) {
++  // Lets the callback release the request, which holds the callback. Only the callback uses it: a task can finish on
++  // another thread while the code below still runs, which then would read the variable as it is released.
++  __block EXTaskExecutionRequest *finishedRequest;
++
++  EXTaskExecutionRequest *request = [[EXTaskExecutionRequest alloc] initWithCallback:^(NSArray * _Nonnull results) {
+     if (callback != nil) {
+       callback(results);
+     }
+     
+     @synchronized (self->_lockTarget) {
+-      [self->_requests removeObject:request];
++      [self->_requests removeObject:finishedRequest];
+     }
+-    request = nil;
++    finishedRequest = nil;
+   }];
++  finishedRequest = request;
+ 
+   @synchronized (_lockTarget) {
+     [_requests addObject:request];

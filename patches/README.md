@@ -97,11 +97,13 @@ iOS: `IRuntimeCompat.h` reads React Native's version from `react/utils/ReactNati
 
 ## `expo-task-manager`
 
-Android: a background task event that JavaScript doesn't take within the 2 minutes upstream gives it fails as upstream's does, but leaves the headless app running instead of destroying it. The app's bundle may still be loading then (the system can freeze a background process for minutes), and destroying a React instance while its bundle runs fails the native modules the bundle sets up, which crashed the app with a fatal JavaScript error (Reanimated's `installTurboModule` on a Huawei phone, 19.5.0). The running app takes the later events once it loads. Also builds against `unimodules-app-loader` through Expo's dependency lookup (upstream's fix in 59.0.0), so the module builds from source when that one is prebuilt.
+- iOS: a background task that finishes on another thread while the service still starts the system's tasks no longer crashes the app. The service kept the request it was about to evaluate in a variable that the request's completion clears, so it could read a request being released; it now holds the request itself, and the request locks its state, so it answers the system once.
+- Android: a background task event that JavaScript doesn't take within the 2 minutes upstream gives it fails as upstream's does, but leaves the headless app running instead of destroying it. The app's bundle may still be loading then (the system can freeze a background process for minutes), and destroying a React instance while its bundle runs fails the native modules the bundle sets up, which crashed the app with a fatal JavaScript error (Reanimated's `installTurboModule` on a Huawei phone, 19.5.0). The running app takes the later events once it loads.
+- Android: builds against `unimodules-app-loader` through Expo's dependency lookup (upstream's fix in 59.0.0), so the module builds from source when that one is prebuilt.
 
-**Drop when:** Upstream keeps a loading headless app when an event isn't delivered, or doesn't destroy a React instance while its bundle runs.
+**Drop when:** iOS: `_runTasksSupportingLaunchReason` in `EXTaskService.m` no longer reads a variable its completion clears. Android: upstream keeps a loading headless app when an event isn't delivered, or doesn't destroy a React instance while its bundle runs.
 
-**Tested by:** `android/patch-tests/src/test/java/io/robertying/learnx/patches/ExpoTaskManagerPatchTest.kt`
+**Tested by:** `ios/learnXTests/Patches/ExpoTaskManagerPatchTests.swift`, `android/patch-tests/src/test/java/io/robertying/learnx/patches/ExpoTaskManagerPatchTest.kt`
 
 ## `expo-widgets`
 
