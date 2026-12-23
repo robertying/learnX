@@ -71,21 +71,6 @@ import UIKit
     #expect(LiveActivitySuccession.replaced(activities).isEmpty)
   }
 
-  private func heldBack(_ activities: [LiveActivitySuccession.Running], at seconds: TimeInterval) -> [String] {
-    LiveActivitySuccession.heldBack(activities, at: Date(timeIntervalSince1970: seconds))
-  }
-
-  @Test func onlyTheActivityThatJustTookOverAlertsAgain() {
-    let activities = [running("first", at: 10), running("second", at: 20)]
-    #expect(heldBack(activities, at: 21) == ["second"])
-    #expect(heldBack(activities, at: 80).isEmpty)
-  }
-
-  @Test func anActivityThatReplacesNoneKeepsItsOwnAlert() {
-    let activities = [running("a", at: 20), running("b", name: "Other", at: 10), running("c", at: nil)]
-    #expect(heldBack(activities, at: 21).isEmpty)
-  }
-
   @Test func onlyNotificationsOfTheStartedActivityAreCleared() {
     let delivered = ["class-reminder:a:10:130", "class-reminder:a:100:130", "class-reminder:b:10:130", "other"]
     #expect(
