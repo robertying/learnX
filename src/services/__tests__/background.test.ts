@@ -1,3 +1,4 @@
+import { FailReason } from '@robertying/thu-learn-lib';
 import { assignmentsQuery, filesQuery, noticesQuery } from 'data/content';
 import { t } from 'helpers/i18n';
 import {
@@ -301,22 +302,37 @@ it('fails when every list fails', async () => {
 it('skips without saved credentials, a semester, or cached courses', async () => {
   await queryClient.fetchQuery(buildCoursesQuery(semesterId));
   mockSavedCredentials = null;
-  expect(await syncContent()).toEqual({ status: 'skipped' });
+  expect(await syncContent()).toEqual({
+    status: 'skipped',
+    reason: 'loggedOut',
+  });
 
   mockSavedCredentials = mockCredentials;
   resetUserData();
-  expect(await syncContent()).toEqual({ status: 'skipped' });
+  expect(await syncContent()).toEqual({
+    status: 'skipped',
+    reason: 'noCourses',
+  });
 
   setCurrentSemester(semesterId);
   clearQueryCache();
-  expect(await syncContent()).toEqual({ status: 'skipped' });
+  expect(await syncContent()).toEqual({
+    status: 'skipped',
+    reason: 'noCourses',
+  });
   expect(ensureSession).not.toHaveBeenCalled();
 });
 
-it('skips when the login fails', async () => {
+it('skips when the login fails, and records why', async () => {
   await seed();
-  jest.mocked(ensureSession).mockRejectedValueOnce(new Error('no'));
-  expect(await syncContent()).toEqual({ status: 'skipped' });
+  jest
+    .mocked(ensureSession)
+    .mockRejectedValueOnce({ reason: FailReason.NETWORK_ERROR });
+  expect(await syncContent()).toEqual({ status: 'skipped', reason: 'offline' });
+  expect(logEvent).toHaveBeenCalledWith(
+    'background_sync',
+    expect.objectContaining({ status: 'skipped', reason: 'offline' }),
+  );
 });
 
 it('skips when the login takes longer than the budget', async () => {
@@ -808,7 +824,10 @@ it('is over only once the widgets and reminders follow the new lists', async () 
 it('skips when every course is hidden', async () => {
   await seed();
   useUserDataStore.setState({ hiddenCourses: [...courseIds] });
-  expect(await syncContent()).toEqual({ status: 'skipped' });
+  expect(await syncContent()).toEqual({
+    status: 'skipped',
+    reason: 'noCourses',
+  });
 });
 
 describe('the background task', () => {
