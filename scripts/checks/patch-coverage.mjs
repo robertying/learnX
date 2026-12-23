@@ -81,9 +81,19 @@ export const readPatchedSources = (root, platform) => {
     });
 };
 
-/** Whether a line looks like code that runs, going by its text alone. */
-const isCode = text =>
-  !/^\s*(?:$|\/\/|\/?\*|#|@?import\b|[{}()\][;,\s]+$)/.test(text);
+/**
+ * The added lines that look like code that runs, going by their text alone:
+ * not blank, a comment, an import, a directive or only brackets.
+ */
+const findCode = added => {
+  let inComment = false;
+  return [...added.keys()].filter(number => {
+    const text = (added.get(number) ?? '').trim();
+    const isComment = inComment || text.startsWith('/*');
+    if (isComment) inComment = !text.includes('*/');
+    return !isComment && !/^(?:$|\/\/|#|@?import\b|[{}()\][;,\s]+$)/.test(text);
+  });
+};
 
 /** Consecutive numbers as ranges: 4-6, 9 */
 const formatRanges = numbers => {
@@ -112,9 +122,9 @@ export const buildPatchRows = (sources, getCoverage) =>
   sources
     .map(({ path, added }) => {
       const coverage = getCoverage(path);
-      const lines = [...added.keys()].filter(number =>
-        coverage ? coverage.has(number) : isCode(added.get(number) ?? ''),
-      );
+      const lines = coverage
+        ? [...added.keys()].filter(number => coverage.has(number))
+        : findCode(added);
       const missed = lines.filter(number => !coverage?.get(number));
       const note = coverage
         ? missed.length > 0 && `  not run: ${formatRanges(missed)}`

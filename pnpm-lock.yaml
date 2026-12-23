@@ -204,7 +204,7 @@ patchedDependencies:
   react-native-tab-view@4.3.5: 102c4627b1b69057d4fb82adb7ddc249220b40b0490f7e6baf3db0939a4dacf5
   react-native-webview@14.0.1: 09a69b4a12364591cd087a5d4a4e52f6655f878bbe575a99fde1e9b05bd53403
   react-native@0.89.1: d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f
-  whatwg-fetch@3.6.20: 510829de5954dc3b54e956f4002083c6a353f60a3176dad6b3e28d58e629e390
+  whatwg-fetch@3.6.20: 65e64f69b9c848b6cb65ea2850728ef99775e1eee2abd4c0c5054acbf3def9ad
 
 importers:
 
@@ -7628,7 +7628,7 @@ snapshots:
       react: 19.3.1
       react-native: 0.89.1(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)
       stacktrace-parser: 0.1.11
-      whatwg-fetch: 3.6.20(patch_hash=510829de5954dc3b54e956f4002083c6a353f60a3176dad6b3e28d58e629e390)
+      whatwg-fetch: 3.6.20(patch_hash=65e64f69b9c848b6cb65ea2850728ef99775e1eee2abd4c0c5054acbf3def9ad)
     optionalDependencies:
       react-dom: 19.3.1(react@19.3.1)
 
@@ -13402,7 +13402,7 @@ snapshots:
       react: 19.3.1
       react-native: 0.89.1(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.0.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)
       semver: 7.8.6
-      whatwg-fetch: 3.6.20(patch_hash=510829de5954dc3b54e956f4002083c6a353f60a3176dad6b3e28d58e629e390)
+      whatwg-fetch: 3.6.20(patch_hash=65e64f69b9c848b6cb65ea2850728ef99775e1eee2abd4c0c5054acbf3def9ad)
     transitivePeerDependencies:
       - supports-color
 
@@ -13435,7 +13435,7 @@ snapshots:
       semver: 7.8.6
       stacktrace-parser: 0.1.11
       tinyglobby: 0.2.17
-      whatwg-fetch: 3.6.20(patch_hash=510829de5954dc3b54e956f4002083c6a353f60a3176dad6b3e28d58e629e390)
+      whatwg-fetch: 3.6.20(patch_hash=65e64f69b9c848b6cb65ea2850728ef99775e1eee2abd4c0c5054acbf3def9ad)
       ws: 7.5.15
       yargs: 17.7.3
     optionalDependencies:
@@ -14122,7 +14122,7 @@ snapshots:
     dependencies:
       iconv-lite: 0.6.3
 
-  whatwg-fetch@3.6.20(patch_hash=510829de5954dc3b54e956f4002083c6a353f60a3176dad6b3e28d58e629e390): {}
+  whatwg-fetch@3.6.20(patch_hash=65e64f69b9c848b6cb65ea2850728ef99775e1eee2abd4c0c5054acbf3def9ad): {}
 
   whatwg-mimetype@4.0.0: {}
 

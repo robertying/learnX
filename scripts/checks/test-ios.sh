@@ -76,8 +76,8 @@ run_tests() {
   done | node scripts/checks/native-coverage.mjs --min="$min" "$PWD" || failed+=(coverage)
 
   # Coverage of the native lines the patches in patches/ add, failing below
-  # `patch_min`. Some only run in the app itself: the Maestro flows and the UI
-  # tests cover those (patches/README.md).
+  # `patch_min`. Much of it only runs on the Mac or in the app itself, where the
+  # Maestro flows and the UI tests cover it (patches/README.md).
   echo "▸ Patches"
   node scripts/checks/ios-patch-coverage.mjs --min="$patch_min" "$results"/*.xcresult || failed+=("patch coverage")
 }

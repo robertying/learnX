@@ -114,7 +114,7 @@ Android: a background task event that JavaScript doesn't take within the 2 minut
 
 **Drop when:** Upstream supports these.
 
-**Tested by:** `ios/learnXTests/Patches/ExpoWidgetsPatchTests.swift`, `android/patch-tests/src/test/java/io/robertying/learnx/patches/ExpoWidgetsPatchTest.kt`, `scripts/__tests__/expoWidgetsPodspec.test.ts`; the Mac build
+**Tested by:** `ios/learnXTests/Patches/ExpoWidgetsPatchTests.swift`, `ios/learnXTests/Patches/ExpoWidgetsLiveActivityTests.swift`, `android/patch-tests/src/test/java/io/robertying/learnx/patches/ExpoWidgetsPatchTest.kt`, `scripts/__tests__/expoWidgetsPodspec.test.ts`; the Mac build
 
 ## `react-native`
 
@@ -186,8 +186,9 @@ Mac Catalyst: leaves the pan gesture alone when KVO already subclassed the scrol
 
 ## `whatwg-fetch`
 
-A response status of 0 rejects the request instead of crashing.
+- A response status of 0 rejects the request instead of crashing.
+- iOS: `text()` of a body with bytes that aren't valid UTF-8 gives the text with U+FFFD for those bytes, as the Fetch standard says and Android does. React Native's `FileReader` gives `undefined` there (`RCTFileReaderModule` resolves with nil), which failed the login when id.tsinghua.edu.cn answered with such a page.
 
-**Drop when:** React Native stops using `whatwg-fetch`, or it's fixed upstream.
+**Drop when:** React Native stops using `whatwg-fetch`, or `whatwg-fetch` rejects a status of 0 and React Native's `FileReader` decodes invalid bytes on iOS.
 
 **Tested by:** `patches/__tests__/whatwg-fetch.test.ts`

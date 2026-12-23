@@ -94,9 +94,19 @@ describe('buildPatchRows', () => {
 
   it('counts the code of a file in no report as not covered', () => {
     const added = new Map(
-      ['// why', '#if DEBUG', 'import UIKit', '', '  a()', '}', '#endif'].map(
-        (text, index) => [index + 1, text],
-      ),
+      [
+        '// why',
+        '/** One line */',
+        '/**',
+        'text of a comment',
+        ' */',
+        '#if DEBUG',
+        'import UIKit',
+        '',
+        '  a()',
+        '}',
+        '#endif',
+      ].map((text, index) => [index + 1, text]),
     );
     expect(
       buildPatchRows([{ path: 'lib/ios/A.swift', added }], () => undefined),
