@@ -1,13 +1,14 @@
-import ExpoModulesCore
 import Foundation
 import Testing
 
+internal import ExpoModulesCore
 internal import ExpoTaskManager
 
 /// What patches/expo-task-manager@58.0.16.patch changes on iOS: a background task that finishes on another thread
 /// while the service still starts the tasks answers the system once, instead of the service reading the request as
 /// it is released (crash). Each test repeats a race, which without the patch crashes the run or answers twice.
 @Suite(.serialized) struct ExpoTaskManagerPatchTests {
+  /// A number two threads count up and wait on by spinning, so both go on within a fraction of a microsecond.
   private final class Counter: @unchecked Sendable {
     private let lock = NSLock()
     private var value = 0
@@ -17,21 +18,17 @@ internal import ExpoTaskManager
     func add() {
       lock.withLock { value += 1 }
     }
-  }
 
-  private final class Request: @unchecked Sendable {
-    let request: EXTaskExecutionRequest
-
-    init(_ request: EXTaskExecutionRequest) {
-      self.request = request
+    func wait(for count: Int) {
+      while self.count < count {}
     }
   }
 
   private final class Service: EXTaskService, @unchecked Sendable {}
 
-  /// Finishes its task from another thread, as JavaScript does.
+  /// Lets another thread finish its task, as JavaScript does, and returns to the service about when it does.
   @objc(LearnXTestTaskConsumer) private final class Consumer: NSObject, EXTaskConsumerInterface {
-    nonisolated(unsafe) static var service: Service?
+    nonisolated(unsafe) static var started = Counter()
 
     var task: (any EXTaskInterface)?
 
@@ -44,43 +41,54 @@ internal import ExpoTaskManager
     }
 
     func didBecomeReadyToExecute(withData data: [AnyHashable: Any]?) {
-      DispatchQueue.global(qos: .userInitiated).async {
-        Consumer.service?.notifyTask(
-          withName: "sync", forAppId: "test", didFinishWithResponse: ["eventId": "1", "result": 1])
-      }
+      let started = Consumer.started
+      started.add()
+      // Finishing takes a few microseconds, so the return moves through them from one run to the next.
+      let end = DispatchTime.now().uptimeNanoseconds + UInt64(started.count % 100) * 100
+      while DispatchTime.now().uptimeNanoseconds < end {}
     }
   }
 
   @Test func answersOnceHoweverManyThreadsEvaluate() {
-    for _ in 0..<5_000 {
-      let answers = Counter()
-      let request = Request(EXTaskExecutionRequest { _ in answers.add() })
-      DispatchQueue.concurrentPerform(iterations: 4) { _ in request.request.maybeEvaluate() }
-      #expect(answers.count == 1)
+    let answers = (0..<100_000).map { _ in Counter() }
+    nonisolated(unsafe) let requests = answers.map { answer in EXTaskExecutionRequest { _ in answer.add() } }
+    let arrived = Counter()
+    DispatchQueue.concurrentPerform(iterations: 2) { _ in
+      for (index, request) in requests.enumerated() {
+        arrived.add()
+        arrived.wait(for: (index + 1) * 2)
+        request.maybeEvaluate()
+      }
     }
+    #expect(answers.allSatisfy { $0.count == 1 })
   }
 
-  @Test func answersATaskThatFinishesWhileTheServiceStartsIt() throws {
+  @Test func answersATaskThatFinishesWhileTheServiceStartsIt() {
     // A subclass, since the service keeps its tasks in user defaults under its class name.
     let service = Service()
-    Consumer.service = service
+    let started = Counter()
+    Consumer.started = started
     service.registerTask(
       withName: "sync", appId: "test", appUrl: "test://", consumerClass: Consumer.self, options: [:])
     defer {
       service.unregisterAllTasks(forAppId: "test")
       UserDefaults.standard.removeObject(forKey: NSStringFromClass(Service.self))
-      Consumer.service = nil
     }
 
-    for _ in 0..<20_000 {
-      let answered = DispatchSemaphore(value: 0)
-      let answers = Counter()
-      service.runTasks(with: EXTaskLaunchReasonBackgroundTask, userInfo: nil) { _ in
-        answers.add()
-        answered.signal()
+    let runs = 100_000
+    let answers = Counter()
+    DispatchQueue.concurrentPerform(iterations: 2) { thread in
+      for run in 1...runs {
+        if thread == 0 {
+          service.runTasks(with: EXTaskLaunchReasonBackgroundTask, userInfo: nil) { _ in answers.add() }
+          answers.wait(for: run)
+        } else {
+          started.wait(for: run)
+          service.notifyTask(
+            withName: "sync", forAppId: "test", didFinishWithResponse: ["eventId": "1", "result": 1])
+        }
       }
-      try #require(answered.wait(timeout: .now() + 10) == .success)
-      #expect(answers.count == 1)
     }
+    #expect(answers.count == runs)
   }
 }
