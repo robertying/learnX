@@ -15,6 +15,9 @@ describe('splitLocation', () => {
     ['主楼(东)301', '主楼', '(东)301'],
     ['  六教 6A414 ', '六教', '6A414'],
     ['建馆 报告厅', '建馆', '报告厅'],
+    ['建华/经管新楼A109', '建华/经管新楼', 'A109'],
+    ['建华 / 经管新楼 A109', '建华 / 经管新楼', 'A109'],
+    ['六教6A414/6A415', '六教', '6A414/6A415'],
   ])('splits %s', (location, building, room) => {
     expect(splitLocation(location)).toEqual({ building, room });
   });
@@ -54,6 +57,8 @@ describe('addBuildingName', () => {
     ['六教6A017', '清华大学第六教学楼 六教6A017'],
     ['李兆基科技大楼A302', '清华大学李兆基科技大楼 李兆基科技大楼A302'],
     [' 射击馆 ', '清华大学射击馆 射击馆'],
+    ['建华/经管新楼A109', '清华大学建华楼 建华/经管新楼A109'],
+    ['某楼 / 六教 6A017', '清华大学第六教学楼 某楼 / 六教 6A017'],
   ])('adds the full name to %s', (location, expected) => {
     expect(addBuildingName(location)).toBe(expected);
   });
