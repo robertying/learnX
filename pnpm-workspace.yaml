@@ -27,20 +27,20 @@ patchedDependencies:
   'whatwg-fetch@3.6.20': patches/whatwg-fetch@3.6.20.patch
   'expo-calendar@58.0.8': patches/expo-calendar@58.0.8.patch
   'expo-document-picker@58.0.5': patches/expo-document-picker@58.0.5.patch
-  'react-native-pager-view@10.0.3': patches/react-native-pager-view@10.0.3.patch
   'babel-plugin-react-compiler@1.0.0': patches/babel-plugin-react-compiler@1.0.0.patch
   '@shopify/flash-list@2.3.3': patches/@shopify__flash-list@2.3.3.patch
   'app-builder-lib@26.18.0': patches/app-builder-lib@26.18.0.patch
   react-native-screens@4.31.0: patches/react-native-screens@4.31.0.patch
   expo-modules-jsi@58.0.24: patches/expo-modules-jsi@58.0.24.patch
-  '@expo/ui@58.2.0': patches/@expo__ui@58.2.0.patch
-  expo-background-task@58.0.15: patches/expo-background-task@58.0.15.patch
-  expo-modules-core@58.2.3: patches/expo-modules-core@58.2.3.patch
-  expo-widgets@58.0.34: patches/expo-widgets@58.0.34.patch
   react-native@0.89.1: patches/react-native@0.89.1.patch
-  expo-task-manager@58.0.16: patches/expo-task-manager@58.0.16.patch
   '@react-navigation/native-stack@7.22.0': patches/@react-navigation__native-stack@7.22.0.patch
   react-native-tab-view@4.3.6: patches/react-native-tab-view@4.3.6.patch
+  '@expo/ui@58.2.1': patches/@expo__ui@58.2.1.patch
+  expo-background-task@58.0.16: patches/expo-background-task@58.0.16.patch
+  expo-modules-core@58.2.4: patches/expo-modules-core@58.2.4.patch
+  expo-task-manager@58.0.17: patches/expo-task-manager@58.0.17.patch
+  expo-widgets@58.0.35: patches/expo-widgets@58.0.35.patch
+  react-native-pager-view@10.0.4: patches/react-native-pager-view@10.0.4.patch
 
 # Agent skills that packages ship. Agents here work from the repo's own
 # AGENTS.md files and .claude/skills, so none are taken from dependencies.

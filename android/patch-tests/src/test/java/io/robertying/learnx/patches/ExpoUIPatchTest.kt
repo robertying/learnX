@@ -63,7 +63,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * What patches/@expo__ui@58.2.0.patch changes in modifiers on Android: the `semantics` modifier takes `heading`, which marks the
+ * What patches/@expo__ui@58.2.1.patch changes in modifiers on Android: the `semantics` modifier takes `heading`, which marks the
  * element as a heading for TalkBack.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -104,7 +104,7 @@ class ExpoUIPatchTest {
 }
 
 /**
- * What patches/@expo__ui@58.2.0.patch changes in a `Host` with `matchContents` on Android: when the size it sends
+ * What patches/@expo__ui@58.2.1.patch changes in a `Host` with `matchContents` on Android: when the size it sends
  * to the layout is dropped and its frame stays 0, it sends the size again.
  *
  * The frame is what Fabric lays the view out at from Yoga; here the parent never lays the host out, and a test calls
@@ -197,7 +197,7 @@ class ExpoUIHostSizePatchTest {
 }
 
 /**
- * What patches/@expo__ui@58.2.0.patch changes in `Text` on Android: without a typography it takes the style its
+ * What patches/@expo__ui@58.2.1.patch changes in `Text` on Android: without a typography it takes the style its
  * container provides (a list item's headline, a button's label), as Material 3's `Text` does, instead of a bare one.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -239,7 +239,7 @@ class ExpoUITextPatchTest {
 }
 
 /**
- * What patches/@expo__ui@58.2.0.patch changes in a text field on Android: typed text takes the field's own style, as
+ * What patches/@expo__ui@58.2.1.patch changes in a text field on Android: typed text takes the field's own style, as
  * Material 3's fields do, instead of a bare one, which was smaller than the field's label.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -295,7 +295,7 @@ class ExpoUITextFieldPatchTest {
 }
 
 /**
- * What patches/@expo__ui@58.2.0.patch changes in the date range picker on Android: its headline shows the dates
+ * What patches/@expo__ui@58.2.1.patch changes in the date range picker on Android: its headline shows the dates
  * without their year, so that two fit on its line in Chinese.
  */
 @RunWith(RobolectricTestRunner::class)

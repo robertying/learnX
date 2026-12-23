@@ -112,11 +112,10 @@ iOS: `IRuntimeCompat.h` reads React Native's version from `react/utils/ReactNati
 - iOS: a Live Activity's banner layout gets the environment of the view it's drawn in: the widget configuration's, which upstream passes, always has the light color scheme, while the Lock Screen draws the banner in dark. The compact Dynamic Island's layouts get theirs too, with `isDynamicIslandLimitedInWidth` (iOS 27), which is set only there.
 - Android: tapping a widget opens the app, `openUrl` (per-row links), `contentDescription` (what TalkBack reads) and `appWidgetBackground` modifiers, Expo UI's `weight` modifier on a Row's or Column's child (Glance's `defaultWeight()`, which the converter drops), 500 and 600 font weights drawn medium instead of normal, and `environment.fontScale`, `cornerRadius`, `width` and `height`.
 - Both: `environment.locale`, the system language for text shown before the app's first props (see `src/widgets/AGENTS.md`).
-- Podspec: the resource script phase finds the bundle through `PODS_TARGET_SRCROOT`, not the checkout's absolute path, so `Podfile.lock`'s checksum is the same in every checkout.
 
 **Drop when:** Upstream supports these.
 
-**Tested by:** `ios/learnXTests/Patches/ExpoWidgetsPatchTests.swift`, `ios/learnXTests/Patches/ExpoWidgetsLiveActivityTests.swift`, `android/patch-tests/src/test/java/io/robertying/learnx/patches/ExpoWidgetsPatchTest.kt`, `scripts/__tests__/expoWidgetsPodspec.test.ts`; the Mac build
+**Tested by:** `ios/learnXTests/Patches/ExpoWidgetsPatchTests.swift`, `ios/learnXTests/Patches/ExpoWidgetsLiveActivityTests.swift`, `android/patch-tests/src/test/java/io/robertying/learnx/patches/ExpoWidgetsPatchTest.kt`; the Mac build
 
 ## `react-native`
 

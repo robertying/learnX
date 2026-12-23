@@ -4,7 +4,7 @@ import UIKit
 
 @testable internal import ExpoWidgets
 
-/// What patches/expo-widgets@58.0.34.patch adds to widget layouts on iOS: a `ViewThatFitsView` node (SwiftUI's
+/// What patches/expo-widgets@58.0.35.patch adds to widget layouts on iOS: a `ViewThatFitsView` node (SwiftUI's
 /// ViewThatFits), the extension's locale in a layout's environment, and which scheduled Live Activities a later one
 /// takes over from and which notifications one clears. Nodes are rendered by their type name, as a widget's layout is,
 /// and compared as images with what they should show.

@@ -5,7 +5,7 @@ import UIKit
 
 @testable internal import ExpoWidgets
 
-/// What patches/expo-widgets@58.0.34.patch adds to Live Activities, with ActivityKit itself: the tests run inside the
+/// What patches/expo-widgets@58.0.35.patch adds to Live Activities, with ActivityKit itself: the tests run inside the
 /// app, which may schedule them, and which starts `LiveActivitySuccession` as it launches.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(2))) struct ExpoWidgetsLiveActivityTests {
