@@ -41,5 +41,5 @@ node scripts/checks/android-coverage.mjs --min=99 "${reports[@]}"
 # react-native-screens only show in the app, so its Maestro flows cover them
 # (patches/README.md) and they count as not covered here.
 echo "Patches"
-node scripts/checks/android-patch-coverage.mjs --min=0 \
+node scripts/checks/android-patch-coverage.mjs --min=54 \
   android/patch-tests/build/reports/coverage/patched.xml
