@@ -8,6 +8,7 @@ import {
   requestExactAlarms,
   requestNotificationPermission,
 } from 'services/notifications';
+import { getLiveActivityPermission } from 'services/classActivities';
 import useNotificationPermission from 'hooks/useNotificationPermission';
 
 jest.mock('services/notifications', () => ({
@@ -17,6 +18,10 @@ jest.mock('services/notifications', () => ({
   requestNotificationPermission: jest.fn(async () => 'granted'),
   requestExactAlarms: jest.fn(async () => true),
   onPermissionAnswered: jest.fn(() => () => {}),
+}));
+
+jest.mock('services/classActivities', () => ({
+  getLiveActivityPermission: jest.fn(() => false),
 }));
 
 const addListener = jest.spyOn(AppState, 'addEventListener');
@@ -32,6 +37,7 @@ it('checks the permissions and background refresh on mount', async () => {
   expect(result.current.permission).toBe('undetermined');
   expect(result.current.exactAlarms).toBe(false);
   expect(result.current.backgroundRefresh).toBe('off');
+  expect(result.current.liveActivities).toBe(false);
 });
 
 it('checks again when the app comes back from the system settings', async () => {
@@ -39,6 +45,7 @@ it('checks again when the app comes back from the system settings', async () => 
   jest.mocked(getNotificationPermission).mockResolvedValue('granted');
   jest.mocked(canScheduleExactAlarms).mockResolvedValue(true);
   jest.mocked(getBackgroundRefreshState).mockResolvedValue('on');
+  jest.mocked(getLiveActivityPermission).mockReturnValueOnce(true);
   const listener = addListener.mock.calls[0][1];
 
   await act(async () => listener('background'));
@@ -48,6 +55,7 @@ it('checks again when the app comes back from the system settings', async () => 
   expect(result.current.permission).toBe('granted');
   expect(result.current.exactAlarms).toBe(true);
   expect(result.current.backgroundRefresh).toBe('on');
+  expect(result.current.liveActivities).toBe(true);
   jest.mocked(getNotificationPermission).mockResolvedValue('undetermined');
   jest.mocked(canScheduleExactAlarms).mockResolvedValue(false);
   jest.mocked(getBackgroundRefreshState).mockResolvedValue('off');

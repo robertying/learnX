@@ -38,10 +38,21 @@ const assignmentToggles = [
 
 const NotificationSettings: React.FC<Props> = () => {
   const notifications = useSettings(settings => settings.notifications);
-  const { permission, request, exactAlarms, requestExact, backgroundRefresh } =
-    useNotificationPermission();
+  const {
+    permission,
+    request,
+    exactAlarms,
+    requestExact,
+    backgroundRefresh,
+    liveActivities,
+  } = useNotificationPermission();
   const showLiveActivity =
     notifications.classReminders && DeviceInfo.hasScheduledLiveActivities();
+  // On, but turned off for learnX in the system settings.
+  const liveActivityBlocked =
+    showLiveActivity &&
+    notifications.classLiveActivity &&
+    liveActivities === false;
   const showExact =
     (notifications.deadlineReminders || notifications.classReminders) &&
     exactAlarms === false;
@@ -162,7 +173,12 @@ const NotificationSettings: React.FC<Props> = () => {
           title={t('schedule')}
           footer={[
             t('notifyClassRemindersCaption'),
-            showLiveActivity && t('liveActivityCaption'),
+            showLiveActivity &&
+              t(
+                liveActivityBlocked
+                  ? 'liveActivitiesOffCaption'
+                  : 'liveActivityCaption',
+              ),
           ]
             .filter(Boolean)
             .join('\n\n')}
@@ -181,6 +197,14 @@ const NotificationSettings: React.FC<Props> = () => {
               title={t('liveActivity')}
               value={notifications.classLiveActivity}
               onValueChange={value => set('classLiveActivity', value)}
+            />
+          )}
+          {liveActivityBlocked && (
+            <FormButton
+              testID="live-activities-turn-on"
+              icon="settings"
+              title={t('turnOnLiveActivities')}
+              onPress={() => openSystemSettings('liveActivities')}
             />
           )}
         </FormSection>

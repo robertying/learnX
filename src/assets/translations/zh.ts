@@ -465,6 +465,9 @@ const zh: typeof en = {
   liveActivity: '实时活动',
   liveActivityCaption:
     '开启“实时活动”后，锁屏和灵动岛会显示教室和倒计时，代替这节课的提醒通知。',
+  turnOnLiveActivities: '开启实时活动',
+  liveActivitiesOffCaption:
+    '系统设置中已关闭learnX的实时活动，上课前仍会用通知提醒你。',
   notifySummary: '{courses}门课程有{count}条更新',
   notifyDeadlineRemindersCaption:
     '在未提交的作业截止前提醒你，截止后仍可补交时也会提醒。可与日历和提醒事项的提醒同时使用。',

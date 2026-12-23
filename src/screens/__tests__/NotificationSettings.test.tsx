@@ -34,6 +34,7 @@ const permission = (
     exactAlarms: true,
     requestExact,
     backgroundRefresh: 'on',
+    liveActivities: null,
     ...overrides,
   });
 
@@ -188,6 +189,23 @@ it('turns the Live Activity on with class reminders, where iOS can schedule it',
   expect(
     screen.getByText(t('liveActivityCaption'), { exact: false }),
   ).toBeTruthy();
+});
+
+it('says when Live Activities are off in the system settings and opens them', async () => {
+  jest.spyOn(DeviceInfo, 'hasScheduledLiveActivities').mockReturnValue(true);
+  permission({ liveActivities: false });
+  await renderScreen();
+  // Nothing is blocked while the class reminders are off.
+  expect(screen.queryByTestId('live-activities-turn-on')).toBeNull();
+  await toggle('classReminders', true);
+  expect(
+    screen.getByText(t('liveActivitiesOffCaption'), { exact: false }),
+  ).toBeTruthy();
+  await userEvent.press(screen.getByText(t('turnOnLiveActivities')));
+  expect(openSystemSettings).toHaveBeenCalledWith('liveActivities');
+
+  await toggle('classLiveActivity', false);
+  expect(screen.queryByTestId('live-activities-turn-on')).toBeNull();
 });
 
 it('offers exact reminders for class reminders too', async () => {
