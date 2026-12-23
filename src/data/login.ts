@@ -138,7 +138,11 @@ export async function login({
     setLoggedIn();
     void queryClient.prefetchQuery(userQuery);
   } catch (err) {
-    noteLoginFailure(err, username ?? getCredentials()?.username);
+    noteLoginFailure(
+      err,
+      username ?? getCredentials()?.username,
+      given ? 'new' : 'saved',
+    );
     useAuthStore.setState({
       loggingIn: false,
       loggedIn: false,

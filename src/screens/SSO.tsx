@@ -19,6 +19,7 @@ import {
 } from 'helpers/tsinghuaUrl';
 import { t } from 'helpers/i18n';
 import { toast } from 'components/Toast';
+import { logEvent } from 'services/crashReporting';
 import useReloadHold from 'hooks/useReloadHold';
 import { LoginStackParams } from 'navigation/types';
 
@@ -123,6 +124,7 @@ const SSO: React.FC<Props> = ({ route, navigation }) => {
         fingerGenPrint3: data.requestBody.fingerGenPrint3,
       };
     } else if (type === 'TRUSTED_BROWSER_LIMIT') {
+      logEvent('trusted_browser_limit', {});
       // In place of the page's own alert (preval/ssoAlerts.js)
       Alert.alert(t('trustedBrowserLimit'), t('trustedBrowserLimitNote'), [
         { text: t('cancel'), style: 'cancel' },

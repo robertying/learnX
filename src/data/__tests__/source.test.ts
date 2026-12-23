@@ -781,7 +781,7 @@ describe('ensureSession', () => {
     const error = { reason: FailReason.ERROR_ROAMING, extra: { status: 403 } };
     mockEnsureSession.mockRejectedValueOnce(error);
     await expect(ensureSession()).rejects.toBe(error);
-    expect(logLoginFailed).toHaveBeenCalledWith(error, '2020000000');
+    expect(logLoginFailed).toHaveBeenCalledWith(error, '2020000000', 'saved');
   });
 });
 

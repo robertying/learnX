@@ -400,7 +400,7 @@ export const ensureSession = async () => {
   try {
     await dataSource.ensureSession();
   } catch (error) {
-    noteLoginFailure(error, credentials?.username);
+    noteLoginFailure(error, credentials?.username, 'saved');
     throw error;
   }
 };
