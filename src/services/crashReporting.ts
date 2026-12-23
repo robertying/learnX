@@ -2,7 +2,7 @@ import type { NavigationState, PartialState } from '@react-navigation/native';
 import * as Updates from 'expo-updates';
 import Crashlytics, { type StackFrame } from 'modules/crashlytics';
 import { getCredentials, loadCredentials } from 'data/credentials';
-import { watchLoginFailures } from 'data/loginFailures';
+import { type LoginSource, watchLoginFailures } from 'data/loginFailures';
 import { buildLoginFailedEvent } from 'helpers/loginFailedEvent';
 import { isMockUser } from 'helpers/mock';
 
@@ -151,17 +151,24 @@ export async function logJsBundle() {
 /**
  * Sends a `login_failed` Analytics event for a login the server answered and
  * didn't let through (`buildLoginFailedEvent`), so a change on the school's servers
- * is seen when it starts. A failure with no thu-learn-lib reason (`UNKNOWN`)
- * came from something else on the way, which the event can't tell: it is also
- * reported to Crashlytics, with its message and stack. Not for `username`'s
- * login when that is the mock account, which fails on purpose.
+ * is seen when it starts. `login` tells a `new` login, just made on the SSO
+ * page, from the `saved` one: a new login that isn't trusted was never saved as
+ * a trusted browser, a saved one lost its place there. A failure with no
+ * thu-learn-lib reason (`UNKNOWN`) came from something else on the way, which
+ * the event can't tell: it is also reported to Crashlytics, with its message
+ * and stack. Not for `username`'s login when that is the mock account, which
+ * fails on purpose.
  */
-export function logLoginFailed(error: unknown, username?: string | null) {
+export function logLoginFailed(
+  error: unknown,
+  username: string | null | undefined,
+  source: LoginSource,
+) {
   const event = buildLoginFailedEvent(error);
   if (!event || isMockUser(username)) {
     return;
   }
-  logEvent('login_failed', event);
+  logEvent('login_failed', { ...event, login: source });
   if (event.reason === 'UNKNOWN') {
     recordError(error, 'Login failed with no thu-learn-lib reason');
   }

@@ -5,6 +5,7 @@ import { initialAuth, useAuthStore } from 'data/auth';
 import { login } from 'data/login';
 import { t } from 'helpers/i18n';
 import { toast } from 'components/Toast';
+import { logEvent } from 'services/crashReporting';
 import SSO, { TRUSTED_BROWSERS_URL } from 'screens/SSO';
 import { OTA_AWAY_MS, updateOnReturn } from 'services/ota';
 import { resetReloadHolds } from 'services/reload';
@@ -22,6 +23,9 @@ jest.mock('react-native-webview', () => {
   };
 });
 jest.mock('data/login', () => ({ login: jest.fn() }));
+jest.mock('services/crashReporting', () => ({
+  logEvent: jest.fn(),
+}));
 jest.mock('components/Toast', () => ({ toast: jest.fn() }));
 jest.mock('helpers/fingerprint', () => ({
   generateFingerprint: () => 'device-fp',
@@ -233,8 +237,10 @@ it("shows learnX's own alert for the trusted browser limit, linking to the page 
 
   await message({ type: 'TRUSTED_BROWSER_LIMIT' }, 'https://example.com/');
   expect(alert).not.toHaveBeenCalled();
+  expect(logEvent).not.toHaveBeenCalled();
 
   await message({ type: 'TRUSTED_BROWSER_LIMIT' });
+  expect(logEvent).toHaveBeenCalledWith('trusted_browser_limit', {});
   expect(alert).toHaveBeenCalledWith(
     t('trustedBrowserLimit'),
     t('trustedBrowserLimitNote'),

@@ -176,7 +176,7 @@ describe('login', () => {
     const error = { reason: FailReason.ERROR_ROAMING, extra: { status: 403 } };
     jest.mocked(loginWithFingerPrint).mockRejectedValueOnce(error);
     await login(sso);
-    expect(logLoginFailed).toHaveBeenCalledWith(error, sso.username);
+    expect(logLoginFailed).toHaveBeenCalledWith(error, sso.username, 'new');
 
     logLoginFailed.mockClear();
     useCredentialsStore.setState({
@@ -184,7 +184,7 @@ describe('login', () => {
     });
     jest.mocked(loginWithFingerPrint).mockRejectedValueOnce(error);
     await login({});
-    expect(logLoginFailed).toHaveBeenCalledWith(error, 'saved');
+    expect(logLoginFailed).toHaveBeenCalledWith(error, 'saved', 'saved');
 
     logLoginFailed.mockClear();
     jest.mocked(loginWithFingerPrint).mockRejectedValueOnce({
