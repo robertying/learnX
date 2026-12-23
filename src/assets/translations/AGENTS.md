@@ -13,6 +13,7 @@ Every user-visible string is a key in `en.ts` and `zh.ts`, with the same keys in
 - Archive's opposite is Unarchive (key `unarchive`). A grader's comment is "Grader Comments".
 - A course (课程) is a subject for the whole semester; a class (课, 上课) is one meeting of it at a time and place (Next Class, Class Reminders, "No classes today"); the timetable of classes (课表) is the schedule ("Couldn't sync the schedule."). Text read away from the app, such as permission prompts and the privacy policy, says "class schedule". Never "course schedule".
 - Confirmation alerts name the action on their button (Log Out, Delete, Submit, Join, Continue), never "OK"; destructive actions use the destructive style.
+- A button for something the system settings block is "Allow …" (允许…), never "Turn On …", which reads like learnX's own switch beside it; its note says "… are off for learnX in System Settings" (learnX的…已在系统设置中关闭).
 - Permission prompts start with what the access is for ("Choose files to attach to an assignment submission.").
 - Debug-only screens (Network Emulation, Allow Server Writes) stay in English and aren't translated.
 
