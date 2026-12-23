@@ -56,6 +56,11 @@ learnX is a React Native app (iOS, iPadOS, Mac Catalyst, Android, and an Electro
 - `jest.config.js` has a project per platform, each loading that platform's files, so an Android or Electron variant is tested in an `__tests__/android/` or `__tests__/web/` folder; the tooling project runs `scripts/__tests__` and the Electron main process's tests.
 - CI fails when coverage drops below `coverageThreshold` in `jest.config.js` (kept just under the current numbers). Cover new code with tests, and raise the thresholds when coverage grows.
 
+## Test coverage of a feature
+
+- Each kind of test sees only its own part of a feature, and no coverage number spans them: Jest counts the TypeScript, the native tests learnX's own Swift and Kotlin and the lines the patches add, and the Maestro flows and UI tests have no number at all. Before calling a feature's or a review's tests sufficient, go through the parts it touches (JS, native code and patches on each platform, its screens and switches in the E2E flows, and what the system draws, such as widgets, notifications and Live Activities), and say in the pull request which stay untested and why.
+- A covered line only ran. To see whether a test would notice it break, change it and run the tests.
+
 ## Pull requests
 
 - One change per pull request, squash-merged once the required checks pass. The title and description say what the change does compared with `main` and why, for a reader who hasn't seen how it came about: no history of earlier attempts or review rounds. The squash commit message follows the same rule.

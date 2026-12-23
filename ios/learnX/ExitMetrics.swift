@@ -22,7 +22,7 @@ enum ExitMetrics {
     let count: Int
   }
 
-  /// What one report says, in plain values: MetricKit's own types can't be made in tests.
+  /// What one report says, in plain values: only MetricKit makes its own types.
   struct Report: Equatable {
     /// The version the numbers are about, which an update since may have replaced.
     var appVersion: String
@@ -113,7 +113,7 @@ enum ExitMetrics {
     }
   }
 
-  private static func report(from payload: MXMetricPayload) -> Report {
+  static func report(from payload: MXMetricPayload) -> Report {
     var report = Report(appVersion: payload.latestApplicationVersion)
     if let exits = payload.applicationExitMetrics {
       let foreground = exits.foregroundExitData

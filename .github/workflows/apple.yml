@@ -104,11 +104,12 @@ jobs:
           key: xcode-cas-${{ matrix.name }}-${{ github.sha }}
           restore-keys: xcode-cas-${{ matrix.name }}-
 
+      # An iPad, as test-ios.sh asks for.
       - name: Pick a simulator
         if: matrix.name == 'iOS'
         run: |
           device="$(xcrun simctl list devices available --json |
-            jq -r '[.devices | to_entries | sort_by(.key)[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')"
+            jq -r '[.devices | to_entries | sort_by(.key)[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPad Pro"))] | last | .udid')"
           echo "Simulator: $device"
           echo "SIMULATOR=$device" >> "$GITHUB_ENV"
 

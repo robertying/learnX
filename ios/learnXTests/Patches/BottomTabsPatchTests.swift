@@ -6,8 +6,8 @@ import UIKit
 
 /// What patches/react-native-bottom-tabs@1.5.1.patch changes that can be checked outside a running tab bar: the
 /// label font, the tab view's retain cycle, passing sidebar events on to SwiftUI's own sidebar delegate, and when
-/// the safe area is handed over again. Its tab bar changes (Mac Catalyst toolbar, sidebar state, where the columns'
-/// bars end up) are checked by ios/learnXUITests.
+/// the safe area is handed over again. What it changes in a running one is in BottomTabsHostedPatchTests, and its other
+/// tab bar changes (Mac Catalyst toolbar, where the columns' bars end up) are checked by ios/learnXUITests.
 @MainActor
 @Suite struct BottomTabsPatchTests {
   @Test func keepsTheSystemLabelFontWithoutASize() {
@@ -93,6 +93,8 @@ import UIKit
     let tab = SafeAreaRecordingController()
     let tabController = SidebarMoveTabBarController()
     tabController.mode = .tabSidebar
+    // Narrow, or on an iPad the move also changes the area under the tab bar, which hands it over once more.
+    tabController.traitOverrides.horizontalSizeClass = .compact
     tabController.viewControllers = [tab]
     let view = EmptyView().onTabItemEvent(disablePageAnimations: false, { _, _, _ in false }, onSelectTab: { _, _ in })
     let modified = try #require(view as? ModifiedContent<EmptyView, TabItemEventModifier>)
@@ -191,7 +193,7 @@ private final class SidebarDelegateRecorder: NSObject, UITabBarController.Sideba
 }
 
 @available(iOS 18.0, *)
-private final class SidebarAnimator: NSObject, UITabBarController.Sidebar.Animating {
+final class SidebarAnimator: NSObject, UITabBarController.Sidebar.Animating {
   func addAnimations(_ animations: @escaping () -> Void) {}
   func addCompletion(_ completion: @escaping () -> Void) {}
 }

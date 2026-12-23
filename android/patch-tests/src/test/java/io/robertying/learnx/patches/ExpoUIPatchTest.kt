@@ -16,9 +16,15 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import expo.modules.kotlin.views.ComposeFunctionHolder
 import expo.modules.kotlin.views.FunctionalComposableScope
+import expo.modules.ui.DateRangePickerContent
+import expo.modules.ui.DateRangePickerProps
 import expo.modules.ui.TextContent
 import expo.modules.ui.TextProps
 import expo.modules.ui.TypographyStyle
+import expo.modules.ui.state.ObservableState
+import expo.modules.ui.textfield.TextFieldContent
+import expo.modules.ui.textfield.TextFieldProps
+import expo.modules.ui.textfield.TextFieldTextStyleRecord
 import org.junit.Assert.assertEquals
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
@@ -44,6 +50,7 @@ import io.mockk.mockkConstructor
 import io.mockk.unmockkConstructor
 import io.mockk.verify
 import java.time.Duration
+import java.time.Instant
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -53,6 +60,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 /**
  * What patches/@expo__ui@58.2.0.patch changes in modifiers on Android: the `semantics` modifier takes `heading`, which marks the
@@ -227,5 +235,108 @@ class ExpoUITextPatchTest {
       Typography().titleMedium.fontSize,
       fontSizeOf(TextProps(text = "Row", typography = TypographyStyle.TITLE_MEDIUM)),
     )
+  }
+}
+
+/**
+ * What patches/@expo__ui@58.2.0.patch changes in a text field on Android: typed text takes the field's own style, as
+ * Material 3's fields do, instead of a bare one, which was smaller than the field's label.
+ */
+@RunWith(RobolectricTestRunner::class)
+class ExpoUITextFieldPatchTest {
+  @get:Rule
+  val compose = createComposeRule()
+
+  private val scope = FunctionalComposableScope(
+    mockk<ComposeFunctionHolder<TextFieldProps>>(relaxed = true) {
+      every { appContext } returns mockk(relaxed = true)
+    },
+    ComposableScope(),
+  )
+
+  private fun typedTextStyle(textStyle: TextFieldTextStyleRecord?): TextStyle {
+    compose.setContent {
+      ProvideTextStyle(TextStyle(fontSize = 22.sp, lineHeight = 30.sp)) {
+        with(scope) {
+          TextFieldContent(
+            TextFieldProps(value = ObservableState("Typed"), textStyle = textStyle),
+            setText = mockk(relaxed = true),
+            setSelection = mockk(relaxed = true),
+            clear = mockk(relaxed = true),
+            focus = mockk(relaxed = true),
+            blur = mockk(relaxed = true),
+            onValueChanged = {},
+            onFocusChange = {},
+            onKeyboardActionTriggered = {},
+            onSelectionChanged = {},
+          )
+        }
+      }
+    }
+    val results = mutableListOf<TextLayoutResult>()
+    compose.onNodeWithText("Typed").fetchSemanticsNode()
+      .config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+    return results.single().layoutInput.style
+  }
+
+  @Test
+  fun typedTextTakesTheFieldsStyle() {
+    val style = typedTextStyle(null)
+    assertEquals(22.sp, style.fontSize)
+    assertEquals(30.sp, style.lineHeight)
+  }
+
+  @Test
+  fun aTextStyleChangesOnlyWhatItSets() {
+    val style = typedTextStyle(TextFieldTextStyleRecord(fontSize = 18f))
+    assertEquals(18.sp, style.fontSize)
+    assertEquals(30.sp, style.lineHeight)
+  }
+}
+
+/**
+ * What patches/@expo__ui@58.2.0.patch changes in the date range picker on Android: its headline shows the dates
+ * without their year, so that two fit on its line in Chinese.
+ */
+@RunWith(RobolectricTestRunner::class)
+class ExpoUIDateRangePickerPatchTest {
+  @get:Rule
+  val compose = createComposeRule()
+
+  private val scope = FunctionalComposableScope(
+    mockk<ComposeFunctionHolder<DateRangePickerProps>>(relaxed = true) {
+      every { appContext } returns mockk(relaxed = true)
+    },
+    ComposableScope(),
+  )
+
+  // Midnight UTC, as Material 3's pickers take dates.
+  private val start = Instant.parse("2026-11-16T00:00:00Z").toEpochMilli()
+  private val end = Instant.parse("2026-12-05T00:00:00Z").toEpochMilli()
+
+  private fun showPicker(showTitle: Boolean) {
+    compose.setContent {
+      with(scope) {
+        DateRangePickerContent(
+          DateRangePickerProps(initialStartDate = start, initialEndDate = end, showTitle = showTitle),
+        ) {}
+      }
+    }
+  }
+
+  @Test
+  @Config(qualifiers = "en-rUS")
+  fun theHeadlineLeavesOutTheYear() {
+    showPicker(showTitle = true)
+    compose.onNodeWithText("Nov 16", useUnmergedTree = true).assertExists()
+    compose.onNodeWithText("Dec 5", useUnmergedTree = true).assertExists()
+  }
+
+  @Test
+  @Config(qualifiers = "zh-rCN")
+  fun theHeadlineLeavesOutTheYearInChineseWithoutATitle() {
+    showPicker(showTitle = false)
+    compose.onNodeWithText("11月16日", useUnmergedTree = true).assertExists()
+    compose.onNodeWithText("12月5日", useUnmergedTree = true).assertExists()
   }
 }

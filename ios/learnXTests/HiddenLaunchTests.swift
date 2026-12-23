@@ -6,7 +6,7 @@ import Testing
 
 /// expo-updates, started by hand.
 @MainActor
-private final class FakeUpdates: LaunchUpdates {
+final class FakeUpdates: LaunchUpdates {
   var isActive: Bool
   var isStarted: Bool
   private(set) var started: ((URL?) -> Void)?
