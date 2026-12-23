@@ -49,8 +49,10 @@ No information about you is uploaded: not your name, student number, grades, or 
 
 The iOS, iPadOS, macOS, and Android apps use Google Firebase to find and fix problems; the Windows and Linux app sends no crash reports or usage statistics:
 
-- **Firebase Crashlytics** receives a report when the app crashes or hits an unexpected error. A report has the error, the app version, the device model, the operating system version, how the app was running at the time, and a random installation identifier. Reports don't include your login or course content.
-- **Firebase Analytics** counts app installs, opens, and sessions, along with the app version, device model, operating system, and the approximate region derived from your IP address. It also receives diagnostics on how the app runs, such as memory use, background refreshes, and why a login failed. They don't include your login or course content.
+- **Firebase Crashlytics** receives crash and error reports.
+- **Firebase Analytics** receives usage statistics and diagnostics.
+
+They also receive basic information about your device and the app, your approximate region, and a random installation identifier, but not your login or course content.
 
 learnX doesn't collect your advertising identifier, doesn't show ads, and doesn't track you across other apps or websites. With the demo account, learnX doesn't report the errors it catches itself, but a crash is still reported. Google keeps this data under its own retention settings and the [Firebase privacy information](https://firebase.google.com/support/privacy).
 
