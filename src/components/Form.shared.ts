@@ -176,6 +176,13 @@ export interface FormParagraphProps {
   position?: FormRowPosition;
 }
 
+/** What a section says when it has nothing to show, in the secondary color. */
+export interface FormEmptyProps {
+  text: string;
+  /** Set by `FormSection` on Android, for the row's corners. */
+  position?: FormRowPosition;
+}
+
 /**
  * The title of the item a page is about, with a line or two under it: the
  * first row of a detail page, as in Calendar's event details.

@@ -85,6 +85,7 @@ import {
   stackDetail,
   type FormButtonProps,
   type FormChoiceButtonProps,
+  type FormEmptyProps,
   type FormFileProps,
   type FormIcon,
   type FormItemRowProps,
@@ -902,6 +903,13 @@ export const FormParagraph: React.FC<FormParagraphProps> = ({
   >
     {text}
   </Text>
+);
+
+const emptyModifiers = [bodyFont, secondaryText, ...rowEnd];
+
+/** What a section says when it has nothing to show. */
+export const FormEmpty: React.FC<FormEmptyProps> = ({ text }) => (
+  <Text modifiers={emptyModifiers}>{text}</Text>
 );
 
 const titleModifiers = [
