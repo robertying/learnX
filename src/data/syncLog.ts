@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import { persistStorage } from 'data/storage';
 import storeVersions from 'data/storeVersions.json';
 import type { ContentListName } from 'data/types/state';
+import type { LoginFailure } from 'helpers/errors';
 
 export const SYNC_LOG_KEY = 'syncLog';
 
@@ -16,6 +17,13 @@ const MAX_RUNS = 20;
  */
 export type SyncTrigger = 'system' | 'timer' | 'manual';
 
+/**
+ * Why a sync was skipped, unless it stopped early (`SyncRun['stopped']`):
+ * there is no saved login (`loggedOut`), no semester or courses to fetch are
+ * known yet (`noCourses`), or the login failed, and how.
+ */
+export type SkipReason = 'loggedOut' | 'noCourses' | LoginFailure;
+
 /** One run of background sync. */
 export interface SyncRun {
   /** When it started, in ms since the epoch. */
@@ -23,6 +31,8 @@ export interface SyncRun {
   /** How long it took, in ms, wall clock, from start to the run's end. */
   duration: number;
   status: 'skipped' | 'failed' | 'synced';
+  /** Why it was skipped. */
+  reason?: SkipReason;
   /** How long the login (or the check that the session is good) took, in ms. */
   loginMs?: number;
   /** Courses whose list came back, of those it tried, per list. */
@@ -70,6 +80,9 @@ const NOTABLE_STALL_MS = 2_000;
 /** One line for a run, e.g. `synced in 12.3 s, assignments 6/8, out of time`. */
 export const describeSyncRun = (run: SyncRun) => {
   const parts = [`${run.status} in ${formatSeconds(run.duration)}`];
+  if (run.reason) {
+    parts.push(run.reason);
+  }
   if (run.loginMs !== undefined) {
     parts.push(`login ${formatSeconds(run.loginMs)}`);
   }
@@ -93,15 +106,16 @@ export const describeSyncRun = (run: SyncRun) => {
 
 /**
  * A run as a `background_sync` Firebase Analytics event: what started it, how
- * it ended, why it stopped early (`none` if it didn't), how long it and the
- * login took, the longest time it was frozen, and the share of courses that
- * came back over all lists.
+ * it ended, why it stopped early and why it was skipped (`none` if it didn't
+ * or wasn't), how long it and the login took, the longest time it was frozen,
+ * and the share of courses that came back over all lists.
  */
 export const buildSyncRunEvent = (run: SyncRun, trigger: SyncTrigger) => {
   const event: Record<string, string | number> = {
     trigger,
     status: run.status,
     stopped: run.stopped ?? 'none',
+    reason: run.reason ?? 'none',
     duration_ms: run.duration,
     stalled_ms: run.stalledMs ?? 0,
   };

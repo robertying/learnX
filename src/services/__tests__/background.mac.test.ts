@@ -1,3 +1,4 @@
+import { FailReason } from '@robertying/thu-learn-lib';
 import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
 import DeviceInfo from 'constants/DeviceInfo';
@@ -16,6 +17,7 @@ import { t } from 'helpers/i18n';
 import { MenuBar } from 'modules/menubar';
 import {
   MAC_LAUNCH_SYNC_DELAY_MS,
+  MAC_RETRY_DELAY_MS,
   SYNC_BUDGET_MS,
   runInMenuBar,
   setUpBackgroundFetch,
@@ -147,5 +149,49 @@ it('leaves the sync to the window when learnX starts with one', async () => {
     // The timer still runs.
     await jest.advanceTimersByTimeAsync(15 * 60_000);
     expect(updates.checkForUpdate).toHaveBeenCalledTimes(1);
+  });
+});
+
+it('tries once more a minute after a sync that could not reach the server', async () => {
+  jest.useFakeTimers();
+  await jest.isolateModulesAsync(async () => {
+    jest
+      .spyOn(require('constants/DeviceInfo').default, 'isMac')
+      .mockReturnValue(true);
+    const background = require('services/background');
+    const { registerWindow } = require('services/windows');
+    const updates = require('services/updateNotifications');
+    const source = require('data/source');
+    const semester = require('data/userData');
+    const client = require('data/queryClient');
+    const queries = require('data/queries');
+    registerWindow('window');
+    semester.setCurrentSemester(mockCurrentSemester);
+    client.queryClient.setQueryData(
+      queries.buildCoursesQuery(mockCurrentSemester).queryKey,
+      [{ id: 'course' }],
+    );
+    source.ensureSession.mockRejectedValue({
+      reason: FailReason.NETWORK_ERROR,
+    });
+    background.runInMenuBar();
+    await jest.advanceTimersByTimeAsync(15 * 60_000);
+    expect(updates.checkForUpdate).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(MAC_RETRY_DELAY_MS);
+    expect(updates.checkForUpdate).toHaveBeenCalledTimes(2);
+    // Only once: the timer's next run is the one after.
+    await jest.advanceTimersByTimeAsync(14 * 60_000 - 1);
+    expect(updates.checkForUpdate).toHaveBeenCalledTimes(2);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(updates.checkForUpdate).toHaveBeenCalledTimes(3);
+
+    // A server that turns the login down isn't asked again so soon.
+    source.ensureSession.mockRejectedValue({
+      reason: FailReason.DEVICE_NOT_TRUSTED,
+    });
+    await jest.advanceTimersByTimeAsync(MAC_RETRY_DELAY_MS + 14 * 60_000);
+    expect(updates.checkForUpdate).toHaveBeenCalledTimes(5);
+    await jest.advanceTimersByTimeAsync(MAC_RETRY_DELAY_MS);
+    expect(updates.checkForUpdate).toHaveBeenCalledTimes(5);
   });
 });

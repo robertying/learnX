@@ -59,7 +59,17 @@ it.each([
   [
     {
       reason: FailReason.REQUEST_TIMEOUT,
-      extra: { url: 'https://learn.tsinghua.edu.cn/b/other', timeout: 60000 },
+      extra: {
+        url: 'https://learn.tsinghua.edu.cn/b/kc/zhjw_v_code_xnxq/getCurrentAndNextSemester',
+        timeout: 60000,
+      },
+    },
+    { reason: 'REQUEST_TIMEOUT', step: 'session', http_status: 'none' },
+  ],
+  [
+    {
+      reason: FailReason.REQUEST_TIMEOUT,
+      extra: { url: 'https://example.com/', timeout: 60000 },
     },
     { reason: 'REQUEST_TIMEOUT', step: 'unknown', http_status: 'none' },
   ],

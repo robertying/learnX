@@ -39,9 +39,10 @@ describe('describeSyncRun', () => {
         startedAt: 0,
         duration: 1_000,
         status: 'skipped',
+        reason: 'offline',
         stalledMs: 300,
       }),
-    ).toBe('skipped in 1.0 s');
+    ).toBe('skipped in 1.0 s, offline');
   });
 });
 
@@ -51,6 +52,7 @@ describe('buildSyncRunEvent', () => {
       trigger: 'system',
       status: 'synced',
       stopped: 'time',
+      reason: 'none',
       duration_ms: 20_100,
       login_ms: 4_200,
       stalled_ms: 0,
@@ -58,16 +60,17 @@ describe('buildSyncRunEvent', () => {
     });
   });
 
-  it('says a run that didn’t stop early stopped for nothing', () => {
+  it('says why a run was skipped, or that it didn’t stop early', () => {
     expect(
       buildSyncRunEvent(
-        { startedAt: 0, duration: 5, status: 'skipped' },
+        { startedAt: 0, duration: 5, status: 'skipped', reason: 'offline' },
         'timer',
       ),
     ).toEqual({
       trigger: 'timer',
       status: 'skipped',
       stopped: 'none',
+      reason: 'offline',
       duration_ms: 5,
       stalled_ms: 0,
     });

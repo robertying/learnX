@@ -306,21 +306,25 @@ export const areServerWritesBlocked = () =>
  * form without an SSO session: the SSO page has just signed in there, and a
  * login sent with that session isn't answered with a ticket. On iOS the web
  * views keep their cookies in WebKit's store and fetch in Foundation's, so
- * both are cleared; Android has one store, where each cookie is emptied, and
- * the Electron app one session, where each is removed.
+ * both are cleared. A login fetches with Foundation's, so it goes on when
+ * WebKit doesn't answer, as may happen in the background. Android has one
+ * store, where each cookie is emptied, and the Electron app one session,
+ * where each is removed.
  */
 export const clearLoginCookies = async () => {
   if (isApple()) {
-    await Promise.all(
-      (['foundation', 'webKit'] as const).map(async iosCookieStore => {
-        const cookies = await CookieManager.get(Urls.id, { iosCookieStore });
-        await Promise.all(
-          Object.keys(cookies).map(name =>
-            CookieManager.clearByName(Urls.id, name, { iosCookieStore }),
-          ),
-        );
-      }),
-    );
+    const clearStore = async (iosCookieStore: 'foundation' | 'webKit') => {
+      const cookies = await CookieManager.get(Urls.id, { iosCookieStore });
+      await Promise.all(
+        Object.keys(cookies).map(name =>
+          CookieManager.clearByName(Urls.id, name, { iosCookieStore }),
+        ),
+      );
+    };
+    await Promise.all([
+      clearStore('foundation'),
+      clearStore('webKit').catch(() => {}),
+    ]);
   } else if (isElectron()) {
     const cookies = await CookieManager.get(Urls.id);
     await Promise.all(

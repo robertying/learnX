@@ -193,7 +193,7 @@ describe('patches', () => {
     expect(ignored).toEqual(
       expect.arrayContaining([
         'patches/whatwg-fetch\\@3.6.20.patch',
-        'patches/react-native-tab-view\\@4.3.5.patch',
+        'patches/react-native-tab-view\\@4.3.6.patch',
       ]),
     );
     expect(ignored).not.toContain(
