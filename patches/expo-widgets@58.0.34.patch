@@ -379,7 +379,7 @@ index b80655d974acbdd764b7b476fdc9a56b6aa4dcca..7ba9aa0b7ed277b281b34faa1c67751d
  }
 +#endif
 diff --git a/ios/LiveActivityFactory.swift b/ios/LiveActivityFactory.swift
-index 29e4f1566d188665e301d32bc1ad85640f83e68c..f35957d0e449ea45da0e6015b2e5b9a4bb475b46 100644
+index 29e4f1566d188665e301d32bc1ad85640f83e68c..a9b1fb3aedb18948eacdd9470a88e1e8471da19a 100644
 --- a/ios/LiveActivityFactory.swift
 +++ b/ios/LiveActivityFactory.swift
 @@ -1,3 +1,4 @@
@@ -387,7 +387,7 @@ index 29e4f1566d188665e301d32bc1ad85640f83e68c..f35957d0e449ea45da0e6015b2e5b9a4
  import ExpoModulesCore
  import ActivityKit
  
-@@ -36,13 +37,62 @@ final class LiveActivityFactory: SharedObject {
+@@ -36,13 +37,60 @@ final class LiveActivityFactory: SharedObject {
      }
    }
  
@@ -407,17 +407,11 @@ index 29e4f1566d188665e301d32bc1ad85640f83e68c..f35957d0e449ea45da0e6015b2e5b9a4
 +      throw LiveActivitiesNotSupportedException()
 +    }
 +
-+    let alert = LiveActivityAttributes.Alert(
-+      title: schedule.alertTitle,
-+      body: schedule.alertBody,
-+      sound: schedule.alertSound
-+    )
 +    do {
 +      let activity = try Activity.request(
 +        attributes: LiveActivityAttributes(
 +          url: url?.absoluteString,
 +          startDate: schedule.startDate,
-+          alert: alert,
 +          clearsNotifications: schedule.clearsNotifications
 +        ),
 +        content: ActivityContent(
@@ -427,7 +421,11 @@ index 29e4f1566d188665e301d32bc1ad85640f83e68c..f35957d0e449ea45da0e6015b2e5b9a4
 +        ),
 +        pushType: nil,
 +        style: .standard,
-+        alertConfiguration: alert.configuration,
++        alertConfiguration: AlertConfiguration(
++          title: "\(schedule.alertTitle)",
++          body: "\(schedule.alertBody)",
++          sound: schedule.alertSound.map { .named($0) } ?? .default
++        ),
 +        start: schedule.startDate
 +      )
 +
@@ -452,17 +450,17 @@ index 29e4f1566d188665e301d32bc1ad85640f83e68c..f35957d0e449ea45da0e6015b2e5b9a4
      let activeIDs = Set(activities.map(\.id))
      instances = instances.filter { activeIDs.contains($0.key) }
  
-@@ -63,3 +113,4 @@ final class LiveActivityFactory: SharedObject {
+@@ -63,3 +111,4 @@ final class LiveActivityFactory: SharedObject {
      instances.removeAll()
    }
  }
 +#endif
 diff --git a/ios/LiveActivitySuccession.swift b/ios/LiveActivitySuccession.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..73357d4a392458416aa26417342f2c7b3a648742
+index 0000000000000000000000000000000000000000..b4f7a5d00a9449377a0879b422011f794c75ded7
 --- /dev/null
 +++ b/ios/LiveActivitySuccession.swift
-@@ -0,0 +1,130 @@
+@@ -0,0 +1,90 @@
 +#if !targetEnvironment(macCatalyst)
 +import ActivityKit
 +import Foundation
@@ -472,10 +470,6 @@ index 0000000000000000000000000000000000000000..73357d4a392458416aa26417342f2c7b
 +// to end or replace an activity at a set time, but it launches (or resumes) the app in the background when a scheduled
 +// one starts, which is when this runs. Native, since JS starts too late in such a launch, and hears nothing when a
 +// suspended app resumes.
-+//
-+// While the one before it still holds the Dynamic Island, iOS keeps the alert of the one that starts until its next
-+// redraw, which may be when it goes stale. So the alert is sent again once the island is free. On a locked device the
-+// alert isn't held, and would come twice.
 +//
 +// It also removes the delivered notifications that the one that starts makes out of date (`clearsNotifications`).
 +public enum LiveActivitySuccession {
@@ -487,39 +481,33 @@ index 0000000000000000000000000000000000000000..73357d4a392458416aa26417342f2c7b
 +
 +  @MainActor private static var observer: Task<Void, Never>?
 +
-+  /// The activities whose alert was sent again.
-+  @MainActor private static var alerted = Set<String>()
-+
 +  /// Call at launch, before the app has finished launching.
-+  @MainActor public static func start(isDeviceUnlocked: @escaping @MainActor () -> Bool) {
++  @MainActor public static func start() {
 +    guard #available(iOS 26.0, *), observer == nil else {
 +      return
 +    }
 +    observer = Task {
-+      await endReplaced(isDeviceUnlocked)
++      await endReplaced()
 +      await withTaskGroup(of: Void.self) { group in
 +        var observed = Set<String>()
 +        for activity in Activity<LiveActivityAttributes>.activities where observed.insert(activity.id).inserted {
-+          group.addTask { await observe(activity, isDeviceUnlocked) }
++          group.addTask { await observe(activity) }
 +        }
 +        for await activity in Activity<LiveActivityAttributes>.activityUpdates
 +        where observed.insert(activity.id).inserted {
-+          group.addTask { await observe(activity, isDeviceUnlocked) }
++          group.addTask { await observe(activity) }
 +        }
 +      }
 +    }
 +  }
 +
-+  private static func observe(
-+    _ activity: Activity<LiveActivityAttributes>,
-+    _ isDeviceUnlocked: @escaping @MainActor () -> Bool
-+  ) async {
++  private static func observe(_ activity: Activity<LiveActivityAttributes>) async {
 +    for await state in activity.activityStateUpdates where state == .active {
-+      await endReplaced(isDeviceUnlocked)
++      await endReplaced()
 +    }
 +  }
 +
-+  @MainActor private static func endReplaced(_ isDeviceUnlocked: @MainActor () -> Bool) async {
++  @MainActor private static func endReplaced() async {
 +    let activities = Activity<LiveActivityAttributes>.activities.filter {
 +      $0.activityState == .active || $0.activityState == .stale
 +    }
@@ -527,15 +515,8 @@ index 0000000000000000000000000000000000000000..73357d4a392458416aa26417342f2c7b
 +      Running(id: $0.id, name: $0.content.state.name, startDate: $0.attributes.startDate)
 +    }
 +    let replaced = Set(Self.replaced(running))
-+    let held = Set(Self.heldBack(running, at: Date()))
 +    for activity in activities where replaced.contains(activity.id) {
 +      await activity.end(nil, dismissalPolicy: .immediate)
-+    }
-+    for activity in activities where held.contains(activity.id) {
-+      guard let alert = activity.attributes.alert, isDeviceUnlocked(), alerted.insert(activity.id).inserted else {
-+        continue
-+      }
-+      await activity.update(activity.content, alertConfiguration: alert.configuration)
 +    }
 +    await clearNotifications(startingWith: activities.compactMap(\.attributes.clearsNotifications))
 +  }
@@ -567,29 +548,6 @@ index 0000000000000000000000000000000000000000..73357d4a392458416aa26417342f2c7b
 +        other.name == activity.name && (other.startDate.map { $0 > startDate } ?? false)
 +      }
 +    }.map(\.id)
-+  }
-+
-+  /// The ids of the activities that just started and took over from another, whose alert iOS keeps for later. One that
-+  /// started longer ago, as when the app is opened during a class, has nothing new to say.
-+  static func heldBack(_ running: [Running], at now: Date) -> [String] {
-+    let replaced = Set(replaced(running))
-+    return running.filter { activity in
-+      guard let startDate = activity.startDate, !replaced.contains(activity.id) else {
-+        return false
-+      }
-+      return now.timeIntervalSince(startDate) < 60
-+        && running.contains { $0.name == activity.name && replaced.contains($0.id) }
-+    }.map(\.id)
-+  }
-+}
-+
-+extension LiveActivityAttributes.Alert {
-+  var configuration: AlertConfiguration {
-+    AlertConfiguration(
-+      title: "\(title)",
-+      body: "\(body)",
-+      sound: sound.map { .named($0) } ?? .default
-+    )
 +  }
 +}
 +#endif
@@ -699,7 +657,7 @@ index 0000000000000000000000000000000000000000..3c9a494368066699ba7dbaf1c77dc58f
 +  }
 +}
 diff --git a/ios/Widgets/WidgetLiveActivity.swift b/ios/Widgets/WidgetLiveActivity.swift
-index 4d135c4e4eb1f846315654ed9d835a935d120d42..725f2bfcc86fa049faa7cef8758ad94e41dd2179 100644
+index 4d135c4e4eb1f846315654ed9d835a935d120d42..68122d84ba520eae526f37cf80c4c52ae35bf66b 100644
 --- a/ios/Widgets/WidgetLiveActivity.swift
 +++ b/ios/Widgets/WidgetLiveActivity.swift
 @@ -1,3 +1,4 @@
@@ -707,22 +665,14 @@ index 4d135c4e4eb1f846315654ed9d835a935d120d42..725f2bfcc86fa049faa7cef8758ad94e
  import SwiftUI
  import WidgetKit
  import ExpoModulesCore
-@@ -7,14 +8,29 @@ struct LiveActivityAttributes: ActivityAttributes {
+@@ -7,14 +8,20 @@ struct LiveActivityAttributes: ActivityAttributes {
    // The deep link URL passed to start(). Stored in the static attributes so it is
    // scoped to this activity and survives content updates, unlike ContentState.
    var url: String?
 +  // learnX: when a scheduled activity starts, which decides the one that stays (LiveActivitySuccession).
 +  var startDate: Date?
-+  // learnX: the alert a scheduled activity starts with, for LiveActivitySuccession to show again.
-+  var alert: Alert?
 +  // learnX: the start of the identifiers of the notifications LiveActivitySuccession removes once this has started.
 +  var clearsNotifications: String?
-+
-+  struct Alert: Codable, Hashable {
-+    var title: String
-+    var body: String
-+    var sound: String?
-+  }
  
    public struct ContentState: Codable, Hashable {
      var name: String
@@ -730,15 +680,14 @@ index 4d135c4e4eb1f846315654ed9d835a935d120d42..725f2bfcc86fa049faa7cef8758ad94e
    }
  
 -  init(url: String? = nil) {
-+  init(url: String? = nil, startDate: Date? = nil, alert: Alert? = nil, clearsNotifications: String? = nil) {
++  init(url: String? = nil, startDate: Date? = nil, clearsNotifications: String? = nil) {
      self.url = url
 +    self.startDate = startDate
-+    self.alert = alert
 +    self.clearsNotifications = clearsNotifications
    }
  }
  
-@@ -27,15 +43,10 @@ public struct WidgetLiveActivity: Widget {
+@@ -27,15 +34,10 @@ public struct WidgetLiveActivity: Widget {
  
    public var body: some WidgetConfiguration {
      ActivityConfiguration(for: LiveActivityAttributes.self) { context in
@@ -755,7 +704,7 @@ index 4d135c4e4eb1f846315654ed9d835a935d120d42..725f2bfcc86fa049faa7cef8758ad94e
        if let url = context.attributes.url.flatMap(URL.init(string:)) {
          banner.widgetURL(url)
        } else {
-@@ -61,9 +72,9 @@ public struct WidgetLiveActivity: Widget {
+@@ -61,9 +63,9 @@ public struct WidgetLiveActivity: Widget {
            LiveActivitySectionView(context: context, nodes: nodes, sectionName: "expandedBottom")
          }
        } compactLeading: {
@@ -767,7 +716,7 @@ index 4d135c4e4eb1f846315654ed9d835a935d120d42..725f2bfcc86fa049faa7cef8758ad94e
        } minimal: {
          LiveActivitySectionView(context: context, nodes: nodes, sectionName: "minimal")
        }
-@@ -90,11 +101,36 @@ private struct LiveActivitySectionView: View {
+@@ -90,11 +92,36 @@ private struct LiveActivitySectionView: View {
    }
  }
  
@@ -805,7 +754,7 @@ index 4d135c4e4eb1f846315654ed9d835a935d120d42..725f2bfcc86fa049faa7cef8758ad94e
      if #available(iOS 18.0, *) {
        LiveActivityBanner(context: context, nodes: nodes)
      } else if let node = nodes["banner"] as? [String: Any] {
-@@ -114,3 +150,4 @@ extension WidgetConfiguration {
+@@ -114,3 +141,4 @@ extension WidgetConfiguration {
      }
    }
  }
