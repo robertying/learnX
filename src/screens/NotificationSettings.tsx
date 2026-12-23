@@ -120,9 +120,9 @@ const NotificationSettings: React.FC<Props> = () => {
         {blocked && (
           <FormSection footer={t('notificationsOffCaption')}>
             <FormButton
-              testID="notifications-turn-on"
+              testID="notifications-allow"
               icon="notificationsOff"
-              title={t('turnOnNotifications')}
+              title={t('allowNotifications')}
               onPress={() =>
                 permission === 'denied'
                   ? openSystemSettings('notifications')
@@ -144,12 +144,12 @@ const NotificationSettings: React.FC<Props> = () => {
             {/* Screen Time or device management decides; nothing to open. */}
             {backgroundRefresh === 'off' && (
               <FormButton
-                testID="background-refresh-turn-on"
+                testID="background-refresh-allow"
                 icon="backgroundRefreshOff"
                 title={
                   isAndroid()
                     ? t('allowBackgroundUsage')
-                    : t('turnOnBackgroundRefresh')
+                    : t('allowBackgroundRefresh')
                 }
                 onPress={() => openSystemSettings('backgroundRefresh')}
               />

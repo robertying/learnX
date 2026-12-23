@@ -99,12 +99,12 @@ it('offers exact reminders when Android holds them back', async () => {
 it('says first when something on is blocked, and asks while it can', async () => {
   permission({ permission: 'undetermined' });
   await renderScreen();
-  expect(screen.queryByText(t('turnOnNotifications'))).toBeNull();
+  expect(screen.queryByText(t('allowNotifications'))).toBeNull();
   await screen.unmount();
   setSetting('notifications', { ...getSettings().notifications, files: true });
   await renderScreen();
   expect(screen.getByText(t('notificationsOffCaption'))).toBeTruthy();
-  await userEvent.press(screen.getByText(t('turnOnNotifications')));
+  await userEvent.press(screen.getByText(t('allowNotifications')));
   expect(request).toHaveBeenCalled();
   expect(openSystemSettings).not.toHaveBeenCalled();
 });
@@ -113,7 +113,7 @@ it('opens the system settings once it can no longer ask', async () => {
   permission({ permission: 'denied' });
   setSetting('notifications', { ...getSettings().notifications, files: true });
   await renderScreen();
-  await userEvent.press(screen.getByText(t('turnOnNotifications')));
+  await userEvent.press(screen.getByText(t('allowNotifications')));
   expect(openSystemSettings).toHaveBeenCalledWith('notifications');
   expect(request).not.toHaveBeenCalled();
 });
@@ -275,7 +275,7 @@ describe('background refresh', () => {
     turnOnFiles();
     await renderScreen();
     expect(screen.getByText(t('backgroundRefreshOffCaption'))).toBeTruthy();
-    await userEvent.press(screen.getByText(t('turnOnBackgroundRefresh')));
+    await userEvent.press(screen.getByText(t('allowBackgroundRefresh')));
     expect(openSystemSettings).toHaveBeenCalledWith('backgroundRefresh');
   });
 
@@ -295,7 +295,7 @@ describe('background refresh', () => {
     turnOnFiles();
     await renderScreen();
     expect(screen.getByText(t('backgroundRefreshManagedCaption'))).toBeTruthy();
-    expect(screen.queryByTestId('background-refresh-turn-on')).toBeNull();
+    expect(screen.queryByTestId('background-refresh-allow')).toBeNull();
   });
 
   it.each(['on', 'lowPower', null] as const)(
@@ -304,7 +304,7 @@ describe('background refresh', () => {
       permission({ backgroundRefresh });
       turnOnFiles();
       await renderScreen();
-      expect(screen.queryByTestId('background-refresh-turn-on')).toBeNull();
+      expect(screen.queryByTestId('background-refresh-allow')).toBeNull();
     },
   );
 
@@ -317,15 +317,15 @@ describe('background refresh', () => {
       classReminders: true,
     });
     await renderScreen();
-    expect(screen.queryByTestId('background-refresh-turn-on')).toBeNull();
+    expect(screen.queryByTestId('background-refresh-allow')).toBeNull();
   });
 
   it('waits for notifications to be allowed first', async () => {
     permission({ permission: 'denied', backgroundRefresh: 'off' });
     turnOnFiles();
     await renderScreen();
-    expect(screen.getByTestId('notifications-turn-on')).toBeTruthy();
-    expect(screen.queryByTestId('background-refresh-turn-on')).toBeNull();
+    expect(screen.getByTestId('notifications-allow')).toBeTruthy();
+    expect(screen.queryByTestId('background-refresh-allow')).toBeNull();
   });
 });
 
@@ -335,7 +335,7 @@ describe('New Versions', () => {
     await renderScreen();
     expect(screen.queryByTestId('notifications-appUpdates')).toBeNull();
     // On by default, but not shown: nothing to turn on.
-    expect(screen.queryByTestId('notifications-turn-on')).toBeNull();
+    expect(screen.queryByTestId('notifications-allow')).toBeNull();
   });
 
   it('is on by default where learnX updates itself', async () => {
@@ -345,6 +345,6 @@ describe('New Versions', () => {
     expect(
       screen.getByRole('switch', { name: t('notifyAppUpdates') }),
     ).toBeChecked();
-    expect(screen.getByTestId('notifications-turn-on')).toBeTruthy();
+    expect(screen.getByTestId('notifications-allow')).toBeTruthy();
   });
 });

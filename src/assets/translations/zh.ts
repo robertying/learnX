@@ -112,10 +112,10 @@ const zh: typeof en = {
     '删除失败：请在系统设置中允许learnX访问提醒事项；如已允许，请重启learnX。',
   deleteFailed: '删除失败，请重试。',
   exportSyncedCalendars: '导出已同步的日程（.ics）',
-  turnOnNotifications: '开启通知',
+  allowNotifications: '允许通知',
   notificationsOffCaption:
-    '系统设置中已关闭learnX的通知，下方开启的通知暂时无法显示。',
-  turnOnBackgroundRefresh: '开启后台App刷新',
+    'learnX的通知已在系统设置中关闭，下方开启的通知暂时无法显示。',
+  allowBackgroundRefresh: '允许后台App刷新',
   allowBackgroundUsage: '允许后台使用',
   backgroundRefreshOffCaption:
     '后台App刷新已关闭，learnX未打开时无法检查新内容并发送通知。如果“设置”中learnX的页面没有此项，请先开启“设置 › 通用 › 后台App刷新”。',
@@ -480,7 +480,7 @@ const zh: typeof en = {
   allowExactReminders: '允许准时提醒',
   exactRemindersCaption:
     '设备空闲时，Android可能会推迟提醒。允许learnX设置闹钟和提醒，提醒才能准时送达。',
-  notificationPermissionDenied: '系统设置中已关闭learnX的通知。',
+  notificationPermissionDenied: 'learnX的通知已在系统设置中关闭。',
   notificationArchiveAll: '全部归档',
   notificationRemindLater: '稍后提醒',
   // dayjs formats: text in [] is printed as is

@@ -117,10 +117,10 @@ export default {
     "Couldn't delete. Give learnX access to Reminders in System Settings. If it already has access, restart learnX.",
   deleteFailed: "Couldn't delete. Try again.",
   exportSyncedCalendars: 'Export Synced Events (.ics)',
-  turnOnNotifications: 'Turn On Notifications',
+  allowNotifications: 'Allow Notifications',
   notificationsOffCaption:
-    "Notifications for learnX are turned off in System Settings, so the ones turned on below won't appear.",
-  turnOnBackgroundRefresh: 'Turn On Background App Refresh',
+    "Notifications are off for learnX in System Settings, so the ones turned on below won't appear.",
+  allowBackgroundRefresh: 'Allow Background App Refresh',
   allowBackgroundUsage: 'Allow Background Usage',
   backgroundRefreshOffCaption:
     "Background App Refresh is off for learnX, so it can't check for new content or notify you while it isn't open. If learnX's page in Settings doesn't show it, first turn on Settings › General › Background App Refresh.",
@@ -511,7 +511,7 @@ export default {
   exactRemindersCaption:
     'Android may hold reminders back while your device is idle. Allow alarms and reminders for learnX so they arrive on time.',
   notificationPermissionDenied:
-    'Notifications for learnX are turned off in System Settings.',
+    'Notifications are off for learnX in System Settings.',
   notificationArchiveAll: 'Archive All',
   notificationRemindLater: 'Remind Me Later',
   // dayjs formats: text in [] is printed as is
