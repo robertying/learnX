@@ -1,8 +1,24 @@
 diff --git a/dist/fetch.umd.js b/dist/fetch.umd.js
-index 7a0d852..3640211 100644
+index 7a0d852f2bad0f0322f4c40656b926066dacdfe3..a8b71b1b21b7a0ba7628a8782006dfedad26ad54 100644
 --- a/dist/fetch.umd.js
 +++ b/dist/fetch.umd.js
-@@ -558,7 +558,13 @@
+@@ -202,7 +202,14 @@
+     var match = /charset=([A-Za-z0-9_-]+)/.exec(blob.type);
+     var encoding = match ? match[1] : 'utf-8';
+     reader.readAsText(blob, encoding);
+-    return promise
++    return promise.then(function(text) {
++      if (typeof text === 'string') return text;
++      // React Native on iOS gives no text for bytes that aren't valid in the encoding;
++      // decode them as the Fetch standard does, with U+FFFD for the invalid ones
++      return readBlobAsArrayBuffer(blob).then(function(buffer) {
++        return new TextDecoder().decode(buffer);
++      });
++    });
+   }
+ 
+   function readArrayBufferAsText(buf) {
+@@ -558,7 +565,13 @@
          options.url = 'responseURL' in xhr ? xhr.responseURL : options.headers.get('X-Request-URL');
          var body = 'response' in xhr ? xhr.response : xhr.responseText;
          setTimeout(function() {
@@ -18,10 +34,26 @@ index 7a0d852..3640211 100644
        };
  
 diff --git a/fetch.js b/fetch.js
-index f39a983..149743a 100644
+index f39a983a0e8a6d9b6bdd82bd8832b3e45d88e033..6d42fe8780afcda10167081d33fa2e507a37275d 100644
 --- a/fetch.js
 +++ b/fetch.js
-@@ -552,7 +552,13 @@ export function fetch(input, init) {
+@@ -196,7 +196,14 @@ function readBlobAsText(blob) {
+   var match = /charset=([A-Za-z0-9_-]+)/.exec(blob.type)
+   var encoding = match ? match[1] : 'utf-8'
+   reader.readAsText(blob, encoding)
+-  return promise
++  return promise.then(function(text) {
++    if (typeof text === 'string') return text
++    // React Native on iOS gives no text for bytes that aren't valid in the encoding;
++    // decode them as the Fetch standard does, with U+FFFD for the invalid ones
++    return readBlobAsArrayBuffer(blob).then(function(buffer) {
++      return new TextDecoder().decode(buffer)
++    })
++  })
+ }
+ 
+ function readArrayBufferAsText(buf) {
+@@ -552,7 +559,13 @@ export function fetch(input, init) {
        options.url = 'responseURL' in xhr ? xhr.responseURL : options.headers.get('X-Request-URL')
        var body = 'response' in xhr ? xhr.response : xhr.responseText
        setTimeout(function() {
