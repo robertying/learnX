@@ -496,6 +496,9 @@ export default {
   liveActivityCaption:
     "With Live Activities on, the Lock Screen and Dynamic Island show the class's room and a countdown instead of a notification.",
   allowLiveActivities: 'Allow Live Activities',
+  // While notifications are off too, so none comes instead.
+  liveActivitiesAndNotificationsOffCaption:
+    'Live Activities are off for learnX in System Settings.',
   liveActivitiesOffCaption:
     "Live Activities are off for learnX in System Settings, so you'll get a notification before each class instead.",
   notifySummary: '{count} Updates in {courses} Courses',

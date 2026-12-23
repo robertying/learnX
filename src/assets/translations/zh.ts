@@ -466,6 +466,9 @@ const zh: typeof en = {
   liveActivityCaption:
     '开启实时活动后，锁屏和灵动岛会显示教室和倒计时，不再另发通知。',
   allowLiveActivities: '允许实时活动',
+  // While notifications are off too, so none comes instead.
+  liveActivitiesAndNotificationsOffCaption:
+    'learnX的实时活动已在系统设置中关闭。',
   liveActivitiesOffCaption:
     'learnX的实时活动已在系统设置中关闭，上课前会改用通知提醒你。',
   notifySummary: '{courses}门课程有{count}条更新',

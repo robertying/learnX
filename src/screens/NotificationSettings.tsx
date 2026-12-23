@@ -175,9 +175,11 @@ const NotificationSettings: React.FC<Props> = () => {
             t('notifyClassRemindersCaption'),
             showLiveActivity &&
               t(
-                liveActivityBlocked
-                  ? 'liveActivitiesOffCaption'
-                  : 'liveActivityCaption',
+                !liveActivityBlocked
+                  ? 'liveActivityCaption'
+                  : blocked
+                    ? 'liveActivitiesAndNotificationsOffCaption'
+                    : 'liveActivitiesOffCaption',
               ),
           ]
             .filter(Boolean)

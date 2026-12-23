@@ -208,6 +208,24 @@ it('says when Live Activities are off in the system settings and opens them', as
   expect(screen.queryByTestId('live-activities-allow')).toBeNull();
 });
 
+it('promises no notification instead while those are off too', async () => {
+  jest.spyOn(DeviceInfo, 'hasScheduledLiveActivities').mockReturnValue(true);
+  permission({ permission: 'denied', liveActivities: false });
+  setSetting('notifications', {
+    ...getSettings().notifications,
+    classReminders: true,
+  });
+  await renderScreen();
+  expect(
+    screen.getByText(t('liveActivitiesAndNotificationsOffCaption'), {
+      exact: false,
+    }),
+  ).toBeTruthy();
+  expect(
+    screen.queryByText(t('liveActivitiesOffCaption'), { exact: false }),
+  ).toBeNull();
+});
+
 it('offers exact reminders for class reminders too', async () => {
   permission({ exactAlarms: false });
   setSetting('notifications', {
