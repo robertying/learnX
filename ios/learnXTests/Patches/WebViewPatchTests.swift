@@ -142,4 +142,43 @@ import WebKit
     delegate.webView?(webView, didFail: nil, withError: NSError(domain: "WebKitErrorDomain", code: 102))
     #expect(events().isEmpty)
   }
+
+  @Test func pinchedPageMovesFreely() async throws {
+    let (impl, webView, window) = try await webViewInWindow()
+    defer { impl.removeFromSuperview() }
+    _ = window
+    let scrollView = webView.scrollView
+    scrollView.contentSize = CGSize(width: 400, height: 2000)
+    scrollView.contentOffset = .zero
+    try finishLoading(impl, webView)
+
+    scrollView.delegate?.scrollViewWillBeginZooming?(scrollView, with: nil)
+    scrollView.contentOffset = CGPoint(x: 0, y: -50)
+    #expect(scrollView.contentOffset.y == -50)
+  }
+
+  /// A page can ask again while its last panel is still appearing, when UIKit presents nothing over it.
+  @Test func aPanelOverOneThatIsAppearingAnswersAtOnce() async throws {
+    let (impl, _, window) = try await webViewInWindow()
+    defer { impl.removeFromSuperview() }
+    _ = window
+    let delegate = try #require(impl as? WKUIDelegate)
+
+    var first = false
+    try delegate.webView?(WKWebView(), runJavaScriptAlertPanelWithMessage: "first", initiatedByFrame: frame()) {
+      first = true
+    }
+    let topViewController = NSSelectorFromString("topViewController")
+    let alert = try #require(impl.perform(topViewController)?.takeUnretainedValue() as? UIAlertController)
+    #expect(alert.message == "first")
+    #expect(!first)
+
+    var second: Bool?
+    try delegate.webView?(WKWebView(), runJavaScriptConfirmPanelWithMessage: "second", initiatedByFrame: frame()) {
+      second = $0
+    }
+    #expect(second == false)
+    let presenter = try #require(alert.presentingViewController)
+    await withCheckedContinuation { done in presenter.dismiss(animated: false) { done.resume() } }
+  }
 }

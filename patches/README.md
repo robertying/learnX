@@ -131,7 +131,7 @@ iOS: lets SwiftUI pick an SF Symbol tab icon's variant (filled in the tab bar, o
 
 **Drop when:** Fixed upstream.
 
-**Tested by:** `ios/learnXTests/Patches/BottomTabsPatchTests.swift` (incl. the delegate); the column bars and the sidebar state by `ios/learnXUITests/iOS/SplitViewUITests.swift` (iPad); the Mac toolbar by `ios/learnXUITests/Mac/TabsUITests.swift` (logs out and in); the button identifiers by the Maestro flows (`.maestro/subflows/tab.yaml` after a login)
+**Tested by:** `ios/learnXTests/Patches/BottomTabsPatchTests.swift` (incl. the delegate), `ios/learnXTests/Patches/BottomTabsHostedPatchTests.swift` (a running tab bar, incl. the sidebar state); the column bars and the sidebar state by `ios/learnXUITests/iOS/SplitViewUITests.swift` (iPad); the Mac toolbar by `ios/learnXUITests/Mac/TabsUITests.swift` (logs out and in); the button identifiers by the Maestro flows (`.maestro/subflows/tab.yaml` after a login)
 
 ## `react-native-pager-view`
 
@@ -163,7 +163,7 @@ Mac Catalyst: leaves the pan gesture alone when KVO already subclassed the scrol
 
 **Drop when:** Fixed upstream.
 
-**Tested by:** `patches/__tests__/react-native-screens.test.tsx`, `patches/__tests__/native-stack.test.tsx`, `ios/learnXTests/Patches/ScreensPatchTests.swift`; the bars' place under the tab bar by `ios/learnXUITests/iOS/SplitViewUITests.swift` (in narrow windows on an iPad set to Windowed Apps); the Mac column bars by `ios/learnXUITests/Mac/TabsUITests.swift` and search field by `ios/learnXUITests/Mac/SearchUITests.swift`; Android's Close beside the search field by `.maestro/06-search.yaml`; header items still answering after header updates by the flows' Filter and Search buttons (`.maestro/subflows/filter.yaml`, `search.yaml`)
+**Tested by:** `patches/__tests__/react-native-screens.test.tsx`, `patches/__tests__/native-stack.test.tsx`, `ios/learnXTests/Patches/ScreensPatchTests.swift`, `ios/learnXTests/Patches/ScreensSplitPatchTests.swift`, `android/patch-tests/src/test/java/io/robertying/learnx/patches/ReactNativeScreensPatchTest.kt`; the bars' place under the tab bar by `ios/learnXUITests/iOS/SplitViewUITests.swift` (in narrow windows on an iPad set to Windowed Apps); the Mac column bars by `ios/learnXUITests/Mac/TabsUITests.swift` and search field by `ios/learnXUITests/Mac/SearchUITests.swift`; Android's Close beside the search field by `.maestro/06-search.yaml`; header items still answering after header updates by the flows' Filter and Search buttons (`.maestro/subflows/filter.yaml`, `search.yaml`)
 
 ## `react-native-tab-view`
 
