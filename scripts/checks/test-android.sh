@@ -37,9 +37,7 @@ reports+=("android/app/build/reports/coverage/test/googlePlay/debug/report.xml#i
 # Kotlin. Keep it just under the current total; raise it as coverage grows.
 node scripts/checks/android-coverage.mjs --min=99 "${reports[@]}"
 
-# The same for the native lines the patches add. The ones to
-# react-native-screens only show in the app, so its Maestro flows cover them
-# (patches/README.md) and they count as not covered here.
+# The same for the native lines the patches add.
 echo "Patches"
 node scripts/checks/android-patch-coverage.mjs --min=0 \
   android/patch-tests/build/reports/coverage/patched.xml
