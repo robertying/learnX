@@ -96,12 +96,12 @@ App for Tsinghua University Web Learning, developed with React Native. ⚛️
 - 有新公告、新文件、新作业或出了成绩，第一时间通知你
 - 截止时间变了、开放补交、老师写了评语，也会告诉你
 - 作业截止前、上课前提醒你
-- 实时活动：在锁屏和灵动岛上显示下一节课的教室和倒计时（iPhone 和 iPad，需 iOS 26 或 iPadOS 26 及以上版本）
 - 课表和作业可同步到日历，在 iPhone、iPad 和 Mac 上作业也可同步到提醒事项
 
 ### 更多功能
 
 - 小组件：作业截止、下一节课（iPhone、iPad 和 Android）
+- 实时活动：下一节课（iPhone 和 iPad）
 - 用聚焦搜索查找公告、作业和文件，或直接问 Siri 下一节课是什么（iPhone、iPad 和 Mac）
 - 全局搜索
 - 收藏、归档公告、作业和文件，收藏与网络学堂同步
@@ -173,8 +173,7 @@ learnX brings your Web Learning notices, assignments, and files together, and te
 - **Today:** the day's classes, upcoming deadlines, and new items in every course, and a schedule of the next seven days
 - **Course content:** notices with their attachments, file previews and downloads, assignment details, grading and submission, and offline reading
 - **Notifications and reminders:** new notices, files, assignments, and grades, moved deadlines, late submission windows, and grader comments, deadline and class reminders, and calendar sync (plus Reminders on iPhone, iPad, and Mac)
-- **Live Activities:** the next class's room and a countdown on the Lock Screen and in the Dynamic Island (iPhone and iPad with iOS 26 or iPadOS 26 and later)
-- **More:** widgets (iPhone, iPad, and Android), Spotlight and Siri (iPhone, iPad, and Mac), global search, favorites synced with Web Learning, archiving, hiding courses, switching semesters, and courseX Course Information Sharing
+- **More:** widgets (iPhone, iPad, and Android), Live Activities (iPhone and iPad), Spotlight and Siri (iPhone, iPad, and Mac), global search, favorites synced with Web Learning, archiving, hiding courses, switching semesters, and courseX Course Information Sharing
 
 ### Privacy
 
