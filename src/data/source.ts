@@ -22,6 +22,7 @@ import {
 } from 'data/credentials';
 import { mockSource, getMockTimeScale } from 'data/mockSource';
 import { noteLoginFailure, REMEMBERED } from 'data/loginFailures';
+import { fetchMeasured } from 'data/responseSize';
 import Urls from 'constants/Urls';
 import { getLoginFailure } from 'helpers/errors';
 import { isLearnUrl } from 'helpers/learnUrl';
@@ -415,6 +416,9 @@ export const ensureSession = async () => {
  * expired session included.
  */
 const helper = new Learn2018Helper({
+  // Android holds a whole response in its limited Java heap, more than once
+  // while reading it, so crash reports there say how large they get.
+  fetch: isAndroid() ? fetchMeasured : undefined,
   clearLoginCookies: () => clearLoginCookies(),
   // Android's download client has no cookie jar, so downloads carry the
   // Web Learning cookies in a header; iOS sends them from the shared store.

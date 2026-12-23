@@ -9,6 +9,7 @@ import App from './src/App';
 import './src/helpers/i18n';
 import {
   countLoginFailures,
+  reportLargestResponse,
   installGlobalErrorHandler,
   installRejectionTracker,
   logJsBundle,
@@ -39,6 +40,7 @@ installRejectionTracker();
 logJsBundle();
 // Background launches too: most logins are a background sync's.
 countLoginFailures();
+reportLargestResponse();
 // Before the app renders: an action button can launch the app in the
 // background, where it may never render.
 setUpNotificationActions();
