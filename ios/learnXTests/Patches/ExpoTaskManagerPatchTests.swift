@@ -24,6 +24,18 @@ internal import ExpoTaskManager
     }
   }
 
+  /// Runs `body` as 0 and 1 on two threads. Not `concurrentPerform`, which may run one after the other.
+  private func onTwoThreads(_ body: @escaping @Sendable (Int) -> Void) {
+    let done = DispatchSemaphore(value: 0)
+    for thread in 0...1 {
+      Thread.detachNewThread {
+        body(thread)
+        done.signal()
+      }
+    }
+    for _ in 0...1 { done.wait() }
+  }
+
   private final class Service: EXTaskService, @unchecked Sendable {}
 
   /// Lets another thread finish its task, as JavaScript does, and returns to the service about when it does.
@@ -53,7 +65,7 @@ internal import ExpoTaskManager
     let answers = (0..<100_000).map { _ in Counter() }
     nonisolated(unsafe) let requests = answers.map { answer in EXTaskExecutionRequest { _ in answer.add() } }
     let arrived = Counter()
-    DispatchQueue.concurrentPerform(iterations: 2) { _ in
+    onTwoThreads { _ in
       for (index, request) in requests.enumerated() {
         arrived.add()
         arrived.wait(for: (index + 1) * 2)
@@ -77,7 +89,7 @@ internal import ExpoTaskManager
 
     let runs = 100_000
     let answers = Counter()
-    DispatchQueue.concurrentPerform(iterations: 2) { thread in
+    onTwoThreads { thread in
       for run in 1...runs {
         if thread == 0 {
           service.runTasks(with: EXTaskLaunchReasonBackgroundTask, userInfo: nil) { _ in answers.add() }
