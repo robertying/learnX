@@ -6,7 +6,7 @@ import UIKit
 
 /// What patches/expo-widgets@58.0.34.patch adds to widget layouts on iOS: a `ViewThatFitsView` node (SwiftUI's
 /// ViewThatFits), the extension's locale in a layout's environment, and which scheduled Live Activities a later one
-/// takes over from. Nodes are rendered by their type name, as a widget's layout is, and compared as images with what
+/// takes over from and which notifications one clears. Nodes are rendered by their type name, as a widget's layout is, and compared as images with what
 /// they should show.
 @MainActor
 @Suite struct ExpoWidgetsPatchTests {
@@ -84,5 +84,13 @@ import UIKit
   @Test func anActivityThatReplacesNoneKeepsItsOwnAlert() {
     let activities = [running("a", at: 20), running("b", name: "Other", at: 10), running("c", at: nil)]
     #expect(heldBack(activities, at: 21).isEmpty)
+  }
+
+  @Test func onlyNotificationsOfTheStartedActivityAreCleared() {
+    let delivered = ["class-reminder:a:10:130", "class-reminder:a:100:130", "class-reminder:b:10:130", "other"]
+    #expect(
+      LiveActivitySuccession.cleared(delivered, startingWith: ["class-reminder:a:10:"]) == ["class-reminder:a:10:130"]
+    )
+    #expect(LiveActivitySuccession.cleared(delivered, startingWith: []).isEmpty)
   }
 }

@@ -9,7 +9,10 @@ import type { NotificationSettings } from 'data/types/state';
 import { planClassActivities } from 'helpers/classActivities';
 import { getTargetUrl } from 'helpers/openTarget';
 import type { UpcomingClass } from 'helpers/upNext';
-import { buildClassReminderContent } from 'services/classReminders';
+import {
+  buildClassReminderContent,
+  buildClassReminderPrefix,
+} from 'services/classReminders';
 import { buildClassActivityProps, getClassActivityFactory } from 'widgets';
 import type { ClassActivityProps } from 'widgets/props';
 
@@ -150,6 +153,9 @@ export const syncClassActivities = async (
                   ? { type: 'course', id: upcoming.courseId }
                   : { type: 'today' },
               ),
+              // A reminder that came earlier, during the class before, says
+              // nothing the activity doesn't.
+              clearsNotifications: buildClassReminderPrefix(upcoming),
             }),
           );
         } catch {
