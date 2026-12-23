@@ -106,6 +106,8 @@ export type LoginStackParams = {
   SSO: {
     username: string;
     password: string;
+    /** The device's fingerprint (`data/deviceFingerprint`). */
+    fingerPrint: string;
   };
   MockNetwork: undefined;
 };

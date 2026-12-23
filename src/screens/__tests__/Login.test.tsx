@@ -35,6 +35,9 @@ jest.mock('data/login', () => ({
   login: jest.fn(),
   loginWithOfflineMode: jest.fn(),
 }));
+jest.mock('data/deviceFingerprint', () => ({
+  loadDeviceFingerprint: jest.fn(() => Promise.resolve('device-fp')),
+}));
 jest.mock('data/source', () => ({
   clearLoginCookies: jest.fn(() => Promise.resolve()),
 }));
@@ -157,6 +160,7 @@ describe('Login', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('SSO', {
       username: 'student',
       password: 'secret',
+      fingerPrint: 'device-fp',
     });
   });
 
@@ -174,6 +178,7 @@ describe('Login', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('SSO', {
       username: 'student',
       password: 'secret',
+      fingerPrint: 'device-fp',
     });
   });
 

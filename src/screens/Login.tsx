@@ -21,6 +21,7 @@ import {
 } from 'data/auth';
 import { login, loginWithOfflineMode } from 'data/login';
 import { useCredentials } from 'data/credentials';
+import { loadDeviceFingerprint } from 'data/deviceFingerprint';
 import { clearLoginCookies } from 'data/source';
 import PageColumn from 'constants/PageColumn';
 import Spacing from 'constants/Spacing';
@@ -126,7 +127,7 @@ const Login: React.FC<Props> = ({ navigation }) => {
 
     // The live test account in live E2E runs (services/launchOptions.ts):
     // signs in with a saved device fingerprint instead of opening the SSO
-    // page, which adds a device each time. The server checks the password.
+    // page, which asks for the second factor. The server checks the password.
     const liveLogin = getLiveLogin();
     if (liveLogin && username === liveLogin.username) {
       void login({ username, password, fingerPrint: liveLogin.fingerPrint });
@@ -154,6 +155,7 @@ const Login: React.FC<Props> = ({ navigation }) => {
             navigation.navigate('SSO', {
               username,
               password,
+              fingerPrint: await loadDeviceFingerprint(),
             });
           },
         },

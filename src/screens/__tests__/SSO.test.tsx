@@ -27,9 +27,6 @@ jest.mock('services/crashReporting', () => ({
   logEvent: jest.fn(),
 }));
 jest.mock('components/Toast', () => ({ toast: jest.fn() }));
-jest.mock('helpers/fingerprint', () => ({
-  generateFingerprint: () => 'device-fp',
-}));
 
 const ROAMING =
   'https://learn.tsinghua.edu.cn/f/j_spring_security_thauth_roaming_entry';
@@ -40,7 +37,13 @@ const renderScreen = () =>
     <SSO
       {...buildScreenProps({
         navigation,
-        route: { params: { username: 'u"1', password: 'p\\w' } },
+        route: {
+          params: {
+            username: 'u"1',
+            password: 'p\\w',
+            fingerPrint: 'device-fp',
+          },
+        },
       })}
     />,
   );

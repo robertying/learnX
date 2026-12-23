@@ -18,7 +18,7 @@ To log in, learnX asks for your Tsinghua username and password. When you log in 
 - They are stored in your device's secure storage (Keychain on iOS, iPadOS, and macOS; Keystore-protected storage on Android). They are not included in backups and don't move to other devices.
 - The Windows and Linux app encrypts them with the system's protection for your account (Windows Data Protection; on Linux, your keyring through the Secret Service or KWallet) and keeps them in its data folder on your computer: on Windows in your local profile, which doesn't move to other PCs. On Linux without a keyring it doesn't save them, and you log in each time. A backup of your home folder may include the encrypted copy.
 - They are only sent to Tsinghua's servers (id.tsinghua.edu.cn and learn.tsinghua.edu.cn) to log you in, including when the app refreshes in the background.
-- Logging out deletes them from the device, along with the login cookies for Tsinghua's sites.
+- Logging out deletes the username and password from the device, along with the login cookies for Tsinghua's sites. The device identifier stays, and the next login uses it again, so the same device isn't added as a trusted device twice. Deleting the app removes it, but on iOS, iPadOS, and macOS the Keychain may keep it for when you install the app again.
 
 ## Your course content
 

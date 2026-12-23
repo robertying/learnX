@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Alert, Linking } from 'react-native';
 import type WebView from 'react-native-webview';
 import type { WebViewMessageEvent } from 'react-native-webview';
@@ -10,7 +10,6 @@ import Urls from 'constants/Urls';
 import ScreenWebView from 'components/ScreenWebView';
 import { setSSOInProgress } from 'data/auth';
 import { login } from 'data/login';
-import { generateFingerprint } from 'helpers/fingerprint';
 import { fillSSOScript, buildSSODeviceName } from 'helpers/ssoScript';
 import {
   toHttpsTsinghuaUrl,
@@ -32,11 +31,9 @@ export const TRUSTED_BROWSERS_URL = `${Urls.id}/`;
 type Props = NativeStackScreenProps<LoginStackParams, 'SSO'>;
 
 const SSO: React.FC<Props> = ({ route, navigation }) => {
-  const username = route.params.username;
-  const password = route.params.password;
+  const { username, password, fingerPrint } = route.params;
 
   const webView = useRef<WebView>(null);
-  const [fingerPrint] = useState(generateFingerprint);
   const formData = useRef<{
     username: string;
     password: string;
