@@ -12,8 +12,8 @@
     "start": "node dev.ts"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
-    "electron": "45.7.0",
+    "@playwright/test": "1.66.1",
+    "electron": "45.8.2",
     "electron-builder": "26.18.0"
   },
   "dependencies": {

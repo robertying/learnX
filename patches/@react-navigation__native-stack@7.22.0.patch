@@ -1,8 +1,8 @@
 diff --git a/lib/module/views/useHeaderConfigProps.js b/lib/module/views/useHeaderConfigProps.js
-index 4a073722932880de31f76138f54c29f5ac16a590..8847219eb6b5e51d9b3020ca87972522a60d20c0 100644
+index 11266c3b212b1c4c9bc7aa8996ec524948195d50..3d93c878278ac7512f1a9f69984d2ef26c9864b6 100644
 --- a/lib/module/views/useHeaderConfigProps.js
 +++ b/lib/module/views/useHeaderConfigProps.js
-@@ -157,6 +157,7 @@ export function useHeaderConfigProps({
+@@ -160,6 +160,7 @@ export function useHeaderConfigProps({
    headerBlurEffect,
    headerTintColor,
    headerTitle,
@@ -10,19 +10,19 @@ index 4a073722932880de31f76138f54c29f5ac16a590..8847219eb6b5e51d9b3020ca87972522
    headerTitleAlign,
    headerTitleStyle,
    headerTransparent,
-@@ -368,6 +369,7 @@ export function useHeaderConfigProps({
-     largeTitleFontWeight: largeTitleFontWeight != null ? String(largeTitleFontWeight) : undefined,
-     largeTitleHideShadow: headerLargeTitleShadowVisible === false,
+@@ -382,6 +383,7 @@ export function useHeaderConfigProps({
+     restorationBehavior: headerMinimizeRestoreBehavior,
+     safeAreaAdjustment: headerMinimizeSafeAreaAdjustment,
      title: titleText,
 +    subtitle: headerSubtitle,
      titleColor,
      titleFontFamily,
      titleFontSize,
 diff --git a/lib/typescript/src/types.d.ts b/lib/typescript/src/types.d.ts
-index 0f097c99dda4680576d48c0617112eac39b5832f..21731af22108e16490c79dea6050159c838a7b30 100644
+index 5eee8d24bdd887bad7c80cde81fd299e93154a9c..79db491b040044eaead664c59d6d400e8eecda30 100644
 --- a/lib/typescript/src/types.d.ts
 +++ b/lib/typescript/src/types.d.ts
-@@ -336,6 +336,15 @@ export type NativeStackNavigationOptions = {
+@@ -394,6 +394,15 @@ export type NativeStackNavigationOptions = {
           */
          tintColor?: string;
      }) => React.ReactNode);
@@ -39,10 +39,10 @@ index 0f097c99dda4680576d48c0617112eac39b5832f..21731af22108e16490c79dea6050159c
       * How to align the the header title.
       * Defaults to `left` on platforms other than iOS.
 diff --git a/src/types.tsx b/src/types.tsx
-index 6d882297bcf79dbbf44a86a4819227ce79e511a9..d7f01a8e2ab64c7b8d0956b231510f0cccc5025e 100644
+index 3e0b229fc59b876272f2fda3ef5680ee5a2f458a..4e7f6e9413943b967c5d6057becfab5ed1832e45 100644
 --- a/src/types.tsx
 +++ b/src/types.tsx
-@@ -388,6 +388,15 @@ export type NativeStackNavigationOptions = {
+@@ -453,6 +453,15 @@ export type NativeStackNavigationOptions = {
           */
          tintColor?: string;
        }) => React.ReactNode);
@@ -59,10 +59,10 @@ index 6d882297bcf79dbbf44a86a4819227ce79e511a9..d7f01a8e2ab64c7b8d0956b231510f0c
     * How to align the the header title.
     * Defaults to `left` on platforms other than iOS.
 diff --git a/src/views/useHeaderConfigProps.tsx b/src/views/useHeaderConfigProps.tsx
-index 008ec730f51c1766fae76b7fa1f2f40599c74ab6..7ca0634ea41a63dfaec2cc3cf5c23778e054e808 100644
+index d65cfe54613577e63d7e4313f83bae0ee3ad546a..694c46b075868bb8a1b052c1cbd50abe61c8fa47 100644
 --- a/src/views/useHeaderConfigProps.tsx
 +++ b/src/views/useHeaderConfigProps.tsx
-@@ -230,6 +230,7 @@ export function useHeaderConfigProps({
+@@ -233,6 +233,7 @@ export function useHeaderConfigProps({
    headerBlurEffect,
    headerTintColor,
    headerTitle,
@@ -70,9 +70,9 @@ index 008ec730f51c1766fae76b7fa1f2f40599c74ab6..7ca0634ea41a63dfaec2cc3cf5c23778
    headerTitleAlign,
    headerTitleStyle,
    headerTransparent,
-@@ -536,6 +537,7 @@ export function useHeaderConfigProps({
-       largeTitleFontWeight != null ? String(largeTitleFontWeight) : undefined,
-     largeTitleHideShadow: headerLargeTitleShadowVisible === false,
+@@ -559,6 +560,7 @@ export function useHeaderConfigProps({
+     restorationBehavior: headerMinimizeRestoreBehavior,
+     safeAreaAdjustment: headerMinimizeSafeAreaAdjustment,
      title: titleText,
 +    subtitle: headerSubtitle,
      titleColor,
