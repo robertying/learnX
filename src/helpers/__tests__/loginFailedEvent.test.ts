@@ -11,6 +11,39 @@ it.each([
     { reason: 'UNEXPECTED_ID_RESPONSE', step: 'sso', http_status: 'none' },
   ],
   [
+    {
+      reason: FailReason.UNEXPECTED_ID_RESPONSE,
+      extra: {
+        status: 200,
+        contentType: 'text/html;charset=UTF-8',
+        length: 1234,
+        text: '系统维护中',
+      },
+    },
+    {
+      reason: 'UNEXPECTED_ID_RESPONSE',
+      step: 'sso',
+      http_status: '200',
+      page_type: 'text/html;charset=utf-8',
+      page_length: '1234',
+      page_readable: 'yes',
+    },
+  ],
+  [
+    {
+      reason: FailReason.UNEXPECTED_ID_RESPONSE,
+      extra: { status: 200, length: 5, text: '\uFFFD\uFFFD' },
+    },
+    {
+      reason: 'UNEXPECTED_ID_RESPONSE',
+      step: 'sso',
+      http_status: '200',
+      page_type: 'none',
+      page_length: '5',
+      page_readable: 'no',
+    },
+  ],
+  [
     { reason: FailReason.BAD_CREDENTIAL, extra: '您的用户名或密码不正确' },
     { reason: 'BAD_CREDENTIAL', step: 'sso', http_status: 'none' },
   ],
