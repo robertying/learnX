@@ -34,7 +34,7 @@ import UIKit
     let split = try await SplitHost(columns: 2)
     split.show()
     #expect(split.wrappers.count == 2)
-    #expect(split.wrappers.map(\.topViewController) == split.columnControllers)
+    #expect(split.wrappers.map(\.viewControllers.first) == split.columnControllers)
   }
 
   @Test func columnsAreWrappedAgainOnlyWhenTheyChange() async throws {
@@ -46,7 +46,7 @@ import UIKit
     #expect(split.wrappers.elementsEqual(wrappers, by: ===))
 
     try split.replaceColumn(at: 1)
-    #expect(split.wrappers.map(\.topViewController) == split.columnControllers)
+    #expect(split.wrappers.map(\.viewControllers.first) == split.columnControllers)
     #expect(!split.wrappers.elementsEqual(wrappers, by: ===))
   }
 
@@ -339,7 +339,12 @@ import UIKit
 
   private var controllerIfMade: UISplitViewController? { host.value(forKey: "_controller") as? UISplitViewController }
   var controller: UISplitViewController { controllerIfMade! }
-  var wrappers: [UINavigationController] { controller.viewControllers.compactMap { $0 as? UINavigationController } }
+  /// The navigation controller each column is in. By column, as a collapsed split has them all in one stack.
+  var wrappers: [UINavigationController] {
+    let order: [UISplitViewController.Column] =
+      controller.style == .tripleColumn ? [.primary, .supplementary, .secondary] : [.primary, .secondary]
+    return order.compactMap(wrapper(of:))
+  }
   var columnControllers: [UIViewController] { columns.map { $0.value(forKey: "controller") as! UIViewController } }
 
   func wrapper(of column: UISplitViewController.Column) -> UINavigationController? {
