@@ -19,6 +19,7 @@ import {
   minimumScaleFactor,
   monospacedDigit,
   multilineTextAlignment,
+  offset,
   padding,
   progressViewStyle,
   tint,
@@ -210,6 +211,10 @@ function ClassActivity(
   // its minutes and seconds.
   const limited = !!environment.isDynamicIslandLimitedInWidth;
   const compactWidth = limited ? 28 : 52;
+  // The room and the timer beside it are the same size there, one that fits
+  // without shrinking. iOS draws a timer that may shrink a third of a point
+  // too high, so it's moved down for their digits to line up.
+  const limitedSize = 9;
   const compactPlaces = limited
     ? places.filter(place => place === props.room && place.length <= 6)
     : places;
@@ -261,7 +266,7 @@ function ClassActivity(
             <Text
               key={place}
               modifiers={[
-                font({ size: limited ? 9 : 11, weight: 'semibold' }),
+                font({ size: limited ? limitedSize : 11, weight: 'semibold' }),
                 lineLimit(1),
                 minimumScaleFactor(limited ? 0.65 : 0.8),
               ]}
@@ -295,7 +300,7 @@ function ClassActivity(
         [
           font(
             limited
-              ? { size: 11, weight: 'semibold' }
+              ? { size: before ? limitedSize : 11, weight: 'semibold' }
               : { textStyle: 'subheadline', weight: 'semibold' },
           ),
           foregroundStyle(islandAccent),
@@ -303,6 +308,7 @@ function ClassActivity(
           lineLimit(1),
           minimumScaleFactor(limited ? 0.65 : 0.7),
           frame({ maxWidth: compactWidth }),
+          ...(limited && before ? [offset({ y: 1 / 3 })] : []),
         ],
         !limited,
       )
