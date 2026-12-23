@@ -75,17 +75,18 @@ export const syncClassActivities = async (
   const factory = getClassActivityFactory();
   const enabled =
     settings.classReminders && settings.classLiveActivity && allowed;
+  const now = Date.now();
   const plan = enabled
     ? planClassActivities(classes, {
         offset: settings.classReminderOffset,
         max: MAX_CLASSES_WITH_ACTIVITIES,
+        now,
       }).map(planned => ({
         ...planned,
         props: buildClassActivityProps(planned),
       }))
     : [];
 
-  const now = Date.now();
   let hasRoom = isInForeground();
   // Text in another language or clock format is worth a new activity only
   // while the app is open: in the background, which iOS starts the app in for
@@ -100,7 +101,9 @@ export const syncClassActivities = async (
     if (!props) {
       return false;
     }
-    if (activity.getState() === 'pending') {
+    // iOS can take seconds to start one whose time has come. It counts as
+    // showing by then: the plan leaves it out, and it can't be replaced.
+    if (activity.getState() === 'pending' && props.from > now) {
       const key = toKey(props);
       if (!wanted.has(key) || scheduled.has(key)) {
         return true;
