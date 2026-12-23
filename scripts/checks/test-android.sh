@@ -39,5 +39,5 @@ node scripts/checks/android-coverage.mjs --min=99 "${reports[@]}"
 
 # The same for the native lines the patches add.
 echo "Patches"
-node scripts/checks/android-patch-coverage.mjs --min=54 \
+node scripts/checks/android-patch-coverage.mjs --min=97 \
   android/patch-tests/build/reports/coverage/patched.xml

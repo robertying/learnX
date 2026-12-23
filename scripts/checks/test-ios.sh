@@ -6,6 +6,9 @@
 #
 #   scripts/checks/test-ios.sh <simulator udid> [scheme...]
 #
+# Use an iPad: an iPhone skips the tests of wide layouts (the split view and
+# the sidebar), so its coverage of the patches is below the minimum.
+#
 # DerivedData goes to $DERIVED_DATA (default
 # ~/Library/Developer/Xcode/DerivedData/learnX-tests, which every checkout
 # shares, taking turns: scripts/lib/derived-data.sh), result bundles to
@@ -36,7 +39,7 @@ min=0
 patch_min=0
 if [ ${#schemes[@]} -eq 0 ]; then
   min=88
-  patch_min=0
+  patch_min=80
   for podspec in modules/*/ios/*.podspec; do
     if [ -d "$(dirname "$podspec")/Tests" ]; then
       schemes+=("$(basename "$podspec" .podspec)-Unit-Tests")
