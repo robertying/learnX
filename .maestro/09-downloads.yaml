@@ -39,6 +39,23 @@ name: Download a file, then delete it
     visible:
       id: 'downloads-course-${MOCK_FILE_COURSE_ID}'
     timeout: 10000
+# Open files after downloading, only on Android: on and off again
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow:
+          file: subflows/toggle.yaml
+          env:
+            LIST: downloads
+            ID: downloads-open-after
+            ON: 'true'
+      - runFlow:
+          file: subflows/toggle.yaml
+          env:
+            LIST: downloads
+            ID: downloads-open-after
+            ON: 'false'
 - tapOn:
     id: downloads-export
 - runFlow:
