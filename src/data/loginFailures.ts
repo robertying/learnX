@@ -5,14 +5,21 @@
  */
 export const REMEMBERED = 'remembered answer';
 
-type Listener = (error: unknown, username: string | null | undefined) => void;
+/** Whether a login was just typed and captured by SSO, or the saved one. */
+export type LoginSource = 'new' | 'saved';
+
+type Listener = (
+  error: unknown,
+  username: string | null | undefined,
+  source: LoginSource,
+) => void;
 
 let listener: Listener | undefined;
 
 /**
  * Has `onFailure` told of every failed login the server was asked about,
- * with the account it was for. Reporting lives in `services/crashReporting`,
- * which the data layer doesn't import.
+ * with the account it was for and whether that login was new. Reporting lives
+ * in `services/crashReporting`, which the data layer doesn't import.
  */
 export const watchLoginFailures = (onFailure: Listener) => {
   listener = onFailure;
@@ -25,8 +32,9 @@ export const watchLoginFailures = (onFailure: Listener) => {
 export const noteLoginFailure = (
   error: unknown,
   username: string | null | undefined,
+  source: LoginSource,
 ) => {
   if ((error as { extra?: unknown } | null)?.extra !== REMEMBERED) {
-    listener?.(error, username);
+    listener?.(error, username, source);
   }
 };

@@ -298,33 +298,34 @@ describe('logLoginFailed', () => {
   const error = { reason: FailReason.ERROR_ROAMING, extra: { status: 403 } };
 
   it('sends why and where the login failed, nothing of the account', () => {
-    logLoginFailed(error, '2020000000');
+    logLoginFailed(error, '2020000000', 'saved');
     expect(native.logEvent).toHaveBeenCalledWith('login_failed', {
       reason: 'ERROR_ROAMING',
       step: 'roaming',
       http_status: '403',
+      login: 'saved',
     });
   });
 
   it('is sent for the failed logins the data layer tells of', () => {
     countLoginFailures();
-    noteLoginFailure(error, '2020000000');
+    noteLoginFailure(error, '2020000000', 'new');
     expect(native.logEvent).toHaveBeenCalledWith(
       'login_failed',
-      expect.objectContaining({ reason: 'ERROR_ROAMING' }),
+      expect.objectContaining({ reason: 'ERROR_ROAMING', login: 'new' }),
     );
   });
 
   it('leaves out a login that got no answer, and the mock account', () => {
-    logLoginFailed({ reason: FailReason.NETWORK_ERROR }, '2020000000');
-    logLoginFailed(error, env.DUMMY_USERNAME);
-    logLoginFailed(new Error('bug'), env.DUMMY_USERNAME);
+    logLoginFailed({ reason: FailReason.NETWORK_ERROR }, '2020000000', 'saved');
+    logLoginFailed(error, env.DUMMY_USERNAME, 'saved');
+    logLoginFailed(new Error('bug'), env.DUMMY_USERNAME, 'saved');
     expect(native.logEvent).not.toHaveBeenCalled();
     expect(native.recordError).not.toHaveBeenCalled();
   });
 
   it('reports a failure with no thu-learn-lib reason to Crashlytics too', () => {
-    logLoginFailed(new TypeError('bug'), '2020000000');
+    logLoginFailed(new TypeError('bug'), '2020000000', 'saved');
     expect(native.logEvent).toHaveBeenCalledWith(
       'login_failed',
       expect.objectContaining({ reason: 'UNKNOWN' }),
@@ -337,7 +338,7 @@ describe('logLoginFailed', () => {
   });
 
   it("doesn't report a failure thu-learn-lib gave a reason", () => {
-    logLoginFailed(error, '2020000000');
+    logLoginFailed(error, '2020000000', 'saved');
     expect(native.recordError).not.toHaveBeenCalled();
   });
 });
