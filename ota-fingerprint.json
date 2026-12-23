@@ -1,6 +1,6 @@
 {
   "runtimeVersion": "19.6.0",
-  "ios": "973c8423169cd5cb1570437845836160550ec9bb",
+  "ios": "34e210453d566b32031ad51cce7682e7b539ecfb",
   "android": "6c73771eda3c154734c1ebce29cddabd38b63846",
   "sources": {
     "ios": {
@@ -8,7 +8,7 @@
       "dir ios": "e43742aee106b0c2ecc89e839c87ea685aff9483",
       "dir modules/background/ios": "25d6e379e5d468a86f92c5bc6622300d47751b1d",
       "dir modules/crashlytics/ios": "3d08a00ebe6e4df03369fb680ff61aea87054c65",
-      "dir modules/menubar/ios": "53d63ed718bf193b611c633bacabe5d3e8cc0bbf",
+      "dir modules/menubar/ios": "3fd33559493eceffa6a6182024e38b2f97de5709",
       "dir modules/menus/ios": "d70b6c3a7b666ff16b97d59e6a6dc1e851f50897",
       "dir modules/pdf/ios": "1a8adeff5aa55fd42770e66b2a907ddef1ddbb9f",
       "dir modules/quicklook/ios": "772d10aeb7e37cfc0f009637f03105cd9eadd7e8",

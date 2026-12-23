@@ -9,7 +9,8 @@ import Testing
 @Suite(.serialized) struct MenuBarModuleTests {
   @Test func definesItsFunctions() {
     let functions = MenuBarModule(appContext: AppContext()).definition().functions
-    #expect(Set(functions.keys) == ["showItem", "isActive", "getOpenAtLogin", "setOpenAtLogin"])
+    #expect(
+      Set(functions.keys) == ["showItem", "isActive", "waitForNetwork", "getOpenAtLogin", "setOpenAtLogin"])
   }
 
   @Test func showsTheItemWithTheLabelsFromJS() {
@@ -20,6 +21,11 @@ import Testing
     labels.checkForNewContent = "Check for New Content"
     labels.quit = "Quit learnX"
     MenuBarModule.showItem(labels)
+  }
+
+  @Test(.timeLimit(.minutes(1))) func waitsNoLongerThanUntilThereIsANetwork() async {
+    // The tests' machine has one.
+    await MenuBarModule.waitForNetwork()
   }
 
   #if !targetEnvironment(macCatalyst)
