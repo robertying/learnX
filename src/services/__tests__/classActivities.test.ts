@@ -6,6 +6,7 @@ import {
   MAX_CLASSES_WITH_ACTIVITIES,
   syncClassActivities,
 } from 'services/classActivities';
+import { planClassReminders } from 'services/classReminders';
 import { getClassActivityFactory } from 'widgets';
 import type { ClassActivityProps } from 'widgets/props';
 import { mockLocale } from 'test-utils/locale';
@@ -104,6 +105,22 @@ it('schedules both activities of a class, the first in place of its reminder', a
 it('opens Today for a class without a course', async () => {
   await syncClassActivities([upcoming('a', 60, { courseId: undefined })], on);
   expect(factory.schedule.mock.calls[0][1].url).toBe('learnx://today');
+});
+
+it("clears the class's own reminder, whatever time it was set to", async () => {
+  const [a, b] = [upcoming('a', 60), upcoming('b', 160)];
+  await syncClassActivities([a, b], on);
+  const [reminderA, reminderB] = [15, 130].flatMap(classReminderOffset =>
+    planClassReminders([a, b], {
+      settings: { classReminders: true, classReminderOffset },
+      now: now - 24 * 60 * minute,
+    }).map(({ identifier }) => identifier),
+  );
+  for (const [props, { clearsNotifications }] of factory.schedule.mock.calls) {
+    const isA = props.courseName === a.courseName;
+    expect(reminderA.startsWith(clearsNotifications!)).toBe(isA);
+    expect(reminderB.startsWith(clearsNotifications!)).toBe(!isA);
+  }
 });
 
 it('leaves what is scheduled as it is', async () => {

@@ -38,6 +38,18 @@ export interface PlannedClassReminder {
 }
 
 /**
+ * What the identifiers of a class's reminder start with, whatever the offset
+ * it was scheduled with.
+ */
+export const buildClassReminderPrefix = ({
+  courseId,
+  courseName,
+  location,
+  start,
+}: UpcomingClass) =>
+  `${PREFIX}${encodeURIComponent(`${courseId ?? courseName}:${location}`)}:${start}:`;
+
+/**
  * The reminders to have scheduled: one per class `offset` minutes before it
  * starts, the earliest first, at most `MAX_CLASS_REMINDERS`. Reminders whose
  * time has passed are left out.
@@ -67,9 +79,7 @@ export const planClassReminders = (
     .sort((a, b) => a.start - b.start || a.key.localeCompare(b.key))
     .slice(0, MAX_CLASS_REMINDERS)
     .map(c => ({
-      identifier: `${PREFIX}${encodeURIComponent(
-        `${c.courseId ?? c.courseName}:${c.location}`,
-      )}:${c.start}:${settings.classReminderOffset}${inexact ? ':inexact' : ''}`,
+      identifier: `${buildClassReminderPrefix(c)}${settings.classReminderOffset}${inexact ? ':inexact' : ''}`,
       date: c.start - offset,
       upcoming: c,
     }));

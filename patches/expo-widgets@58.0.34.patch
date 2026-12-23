@@ -191,7 +191,7 @@ index 1ffad5e5a9b07c06e28269c53023d295f80a1396..af8bca5dd886ae7d02ccc5bbaf5553a2
    val nightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
    return if (nightMode == Configuration.UI_MODE_NIGHT_YES) {
 diff --git a/build/Widgets.d.ts b/build/Widgets.d.ts
-index fb37d5dd61d34768907ac397d4a6ddfce675bccb..e951cb8efe17e46381c39154d06df84adb683a09 100644
+index fb37d5dd61d34768907ac397d4a6ddfce675bccb..04ae6bfa92e50c72e225fbf2d115acf07d3eea7b 100644
 --- a/build/Widgets.d.ts
 +++ b/build/Widgets.d.ts
 @@ -63,6 +63,10 @@ export declare class LiveActivity<T extends object = object> {
@@ -205,7 +205,7 @@ index fb37d5dd61d34768907ac397d4a6ddfce675bccb..e951cb8efe17e46381c39154d06df84a
      /**
       * Returns the push token for this Live Activity, used to send push notification updates via APNs.
       * Returns `null` if push notifications are not enabled or the token is not yet available.
-@@ -95,7 +99,22 @@ export declare class LiveActivityFactory<T extends object = object> {
+@@ -95,7 +99,24 @@ export declare class LiveActivityFactory<T extends object = object> {
       * @platform ios
       */
      start(props: T, url?: string, staleDate?: Date): LiveActivity<T>;
@@ -222,6 +222,8 @@ index fb37d5dd61d34768907ac397d4a6ddfce675bccb..e951cb8efe17e46381c39154d06df84a
 +        alert: { title: string; body: string; sound?: string };
 +        url?: string;
 +        staleDate?: Date;
++        /** Once it starts, delivered notifications whose identifier starts with this are removed. */
++        clearsNotifications?: string;
 +    }): LiveActivity<T>;
 +    /**
 +     * learnX: this type's activities, scheduled ones included.
@@ -229,7 +231,7 @@ index fb37d5dd61d34768907ac397d4a6ddfce675bccb..e951cb8efe17e46381c39154d06df84a
       * @platform ios
       */
 diff --git a/build/Widgets.js b/build/Widgets.js
-index cc1efce0ce87337ac55d41a66659048c26698870..078bf734c2059c338a8ef6425e783dc9a7b01660 100644
+index cc1efce0ce87337ac55d41a66659048c26698870..dae063c13fd245e5a517f3b3c2b4654feac7614a 100644
 --- a/build/Widgets.js
 +++ b/build/Widgets.js
 @@ -93,6 +93,13 @@ import ExpoWidgetsModule from './ExpoWidgets';
@@ -246,26 +248,27 @@ index cc1efce0ce87337ac55d41a66659048c26698870..078bf734c2059c338a8ef6425e783dc9
      /**
     * Returns the push token for this Live Activity, used to send push notification updates via APNs.
     * Returns `null` if push notifications are not enabled or the token is not yet available.
-@@ -128,6 +135,17 @@ import ExpoWidgetsModule from './ExpoWidgets';
+@@ -128,6 +135,18 @@ import ExpoWidgetsModule from './ExpoWidgets';
     */ start(props, url, staleDate) {
          return new LiveActivity(this.nativeLiveActivityFactory.start(JSON.stringify(props), url, staleDate?.getTime()));
      }
 +    /** learnX: whether activities can be scheduled now: iOS 26 and later, with Live Activities allowed. */ canSchedule() {
 +        return this.nativeLiveActivityFactory.canSchedule();
 +    }
-+    /** learnX: schedules an activity that starts by itself. */ schedule(props, { startDate, alert, url, staleDate }) {
++    /** learnX: schedules an activity that starts by itself. */ schedule(props, { startDate, alert, url, staleDate, clearsNotifications }) {
 +        return new LiveActivity(this.nativeLiveActivityFactory.schedule(JSON.stringify(props), url, staleDate?.getTime(), {
 +            startDate: startDate.getTime(),
 +            alertTitle: alert.title,
 +            alertBody: alert.body,
-+            alertSound: alert.sound
++            alertSound: alert.sound,
++            clearsNotifications
 +        }));
 +    }
      /**
     * Returns all currently active instances of this Live Activity type.
     * @platform ios
 diff --git a/build/Widgets.types.d.ts b/build/Widgets.types.d.ts
-index 4c474bb2730376c8e182159c096a6031da4864de..a583311b56d61bc264a8af297f88cb4b4e44b1c2 100644
+index 4c474bb2730376c8e182159c096a6031da4864de..df8df00f20973f775f3776251a01c3b91f42fca1 100644
 --- a/build/Widgets.types.d.ts
 +++ b/build/Widgets.types.d.ts
 @@ -132,6 +132,12 @@ export type LiveActivityEnvironment = {
@@ -281,7 +284,7 @@ index 4c474bb2730376c8e182159c096a6031da4864de..a583311b56d61bc264a8af297f88cb4b
  };
  /**
   * @platform ios
-@@ -306,10 +312,19 @@ export declare class NativeWidgetObject extends SharedObject {
+@@ -306,10 +312,20 @@ export declare class NativeWidgetObject extends SharedObject {
  export declare class NativeLiveActivityFactory extends SharedObject {
      constructor(name: string, layout: string);
      start(props?: string, url?: string, staleDate?: number): NativeLiveActivity;
@@ -291,6 +294,7 @@ index 4c474bb2730376c8e182159c096a6031da4864de..a583311b56d61bc264a8af297f88cb4b
 +        alertTitle: string;
 +        alertBody: string;
 +        alertSound?: string;
++        clearsNotifications?: string;
 +    }): NativeLiveActivity;
      getInstances(): NativeLiveActivity[];
  }
@@ -375,7 +379,7 @@ index b80655d974acbdd764b7b476fdc9a56b6aa4dcca..7ba9aa0b7ed277b281b34faa1c67751d
  }
 +#endif
 diff --git a/ios/LiveActivityFactory.swift b/ios/LiveActivityFactory.swift
-index 29e4f1566d188665e301d32bc1ad85640f83e68c..9e2552fcd8eda4bf5f8eb548173decfb66ae9a5b 100644
+index 29e4f1566d188665e301d32bc1ad85640f83e68c..f35957d0e449ea45da0e6015b2e5b9a4bb475b46 100644
 --- a/ios/LiveActivityFactory.swift
 +++ b/ios/LiveActivityFactory.swift
 @@ -1,3 +1,4 @@
@@ -383,7 +387,7 @@ index 29e4f1566d188665e301d32bc1ad85640f83e68c..9e2552fcd8eda4bf5f8eb548173decfb
  import ExpoModulesCore
  import ActivityKit
  
-@@ -36,13 +37,57 @@ final class LiveActivityFactory: SharedObject {
+@@ -36,13 +37,62 @@ final class LiveActivityFactory: SharedObject {
      }
    }
  
@@ -410,7 +414,12 @@ index 29e4f1566d188665e301d32bc1ad85640f83e68c..9e2552fcd8eda4bf5f8eb548173decfb
 +    )
 +    do {
 +      let activity = try Activity.request(
-+        attributes: LiveActivityAttributes(url: url?.absoluteString, startDate: schedule.startDate, alert: alert),
++        attributes: LiveActivityAttributes(
++          url: url?.absoluteString,
++          startDate: schedule.startDate,
++          alert: alert,
++          clearsNotifications: schedule.clearsNotifications
++        ),
 +        content: ActivityContent(
 +          state: LiveActivityAttributes.ContentState(name: name, props: props),
 +          staleDate: staleDate,
@@ -443,20 +452,21 @@ index 29e4f1566d188665e301d32bc1ad85640f83e68c..9e2552fcd8eda4bf5f8eb548173decfb
      let activeIDs = Set(activities.map(\.id))
      instances = instances.filter { activeIDs.contains($0.key) }
  
-@@ -63,3 +108,4 @@ final class LiveActivityFactory: SharedObject {
+@@ -63,3 +113,4 @@ final class LiveActivityFactory: SharedObject {
      instances.removeAll()
    }
  }
 +#endif
 diff --git a/ios/LiveActivitySuccession.swift b/ios/LiveActivitySuccession.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..7cf8c6f22fc382fe5ff9aba0e13d9d30db69b7db
+index 0000000000000000000000000000000000000000..73357d4a392458416aa26417342f2c7b3a648742
 --- /dev/null
 +++ b/ios/LiveActivitySuccession.swift
-@@ -0,0 +1,109 @@
+@@ -0,0 +1,130 @@
 +#if !targetEnvironment(macCatalyst)
 +import ActivityKit
 +import Foundation
++import UserNotifications
 +
 +// learnX: when a scheduled Live Activity starts, ends the ones of the same name that started before it. iOS has no way
 +// to end or replace an activity at a set time, but it launches (or resumes) the app in the background when a scheduled
@@ -466,6 +476,8 @@ index 0000000000000000000000000000000000000000..7cf8c6f22fc382fe5ff9aba0e13d9d30
 +// While the one before it still holds the Dynamic Island, iOS keeps the alert of the one that starts until its next
 +// redraw, which may be when it goes stale. So the alert is sent again once the island is free. On a locked device the
 +// alert isn't held, and would come twice.
++//
++// It also removes the delivered notifications that the one that starts makes out of date (`clearsNotifications`).
 +public enum LiveActivitySuccession {
 +  struct Running: Equatable {
 +    let id: String
@@ -525,6 +537,24 @@ index 0000000000000000000000000000000000000000..7cf8c6f22fc382fe5ff9aba0e13d9d30
 +      }
 +      await activity.update(activity.content, alertConfiguration: alert.configuration)
 +    }
++    await clearNotifications(startingWith: activities.compactMap(\.attributes.clearsNotifications))
++  }
++
++  private static func clearNotifications(startingWith prefixes: [String]) async {
++    guard !prefixes.isEmpty else {
++      return
++    }
++    let center = UNUserNotificationCenter.current()
++    let delivered = await center.deliveredNotifications().map(\.request.identifier)
++    let cleared = Self.cleared(delivered, startingWith: prefixes)
++    if !cleared.isEmpty {
++      center.removeDeliveredNotifications(withIdentifiers: cleared)
++    }
++  }
++
++  /// The identifiers that start with one of `prefixes`.
++  static func cleared(_ identifiers: [String], startingWith prefixes: [String]) -> [String] {
++    identifiers.filter { identifier in prefixes.contains { identifier.hasPrefix($0) } }
 +  }
 +
 +  /// The ids of the scheduled activities that a later one of the same name has taken over from.
@@ -669,7 +699,7 @@ index 0000000000000000000000000000000000000000..3c9a494368066699ba7dbaf1c77dc58f
 +  }
 +}
 diff --git a/ios/Widgets/WidgetLiveActivity.swift b/ios/Widgets/WidgetLiveActivity.swift
-index 4d135c4e4eb1f846315654ed9d835a935d120d42..21a6a8c3f18a52506cdb3523f587b9bab643e91b 100644
+index 4d135c4e4eb1f846315654ed9d835a935d120d42..725f2bfcc86fa049faa7cef8758ad94e41dd2179 100644
 --- a/ios/Widgets/WidgetLiveActivity.swift
 +++ b/ios/Widgets/WidgetLiveActivity.swift
 @@ -1,3 +1,4 @@
@@ -677,7 +707,7 @@ index 4d135c4e4eb1f846315654ed9d835a935d120d42..21a6a8c3f18a52506cdb3523f587b9ba
  import SwiftUI
  import WidgetKit
  import ExpoModulesCore
-@@ -7,14 +8,26 @@ struct LiveActivityAttributes: ActivityAttributes {
+@@ -7,14 +8,29 @@ struct LiveActivityAttributes: ActivityAttributes {
    // The deep link URL passed to start(). Stored in the static attributes so it is
    // scoped to this activity and survives content updates, unlike ContentState.
    var url: String?
@@ -685,6 +715,8 @@ index 4d135c4e4eb1f846315654ed9d835a935d120d42..21a6a8c3f18a52506cdb3523f587b9ba
 +  var startDate: Date?
 +  // learnX: the alert a scheduled activity starts with, for LiveActivitySuccession to show again.
 +  var alert: Alert?
++  // learnX: the start of the identifiers of the notifications LiveActivitySuccession removes once this has started.
++  var clearsNotifications: String?
 +
 +  struct Alert: Codable, Hashable {
 +    var title: String
@@ -698,14 +730,15 @@ index 4d135c4e4eb1f846315654ed9d835a935d120d42..21a6a8c3f18a52506cdb3523f587b9ba
    }
  
 -  init(url: String? = nil) {
-+  init(url: String? = nil, startDate: Date? = nil, alert: Alert? = nil) {
++  init(url: String? = nil, startDate: Date? = nil, alert: Alert? = nil, clearsNotifications: String? = nil) {
      self.url = url
 +    self.startDate = startDate
 +    self.alert = alert
++    self.clearsNotifications = clearsNotifications
    }
  }
  
-@@ -27,15 +40,10 @@ public struct WidgetLiveActivity: Widget {
+@@ -27,15 +43,10 @@ public struct WidgetLiveActivity: Widget {
  
    public var body: some WidgetConfiguration {
      ActivityConfiguration(for: LiveActivityAttributes.self) { context in
@@ -722,7 +755,7 @@ index 4d135c4e4eb1f846315654ed9d835a935d120d42..21a6a8c3f18a52506cdb3523f587b9ba
        if let url = context.attributes.url.flatMap(URL.init(string:)) {
          banner.widgetURL(url)
        } else {
-@@ -61,9 +69,9 @@ public struct WidgetLiveActivity: Widget {
+@@ -61,9 +72,9 @@ public struct WidgetLiveActivity: Widget {
            LiveActivitySectionView(context: context, nodes: nodes, sectionName: "expandedBottom")
          }
        } compactLeading: {
@@ -734,7 +767,7 @@ index 4d135c4e4eb1f846315654ed9d835a935d120d42..21a6a8c3f18a52506cdb3523f587b9ba
        } minimal: {
          LiveActivitySectionView(context: context, nodes: nodes, sectionName: "minimal")
        }
-@@ -90,11 +98,36 @@ private struct LiveActivitySectionView: View {
+@@ -90,11 +101,36 @@ private struct LiveActivitySectionView: View {
    }
  }
  
@@ -772,7 +805,7 @@ index 4d135c4e4eb1f846315654ed9d835a935d120d42..21a6a8c3f18a52506cdb3523f587b9ba
      if #available(iOS 18.0, *) {
        LiveActivityBanner(context: context, nodes: nodes)
      } else if let node = nodes["banner"] as? [String: Any] {
-@@ -114,3 +147,4 @@ extension WidgetConfiguration {
+@@ -114,3 +150,4 @@ extension WidgetConfiguration {
      }
    }
  }
@@ -844,10 +877,10 @@ index 285136b3774e531b35c1a3e832506f93f61654be..485d88ba9e16e87487af4ea5ac063050
  
    private var pushNotificationsEnabled: Bool {
 diff --git a/ios/WidgetsRecords.swift b/ios/WidgetsRecords.swift
-index f1e1fee9ca6d2d96b041bb5e0f940bdfc817962b..31f3564f8b4a6717e437b3cad704376d6614f7ba 100644
+index f1e1fee9ca6d2d96b041bb5e0f940bdfc817962b..6146eb49a5fd8014cd909d95682706fbf0f3804a 100644
 --- a/ios/WidgetsRecords.swift
 +++ b/ios/WidgetsRecords.swift
-@@ -23,6 +23,16 @@ struct WidgetConfigurationOptionRecord: Record {
+@@ -23,6 +23,18 @@ struct WidgetConfigurationOptionRecord: Record {
    }
  }
  
@@ -859,12 +892,14 @@ index f1e1fee9ca6d2d96b041bb5e0f940bdfc817962b..31f3564f8b4a6717e437b3cad704376d
 +  @Field var alertBody: String = ""
 +  // A sound file in the app's bundle; the default sound when unset.
 +  @Field var alertSound: String?
++  // Delivered notifications whose identifier starts with this are removed once it starts.
++  @Field var clearsNotifications: String?
 +}
 +
  internal enum LiveActivityDismissalPolicy: String, Enumerable {
    case `default`
    case immediate
-@@ -36,3 +46,4 @@ internal enum LiveActivityDismissalPolicy: String, Enumerable {
+@@ -36,3 +48,4 @@ internal enum LiveActivityDismissalPolicy: String, Enumerable {
      }
    }
  }
