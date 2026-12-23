@@ -1,4 +1,5 @@
 import ExpoModulesCore
+import Network
 import UIKit
 
 /// The labels of the menu bar item's menu, from JS in the app's language.
@@ -20,6 +21,7 @@ public final class MenuBarModule: Module {
 
     AsyncFunction("showItem", Self.showItem).runOnQueue(.main)
     AsyncFunction("isActive", Self.isActive).runOnQueue(.main)
+    AsyncFunction("waitForNetwork", Self.waitForNetwork)
     AsyncFunction("getOpenAtLogin", Self.getOpenAtLogin).runOnQueue(.main)
     AsyncFunction("setOpenAtLogin", Self.setOpenAtLogin).runOnQueue(.main)
   }
@@ -35,6 +37,13 @@ public final class MenuBarModule: Module {
   static func isActive() -> Bool? {
     MainActor.assumeIsolated {
       MenuBar.isActive
+    }
+  }
+
+  /// Returns once the system has a network connection, or when the task is cancelled.
+  static func waitForNetwork() async {
+    for await path in NWPathMonitor() where path.status == .satisfied {
+      return
     }
   }
 

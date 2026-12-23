@@ -428,7 +428,7 @@ const SYNC_INTERVAL_MINUTES = 15;
 export const MAC_SYNC_BUDGET_MS = 60_000;
 
 /** The sync under way, which a run that comes meanwhile waits for. */
-let currentSync: Promise<SyncResult> | null = null;
+let currentSync: Promise<SyncResult['status']> | null = null;
 
 /**
  * Syncs, notifies about what's new and checks for a new version and an
@@ -455,7 +455,7 @@ const runSync = (options: { trigger: SyncTrigger; budget?: number }) => {
       }
     }
     await updateChecked;
-    return result;
+    return result.status;
   })().finally(() => {
     currentSync = null;
   });
@@ -468,8 +468,7 @@ const runSync = (options: { trigger: SyncTrigger; budget?: number }) => {
 // The Electron app's stand-in runs the task on a timer of its own, as the
 // Mac's menu bar does, rather than when the system chooses.
 TaskManager.defineTask(FETCH_ALL_CONTENT_TASK, async () =>
-  (await runSync({ trigger: isElectron() ? 'timer' : 'system' })).status ===
-  'failed'
+  (await runSync({ trigger: isElectron() ? 'timer' : 'system' })) === 'failed'
     ? BackgroundTask.BackgroundTaskResult.Failed
     : BackgroundTask.BackgroundTaskResult.Success,
 );
@@ -482,31 +481,20 @@ let macTimer: ReturnType<typeof setInterval> | null = null;
  */
 export const MAC_LAUNCH_SYNC_DELAY_MS = 60_000;
 
-/**
- * How long after a sync that didn't reach the server the Mac tries once more.
- * A timer that came due while the Mac slept fires as it wakes, when the
- * network may not be up yet.
- */
-export const MAC_RETRY_DELAY_MS = 60_000;
-
-let macRetry: ReturnType<typeof setTimeout> | undefined;
+let macSync: Promise<unknown> | null = null;
 
 /**
- * Syncs on the Mac, and once more a little later if the server couldn't be
- * reached, rather than leave it to the timer's next run.
+ * Syncs on the Mac once it has a network connection, unless a sync already
+ * waits for one. A timer that came due while the Mac slept fires as it wakes,
+ * when the network may not be up yet, and the run would only fail.
  */
-const syncOnMac = async ({ retry = true }: { retry?: boolean } = {}) => {
-  clearTimeout(macRetry);
-  const result = await runSync({
-    trigger: 'timer',
-    budget: MAC_SYNC_BUDGET_MS,
+const syncOnMac = () => {
+  macSync ??= (async () => {
+    await MenuBar?.waitForNetwork();
+    await runSync({ trigger: 'timer', budget: MAC_SYNC_BUDGET_MS });
+  })().finally(() => {
+    macSync = null;
   });
-  if (retry && result.status === 'skipped' && result.reason === 'offline') {
-    clearTimeout(macRetry);
-    macRetry = setTimeout(() => {
-      void syncOnMac({ retry: false });
-    }, MAC_RETRY_DELAY_MS);
-  }
 };
 
 /**
@@ -525,17 +513,17 @@ export const runInMenuBar = () => {
     return;
   }
   macTimer = setInterval(() => {
-    void syncOnMac();
+    syncOnMac();
   }, SYNC_INTERVAL_MINUTES * 60_000);
   // A window fetches what it shows as it opens; started without one, learnX
   // would otherwise first check 15 minutes after login.
   setTimeout(() => {
     if (!hasOpenWindow()) {
-      void syncOnMac();
+      syncOnMac();
     }
   }, MAC_LAUNCH_SYNC_DELAY_MS);
   MenuBar?.addListener('onCheckForNewContent', () => {
-    void syncOnMac();
+    syncOnMac();
   });
   MenuBar?.showItem({
     open: t('trayOpen'),
