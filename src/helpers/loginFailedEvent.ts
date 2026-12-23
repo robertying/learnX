@@ -59,6 +59,9 @@ const REASON_NAMES = new Map<string, string>(
   Object.entries(FailReason).map(([name, reason]) => [reason, name]),
 );
 
+/** The longest value Analytics takes for an event's parameter. */
+const MAX_VALUE_LENGTH = 100;
+
 /** The HTTP status thu-learn-lib puts in a login error's `extra`, if any. */
 const getHttpStatus = (err: unknown) => {
   const extra = (err as Partial<ApiError> | null)?.extra as
@@ -69,17 +72,46 @@ const getHttpStatus = (err: unknown) => {
   return typeof status === 'number' ? String(status) : 'none';
 };
 
+/** What the event tells of a page the login doesn't recognize. */
+type PageFacts = Record<'page_type' | 'page_length' | 'page_readable', string>;
+
+/**
+ * The type, length and readability of the page behind
+ * `UNEXPECTED_ID_RESPONSE`, which tell one page from another without its
+ * text. A page isn't readable when it has bytes its encoding doesn't allow,
+ * decoded as U+FFFD.
+ */
+const getPageFacts = (err: unknown): PageFacts | null => {
+  const extra = (err as Partial<ApiError>).extra as
+    | { contentType?: unknown; length?: unknown; text?: unknown }
+    | null
+    | undefined;
+  if (typeof extra?.length !== 'number' || typeof extra.text !== 'string') {
+    return null;
+  }
+  return {
+    page_type:
+      typeof extra.contentType === 'string'
+        ? extra.contentType.toLowerCase().slice(0, MAX_VALUE_LENGTH)
+        : 'none',
+    page_length: String(extra.length),
+    page_readable: extra.text.includes('\uFFFD') ? 'no' : 'yes',
+  };
+};
+
 /**
  * The `login_failed` Analytics event for a failed login: which `FailReason`
  * (by its name), the step it belongs to, and the HTTP status when the error
  * carries one, so a change on the school's servers shows as a rise in one of
- * them. Nothing of what the server answered and nothing of the account. Null
+ * them, and for a page the login doesn't recognize, its `PageFacts`. Nothing of what the server answered and nothing of the account. Null
  * for what says nothing about the servers: no connection, or no login to
  * send.
  */
 export const buildLoginFailedEvent = (
   err: unknown,
-): Record<'reason' | 'step' | 'http_status', string> | null => {
+):
+  | (Record<'reason' | 'step' | 'http_status', string> & Partial<PageFacts>)
+  | null => {
   const reason = getApiReason(err);
   if (
     reason === FailReason.NO_CREDENTIAL ||
@@ -91,5 +123,6 @@ export const buildLoginFailedEvent = (
     reason: (reason && REASON_NAMES.get(reason)) ?? 'UNKNOWN',
     step: getStep(err, reason),
     http_status: getHttpStatus(err),
+    ...(reason === FailReason.UNEXPECTED_ID_RESPONSE && getPageFacts(err)),
   };
 };
