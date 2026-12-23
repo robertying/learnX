@@ -6,7 +6,7 @@ To change one: `pnpm patch <pkg>@<version>`, edit the folder it prints, then `pn
 
 Before bumping a patched package, check whether the new release fixes the issue upstream; drop the patch if so.
 
-Each patch has tests of what it changes, listed under "Tested by": Jest (`patches/__tests__`, the JS), hosted unit tests (`ios/learnXTests/Patches`) and Robolectric (`android/patch-tests`, run by `scripts/checks/test-android.sh`) for native code, and the E2E flows for what only shows in the running app. A change to a patch comes with a test that fails without it. `scripts/__tests__/patches.test.ts` checks that every patch has a section here and that the tests it names exist.
+Each patch has tests of what it changes, listed under "Tested by": Jest (`patches/__tests__`, the JS), hosted unit tests (`ios/learnXTests/Patches`) and Robolectric (`android/patch-tests`, run by `scripts/checks/test-android.sh`) for native code, and the E2E flows for what only shows in the running app. A change to a patch comes with a test that fails without it. `scripts/checks/test-ios.sh` and `scripts/checks/test-android.sh` print how many of the native lines the patches add the unit tests run, name the ones they don't, and fail below a minimum: a line on that list needs a unit test, or a flow or UI test named under "Tested by". `scripts/__tests__/patches.test.ts` checks that every patch has a section here and that the tests it names exist.
 
 ## `@expo/ui`
 

@@ -1,8 +1,8 @@
 #!/bin/bash
-# Run the native iOS tests on a simulator and print the line coverage of
-# learnX's own Swift: each local module's tests (modules/*/ios/Tests, CocoaPods
-# test specs, hosted in an app CocoaPods makes) and the app's (ios/learnXTests,
-# hosted in learnX).
+# Run the native iOS tests on a simulator: each local module's (modules/*/ios/Tests,
+# CocoaPods test specs, hosted in an app CocoaPods makes) and the app's, which
+# test the patches too (ios/learnXTests, hosted in learnX). Prints the line
+# coverage of learnX's own Swift and of the native lines the patches add.
 #
 #   scripts/checks/test-ios.sh <simulator udid> [scheme...]
 #
@@ -29,11 +29,14 @@ derived="$(derived_real_path "${DERIVED_DATA:-$HOME/Library/Developer/Xcode/Deri
 results="$derived/results"
 
 schemes=("$@")
-# The line coverage a run of every scheme must reach (below); keep it just
-# under the current total, and raise it as coverage grows.
+# The line coverage a run of every scheme must reach (below), of learnX's own
+# code and of the patches'; keep them just under the current totals, and raise
+# them as coverage grows.
 min=0
+patch_min=0
 if [ ${#schemes[@]} -eq 0 ]; then
   min=88
+  patch_min=0
   for podspec in modules/*/ios/*.podspec; do
     if [ -d "$(dirname "$podspec")/Tests" ]; then
       schemes+=("$(basename "$podspec" .podspec)-Unit-Tests")
@@ -71,6 +74,12 @@ run_tests() {
   for result in "$results"/*.xcresult; do
     xcrun xccov view --report --json "$result" 2>/dev/null || true
   done | node scripts/checks/native-coverage.mjs --min="$min" "$PWD" || failed+=(coverage)
+
+  # Coverage of the native lines the patches in patches/ add, failing below
+  # `patch_min`. Some only run in the app itself: the Maestro flows and the UI
+  # tests cover those (patches/README.md).
+  echo "▸ Patches"
+  node scripts/checks/ios-patch-coverage.mjs --min="$patch_min" "$results"/*.xcresult || failed+=("patch coverage")
 }
 with_derived_lock "$derived" run_tests
 

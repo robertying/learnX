@@ -1,3 +1,5 @@
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
+
 // Tests of what the patches in patches/ change in libraries' Android code
 // (src/test: JUnit, Robolectric, MockK; scripts/checks/test-android.sh runs them).
 // Nothing links this project: it only has tests, against the patched
@@ -46,4 +48,27 @@ dependencies {
   testImplementation 'androidx.compose.material3:material3-android:1.5.0'
   testImplementation 'androidx.compose.ui:ui-test-junit4:1.13.1'
   testImplementation 'androidx.compose.ui:ui-test-manifest:1.13.1'
+}
+
+// JaCoCo's report of the patched libraries, from which
+// scripts/checks/android-patch-coverage.mjs takes the lines the patches add.
+// The Android Gradle plugin's own report covers only this project's classes.
+tasks.register("createPatchedCoverageReport", JacocoReport) {
+  def unitTests = tasks.named("testDebugUnitTest")
+  dependsOn(unitTests)
+  executionData(files { unitTests.get().extensions.getByType(JacocoTaskExtension).destinationFile })
+  // The jars the tests ran, since JaCoCo matches classes by their bytes.
+  classDirectories.from(files {
+    configurations.debugUnitTestRuntimeClasspath.incoming.artifactView {
+      componentFilter { it instanceof ProjectComponentIdentifier }
+      attributes {
+        attribute(Attribute.of("artifactType", String), "android-classes-jar")
+      }
+    }.files
+  })
+  reports {
+    xml.required = true
+    xml.outputLocation = layout.buildDirectory.file("reports/coverage/patched.xml")
+    html.required = false
+  }
 }
