@@ -10,6 +10,7 @@ import {
 import {
   accessibilityElement,
   accessibilityLabel,
+  background,
   fixedSize,
   font,
   foregroundStyle,
@@ -179,6 +180,11 @@ function ClassActivity(
       spacing={small ? 0 : 2}
       modifiers={[
         padding({ horizontal: small ? 12 : 16, vertical: small ? 6 : 14 }),
+        // iOS draws the text for a dark card on the Always-On display, but
+        // keeps a white card white, as over a light wallpaper.
+        ...(!small && environment.colorScheme === 'dark'
+          ? [background('#000000')]
+          : []),
         accessibilityElement('combine'),
       ]}
     >
