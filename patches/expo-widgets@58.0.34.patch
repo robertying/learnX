@@ -457,10 +457,10 @@ index 29e4f1566d188665e301d32bc1ad85640f83e68c..a9b1fb3aedb18948eacdd9470a88e1e8
 +#endif
 diff --git a/ios/LiveActivitySuccession.swift b/ios/LiveActivitySuccession.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..b4f7a5d00a9449377a0879b422011f794c75ded7
+index 0000000000000000000000000000000000000000..dea929e5428594cbd4d92e2122f809ac0f2b6125
 --- /dev/null
 +++ b/ios/LiveActivitySuccession.swift
-@@ -0,0 +1,90 @@
+@@ -0,0 +1,94 @@
 +#if !targetEnvironment(macCatalyst)
 +import ActivityKit
 +import Foundation
@@ -470,6 +470,10 @@ index 0000000000000000000000000000000000000000..b4f7a5d00a9449377a0879b422011f79
 +// to end or replace an activity at a set time, but it launches (or resumes) the app in the background when a scheduled
 +// one starts, which is when this runs. Native, since JS starts too late in such a launch, and hears nothing when a
 +// suspended app resumes.
++//
++// The alert of the one that starts is left to iOS, which decides how long it opens the Dynamic Island for. Another alert
++// from here would close the island. In the simulator, unlike on an iPhone, the island doesn't open while the one before
++// still holds it, but only at the next redraw, when the one that started goes stale.
 +//
 +// It also removes the delivered notifications that the one that starts makes out of date (`clearsNotifications`).
 +public enum LiveActivitySuccession {
