@@ -59,6 +59,15 @@ it('goes straight to the next class when there is no time between', () => {
   ]);
 });
 
+it('has one before a class only from two minutes ahead on', () => {
+  const phases = (startsIn: number) =>
+    plan([upcoming('a', 60), upcoming('b', startsIn)])
+      .filter(([key]) => key === 'b')
+      .map(([, phase]) => phase);
+  expect(phases(157)).toEqual(['before', 'during']);
+  expect(phases(156)).toEqual(['during']);
+});
+
 it('starts with the reminder hours ahead, up to the eight iOS shows one for', () => {
   expect(plan([upcoming('a', 600)], 180)).toEqual([
     ['a', 'before', 420, 600, true],

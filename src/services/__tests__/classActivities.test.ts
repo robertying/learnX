@@ -3,11 +3,12 @@ import DeviceInfo from 'constants/DeviceInfo';
 import type { UpcomingClass } from 'helpers/upNext';
 import {
   cancelClassActivities,
+  getLiveActivityPermission,
   MAX_CLASSES_WITH_ACTIVITIES,
   syncClassActivities,
 } from 'services/classActivities';
 import { planClassReminders } from 'services/classReminders';
-import { getClassActivityFactory } from 'widgets';
+import classActivity from 'widgets/ClassActivity';
 import type { ClassActivityProps } from 'widgets/props';
 import { mockLocale } from 'test-utils/locale';
 
@@ -34,7 +35,7 @@ const on = {
   classLiveActivity: true,
 };
 
-const factory = jest.mocked(getClassActivityFactory());
+const factory = jest.mocked(classActivity);
 
 /** What the system holds, as `schedule` adds to it and `end` takes away. */
 let held: {
@@ -60,6 +61,10 @@ beforeEach(() => {
       getProps: () => item.props,
       getState: () => item.state,
       end: async () => {
+        // iOS takes a moment, and holds the activity's place until then.
+        for (let turn = 0; turn < 20; turn += 1) {
+          await Promise.resolve();
+        }
         held = held.filter(other => other !== item);
       },
     }) as never;
@@ -312,6 +317,20 @@ it.each([
   },
 );
 
+it('still gives reminders when one is gone before it can be ended', async () => {
+  await syncClassActivities([upcoming('a', 60), upcoming('b', 300)], on);
+  const [gone] = factory.getInstances();
+  gone.end = () => Promise.reject(new Error('Live Activity not found'));
+  factory.getInstances.mockReturnValueOnce([
+    gone,
+    ...factory.getInstances().slice(1),
+  ]);
+  // The class of the one that's gone is no longer there.
+  expect(await syncClassActivities([upcoming('b', 300)], on)).toEqual(
+    new Set(['b']),
+  );
+});
+
 it('ends one showing whose class moved', async () => {
   await syncClassActivities([upcoming('a', 60)], on);
   held[0].state = 'active';
@@ -352,6 +371,14 @@ it('ends them all when logging out', async () => {
   await syncClassActivities([upcoming('a', 60)], on);
   await cancelClassActivities();
   expect(list()).toEqual([]);
+});
+
+it('tells whether the system allows them, or null where it has none', () => {
+  expect(getLiveActivityPermission()).toBe(true);
+  factory.canSchedule.mockReturnValue(false);
+  expect(getLiveActivityPermission()).toBe(false);
+  jest.spyOn(DeviceInfo, 'hasScheduledLiveActivities').mockReturnValue(false);
+  expect(getLiveActivityPermission()).toBeNull();
 });
 
 it('does nothing before iOS 26 and on Mac', async () => {

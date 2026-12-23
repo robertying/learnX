@@ -4,7 +4,6 @@
 // a class without one keeps its reminder (`services/classReminders`).
 import { AppState } from 'react-native';
 import type { LiveActivity } from 'expo-widgets';
-import DeviceInfo from 'constants/DeviceInfo';
 import type { NotificationSettings } from 'data/types/state';
 import { planClassActivities } from 'helpers/classActivities';
 import { getTargetUrl } from 'helpers/openTarget';
@@ -28,17 +27,20 @@ export const MAX_CLASSES_WITH_ACTIVITIES = 8;
  */
 const SILENCE = 'silence.wav';
 
+/**
+ * Ends the activities. One that's gone by then rejects, as when a later one
+ * has just replaced it or the user swiped it away: nothing is left to end, and
+ * the reminders synced next mustn't be held up.
+ */
 const end = (activities: LiveActivity<ClassActivityProps>[]) =>
-  Promise.all(activities.map(activity => activity.end('immediate')));
+  Promise.allSettled(activities.map(activity => activity.end('immediate')));
 
 /**
  * Whether the system lets learnX show Live Activities (its page in Settings
  * has a switch for them); null where they can't be scheduled at all.
  */
 export const getLiveActivityPermission = (): boolean | null =>
-  DeviceInfo.hasScheduledLiveActivities()
-    ? getClassActivityFactory().canSchedule()
-    : null;
+  getClassActivityFactory()?.canSchedule() ?? null;
 
 /** Inactive counts too: on the way out of the app. */
 const isInForeground = () =>
@@ -68,13 +70,14 @@ export const syncClassActivities = async (
   >,
 ): Promise<Set<string>> => {
   const reminded = new Set<string>();
-  const allowed = getLiveActivityPermission();
-  if (allowed === null) {
+  const factory = getClassActivityFactory();
+  if (!factory) {
     return reminded;
   }
-  const factory = getClassActivityFactory();
   const enabled =
-    settings.classReminders && settings.classLiveActivity && allowed;
+    settings.classReminders &&
+    settings.classLiveActivity &&
+    factory.canSchedule();
   const now = Date.now();
   const plan = enabled
     ? planClassActivities(classes, {
@@ -145,8 +148,8 @@ export const syncClassActivities = async (
 
   for (const upcoming of new Set(plan.map(planned => planned.upcoming))) {
     const own = plan.filter(planned => planned.upcoming === upcoming);
+    const { title, subtitle, body } = buildClassReminderContent(upcoming);
     for (const { props, from, staleAt, replacesReminder } of own) {
-      const { title, subtitle, body } = buildClassReminderContent(upcoming);
       while (hasRoom && !scheduled.has(toKey(props))) {
         try {
           scheduled.set(
@@ -190,7 +193,5 @@ export const syncClassActivities = async (
 
 /** Ends every class's activities, e.g. when logging out. */
 export const cancelClassActivities = async () => {
-  if (DeviceInfo.hasScheduledLiveActivities()) {
-    await end(getClassActivityFactory().getInstances());
-  }
+  await end(getClassActivityFactory()?.getInstances() ?? []);
 };

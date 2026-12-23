@@ -63,15 +63,16 @@ it("does nothing when the settings can't open", async () => {
   await expect(openSystemSettings('security')).resolves.toBeUndefined();
 });
 
-it("opens the app's page for background refresh", async () => {
+it("opens the app's page for background refresh and Live Activities", async () => {
   jest.spyOn(DeviceInfo, 'isMac').mockReturnValue(false);
   const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
   const openURL = jest.spyOn(Linking, 'openURL');
   await openSystemSettings('backgroundRefresh');
+  await openSystemSettings('liveActivities');
   jest.replaceProperty(Platform, 'OS', 'android');
   const sendIntent = jest.spyOn(Linking, 'sendIntent');
   await openSystemSettings('backgroundRefresh');
-  expect(openSettings).toHaveBeenCalledTimes(2);
+  expect(openSettings).toHaveBeenCalledTimes(3);
   expect(openURL).not.toHaveBeenCalled();
   expect(sendIntent).not.toHaveBeenCalled();
 });

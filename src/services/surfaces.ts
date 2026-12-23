@@ -1,10 +1,11 @@
-// Keeps what learnX shows outside the app in step with its data: the
-// Deadlines and Up Next widgets, deadline and class reminders, Spotlight, the
-// App Intents' data, the assignments written to the system calendar or
-// Reminders, the classes synced to the calendar, and the courses shared with
-// courseX. Each is worked out from the cached lists, the user data and the
-// settings whenever those change, in whichever JS runtime that happens: the
-// app, the background sync, or a notification action handled without the app.
+// Keeps what learnX shows outside the app in step with its data: the Deadlines
+// and Up Next widgets, deadline and class reminders, the next classes' Live
+// Activities, Spotlight, the App Intents' data, the assignments written to the
+// system calendar or Reminders, the classes synced to the calendar, and the
+// courses shared with courseX. Each is worked out from the cached lists, the
+// user data and the settings whenever those change, in whichever JS runtime
+// that happens: the app, the background sync, or a notification action handled
+// without the app.
 import { AppState } from 'react-native';
 import { queryClient } from 'data/queryClient';
 import { assignmentsQuery, filesQuery, noticesQuery } from 'data/content';
@@ -461,9 +462,10 @@ const runClear = (name: string, clear: () => void) => {
 };
 
 /**
- * Empties the widgets, Spotlight, the App Intents and the reminders, e.g. on
- * logout. Calendar and Reminders entries stay (Settings › Calendar deletes
- * them). Resolves once the reminders are cancelled; never rejects.
+ * Empties the widgets, Spotlight, the App Intents, the reminders and the Live
+ * Activities, e.g. on logout. Calendar and Reminders entries stay (Settings ›
+ * Calendar deletes them). Resolves once the reminders and Live Activities are
+ * gone; never rejects.
  */
 export const clearSurfaces = () => {
   // In the same queue as the refreshes, so a refresh for the next account
