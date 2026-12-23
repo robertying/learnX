@@ -185,8 +185,7 @@ const zh: typeof en = {
   saveAs: '另存为',
   fileOpensInDefaultApp: 'learnX无法显示此类文件，可用默认应用打开或另存一份。',
   startAtLogin: '登录时启动',
-  unsandboxedNote:
-    'AppImage版learnX在Ubuntu 24.04及更高版本上无法启用Chromium沙盒。为提高运行时安全，建议改用deb安装包（.deb）。',
+  unsandboxedNote: '在Ubuntu上，建议改用更安全的deb安装包（.deb）。',
   openAtLogin: '登录时打开',
   openAtLoginCaption:
     '登录Mac时在菜单栏中打开learnX（不打开窗口），以便持续同步并发送通知。关闭所有窗口后learnX仍在菜单栏中运行，可在其菜单中选择“退出learnX”。',

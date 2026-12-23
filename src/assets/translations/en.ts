@@ -200,8 +200,7 @@ export default {
   fileOpensInDefaultApp:
     "learnX can't show this type of file. Open it in its default app, or save a copy.",
   startAtLogin: 'Start at Login',
-  unsandboxedNote:
-    "learnX is running without Chromium's sandbox, as the AppImage does on Ubuntu 24.04 and later. For better security, install the .deb instead.",
+  unsandboxedNote: 'On Ubuntu, install the .deb instead, which is more secure.',
   openAtLogin: 'Open at Login',
   openAtLoginCaption:
     'Opens learnX in the menu bar when you log in to your Mac, without a window, so it keeps syncing and sending notifications. Closing its last window keeps it running there; to quit, choose Quit learnX in its menu.',
