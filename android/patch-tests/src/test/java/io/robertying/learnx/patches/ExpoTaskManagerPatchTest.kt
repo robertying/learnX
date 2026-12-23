@@ -27,9 +27,10 @@ import java.time.Duration
  */
 @RunWith(RobolectricTestRunner::class)
 class ExpoTaskManagerPatchTest {
-  /** Loads the app at once and counts the apps it was asked to destroy. */
+  /** Loads the app at once (or fails to) and counts the apps it was asked to destroy. */
   class FakeAppLoader : HeadlessAppLoader {
     val invalidated = mutableListOf<String?>()
+    var loads = true
 
     override fun loadApp(
       context: Context,
@@ -37,7 +38,7 @@ class ExpoTaskManagerPatchTest {
       alreadyRunning: Runnable?,
       callback: Consumer<Boolean>?,
     ) {
-      callback?.apply(true)
+      callback?.apply(loads)
     }
 
     override fun invalidateApp(appScopeKey: String?): Boolean {
@@ -103,5 +104,23 @@ class ExpoTaskManagerPatchTest {
 
     assertEquals(1, responses.size)
     assertEquals(listOf<String?>("finished"), loader.invalidated)
+  }
+
+  /** Only an event JavaScript doesn't take in time keeps the app: one that failed to load is still cleaned up. */
+  @Test
+  fun anAppThatDoesNotLoadIsDestroyed() {
+    loader.loads = false
+    val task = mockk<TaskInterface>(relaxed = true)
+    every { task.name } returns "sync"
+    every { task.appScopeKey } returns "unloaded"
+    every { task.appUrl } returns "learnx://"
+    val responses = mutableListOf<Map<String, Any>>()
+    TaskService(context).executeTask(task, null, null, TaskExecutionCallback { responses.add(it) })
+    idleFor(Duration.ofSeconds(3))
+
+    @Suppress("UNCHECKED_CAST")
+    val error = responses.single()["error"] as Map<String, Any>
+    assertEquals("ERR_TASK_NOT_DELIVERED", error["code"])
+    assertEquals(listOf<String?>("unloaded"), loader.invalidated)
   }
 }

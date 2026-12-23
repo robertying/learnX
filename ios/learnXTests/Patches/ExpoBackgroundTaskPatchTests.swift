@@ -73,4 +73,8 @@ import Testing
     let identifiers = try #require(info["BGTaskSchedulerPermittedIdentifiers"] as? [String])
     #expect(identifiers.contains("com.expo.modules.backgroundtask.processing"))
   }
+
+  @Test func theMissingModeErrorNamesTheMode() {
+    #expect(BackgroundTasksNotConfigured().reason.contains("`fetch`"))
+  }
 }

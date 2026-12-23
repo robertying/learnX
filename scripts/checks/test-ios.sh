@@ -1,10 +1,13 @@
 #!/bin/bash
-# Run the native iOS tests on a simulator and print the line coverage of
-# learnX's own Swift: each local module's tests (modules/*/ios/Tests, CocoaPods
-# test specs, hosted in an app CocoaPods makes) and the app's (ios/learnXTests,
-# hosted in learnX).
+# Run the native iOS tests on a simulator: each local module's (modules/*/ios/Tests,
+# CocoaPods test specs, hosted in an app CocoaPods makes) and the app's, which
+# test the patches too (ios/learnXTests, hosted in learnX). Prints the line
+# coverage of learnX's own Swift and of the native lines the patches add.
 #
 #   scripts/checks/test-ios.sh <simulator udid> [scheme...]
+#
+# Use an iPad: an iPhone skips the tests of wide layouts (the split view and
+# the sidebar), so its coverage of the patches is below the minimum.
 #
 # DerivedData goes to $DERIVED_DATA (default
 # ~/Library/Developer/Xcode/DerivedData/learnX-tests, which every checkout
@@ -29,11 +32,14 @@ derived="$(derived_real_path "${DERIVED_DATA:-$HOME/Library/Developer/Xcode/Deri
 results="$derived/results"
 
 schemes=("$@")
-# The line coverage a run of every scheme must reach (below); keep it just
-# under the current total, and raise it as coverage grows.
+# The line coverage a run of every scheme must reach (below), of learnX's own
+# code and of the patches'; keep them just under the current totals, and raise
+# them as coverage grows.
 min=0
+patch_min=0
 if [ ${#schemes[@]} -eq 0 ]; then
-  min=88
+  min=91
+  patch_min=80
   for podspec in modules/*/ios/*.podspec; do
     if [ -d "$(dirname "$podspec")/Tests" ]; then
       schemes+=("$(basename "$podspec" .podspec)-Unit-Tests")
@@ -71,6 +77,12 @@ run_tests() {
   for result in "$results"/*.xcresult; do
     xcrun xccov view --report --json "$result" 2>/dev/null || true
   done | node scripts/checks/native-coverage.mjs --min="$min" "$PWD" || failed+=(coverage)
+
+  # Coverage of the native lines the patches in patches/ add, failing below
+  # `patch_min`. Much of it only runs on the Mac or in the app itself, where the
+  # Maestro flows and the UI tests cover it (patches/README.md).
+  echo "▸ Patches"
+  node scripts/checks/ios-patch-coverage.mjs --min="$patch_min" "$results"/*.xcresult || failed+=("patch coverage")
 }
 with_derived_lock "$derived" run_tests
 

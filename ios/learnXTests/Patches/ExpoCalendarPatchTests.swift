@@ -39,4 +39,17 @@ import Testing
     #expect(due.timeZone == beijing)
     #expect(due.hour == 23)
   }
+
+  @Test func reminderStartDateKeepsTheRemindersTimeZone() throws {
+    let record = try Reminder(
+      from: ["startDate": deadline.timeIntervalSince1970 * 1000, "timeZone": beijing.identifier],
+      appContext: AppContext()
+    )
+    let reminder = ExpoCalendarReminder(reminder: EKReminder(eventStore: EKEventStore()))
+    try reminder.initialize(reminderRecord: record)
+
+    let start = try #require(reminder.reminder?.startDateComponents)
+    #expect(start.timeZone == beijing)
+    #expect(start.hour == 23)
+  }
 }

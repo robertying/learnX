@@ -15,7 +15,8 @@ class AppDelegate: ExpoAppDelegate, @MainActor ExpoReactNativeFactoryProvider {
   var reactNativeDelegate: ExpoReactNativeFactoryDelegate?
   var reactNativeFactory: RCTReactNativeFactory?
   var reactNativeFactoryModuleName: String { "learnX" }
-  private var hiddenLaunch: HiddenLaunch?
+  /// Starts React Native in a launch with no window; nil in any other.
+  var hiddenLaunch: HiddenLaunch?
 
   public override func application(
     _ application: UIApplication,

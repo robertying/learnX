@@ -7,6 +7,9 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
 import android.os.Bundle
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.packFloats
 import androidx.glance.Emittable
 import androidx.glance.GlanceModifier
 import androidx.glance.action.ActionModifier
@@ -26,6 +29,10 @@ import com.facebook.react.bridge.DynamicFromObject
 import com.facebook.react.bridge.JavaOnlyArray
 import com.facebook.react.bridge.JavaOnlyMap
 import com.facebook.react.bridge.ReadableMap
+import io.mockk.every
+import io.mockk.mockkObject
+import io.mockk.slot
+import io.mockk.unmockkObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -42,8 +49,7 @@ import org.robolectric.annotation.Config
  * opens a link in the app, an `appWidgetBackground` modifier marks the background, a `contentDescription` modifier
  * sets what TalkBack reads, Expo UI's `weight` modifier makes a Row's or Column's child take the space left, a 500 or
  * 600 font weight draws medium, and layouts get the locale, the text size setting, the launcher's widget corner radius
- * and their size. The library keeps these internal, so they're reached by reflection. (The size is passed only with a
- * layout, which needs the widgets' JS runtime.)
+ * and their size. The library keeps these internal, so they're reached by reflection.
  */
 @RunWith(RobolectricTestRunner::class)
 class ExpoWidgetsPatchTest {
@@ -79,9 +85,8 @@ class ExpoWidgetsPatchTest {
     assertNull(environment()["cornerRadius"])
   }
 
-  @Test
-  fun tappingTheWidgetOpensTheApp() {
-    // The app's launcher activity.
+  /** Gives the app a launcher activity, which a tap on a widget opens. */
+  private fun addLauncherActivity(): ComponentName {
     val launcher = ComponentName(context, Activity::class.java)
     shadowOf(context.packageManager).apply {
       addActivityIfNotPresent(launcher)
@@ -90,14 +95,54 @@ class ExpoWidgetsPatchTest {
         IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) },
       )
     }
+    return launcher
+  }
 
+  /** What the widget named `name` shows at `size`. */
+  private fun widgetRoot(name: String, size: DpSize = DpSize.Zero): Emittable {
     val widgetClass = Class.forName("expo.modules.widgets.ExpoWidgetsPeekWidget")
-    // A widget with no layout, so its content is made without the widgets' JS runtime.
     val widget = widgetClass.getDeclaredConstructor(String::class.java).apply { isAccessible = true }
-      .newInstance("NoLayout")
+      .newInstance(name)
     // DpSize is an inline class, so the method's name is mangled and the size is a Long.
     val provideRoot = widgetClass.methods.single { it.name.startsWith("provideRoot") }
-    val root = provideRoot.invoke(widget, context, AppWidgetId(1), Bundle(), 0L) as Emittable
+    return provideRoot.invoke(widget, context, AppWidgetId(1), Bundle(), packFloats(size.width.value, size.height.value)) as Emittable
+  }
+
+  @Test
+  fun aLayoutGetsTheSizeItIsDrawnAtAndOpensTheApp() {
+    val launcher = addLauncherActivity()
+    val storage = Class.forName("expo.modules.widgets.WidgetsStorage")
+    storage.getMethod("set", Context::class.java, String::class.java, String::class.java)
+      .invoke(storage.getField("INSTANCE").get(null), context, "__expo_widgets_Sized_layout", "layout")
+    // Stands in for the widgets' JS runtime, which is native code.
+    val runtime = Class.forName("expo.modules.widgets.WidgetsJSRuntime")
+    val instance = runtime.getField("INSTANCE").get(null)!!
+    val render = runtime.methods.single { it.name == "render" }
+    val environment = slot<Map<String, Any?>>()
+    mockkObject(instance)
+    try {
+      every { render.invoke(instance, any<Context>(), any<String>(), any<Map<String, Any?>>(), capture(environment)) } returns
+        node("TextView", "text" to "Class")
+
+      val root = widgetRoot("Sized", DpSize(180.dp, 110.dp))
+
+      assertEquals(180.0, environment.captured["width"])
+      assertEquals(110.0, environment.captured["height"])
+      // With what every layout gets.
+      assertTrue("locale" in environment.captured)
+      assertEquals(launcher, action(root.modifier)?.intent?.component)
+      val content = (root as EmittableBox).children.single() as EmittableColumn
+      assertEquals("Class", (content.children.single() as EmittableText).text)
+    } finally {
+      unmockkObject(instance)
+    }
+  }
+
+  @Test
+  fun tappingTheWidgetOpensTheApp() {
+    val launcher = addLauncherActivity()
+    // A widget with no layout.
+    val root = widgetRoot("NoLayout")
 
     assertTrue(root is EmittableBox)
     assertEquals(launcher, action(root.modifier)?.intent?.component)

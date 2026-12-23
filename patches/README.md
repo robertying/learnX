@@ -6,7 +6,7 @@ To change one: `pnpm patch <pkg>@<version>`, edit the folder it prints, then `pn
 
 Before bumping a patched package, check whether the new release fixes the issue upstream; drop the patch if so.
 
-Each patch has tests of what it changes, listed under "Tested by": Jest (`patches/__tests__`, the JS), hosted unit tests (`ios/learnXTests/Patches`) and Robolectric (`android/patch-tests`, run by `scripts/checks/test-android.sh`) for native code, and the E2E flows for what only shows in the running app. A change to a patch comes with a test that fails without it. `scripts/__tests__/patches.test.ts` checks that every patch has a section here and that the tests it names exist.
+Each patch has tests of what it changes, listed under "Tested by": Jest (`patches/__tests__`, the JS), hosted unit tests (`ios/learnXTests/Patches`) and Robolectric (`android/patch-tests`, run by `scripts/checks/test-android.sh`) for native code, and the E2E flows for what only shows in the running app. A change to a patch comes with a test that fails without it. `scripts/checks/test-ios.sh` and `scripts/checks/test-android.sh` print how many of the native lines the patches add the unit tests run, name the ones they don't, and fail below a minimum: a line on that list needs a unit test, or a flow or UI test named under "Tested by". `scripts/__tests__/patches.test.ts` checks that every patch has a section here and that the tests it names exist.
 
 ## `@expo/ui`
 
@@ -133,7 +133,7 @@ iOS: lets SwiftUI pick an SF Symbol tab icon's variant (filled in the tab bar, o
 
 **Drop when:** Fixed upstream.
 
-**Tested by:** `ios/learnXTests/Patches/BottomTabsPatchTests.swift` (incl. the delegate); the column bars and the sidebar state by `ios/learnXUITests/iOS/SplitViewUITests.swift` (iPad); the Mac toolbar by `ios/learnXUITests/Mac/TabsUITests.swift` (logs out and in); the button identifiers by the Maestro flows (`.maestro/subflows/tab.yaml` after a login)
+**Tested by:** `ios/learnXTests/Patches/BottomTabsPatchTests.swift` (incl. the delegate), `ios/learnXTests/Patches/BottomTabsHostedPatchTests.swift` (a running tab bar, incl. the sidebar state); the column bars and the sidebar state by `ios/learnXUITests/iOS/SplitViewUITests.swift` (iPad); the Mac toolbar by `ios/learnXUITests/Mac/TabsUITests.swift` (logs out and in); the button identifiers by the Maestro flows (`.maestro/subflows/tab.yaml` after a login)
 
 ## `react-native-pager-view`
 
@@ -165,7 +165,7 @@ Mac Catalyst: leaves the pan gesture alone when KVO already subclassed the scrol
 
 **Drop when:** Fixed upstream.
 
-**Tested by:** `patches/__tests__/react-native-screens.test.tsx`, `patches/__tests__/native-stack.test.tsx`, `ios/learnXTests/Patches/ScreensPatchTests.swift`; the bars' place under the tab bar by `ios/learnXUITests/iOS/SplitViewUITests.swift` (in narrow windows on an iPad set to Windowed Apps); the Mac column bars by `ios/learnXUITests/Mac/TabsUITests.swift` and search field by `ios/learnXUITests/Mac/SearchUITests.swift`; Android's Close beside the search field by `.maestro/06-search.yaml`; header items still answering after header updates by the flows' Filter and Search buttons (`.maestro/subflows/filter.yaml`, `search.yaml`)
+**Tested by:** `patches/__tests__/react-native-screens.test.tsx`, `patches/__tests__/native-stack.test.tsx`, `ios/learnXTests/Patches/ScreensPatchTests.swift`, `ios/learnXTests/Patches/ScreensSplitPatchTests.swift`, `android/patch-tests/src/test/java/io/robertying/learnx/patches/ReactNativeScreensPatchTest.kt`; the bars' place under the tab bar by `ios/learnXUITests/iOS/SplitViewUITests.swift` (in narrow windows on an iPad set to Windowed Apps); the Mac column bars by `ios/learnXUITests/Mac/TabsUITests.swift` and search field by `ios/learnXUITests/Mac/SearchUITests.swift`; Android's Close beside the search field by `.maestro/06-search.yaml`; header items still answering after header updates by the flows' Filter and Search buttons (`.maestro/subflows/filter.yaml`, `search.yaml`)
 
 ## `react-native-tab-view`
 

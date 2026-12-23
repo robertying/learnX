@@ -14,6 +14,13 @@ import UIKit
     #expect(delegate.reactNativeFactoryModuleName == "learnX")
   }
 
+  @Test func addsTheAppsCommandsToTheMenuBar() throws {
+    let delegate = try #require(UIApplication.shared.delegate as? AppDelegate)
+    let builder = ViewMenuBuilder()
+    delegate.perform(#selector(UIResponder.buildMenu(with:)), with: builder)
+    #expect(builder.commandIds.contains("refresh"))
+  }
+
   @Test func loadsTheBundleFromMetroInDebug() {
     // React Native asks Metro for its status before it uses the host; the stub answers as a running Metro would.
     let settings = RCTBundleURLProvider.sharedSettings()
@@ -37,6 +44,23 @@ import UIKit
     typealias ShouldBeRecycled = @convention(c) (AnyClass, Selector) -> Bool
     let shouldBeRecycled = unsafeBitCast(method_getImplementation(method), to: ShouldBeRecycled.self)
     #expect(shouldBeRecycled(viewClass, TextInputRecycling.selector) == false)
+  }
+}
+
+/// A menu bar with only a View menu, keeping the ids of the commands put at its start. It has just the `UIMenuBuilder`
+/// methods this takes, by their Objective-C names, as conforming takes all of them.
+@MainActor private final class ViewMenuBuilder: NSObject {
+  private(set) var commandIds: [String] = []
+
+  @objc var system: UIMenuSystem { .main }
+
+  @objc(menuForIdentifier:) func menu(for identifier: UIMenu.Identifier) -> UIMenu? {
+    identifier == .view ? UIMenu(identifier: identifier, children: []) : nil
+  }
+
+  @objc(insertChildMenu:atStartOfMenuForIdentifier:)
+  func insertChild(_ child: UIMenu, atStartOfMenu identifier: UIMenu.Identifier) {
+    commandIds += child.children.compactMap { ($0 as? UICommand)?.propertyList as? String }
   }
 }
 
