@@ -30,6 +30,7 @@ import NotFound from 'components/NotFound';
 import useHeaderTitle from 'hooks/useHeaderTitle';
 import {
   Form,
+  FormEmpty,
   FormFile,
   FormLink,
   FormParagraph,
@@ -256,7 +257,7 @@ const AssignmentDetailContent: React.FC<{
               accessibilityLabel={t('description')}
             />
           ) : !attachment ? (
-            <FormParagraph text={t('noAssignmentDescription')} />
+            <FormEmpty text={t('noAssignmentDescription')} />
           ) : null}
           {attachment ? (
             <FormFile

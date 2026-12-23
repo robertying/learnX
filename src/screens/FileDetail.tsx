@@ -34,6 +34,7 @@ import StatusView from 'components/StatusView';
 import {
   Form,
   FormButton,
+  FormEmpty,
   FormParagraph,
   FormSection,
   FormScreen,
@@ -343,7 +344,11 @@ const FileInfo: React.FC<{
       ) : null}
     </FormSection>
     <FormSection title={t('fileDescription')}>
-      <FormParagraph text={file.description || t('noFileDescription')} />
+      {file.description ? (
+        <FormParagraph text={file.description} />
+      ) : (
+        <FormEmpty text={t('noFileDescription')} />
+      )}
     </FormSection>
     {isElectron() ? (
       // No share sheet: the file opens, saves and shows as a desktop's do.

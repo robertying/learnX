@@ -4,10 +4,10 @@ import dayjs from 'dayjs';
 import ItemRow from 'components/ItemRow';
 import {
   Form,
+  FormEmpty,
   FormLink,
   FormScreen,
   FormSection,
-  FormText,
 } from 'components/Form';
 import { SyncStatusSection, useSyncStatus } from 'components/SyncStatus';
 import { useAssignments, useFiles, useNotices } from 'data/content';
@@ -316,7 +316,7 @@ const Today: React.FC<Props> = ({ navigation }) => {
 
         <FormSection title={t('todayDueSoon')}>
           {dueSoon.length === 0 ? (
-            <FormText title={t('todayNothingDue')} />
+            <FormEmpty text={t('todayNothingDue')} />
           ) : (
             dueSoon.map(assignment => (
               <FormLink
