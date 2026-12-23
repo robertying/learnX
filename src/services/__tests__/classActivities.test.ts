@@ -289,6 +289,29 @@ it('keeps the ones showing until their class is over', async () => {
   expect(list()).toEqual([]);
 });
 
+it.each([
+  ['before', 45],
+  ['during', 60],
+])(
+  'leaves the one %s a class alone while iOS is about to start it',
+  async (phase, startsIn) => {
+    await syncClassActivities([upcoming('a', 60)], on);
+    held = held.filter(({ props }) => props.phase === phase);
+    factory.schedule.mockClear();
+    jest.setSystemTime(now + startsIn * minute + 3000);
+
+    await syncClassActivities([upcoming('a', 60)], on);
+    expect(list()).toContain(`Course a ${phase} pending`);
+    expect(
+      factory.schedule.mock.calls.filter(([props]) => props.phase === phase),
+    ).toEqual([]);
+
+    // Not if its class is gone.
+    await syncClassActivities([], on);
+    expect(list()).toEqual([]);
+  },
+);
+
 it('ends one showing whose class moved', async () => {
   await syncClassActivities([upcoming('a', 60)], on);
   held[0].state = 'active';
