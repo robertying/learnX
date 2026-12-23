@@ -72,4 +72,30 @@ import UIKit
     appDelegate.application(.shared, didDiscardSceneSessions: [scene.session])
     #expect(delegate.stateRestorationActivity(for: scene) == nil)
   }
+
+  /// Kept there, the closed window's React root would go on running.
+  @Test func theAppDelegateLetsGoOfAWindowThatCloses() throws {
+    let appDelegate = try #require(UIApplication.shared.delegate as? AppDelegate)
+    let previous = appDelegate.window
+    defer { appDelegate.window = previous }
+    let closing = SceneDelegate()
+    closing.window = UIWindow(windowScene: scene)
+    appDelegate.window = closing.window
+
+    closing.sceneDidDisconnect(scene)
+    #expect(appDelegate.window == nil)
+  }
+
+  @Test func theAppDelegateKeepsItsWindowWhenAnotherCloses() throws {
+    let appDelegate = try #require(UIApplication.shared.delegate as? AppDelegate)
+    let previous = appDelegate.window
+    defer { appDelegate.window = previous }
+    let open = UIWindow(windowScene: scene)
+    appDelegate.window = open
+    let closing = SceneDelegate()
+    closing.window = UIWindow(windowScene: scene)
+
+    closing.sceneDidDisconnect(scene)
+    #expect(appDelegate.window === open)
+  }
 }
