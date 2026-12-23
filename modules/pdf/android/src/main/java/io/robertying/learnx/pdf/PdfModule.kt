@@ -10,6 +10,7 @@ import androidx.pdf.PdfLoader
 import androidx.pdf.PdfPasswordException
 import androidx.pdf.SandboxedPdfLoader
 import com.github.barteksc.pdfviewer.listener.OnErrorListener
+import com.github.barteksc.pdfviewer.listener.OnLoadCompleteListener
 import com.github.barteksc.pdfviewer.listener.OnPageChangeListener
 import com.github.barteksc.pdfviewer.util.FitPolicy
 import expo.modules.kotlin.AppContext
@@ -175,6 +176,11 @@ class PdfView @JvmOverloads constructor(
       .defaultPage(page)
       .pageFitPolicy(FitPolicy.WIDTH)
       .enableAnnotationRendering(true)
+      .onLoad(
+        object : OnLoadCompleteListener {
+          override fun loadComplete(nbPages: Int) = pdfiumLoaded(view)
+        },
+      )
       .onPageChange(
         object : OnPageChangeListener {
           override fun onPageChanged(page: Int, pageCount: Int) = pdfiumPageChanged(view, page, pageCount)
@@ -192,6 +198,13 @@ class PdfView @JvmOverloads constructor(
   internal fun pdfiumResized(view: PdfiumView) {
     if (viewer === view) {
       open()
+    }
+  }
+
+  internal fun pdfiumLoaded(view: PdfiumView) {
+    // Fitted to a view that shrank to nothing meanwhile, it loads again once the view has a size (onResize).
+    if (view.discardUnfittedDocument() && !view.hasCollapsed) {
+      pdfiumFailed(view, IllegalStateException("A page has no width or height"))
     }
   }
 
