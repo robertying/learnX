@@ -71,7 +71,7 @@ App for Tsinghua University Web Learning, developed with React Native. ⚛️
 - **其他 Linux 发行版**
   - x64 下载 `learnX-linux-x86_64-vX.X.X.AppImage`，ARM64 下载 `learnX-linux-arm64-vX.X.X.AppImage`
   - 先用 `chmod +x` 加上执行权限，再直接运行
-  - Ubuntu 上请用 .deb：Ubuntu 24.04 起，AppImage 无法启用 Chromium 沙盒
+  - Ubuntu 上请用 .deb，更安全
 
 ## 功能
 
@@ -163,7 +163,7 @@ Requires iOS / iPadOS 17.6, macOS 14.6, Android 10, or Windows 10 and later, or 
 - **Other Linux distributions**
   - On x64, download `learnX-linux-x86_64-vX.X.X.AppImage`; on ARM64, `learnX-linux-arm64-vX.X.X.AppImage`
   - Make it executable with `chmod +x`, then run it
-  - On Ubuntu, use the .deb: since Ubuntu 24.04, the AppImage can't turn on Chromium's sandbox
+  - On Ubuntu, use the .deb instead, which is more secure
 
 ### Features
 
