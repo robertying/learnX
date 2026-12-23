@@ -286,6 +286,32 @@ describe('picking the server', () => {
       .mockImplementation(() => Promise.resolve({}));
   });
 
+  it('goes on with the login when WebKit does not answer on iOS, but not without Foundation’s store', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    const failing = { store: 'webKit' };
+    jest
+      .mocked(CookieManager.get)
+      .mockImplementation((_url, options) =>
+        (options as unknown as { iosCookieStore?: string }).iosCookieStore ===
+        failing.store
+          ? Promise.reject(new Error('no answer'))
+          : Promise.resolve({ JSESSIONID: {} } as never),
+      );
+    await helperConfig().clearLoginCookies();
+    expect(CookieManager.clearByName).toHaveBeenCalledWith(
+      'https://id.tsinghua.edu.cn',
+      'JSESSIONID',
+      { iosCookieStore: 'foundation' },
+    );
+    failing.store = 'foundation';
+    await expect(helperConfig().clearLoginCookies()).rejects.toThrow(
+      'no answer',
+    );
+    jest
+      .mocked(CookieManager.get)
+      .mockImplementation(() => Promise.resolve({}));
+  });
+
   it('empties the SSO cookies by hand on Android', async () => {
     jest.replaceProperty(Platform, 'OS', 'android');
     jest

@@ -7,7 +7,7 @@ import Urls from 'constants/Urls';
 import { getApiReason, isNetworkError } from 'helpers/errors';
 
 /** Where in the login a failure happened, as far as the error tells. */
-type LoginStep = 'sso' | 'roaming' | 'homepage' | 'unknown';
+type LoginStep = 'sso' | 'roaming' | 'homepage' | 'session' | 'unknown';
 
 const STEPS: Partial<Record<FailReason, LoginStep>> = {
   [FailReason.ERROR_SETTING_COOKIES]: 'sso',
@@ -21,8 +21,10 @@ const STEPS: Partial<Record<FailReason, LoginStep>> = {
 
 /**
  * The step of the login that asked `url`: id.tsinghua's SSO, the roaming
- * entry that trades the ticket for a Web Learning session, or the homepage
- * the CSRF token is read from. thu-learn-lib leaves the query out.
+ * entry that trades the ticket for a Web Learning session, the homepage the
+ * CSRF token is read from, or, before any login, the check whether the last
+ * session still works, the only one to ask Web Learning's API (`/b/`).
+ * thu-learn-lib leaves the query out.
  */
 const getStepOfUrl = (url: string): LoginStep => {
   if (url.startsWith(`${Urls.id}/`)) {
@@ -33,6 +35,9 @@ const getStepOfUrl = (url: string): LoginStep => {
   }
   if (url.startsWith(`${Urls.learn}/f/wlxt/index/course/`)) {
     return 'homepage';
+  }
+  if (url.startsWith(`${Urls.learn}/b/`)) {
+    return 'session';
   }
   return 'unknown';
 };

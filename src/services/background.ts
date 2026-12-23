@@ -9,6 +9,7 @@ import { applyLatestSemester, getUserData } from 'data/userData';
 import { contentLists } from 'data/content';
 import { queryKeys } from 'data/queryKeys';
 import {
+  type SkipReason,
   type SyncRun,
   type SyncTrigger,
   addSyncRun,
@@ -37,6 +38,7 @@ import { buildCalendarWeekQuery } from 'data/schedule';
 import { startOfWeek } from 'helpers/schedule';
 import { waitUntilAborted, waitAtMost } from 'helpers/waitAtMost';
 import { watchStalls } from 'helpers/stalls';
+import { getLoginFailure } from 'helpers/errors';
 import { isElectron } from 'helpers/platform';
 import { formatBeijingDate } from 'helpers/serverTime';
 import DeviceInfo from 'constants/DeviceInfo';
@@ -45,8 +47,8 @@ import { MenuBar } from 'modules/menubar';
 import { hasOpenWindow } from 'services/windows';
 
 export type SyncResult =
-  /** Not logged in, no courses cached yet, or the login failed. */
-  | { status: 'skipped' }
+  /** Nothing was fetched, for `reason` or because the run stopped early. */
+  | { status: 'skipped'; reason?: SkipReason }
   /** Every list failed to fetch. */
   | { status: 'failed' }
   /** At least one list was fetched; `diff` is what changed in those. */
@@ -170,6 +172,8 @@ export const syncContent = async ({
       startedAt,
       duration: Date.now() - startedAt,
       status: result.status,
+      ...(result.status === 'skipped' &&
+        result.reason && { reason: result.reason }),
       ...(loginMs !== undefined && { loginMs }),
       ...rest,
       ...(cutShort && { stopped: stop.signal.reason as SyncRun['stopped'] }),
@@ -200,8 +204,11 @@ export const syncContent = async ({
       shownSemester &&
       queryClient.getQueryData(buildCoursesQuery(shownSemester).queryKey);
 
-    if (!shownSemester || !hasSavedLogin(credentials) || !courses?.length) {
-      return record({ status: 'skipped' });
+    if (!hasSavedLogin(credentials)) {
+      return record({ status: 'skipped', reason: 'loggedOut' });
+    }
+    if (!shownSemester || !courses?.length) {
+      return record({ status: 'skipped', reason: 'noCourses' });
     }
 
     // Keeps the session if it's still good (the app may be running) and logs
@@ -210,15 +217,15 @@ export const syncContent = async ({
     // budget like the fetches.
     const loginStartedAt = Date.now();
     const session = await waitUntilAborted(
-      ensureSession().then(
-        () => 'open' as const,
-        () => 'failed' as const,
-      ),
+      ensureSession().then(() => 'open' as const, getLoginFailure),
       stop.signal,
     );
     loginMs = Date.now() - loginStartedAt;
     if (session !== 'open') {
-      return record({ status: 'skipped' }, { cutShort: !session });
+      return record(
+        { status: 'skipped', reason: session },
+        { cutShort: !session },
+      );
     }
 
     // Favorites and notices read while offline (or from a notification) go up
@@ -240,7 +247,7 @@ export const syncContent = async ({
       .map(course => course.id)
       .filter(id => !hidden.has(id));
     if (courseIds.length === 0) {
-      return record({ status: 'skipped' });
+      return record({ status: 'skipped', reason: 'noCourses' });
     }
 
     const before: ContentLists = Object.fromEntries(
@@ -421,7 +428,7 @@ const SYNC_INTERVAL_MINUTES = 15;
 export const MAC_SYNC_BUDGET_MS = 60_000;
 
 /** The sync under way, which a run that comes meanwhile waits for. */
-let currentSync: Promise<SyncResult['status']> | null = null;
+let currentSync: Promise<SyncResult> | null = null;
 
 /**
  * Syncs, notifies about what's new and checks for a new version and an
@@ -448,7 +455,7 @@ const runSync = (options: { trigger: SyncTrigger; budget?: number }) => {
       }
     }
     await updateChecked;
-    return result.status;
+    return result;
   })().finally(() => {
     currentSync = null;
   });
@@ -461,7 +468,8 @@ const runSync = (options: { trigger: SyncTrigger; budget?: number }) => {
 // The Electron app's stand-in runs the task on a timer of its own, as the
 // Mac's menu bar does, rather than when the system chooses.
 TaskManager.defineTask(FETCH_ALL_CONTENT_TASK, async () =>
-  (await runSync({ trigger: isElectron() ? 'timer' : 'system' })) === 'failed'
+  (await runSync({ trigger: isElectron() ? 'timer' : 'system' })).status ===
+  'failed'
     ? BackgroundTask.BackgroundTaskResult.Failed
     : BackgroundTask.BackgroundTaskResult.Success,
 );
@@ -473,6 +481,33 @@ let macTimer: ReturnType<typeof setInterval> | null = null;
  * waiting for the timer's first run; time for the network to come up.
  */
 export const MAC_LAUNCH_SYNC_DELAY_MS = 60_000;
+
+/**
+ * How long after a sync that didn't reach the server the Mac tries once more.
+ * A timer that came due while the Mac slept fires as it wakes, when the
+ * network may not be up yet.
+ */
+export const MAC_RETRY_DELAY_MS = 60_000;
+
+let macRetry: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * Syncs on the Mac, and once more a little later if the server couldn't be
+ * reached, rather than leave it to the timer's next run.
+ */
+const syncOnMac = async ({ retry = true }: { retry?: boolean } = {}) => {
+  clearTimeout(macRetry);
+  const result = await runSync({
+    trigger: 'timer',
+    budget: MAC_SYNC_BUDGET_MS,
+  });
+  if (retry && result.status === 'skipped' && result.reason === 'offline') {
+    clearTimeout(macRetry);
+    macRetry = setTimeout(() => {
+      void syncOnMac({ retry: false });
+    }, MAC_RETRY_DELAY_MS);
+  }
+};
 
 /**
  * The Mac: shows learnX in the menu bar and syncs every 15 minutes while it
@@ -490,17 +525,17 @@ export const runInMenuBar = () => {
     return;
   }
   macTimer = setInterval(() => {
-    void runSync({ trigger: 'timer', budget: MAC_SYNC_BUDGET_MS });
+    void syncOnMac();
   }, SYNC_INTERVAL_MINUTES * 60_000);
   // A window fetches what it shows as it opens; started without one, learnX
   // would otherwise first check 15 minutes after login.
   setTimeout(() => {
     if (!hasOpenWindow()) {
-      void runSync({ trigger: 'timer', budget: MAC_SYNC_BUDGET_MS });
+      void syncOnMac();
     }
   }, MAC_LAUNCH_SYNC_DELAY_MS);
   MenuBar?.addListener('onCheckForNewContent', () => {
-    void runSync({ trigger: 'timer', budget: MAC_SYNC_BUDGET_MS });
+    void syncOnMac();
   });
   MenuBar?.showItem({
     open: t('trayOpen'),
