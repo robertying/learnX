@@ -21,7 +21,7 @@ public final class MenuBarModule: Module {
 
     AsyncFunction("showItem", Self.showItem).runOnQueue(.main)
     AsyncFunction("isActive", Self.isActive).runOnQueue(.main)
-    AsyncFunction("waitForNetwork", Self.waitForNetwork)
+    AsyncFunction("waitForNetwork") { await Self.waitForNetwork() }
     AsyncFunction("getOpenAtLogin", Self.getOpenAtLogin).runOnQueue(.main)
     AsyncFunction("setOpenAtLogin", Self.setOpenAtLogin).runOnQueue(.main)
   }
