@@ -1,11 +1,11 @@
 {
   "runtimeVersion": "19.6.0",
-  "ios": "eb03c6b45ac6d2a53fff1035d4b888bfeed7e09d",
-  "android": "fbeabde8fcd263804d8ab47fb31b73fa82d86574",
+  "ios": "acb0bd914385d4ade483e5f6c9f3126cea0b0e3e",
+  "android": "40fd461dc4210286e03a217bc4968c4df9932cd2",
   "sources": {
     "ios": {
       "file src/data/storeVersions.json": "46529c4a96147c7b238c1fb8a460668086e2e2d6",
-      "dir ios": "35e482d8ae61689bd8e770406ec4cacc0f633636",
+      "dir ios": "e43742aee106b0c2ecc89e839c87ea685aff9483",
       "dir modules/background/ios": "25d6e379e5d468a86f92c5bc6622300d47751b1d",
       "dir modules/crashlytics/ios": "3d08a00ebe6e4df03369fb680ff61aea87054c65",
       "dir modules/menubar/ios": "53d63ed718bf193b611c633bacabe5d3e8cc0bbf",
@@ -18,7 +18,7 @@
       "dir modules/spotlight/ios": "9cd858f4e07078b17f67cd96d7ddcef67233d2d0",
       "dir modules/toast/ios": "fd3a222a3e13e4a1658ee95eb9e4e1c4ed8dee9a",
       "dir modules/windows/ios": "f0e773e2d45adc0e6906b6bf43459ccf451914f0",
-      "dir patches": "1bfe57a8a342a9387cd7e7e2a0b5dbfb6f25682a",
+      "dir patches": "da2c91f7535da563f7ea9434bb4d4c6701e9a5b2",
       "contents expoAutolinkingConfig:ios": "e9c444d4dc92d2ba96e2e4b475bf1a96c2bab3a2",
       "contents rncoreAutolinkingConfig:ios": "dd6adac1a24ec290e21f0d5500b6abaee3007860",
       "package node_modules/@expo/log-box/package.json": "a4963c75013b61b6abc0f40200d829e98e5a303d",
@@ -76,7 +76,7 @@
       "dir modules/share/android": "69760341fd85cb091ac06c209f12d905b601c4d9",
       "dir modules/updater/android": "c2422b46ebbcf500c20bae712a54fe8f633be043",
       "dir modules/windows/android": "1951aca51b81c8d478056a9604eae343905dba94",
-      "dir patches": "1bfe57a8a342a9387cd7e7e2a0b5dbfb6f25682a",
+      "dir patches": "da2c91f7535da563f7ea9434bb4d4c6701e9a5b2",
       "contents expoAutolinkingConfig:android": "171cd61396f8cfa7c5bb5059449aad8ed4a1ed73",
       "contents rncoreAutolinkingConfig:android": "03b07c26195e01cfe88e7dbfcab86980e7d9f1c8",
       "package node_modules/@expo/log-box/package.json": "a4963c75013b61b6abc0f40200d829e98e5a303d",

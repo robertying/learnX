@@ -35,8 +35,7 @@ class AppDelegate: ExpoAppDelegate, @MainActor ExpoReactNativeFactoryProvider {
     TargetWindowPresenting.start()
     NotificationTapWindow.start()
     #if !targetEnvironment(macCatalyst)
-    // Files are readable while a device with a passcode is unlocked, and for a few seconds after it locks.
-    LiveActivitySuccession.start(isDeviceUnlocked: { UIApplication.shared.isProtectedDataAvailable })
+    LiveActivitySuccession.start()
     #endif
 
     let delegate = ReactNativeDelegate()
