@@ -2,7 +2,14 @@ import { Platform } from 'react-native';
 import { Assignment } from 'data/types/state';
 import { CJK_GAP } from 'helpers/cjk';
 import { mockClock, mockLocale } from 'test-utils/locale';
-import { updateDeadlineWidget, updateUpNextWidget } from 'widgets';
+import DeviceInfo from 'constants/DeviceInfo';
+import {
+  buildClassActivityProps,
+  getClassActivityFactory,
+  updateDeadlineWidget,
+  updateUpNextWidget,
+} from 'widgets';
+import classActivity from 'widgets/ClassActivity';
 import iosWidget from 'widgets/Deadlines';
 import androidWidget from 'widgets/Deadlines.android';
 import iosUpNext from 'widgets/UpNext';
@@ -271,6 +278,49 @@ describe('updateUpNextWidget', () => {
     expect(androidUpNext.updateSnapshot).toHaveBeenLastCalledWith(
       expect.objectContaining({ classes: [] }),
     );
+  });
+});
+
+describe('the class Live Activity', () => {
+  it('is only where iOS can schedule it', () => {
+    const scheduled = jest
+      .spyOn(DeviceInfo, 'hasScheduledLiveActivities')
+      .mockReturnValue(true);
+    expect(getClassActivityFactory()).toBe(classActivity);
+    scheduled.mockReturnValue(false);
+    expect(getClassActivityFactory()).toBeUndefined();
+  });
+
+  it("is written in the widget's words, in the app's language", () => {
+    mockLocale.current = 'zh';
+    const start = Date.parse('2026-03-16T01:50:00Z');
+    const end = Date.parse('2026-03-16T03:25:00Z');
+    const from = start - 15 * 60 * 1000;
+    const upcoming = {
+      key: 'a',
+      courseName: '大学物理',
+      location: '六教6A414',
+      start,
+      end,
+    };
+    expect(
+      buildClassActivityProps({ phase: 'before', upcoming, from }),
+    ).toEqual({
+      phase: 'before',
+      courseName: '大学物理',
+      location: '六教6A414',
+      building: '六教',
+      room: '6A414',
+      time: expect.stringMatching(/9:50–11:25$/),
+      from,
+      start,
+      end,
+      next: '下一节课',
+      now: '正在上课',
+      ended: '已下课',
+      startsIn: '距上课',
+      endsIn: '距下课',
+    });
   });
 });
 

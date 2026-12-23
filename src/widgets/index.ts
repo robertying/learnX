@@ -1,4 +1,5 @@
 import type { LiveActivityFactory, Widget } from 'expo-widgets';
+import DeviceInfo from 'constants/DeviceInfo';
 import { Assignment } from 'data/types/state';
 import {
   formatDate,
@@ -196,10 +197,13 @@ export function updateUpNextWidget(classes: UpcomingClass[] = []) {
   lastUpNext = key;
 }
 
-/** The next class's Live Activities; only where iOS has them. */
-export const getClassActivityFactory =
-  (): LiveActivityFactory<ClassActivityProps> =>
-    require('./ClassActivity').default;
+/** The next class's Live Activities, where iOS can schedule them. */
+export const getClassActivityFactory = ():
+  | LiveActivityFactory<ClassActivityProps>
+  | undefined =>
+  isApple() && DeviceInfo.hasScheduledLiveActivities()
+    ? require('./ClassActivity').default
+    : undefined;
 
 /** What a class's Live Activity shows, in the Next Class widget's words. */
 export const buildClassActivityProps = ({
