@@ -135,6 +135,7 @@ const Downloads: React.FC<Props> = () => {
         {isAndroid() && (
           <FormSection>
             <FormToggle
+              testID="downloads-open-after"
               icon="open"
               title={t('openFileAfterDownload')}
               value={openFileAfterDownload}

@@ -180,12 +180,14 @@ const Setup: React.FC<Props> = ({ navigation, route }) => {
             footer={t('setupCaption')}
           >
             <FormToggle
+              testID="setup-schedule"
               icon="calendar"
               title={t('setupScheduleCalendar')}
               value={choices.schedule}
               onValueChange={choose('schedule')}
             />
             <FormToggle
+              testID="setup-calendar"
               icon="assignmentCalendar"
               title={t('setupCalendar')}
               value={choices.calendar}
@@ -193,6 +195,7 @@ const Setup: React.FC<Props> = ({ navigation, route }) => {
             />
             {isApple() && (
               <FormToggle
+                testID="setup-reminders"
                 icon="reminders"
                 title={t('setupReminders')}
                 value={choices.reminders}
