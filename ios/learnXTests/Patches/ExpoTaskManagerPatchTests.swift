@@ -1,4 +1,5 @@
 import Foundation
+import ObjectiveC
 import Testing
 
 internal import ExpoModulesCore
@@ -39,20 +40,23 @@ internal import ExpoTaskManager
   private final class Service: EXTaskService, @unchecked Sendable {}
 
   /// Lets another thread finish its task, as JavaScript does, and returns to the service about when it does.
-  @objc(LearnXTestTaskConsumer) private final class Consumer: NSObject, EXTaskConsumerInterface {
+  ///
+  /// An `EXTaskConsumerInterface`, which the test adds at run time: ExpoModulesCore also forward-declares the protocol,
+  /// and depending on what the target's other files import, Swift finds only that and not the type.
+  @objc(LearnXTestTaskConsumer) private final class Consumer: NSObject {
     nonisolated(unsafe) static var started = Counter()
 
-    var task: (any EXTaskInterface)?
+    @objc var task: (any EXTaskInterface)?
 
-    func taskType() -> String { "test" }
+    @objc func taskType() -> String { "test" }
 
-    func didRegisterTask(_ task: any EXTaskInterface) {}
+    @objc func didRegisterTask(_ task: any EXTaskInterface) {}
 
-    static func supportsLaunchReason(_ launchReason: EXTaskLaunchReason) -> Bool {
+    @objc static func supportsLaunchReason(_ launchReason: EXTaskLaunchReason) -> Bool {
       launchReason == EXTaskLaunchReasonBackgroundTask
     }
 
-    func didBecomeReadyToExecute(withData data: [AnyHashable: Any]?) {
+    @objc func didBecomeReadyToExecute(withData data: [AnyHashable: Any]?) {
       let started = Consumer.started
       started.add()
       // Finishing takes a few microseconds, so the return moves through them from one run to the next.
@@ -75,7 +79,8 @@ internal import ExpoTaskManager
     #expect(answers.allSatisfy { $0.count == 1 })
   }
 
-  @Test func answersATaskThatFinishesWhileTheServiceStartsIt() {
+  @Test func answersATaskThatFinishesWhileTheServiceStartsIt() throws {
+    class_addProtocol(Consumer.self, try #require(objc_getProtocol("EXTaskConsumerInterface")))
     // A subclass, since the service keeps its tasks in user defaults under its class name.
     let service = Service()
     let started = Counter()
