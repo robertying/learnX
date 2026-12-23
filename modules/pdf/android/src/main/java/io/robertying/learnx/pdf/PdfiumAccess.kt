@@ -17,3 +17,12 @@ internal fun PDFView.takeDocument(): (() -> Unit)? {
   pdfFile = null
   return { document.dispose() }
 }
+
+/** Whether a page of the view's document has no width or height, as fitted to the view. */
+internal fun PDFView.hasPageWithoutSize(): Boolean {
+  val document = pdfFile ?: return false
+  return (0 until document.pagesCount).any {
+    val size = document.getPageSize(it)
+    !(size.width > 0 && size.height > 0)
+  }
+}
