@@ -201,9 +201,9 @@ const NotificationSettings: React.FC<Props> = () => {
           )}
           {liveActivityBlocked && (
             <FormButton
-              testID="live-activities-turn-on"
+              testID="live-activities-allow"
               icon="settings"
-              title={t('turnOnLiveActivities')}
+              title={t('allowLiveActivities')}
               onPress={() => openSystemSettings('liveActivities')}
             />
           )}

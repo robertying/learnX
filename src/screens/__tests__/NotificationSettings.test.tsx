@@ -196,16 +196,16 @@ it('says when Live Activities are off in the system settings and opens them', as
   permission({ liveActivities: false });
   await renderScreen();
   // Nothing is blocked while the class reminders are off.
-  expect(screen.queryByTestId('live-activities-turn-on')).toBeNull();
+  expect(screen.queryByTestId('live-activities-allow')).toBeNull();
   await toggle('classReminders', true);
   expect(
     screen.getByText(t('liveActivitiesOffCaption'), { exact: false }),
   ).toBeTruthy();
-  await userEvent.press(screen.getByText(t('turnOnLiveActivities')));
+  await userEvent.press(screen.getByText(t('allowLiveActivities')));
   expect(openSystemSettings).toHaveBeenCalledWith('liveActivities');
 
   await toggle('classLiveActivity', false);
-  expect(screen.queryByTestId('live-activities-turn-on')).toBeNull();
+  expect(screen.queryByTestId('live-activities-allow')).toBeNull();
 });
 
 it('offers exact reminders for class reminders too', async () => {

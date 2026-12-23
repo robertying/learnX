@@ -495,9 +495,9 @@ export default {
   liveActivity: 'Live Activities',
   liveActivityCaption:
     "With Live Activities on, the Lock Screen and Dynamic Island show the class's room and a countdown in place of its reminder.",
-  turnOnLiveActivities: 'Turn On Live Activities',
+  allowLiveActivities: 'Allow Live Activities',
   liveActivitiesOffCaption:
-    "Live Activities for learnX are turned off in System Settings, so you'll get a notification before each class instead.",
+    "Live Activities are off for learnX in System Settings, so you'll get a notification before each class instead.",
   notifySummary: '{count} Updates in {courses} Courses',
   notifyDeadlineRemindersCaption:
     "Reminds you of unsubmitted assignments before they're due, and when they can still be submitted late. Works alongside Calendar and Reminders alerts.",
