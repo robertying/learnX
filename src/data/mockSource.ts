@@ -15,7 +15,7 @@ import { AppState } from 'react-native';
 import { favoriteContentTypes } from 'data/pendingActions';
 import type { MockScale } from 'data/mockScale';
 import type { AppSource } from 'data/source';
-import { buildSessionsFromCourses } from 'helpers/schedule';
+import { buildSessionsFromCourses, type ClassSession } from 'helpers/schedule';
 import { formatBeijingClock, formatBeijingDate } from 'helpers/serverTime';
 
 /** The language the app last asked the emulated server for. */
@@ -101,6 +101,57 @@ const getCourseNotices = (courseId: string) => {
   return newNoticeId && late.courseId === courseId
     ? [{ ...late, id: newNoticeId }, ...notices]
     : notices;
+};
+
+const MINUTE = 60 * 1000;
+const SOON_CLASS_LENGTH = 45 * MINUTE;
+
+/** When the class `setMockClassStartsIn` adds starts, and since when it's there. */
+let soonClass: { addedAt: number; start: number; end: number } | null = null;
+
+/**
+ * Adds a class to the calendar that starts in `minutes`, at the next whole
+ * minute as the registrar's do (`mockClassStartsIn` launch argument): the
+ * mock courses' own times are hours apart, and never at night. Null takes it
+ * away again. Asked for again (every window applies the launch options), it
+ * keeps its time. A calendar the app has saved doesn't have it until a
+ * refresh.
+ */
+export const setMockClassStartsIn = (minutes: number | null) => {
+  if (minutes === null) {
+    soonClass = null;
+    return;
+  }
+  if (soonClass) {
+    return;
+  }
+  const addedAt = Date.now();
+  const start = Math.ceil((addedAt + minutes * MINUTE) / MINUTE) * MINUTE;
+  soonClass = { addedAt, start, end: start + SOON_CLASS_LENGTH };
+};
+
+/**
+ * `sessions` of the Beijing days `from` to `to` (YYYY-MM-DD) with the class
+ * that starts soon, the first course's in its usual room. The courses' own
+ * classes from now until it ends make way, so it's always the next one.
+ */
+const addSoonClass = (sessions: ClassSession[], from: string, to: string) => {
+  if (!soonClass) {
+    return sessions;
+  }
+  const { addedAt, start, end } = soonClass;
+  const others = sessions.filter(s => s.end <= addedAt || s.start >= end);
+  const day = formatBeijingDate(start);
+  if (day < from || day > to) {
+    return others;
+  }
+  const { mockCourses, mockSemesterStart } = getMock();
+  const [usual] = buildSessionsFromCourses(
+    mockCourses.slice(0, 1),
+    mockSemesterStart.format('YYYY-MM-DD'),
+    mockSemesterStart,
+  );
+  return [...others, { ...usual, start, end }];
 };
 
 export type MockLatency = 'none' | 'normal' | 'slow';
@@ -558,14 +609,19 @@ export const mockSource: AppSource = {
   getCalendar: (start, end) =>
     request((): CalendarResult => {
       const from = parseDay(start);
-      const days = parseDay(end).diff(from, 'day') + 1;
-      const events = buildSessionsFromCourses(
+      const to = parseDay(end);
+      const sessions = buildSessionsFromCourses(
         getMock().mockCourses.filter(
           course => course.semesterId === getMock().mockCurrentSemester,
         ),
         getMock().mockSemesterStart.format('YYYY-MM-DD'),
         from,
-        days,
+        to.diff(from, 'day') + 1,
+      );
+      const events = addSoonClass(
+        sessions,
+        from.format('YYYY-MM-DD'),
+        to.format('YYYY-MM-DD'),
       ).map(session => ({
         courseName: session.courseName,
         location: session.location,

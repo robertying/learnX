@@ -9,7 +9,6 @@ import XCTest
 /// don't open it.
 @MainActor
 final class NotificationTapsUITests: SimulatorUITestCase {
-  private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
   private let notice = "notice:26ef84e76d60efc1016d000000000001"
 
   override var onlyOn: (idiom: UIUserInterfaceIdiom, reason: String)? {
@@ -26,19 +25,13 @@ final class NotificationTapsUITests: SimulatorUITestCase {
   // MARK: - Steps
 
   /// Asks for the notification permission as Settings › Notifications does, by turning New Notices on, allows it in
-  /// the system's alert, and turns New Notices off again. Once allowed, the alert doesn't come again.
+  /// the system's alert, and turns New Notices off again.
   private func allowNotifications() throws {
-    try open(tab: "tab-today")
-    try wait(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "设置")).firstMatch, "设置", 10).tap()
-    try waitFor(id: "settings-notifications").tap()
+    try openNotificationSettings()
     let toggle = try wait(element(id: "notifications-notices").switches.firstMatch, "New Notices' switch", 10)
     toggle.tap()
-    let allow = springboard.alerts.buttons["允许"]
-    if allow.waitForExistence(timeout: 5) {
-      allow.tap()
-    }
-    let on = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: toggle)
-    XCTAssertEqual(XCTWaiter().wait(for: [on], timeout: 10), .completed, "New Notices didn't turn on")
+    allowNotificationsIfAsked()
+    try waitForValue("1", of: toggle)
     toggle.tap()
   }
 

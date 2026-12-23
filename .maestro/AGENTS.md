@@ -37,7 +37,7 @@
 
 - Maestro doesn't support the Mac, so the Mac app has XCUITest ports of the flows in `ios/learnXUITests/Mac`, one class per flow, in Chinese. They leave out what the Mac lacks and what would touch the Mac's real notifications or calendars. They match text as the flows do, never copying a label or mock text: `scripts/e2e/e2e-mac.sh` passes `e2e-env.mjs`'s values and the tests name them as string literals. Compare with each language's text rather than match a regex: `NSPredicate`'s `MATCHES` misses some long Chinese titles. Links are opened through `NSWorkspace`, since neither `XCUIApplication.open(_:)` nor `UIApplication.open(_:)` delivers one on Mac Catalyst.
 - Run them with `pnpm e2e:mac` on the Release app, with no other learnX Mac app open. They take over the pointer and keyboard and log out of the learnX Mac app, so start them only when the Mac isn't otherwise in use; they aren't in CI. Keep them in step when a flow changes.
-- `ios/learnXUITests/iOS` checks what a flow can't see (pixels while a gesture is held, the split view's state across a relaunch), each test skipped on devices it isn't for. `pnpm e2e:ios` runs them after the flows. They aren't in CI.
+- `ios/learnXUITests/iOS` checks what a flow can't see (pixels while a gesture is held, the split view's state across a relaunch, a Live Activity on the Lock Screen), each test skipped on devices it isn't for. `pnpm e2e:ios` runs them after the flows. They aren't in CI.
 
 ## Performance
 
