@@ -494,7 +494,7 @@ export default {
     'Reminds you before each class on your schedule. Opening learnX keeps them up to date for the next week or so.',
   liveActivity: 'Live Activities',
   liveActivityCaption:
-    "With Live Activities on, the Lock Screen and Dynamic Island show the class's room and a countdown in place of its reminder.",
+    "With Live Activities on, the Lock Screen and Dynamic Island show the class's room and a countdown instead of a notification.",
   allowLiveActivities: 'Allow Live Activities',
   liveActivitiesOffCaption:
     "Live Activities are off for learnX in System Settings, so you'll get a notification before each class instead.",

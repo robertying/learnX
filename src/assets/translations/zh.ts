@@ -464,7 +464,7 @@ const zh: typeof en = {
     '在课表上每节课开始前提醒你。打开learnX会更新接下来约一周的提醒。',
   liveActivity: '实时活动',
   liveActivityCaption:
-    '开启实时活动后，锁屏和灵动岛会显示教室和倒计时，不再另发上课提醒。',
+    '开启实时活动后，锁屏和灵动岛会显示教室和倒计时，不再另发通知。',
   allowLiveActivities: '允许实时活动',
   liveActivitiesOffCaption:
     'learnX的实时活动已在系统设置中关闭，上课前会改用通知提醒你。',
