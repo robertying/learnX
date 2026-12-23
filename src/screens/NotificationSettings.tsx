@@ -38,10 +38,21 @@ const assignmentToggles = [
 
 const NotificationSettings: React.FC<Props> = () => {
   const notifications = useSettings(settings => settings.notifications);
-  const { permission, request, exactAlarms, requestExact, backgroundRefresh } =
-    useNotificationPermission();
+  const {
+    permission,
+    request,
+    exactAlarms,
+    requestExact,
+    backgroundRefresh,
+    liveActivities,
+  } = useNotificationPermission();
   const showLiveActivity =
     notifications.classReminders && DeviceInfo.hasScheduledLiveActivities();
+  // On, but turned off for learnX in the system settings.
+  const liveActivityBlocked =
+    showLiveActivity &&
+    notifications.classLiveActivity &&
+    liveActivities === false;
   const showExact =
     (notifications.deadlineReminders || notifications.classReminders) &&
     exactAlarms === false;
@@ -109,9 +120,9 @@ const NotificationSettings: React.FC<Props> = () => {
         {blocked && (
           <FormSection footer={t('notificationsOffCaption')}>
             <FormButton
-              testID="notifications-turn-on"
+              testID="notifications-allow"
               icon="notificationsOff"
-              title={t('turnOnNotifications')}
+              title={t('allowNotifications')}
               onPress={() =>
                 permission === 'denied'
                   ? openSystemSettings('notifications')
@@ -133,12 +144,12 @@ const NotificationSettings: React.FC<Props> = () => {
             {/* Screen Time or device management decides; nothing to open. */}
             {backgroundRefresh === 'off' && (
               <FormButton
-                testID="background-refresh-turn-on"
+                testID="background-refresh-allow"
                 icon="backgroundRefreshOff"
                 title={
                   isAndroid()
                     ? t('allowBackgroundUsage')
-                    : t('turnOnBackgroundRefresh')
+                    : t('allowBackgroundRefresh')
                 }
                 onPress={() => openSystemSettings('backgroundRefresh')}
               />
@@ -162,7 +173,14 @@ const NotificationSettings: React.FC<Props> = () => {
           title={t('schedule')}
           footer={[
             t('notifyClassRemindersCaption'),
-            showLiveActivity && t('liveActivityCaption'),
+            showLiveActivity &&
+              t(
+                !liveActivityBlocked
+                  ? 'liveActivityCaption'
+                  : blocked
+                    ? 'liveActivitiesAndNotificationsOffCaption'
+                    : 'liveActivitiesOffCaption',
+              ),
           ]
             .filter(Boolean)
             .join('\n\n')}
@@ -181,6 +199,14 @@ const NotificationSettings: React.FC<Props> = () => {
               title={t('liveActivity')}
               value={notifications.classLiveActivity}
               onValueChange={value => set('classLiveActivity', value)}
+            />
+          )}
+          {liveActivityBlocked && (
+            <FormButton
+              testID="live-activities-allow"
+              icon="settings"
+              title={t('allowLiveActivities')}
+              onPress={() => openSystemSettings('liveActivities')}
             />
           )}
         </FormSection>

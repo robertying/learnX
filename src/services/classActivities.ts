@@ -31,6 +31,15 @@ const SILENCE = 'silence.wav';
 const end = (activities: LiveActivity<ClassActivityProps>[]) =>
   Promise.all(activities.map(activity => activity.end('immediate')));
 
+/**
+ * Whether the system lets learnX show Live Activities (its page in Settings
+ * has a switch for them); null where they can't be scheduled at all.
+ */
+export const getLiveActivityPermission = (): boolean | null =>
+  DeviceInfo.hasScheduledLiveActivities()
+    ? getClassActivityFactory().canSchedule()
+    : null;
+
 /** Inactive counts too: on the way out of the app. */
 const isInForeground = () =>
   AppState.currentState === 'active' || AppState.currentState === 'inactive';
@@ -59,14 +68,13 @@ export const syncClassActivities = async (
   >,
 ): Promise<Set<string>> => {
   const reminded = new Set<string>();
-  if (!DeviceInfo.hasScheduledLiveActivities()) {
+  const allowed = getLiveActivityPermission();
+  if (allowed === null) {
     return reminded;
   }
   const factory = getClassActivityFactory();
   const enabled =
-    settings.classReminders &&
-    settings.classLiveActivity &&
-    factory.canSchedule();
+    settings.classReminders && settings.classLiveActivity && allowed;
   const plan = enabled
     ? planClassActivities(classes, {
         offset: settings.classReminderOffset,
