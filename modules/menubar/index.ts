@@ -28,6 +28,11 @@ declare class MenuBarModule extends NativeModule<MenuBarEvents> {
    * there; null on iPhone and iPad.
    */
   isActive(): Promise<boolean | null>;
+  /**
+   * Resolves once the system has a network connection: at once when it has
+   * one. Whether a server answers over it is for the request to find out.
+   */
+  waitForNetwork(): Promise<void>;
   getOpenAtLogin(): Promise<OpenAtLoginState>;
   /**
    * Adds learnX to the login items or removes it, and resolves to the state
