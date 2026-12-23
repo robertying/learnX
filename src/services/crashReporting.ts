@@ -3,6 +3,7 @@ import * as Updates from 'expo-updates';
 import Crashlytics, { type StackFrame } from 'modules/crashlytics';
 import { getCredentials, loadCredentials } from 'data/credentials';
 import { type LoginSource, watchLoginFailures } from 'data/loginFailures';
+import { watchLargestResponse } from 'data/responseSize';
 import { buildLoginFailedEvent } from 'helpers/loginFailedEvent';
 import { isMockUser } from 'helpers/mock';
 
@@ -176,6 +177,16 @@ export function logLoginFailed(
 
 /** Counts failed logins in Analytics from now on (`logLoginFailed`). */
 export const countLoginFailures = () => watchLoginFailures(logLoginFailed);
+
+/**
+ * Keeps the size in KB of this launch's largest Web Learning response in the
+ * `largest_response_kb` key, so a crash for memory says whether it followed a
+ * large one.
+ */
+export const reportLargestResponse = () =>
+  watchLargestResponse(sizeKB =>
+    setCustomKey('largest_response_kb', String(sizeKB)),
+  );
 
 let installed = false;
 

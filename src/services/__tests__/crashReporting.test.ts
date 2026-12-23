@@ -1,5 +1,6 @@
 import { FailReason } from '@robertying/thu-learn-lib';
 import { noteLoginFailure } from 'data/loginFailures';
+import { fetchMeasured } from 'data/responseSize';
 import Crashlytics from 'modules/crashlytics';
 import { useCredentialsStore } from 'data/credentials';
 // The fixture helpers/env is mocked with (jest/setup.ts), typed as strings.
@@ -11,6 +12,7 @@ import {
   logJsBundle,
   countLoginFailures,
   logLoginFailed,
+  reportLargestResponse,
   parseStack,
   recordError,
   logEvent,
@@ -48,6 +50,15 @@ beforeEach(() => {
 
 afterAll(() => {
   (globalThis as any).__DEV__ = true;
+});
+
+it('keeps the size of the largest response in a key', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = jest.fn(async () => new Response('x'.repeat(4096)));
+  reportLargestResponse();
+  await fetchMeasured('https://learn.tsinghua.edu.cn/list');
+  globalThis.fetch = originalFetch;
+  expect(native.setCustomKey).toHaveBeenCalledWith('largest_response_kb', '4');
 });
 
 describe('parseStack', () => {
