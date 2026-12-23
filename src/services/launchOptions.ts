@@ -4,6 +4,7 @@ import {
   type MockFailure,
   type MockLatency,
   type MockSessionExpiry,
+  setMockClassStartsIn,
   setMockNetworkConfig,
   setMockNewNotice,
   setMockScale,
@@ -78,6 +79,13 @@ export interface LaunchOptions {
    * debug and E2E builds take it.
    */
   mockNewNotice?: unknown;
+  /**
+   * How many minutes after the launch an extra class starts in the emulated
+   * server's calendar (`setMockClassStartsIn`), for the class Live Activity's
+   * test at any time of day (`LiveActivityUITests`). Only debug and E2E
+   * builds take it.
+   */
+  mockClassStartsIn?: unknown;
   /**
    * How long (ms) the app has to have been in the background before coming
    * back starts a downloaded update, in place of ten minutes (`setOtaAwayMs`),
@@ -241,6 +249,13 @@ export const applyLaunchOptions = (initialProps?: LaunchOptions) => {
     const moment = typeof clock === 'string' ? Date.parse(clock) : NaN;
     if (!Number.isNaN(moment)) {
       pinClock(moment);
+    }
+    // After the clock, which the class's start is worked out from.
+    const startsIn = read('mockClassStartsIn', initialProps);
+    const minutes =
+      typeof startsIn === 'string' && startsIn.trim() ? Number(startsIn) : NaN;
+    if (Number.isFinite(minutes) && minutes > 0) {
+      setMockClassStartsIn(minutes);
     }
   }
 

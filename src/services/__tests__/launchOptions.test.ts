@@ -4,6 +4,7 @@ import { Platform, Text } from 'react-native';
 import {
   defaultMockNetworkConfig,
   getMockNetworkConfig,
+  setMockClassStartsIn,
   setMockNetworkConfig,
   setMockNewNotice,
   setMockScale,
@@ -22,6 +23,7 @@ jest.mock('data/mockSource', () => ({
   ...jest.requireActual('data/mockSource'),
   setMockScale: jest.fn(),
   setMockNewNotice: jest.fn(),
+  setMockClassStartsIn: jest.fn(),
 }));
 
 const mockSettingsGet = jest.fn<unknown, [string]>();
@@ -249,6 +251,42 @@ describe('mockNewNotice', () => {
     (env as { TEST_LOGIN?: boolean }).TEST_LOGIN = true;
     applyLaunchOptions({ mockNewNotice: true });
     expect(setMockNewNotice).toHaveBeenCalledWith(true);
+  });
+});
+
+describe('mockClassStartsIn', () => {
+  const dev = __DEV__;
+
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+  });
+
+  afterEach(() => {
+    (globalThis as unknown as { __DEV__: boolean }).__DEV__ = dev;
+    delete (env as { TEST_LOGIN?: boolean }).TEST_LOGIN;
+  });
+
+  it('adds a class that starts in so many minutes', () => {
+    applyLaunchOptions({ mockClassStartsIn: '4' });
+    expect(setMockClassStartsIn).toHaveBeenCalledWith(4);
+  });
+
+  it('ignores other values', () => {
+    applyLaunchOptions({ mockClassStartsIn: '' });
+    applyLaunchOptions({ mockClassStartsIn: '0' });
+    applyLaunchOptions({ mockClassStartsIn: 'soon' });
+    applyLaunchOptions();
+    expect(setMockClassStartsIn).not.toHaveBeenCalled();
+  });
+
+  it('is ignored by release builds other than E2E builds', () => {
+    (globalThis as unknown as { __DEV__: boolean }).__DEV__ = false;
+    applyLaunchOptions({ mockClassStartsIn: '4' });
+    expect(setMockClassStartsIn).not.toHaveBeenCalled();
+
+    (env as { TEST_LOGIN?: boolean }).TEST_LOGIN = true;
+    applyLaunchOptions({ mockClassStartsIn: '4' });
+    expect(setMockClassStartsIn).toHaveBeenCalledWith(4);
   });
 });
 
