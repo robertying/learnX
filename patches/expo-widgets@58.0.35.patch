@@ -305,6 +305,21 @@ index 4c474bb2730376c8e182159c096a6031da4864de..5150f601539be4c27d926c85bf90696e
      update(props?: string, staleDate?: number): Promise<void>;
      end(dismissalPolicy?: string, afterDate?: number, state?: string, contentDate?: number): Promise<void>;
      getPushToken(): Promise<string | null>;
+diff --git a/ios/ExpoWidgets.podspec b/ios/ExpoWidgets.podspec
+index 06fafe3651c194663bdad5e611cd5847cb6b90ee..7d443c6e456a0dbb917629da3e7e8348e2d406f7 100644
+--- a/ios/ExpoWidgets.podspec
++++ b/ios/ExpoWidgets.podspec
+@@ -20,6 +20,10 @@ Pod::Spec.new do |s|
+   s.dependency 'ExpoModulesCore'
+   s.dependency 'ExpoUI'
+ 
++  # learnX: ActivityKit's symbols are looked up when used, not at launch. The SDK says ActivityStyle is in iOS 16.1, but
++  # iOS 17 doesn't have it, so a strong link stops the app from launching there.
++  s.weak_framework = 'ActivityKit'
++
+   s.source_files = "**/*.{h,m,swift}"
+ 
+   # Swift/Objective-C compatibility
 diff --git a/ios/LiveActivity.swift b/ios/LiveActivity.swift
 index b80655d974acbdd764b7b476fdc9a56b6aa4dcca..7ba9aa0b7ed277b281b34faa1c67751d61c009f8 100644
 --- a/ios/LiveActivity.swift
