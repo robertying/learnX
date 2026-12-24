@@ -497,6 +497,19 @@ describe('the class that starts soon', () => {
     }
   });
 
+  it('starts together with as many more as asked for, which end later', async () => {
+    jest.useFakeTimers({ now: at(1, '02:10:20') });
+    setMockClassStartsIn(4, 2);
+    const added = (await getWeek()).filter(
+      e => Date.parse(e.start!) === at(1, '02:15:00'),
+    );
+    expect(new Set(added.map(e => e.courseName)).size).toBe(2);
+    expect(added.map(e => Date.parse(e.end!))).toEqual([
+      at(1, '03:00:00'),
+      at(1, '03:45:00'),
+    ]);
+  });
+
   it("goes over midnight into the next day's week", async () => {
     jest.useFakeTimers({ now: at(6, '23:58:00') });
     setMockClassStartsIn(4);

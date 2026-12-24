@@ -1124,6 +1124,13 @@ describe('the class Live Activity', () => {
   const start = at('09:50');
   const end = at('11:25');
   const from = at('09:35');
+  const physics = {
+    courseName: 'Physics',
+    location: '六教6A414',
+    building: '六教',
+    room: '6A414',
+    end,
+  };
   const render = (
     phase: ClassActivityProps['phase'],
     isStale: boolean,
@@ -1133,10 +1140,7 @@ describe('the class Live Activity', () => {
     layout(
       {
         phase,
-        courseName: 'Physics',
-        location: '六教6A414',
-        building: '六教',
-        room: '6A414',
+        classes: [physics],
         time: '9:50–11:25',
         from,
         start,
@@ -1281,11 +1285,65 @@ describe('the class Live Activity', () => {
 
   it('shows the icon before a class without a place', () => {
     const activity = render('before', false, {
-      location: '',
-      building: '',
-      room: '',
+      classes: [{ ...physics, location: '', building: '', room: '' }],
     });
     expect(words(activity.compactLeading)).toEqual(['studentdesk Next Class']);
+  });
+
+  describe('before classes that start together', () => {
+    const chemistry = {
+      courseName: 'Chemistry',
+      location: '西阶梯教室',
+      building: '西阶梯教室',
+      room: '',
+      end: at('12:15'),
+    };
+    const together = { classes: [physics, chemistry], time: '9:50' };
+
+    it('lists each with its place above one countdown', () => {
+      const activity = render('before', false, together);
+      const rows = ['Physics', '六教6A414', 'Chemistry', '西阶梯教室'];
+      const last = [' ', 'Starts in  ', untilStart];
+      expect(words(activity.banner)).toEqual([
+        'Next Class',
+        '9:50',
+        'Next Class',
+        ...rows,
+        ...last,
+      ]);
+      expect(words(activity.expandedBottom)).toEqual([...rows, ...last]);
+      // On a small Watch without the buildings.
+      expect(words(activity.bannerSmall)).toEqual([
+        'Next Class',
+        untilStart,
+        'Physics',
+        '6A414',
+        'Chemistry',
+        '西阶梯教室',
+      ]);
+    });
+
+    it("shows two classes' rooms in the island, or the icon for more", () => {
+      const compact = (props: Partial<ClassActivityProps>, limited = false) =>
+        words(
+          render('before', false, props, {
+            isDynamicIslandLimitedInWidth: limited,
+          }).compactLeading,
+        );
+      expect(compact(together)).toEqual(['6A414', '西阶梯教室']);
+      expect(compact({ classes: [physics, physics] })).toEqual(['6A414']);
+      const rooms = ['6A414', '6B101', '6C300'].map(room => ({
+        ...physics,
+        room,
+      }));
+      expect(compact({ classes: rooms })).toEqual(['studentdesk Next Class']);
+      // In a narrow one only when both fit.
+      expect(compact({ classes: rooms.slice(0, 2) }, true)).toEqual([
+        '6A414',
+        '6B101',
+      ]);
+      expect(compact(together, true)).toEqual(['studentdesk Next Class']);
+    });
   });
 
   it('has a dark card under the text iOS draws for one', () => {
@@ -1311,7 +1369,8 @@ describe('the class Live Activity', () => {
       expect(words(renderLimited('before', false).compactLeading)).toEqual([
         '6A414',
       ]);
-      for (const props of [{ room: '' }, { room: '报告厅 A101' }]) {
+      for (const room of ['', '报告厅 A101']) {
+        const props = { classes: [{ ...physics, room }] };
         expect(
           words(renderLimited('before', false, props).compactLeading),
         ).toEqual(['studentdesk Next Class']);

@@ -191,7 +191,7 @@ index 1ffad5e5a9b07c06e28269c53023d295f80a1396..af8bca5dd886ae7d02ccc5bbaf5553a2
    val nightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
    return if (nightMode == Configuration.UI_MODE_NIGHT_YES) {
 diff --git a/build/Widgets.d.ts b/build/Widgets.d.ts
-index fb37d5dd61d34768907ac397d4a6ddfce675bccb..04ae6bfa92e50c72e225fbf2d115acf07d3eea7b 100644
+index fb37d5dd61d34768907ac397d4a6ddfce675bccb..52e244f30724da9875dca00abebd6b45458c3f83 100644
 --- a/build/Widgets.d.ts
 +++ b/build/Widgets.d.ts
 @@ -63,6 +63,10 @@ export declare class LiveActivity<T extends object = object> {
@@ -222,8 +222,8 @@ index fb37d5dd61d34768907ac397d4a6ddfce675bccb..04ae6bfa92e50c72e225fbf2d115acf0
 +        alert: { title: string; body: string; sound?: string };
 +        url?: string;
 +        staleDate?: Date;
-+        /** Once it starts, delivered notifications whose identifier starts with this are removed. */
-+        clearsNotifications?: string;
++        /** Once it starts, delivered notifications whose identifier starts with one of these are removed. */
++        clearsNotifications?: string[];
 +    }): LiveActivity<T>;
 +    /**
 +     * learnX: this type's activities, scheduled ones included.
@@ -268,7 +268,7 @@ index cc1efce0ce87337ac55d41a66659048c26698870..dae063c13fd245e5a517f3b3c2b4654f
     * Returns all currently active instances of this Live Activity type.
     * @platform ios
 diff --git a/build/Widgets.types.d.ts b/build/Widgets.types.d.ts
-index 4c474bb2730376c8e182159c096a6031da4864de..df8df00f20973f775f3776251a01c3b91f42fca1 100644
+index 4c474bb2730376c8e182159c096a6031da4864de..5150f601539be4c27d926c85bf90696e5f12de89 100644
 --- a/build/Widgets.types.d.ts
 +++ b/build/Widgets.types.d.ts
 @@ -132,6 +132,12 @@ export type LiveActivityEnvironment = {
@@ -294,7 +294,7 @@ index 4c474bb2730376c8e182159c096a6031da4864de..df8df00f20973f775f3776251a01c3b9
 +        alertTitle: string;
 +        alertBody: string;
 +        alertSound?: string;
-+        clearsNotifications?: string;
++        clearsNotifications?: string[];
 +    }): NativeLiveActivity;
      getInstances(): NativeLiveActivity[];
  }
@@ -431,7 +431,7 @@ index 29e4f1566d188665e301d32bc1ad85640f83e68c..a9b1fb3aedb18948eacdd9470a88e1e8
 +#endif
 diff --git a/ios/LiveActivitySuccession.swift b/ios/LiveActivitySuccession.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..dea929e5428594cbd4d92e2122f809ac0f2b6125
+index 0000000000000000000000000000000000000000..22051fc7390afc843449b00fd49adb4713619ba6
 --- /dev/null
 +++ b/ios/LiveActivitySuccession.swift
 @@ -0,0 +1,94 @@
@@ -496,7 +496,7 @@ index 0000000000000000000000000000000000000000..dea929e5428594cbd4d92e2122f809ac
 +    for activity in activities where replaced.contains(activity.id) {
 +      await activity.end(nil, dismissalPolicy: .immediate)
 +    }
-+    await clearNotifications(startingWith: activities.compactMap(\.attributes.clearsNotifications))
++    await clearNotifications(startingWith: activities.flatMap(\.attributes.clearsNotifications))
 +  }
 +
 +  private static func clearNotifications(startingWith prefixes: [String]) async {
@@ -635,7 +635,7 @@ index 0000000000000000000000000000000000000000..3c9a494368066699ba7dbaf1c77dc58f
 +  }
 +}
 diff --git a/ios/Widgets/WidgetLiveActivity.swift b/ios/Widgets/WidgetLiveActivity.swift
-index 4d135c4e4eb1f846315654ed9d835a935d120d42..68122d84ba520eae526f37cf80c4c52ae35bf66b 100644
+index 4d135c4e4eb1f846315654ed9d835a935d120d42..f39e4f722f012497191643bbce9f484ecdcdcb53 100644
 --- a/ios/Widgets/WidgetLiveActivity.swift
 +++ b/ios/Widgets/WidgetLiveActivity.swift
 @@ -1,3 +1,4 @@
@@ -649,8 +649,8 @@ index 4d135c4e4eb1f846315654ed9d835a935d120d42..68122d84ba520eae526f37cf80c4c52a
    var url: String?
 +  // learnX: when a scheduled activity starts, which decides the one that stays (LiveActivitySuccession).
 +  var startDate: Date?
-+  // learnX: the start of the identifiers of the notifications LiveActivitySuccession removes once this has started.
-+  var clearsNotifications: String?
++  // learnX: the starts of the identifiers of the notifications LiveActivitySuccession removes once this has started.
++  var clearsNotifications: [String] = []
  
    public struct ContentState: Codable, Hashable {
      var name: String
@@ -658,7 +658,7 @@ index 4d135c4e4eb1f846315654ed9d835a935d120d42..68122d84ba520eae526f37cf80c4c52a
    }
  
 -  init(url: String? = nil) {
-+  init(url: String? = nil, startDate: Date? = nil, clearsNotifications: String? = nil) {
++  init(url: String? = nil, startDate: Date? = nil, clearsNotifications: [String] = []) {
      self.url = url
 +    self.startDate = startDate
 +    self.clearsNotifications = clearsNotifications
@@ -804,7 +804,7 @@ index 285136b3774e531b35c1a3e832506f93f61654be..485d88ba9e16e87487af4ea5ac063050
  
    private var pushNotificationsEnabled: Bool {
 diff --git a/ios/WidgetsRecords.swift b/ios/WidgetsRecords.swift
-index f1e1fee9ca6d2d96b041bb5e0f940bdfc817962b..6146eb49a5fd8014cd909d95682706fbf0f3804a 100644
+index f1e1fee9ca6d2d96b041bb5e0f940bdfc817962b..f040b1beb39a8144f9a9829edf594341ddc0dc95 100644
 --- a/ios/WidgetsRecords.swift
 +++ b/ios/WidgetsRecords.swift
 @@ -23,6 +23,18 @@ struct WidgetConfigurationOptionRecord: Record {
@@ -819,8 +819,8 @@ index f1e1fee9ca6d2d96b041bb5e0f940bdfc817962b..6146eb49a5fd8014cd909d95682706fb
 +  @Field var alertBody: String = ""
 +  // A sound file in the app's bundle; the default sound when unset.
 +  @Field var alertSound: String?
-+  // Delivered notifications whose identifier starts with this are removed once it starts.
-+  @Field var clearsNotifications: String?
++  // Delivered notifications whose identifier starts with one of these are removed once it starts.
++  @Field var clearsNotifications: [String] = []
 +}
 +
  internal enum LiveActivityDismissalPolicy: String, Enumerable {

@@ -128,17 +128,38 @@ describe('today', () => {
   it('finds the class going on and the next one', () => {
     const at = (time: string) => dayjs(`2026-09-14 ${time}`).valueOf();
     expect(findCurrentAndNext(sessions, at('08:30'))).toEqual({
-      current: sessions[0],
-      next: sessions[1],
+      current: [sessions[0]],
+      next: [sessions[1]],
     });
     expect(findCurrentAndNext(sessions, at('10:00'))).toEqual({
-      current: undefined,
-      next: sessions[1],
+      current: [],
+      next: [sessions[1]],
     });
     expect(findCurrentAndNext(sessions, at('16:00'))).toEqual({
-      current: undefined,
-      next: undefined,
+      current: [],
+      next: [],
     });
+  });
+
+  it('finds every class that overlaps or starts together', () => {
+    const session = (key: string, start: number, end: number) => ({
+      key,
+      courseName: key,
+      location: '',
+      start,
+      end,
+    });
+    const [a, b, c, d] = [
+      session('a', 10, 20),
+      session('b', 10, 30),
+      session('c', 25, 40),
+      session('d', 50, 60),
+    ];
+    const find = (now: number) => findCurrentAndNext([a, b, c, d], now);
+    expect(find(5)).toEqual({ current: [], next: [a, b] });
+    expect(find(10)).toEqual({ current: [a, b], next: [c] });
+    expect(find(20)).toEqual({ current: [b], next: [c] });
+    expect(find(25)).toEqual({ current: [b, c], next: [d] });
   });
 });
 

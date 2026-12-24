@@ -208,23 +208,32 @@ export const getClassActivityFactory = ():
 /** What a class's Live Activity shows, in the Next Class widget's words. */
 export const buildClassActivityProps = ({
   phase,
-  upcoming,
+  classes,
   from,
 }: Pick<
   PlannedClassActivity,
-  'phase' | 'upcoming' | 'from'
->): ClassActivityProps => ({
-  phase,
-  courseName: upcoming.courseName,
-  location: upcoming.location,
-  ...splitLocation(upcoming.location),
-  time: formatClassTimeRange(upcoming),
-  from,
-  start: upcoming.start,
-  end: upcoming.end,
-  next: t('widgetNextClass'),
-  now: t('todayNow'),
-  ended: t('classEnded'),
-  startsIn: t('widgetStartsIn'),
-  endsIn: t('widgetEndsIn'),
-});
+  'phase' | 'classes' | 'from'
+>): ClassActivityProps => {
+  const [{ start }] = classes;
+  const end = Math.max(...classes.map(c => c.end));
+  return {
+    phase,
+    classes: classes.map(c => ({
+      courseName: c.courseName,
+      location: c.location,
+      ...splitLocation(c.location),
+      end: c.end,
+    })),
+    time: classes.every(c => c.end === end)
+      ? formatClassTimeRange({ start, end })
+      : formatTime(toBeijingWallClock(start)),
+    from,
+    start,
+    end,
+    next: t('widgetNextClass'),
+    now: t('todayNow'),
+    ended: t('classEnded'),
+    startsIn: t('widgetStartsIn'),
+    endsIn: t('widgetEndsIn'),
+  };
+};

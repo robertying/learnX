@@ -107,17 +107,23 @@ const MINUTE = 60 * 1000;
 const SOON_CLASS_LENGTH = 45 * MINUTE;
 
 /** When the class `setMockClassStartsIn` adds starts, and since when it's there. */
-let soonClass: { addedAt: number; start: number; end: number } | null = null;
+let soonClass: {
+  addedAt: number;
+  start: number;
+  /** One per class. */
+  ends: number[];
+} | null = null;
 
 /**
  * Adds a class to the calendar that starts in `minutes`, at the next whole
  * minute as the registrar's do (`mockClassStartsIn` launch argument): the
- * mock courses' own times are hours apart, and never at night. Null takes it
- * away again. Asked for again (every window applies the launch options), it
+ * mock courses' own times are hours apart, and never at night. With a `count`
+ * (`mockClassCount`), that many start together, each ending after the one
+ * before. Null takes it away again. Asked for again (every window applies the launch options), it
  * keeps its time. A calendar the app has saved doesn't have it until a
  * refresh.
  */
-export const setMockClassStartsIn = (minutes: number | null) => {
+export const setMockClassStartsIn = (minutes: number | null, count = 1) => {
   if (minutes === null) {
     soonClass = null;
     return;
@@ -127,31 +133,41 @@ export const setMockClassStartsIn = (minutes: number | null) => {
   }
   const addedAt = Date.now();
   const start = Math.ceil((addedAt + minutes * MINUTE) / MINUTE) * MINUTE;
-  soonClass = { addedAt, start, end: start + SOON_CLASS_LENGTH };
+  const ends = Array.from(
+    { length: count },
+    (_, i) => start + SOON_CLASS_LENGTH * (i + 1),
+  );
+  soonClass = { addedAt, start, ends };
 };
 
 /**
  * `sessions` of the Beijing days `from` to `to` (YYYY-MM-DD) with the class
- * that starts soon, the first course's in its usual room. The courses' own
- * classes from now until it ends make way, so it's always the next one.
+ * that starts soon, the first course's in its usual room (the second's too for
+ * two classes, and so on). The courses' own classes from now until it ends make
+ * way, so it's always the next one.
  */
 const addSoonClass = (sessions: ClassSession[], from: string, to: string) => {
   if (!soonClass) {
     return sessions;
   }
-  const { addedAt, start, end } = soonClass;
-  const others = sessions.filter(s => s.end <= addedAt || s.start >= end);
+  const { addedAt, start, ends } = soonClass;
+  const others = sessions.filter(
+    s => s.end <= addedAt || s.start >= ends.at(-1)!,
+  );
   const day = formatBeijingDate(start);
   if (day < from || day > to) {
     return others;
   }
   const { mockCourses, mockSemesterStart } = getMock();
-  const [usual] = buildSessionsFromCourses(
-    mockCourses.slice(0, 1),
-    mockSemesterStart.format('YYYY-MM-DD'),
-    mockSemesterStart,
-  );
-  return [...others, { ...usual, start, end }];
+  const added = ends.map((end, i) => {
+    const [usual] = buildSessionsFromCourses(
+      mockCourses.slice(i, i + 1),
+      mockSemesterStart.format('YYYY-MM-DD'),
+      mockSemesterStart,
+    );
+    return { ...usual, start, end };
+  });
+  return [...others, ...added];
 };
 
 export type MockLatency = 'none' | 'normal' | 'slow';

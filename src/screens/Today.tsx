@@ -147,15 +147,15 @@ const Today: React.FC<Props> = ({ navigation }) => {
   // Next Item and Previous Item step through the rows that open beside
   // Today, in their order: the classes' courses, Schedule, what's due.
   const detailRows = [
-    ...[current, next].flatMap(session =>
-      session?.courseId
+    ...[...current, ...next].flatMap(session =>
+      session.courseId
         ? [{ name: 'CourseDetail' as const, id: session.courseId }]
         : [],
     ),
     { name: 'Schedule' as const, id: undefined },
     ...dueSoon.map(a => ({ name: 'AssignmentDetail' as const, id: a.id })),
   ].filter(
-    // The class now and the next can be of one course.
+    // Two of the classes can be of one course.
     (row, i, rows) => rows.findIndex(r => isSameDetailRoot(r, row)) === i,
   );
   const detailRoot = useDetailRoot();
@@ -279,31 +279,31 @@ const Today: React.FC<Props> = ({ navigation }) => {
             rather than beside it, so a busy day keeps what's due on screen.
             The whole week is a tap away in Schedule. */}
         <FormSection title={classesTitle} footer={note}>
-          {current && (
+          {current.map(session => (
             <ItemRow
-              key={current.key}
+              key={session.key}
               overline={`${t('todayNow')} · ${t('todayEndsIn', {
-                time: formatRelativeTime(now, current.end),
+                time: formatRelativeTime(now, session.end),
               })}`}
-              title={current.courseName}
-              subtitle={formatClassDetails(current)}
-              progress={(now - current.start) / (current.end - current.start)}
-              onPress={getPressHandler(current)}
-              opened={isOpened('CourseDetail', current.courseId)}
+              title={session.courseName}
+              subtitle={formatClassDetails(session)}
+              progress={(now - session.start) / (session.end - session.start)}
+              onPress={getPressHandler(session)}
+              opened={isOpened('CourseDetail', session.courseId)}
             />
-          )}
-          {next && (
+          ))}
+          {next.map(session => (
             <ItemRow
-              key={next.key}
+              key={session.key}
               overline={`${t('todayNext')} · ${t('todayStartsIn', {
-                time: formatRelativeTime(now, next.start),
+                time: formatRelativeTime(now, session.start),
               })}`}
-              title={next.courseName}
-              subtitle={formatClassDetails(next)}
-              onPress={getPressHandler(next)}
-              opened={isOpened('CourseDetail', next.courseId)}
+              title={session.courseName}
+              subtitle={formatClassDetails(session)}
+              onPress={getPressHandler(session)}
+              opened={isOpened('CourseDetail', session.courseId)}
             />
-          )}
+          ))}
           <FormLink
             icon="calendar"
             title={t('schedule')}

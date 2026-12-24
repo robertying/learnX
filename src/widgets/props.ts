@@ -85,6 +85,17 @@ export interface UpNextWidgetProps {
   locale?: string;
 }
 
+/** A class in a Live Activity. */
+export interface ClassActivityClass {
+  courseName: string;
+  location: string;
+  /** `location` in two parts, for the Dynamic Island; either may be empty. */
+  building: string;
+  room: string;
+  /** Milliseconds since the epoch. */
+  end: number;
+}
+
 /**
  * What a class's Live Activity shows. Each class has two (see
  * `helpers/classActivities`), since iOS redraws one by itself only once, when
@@ -93,14 +104,11 @@ export interface UpNextWidgetProps {
  */
 export interface ClassActivityProps {
   phase: 'before' | 'during';
-  courseName: string;
-  location: string;
-  /** `location` in two parts, for the Dynamic Island; either may be empty. */
-  building: string;
-  room: string;
-  /** Start and end, such as "9:50–11:25". */
+  /** More than one when classes that start together share the one before them. */
+  classes: ClassActivityClass[];
+  /** Start and end, such as "9:50–11:25", or the start if the ends differ. */
   time: string;
-  /** When this activity starts, and the class's start and end (ms). */
+  /** When this activity starts, and the classes' start and last end (ms). */
   from: number;
   start: number;
   end: number;

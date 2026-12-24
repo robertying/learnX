@@ -10,6 +10,8 @@ final class LiveActivityUITests: SimulatorUITestCase {
   /// The class the option adds (`setMockClassStartsIn` in `data/mockSource.ts`).
   private let course = "量子与统计"
   private let room = "6A118"
+  /// The one `-mockClassCount 2` adds with it.
+  private let secondCourse = "通信与网络"
   /// Minutes, the shortest time an activity shows before a class (`helpers/classActivities.ts`).
   private let shortest = "2"
 
@@ -21,7 +23,9 @@ final class LiveActivityUITests: SimulatorUITestCase {
   }
 
   /// Long enough to log in and change the settings before the first activity's time, two minutes before the class.
-  override var launchOptions: [String: String] { ["mockClassStartsIn": "4"] }
+  override var launchOptions: [String: String] {
+    ["mockClassStartsIn": "4", "mockClassCount": name.contains("TwoClasses") ? "2" : "1"]
+  }
 
   override func setUp() async throws {
     guard #available(iOS 26.0, *) else {
@@ -55,6 +59,32 @@ final class LiveActivityUITests: SimulatorUITestCase {
     XCUIDevice.shared.press(.home)
     try wait(island(showing: "正在上课"), "the island during the class", 10)
     XCTAssertFalse(island(showing: room).exists, "the island still shows the activity before the class")
+  }
+
+  /// They share the card before them, then have one each, as they end apart.
+  func testTwoClassesThatStartTogetherAllShow() throws {
+    try refreshTimetable()
+    try turnOnClassReminders()
+    try open(tab: "tab-today")
+    for name in [course, secondCourse] {
+      try wait(
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch,
+        "\(name) in Today", 10)
+    }
+    keepScreenshot(named: "今天")
+    XCUIDevice.shared.press(.home)
+
+    try wait(island(showing: room), "the island before the classes", 200)
+    keepScreenshot(named: "灵动岛")
+    pullDownLockScreen()
+    try allowLiveActivities()
+    let shared = try checkCard(labeled: "下一节课")
+    XCTAssertTrue(shows(shared, secondCourse), "the card doesn't show the second class")
+
+    try checkCard(labeled: "正在上课", count: 2, timeout: 200)
+    try wait(
+      cards.containing(NSPredicate(format: "label CONTAINS %@", secondCourse)).firstMatch,
+      "the second class's card", 10)
   }
 
   // MARK: - Steps
@@ -119,27 +149,44 @@ final class LiveActivityUITests: SimulatorUITestCase {
     top.press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.9)))
   }
 
-  /// The first card an app shows asks whether it may show them, over the dimmed card.
+  /// The first card an app shows asks whether it may show them, over the dimmed card, and a later one whether it may
+  /// go on.
   private func allowLiveActivities() throws {
     try wait(cards.firstMatch, "the card", 10)
-    let allow = springboard.buttons.matching(NSPredicate(format: "label IN %@", ["Allow", "允许"])).firstMatch
+    let allow = springboard.buttons.matching(
+      NSPredicate(format: "label IN %@", ["Allow", "允许", "Always Allow", "始终允许"])
+    ).firstMatch
     if allow.waitForExistence(timeout: 2) {
       allow.tap()
     }
   }
 
-  /// Waits for the card with `label`, the class's course and room, and keeps a screenshot of it.
-  private func checkCard(labeled label: String, timeout: TimeInterval = 10) throws {
-    let card = cards.containing(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
-    try wait(card, "the card with \(label)", timeout)
-    for text in [course, room] {
-      XCTAssertTrue(
-        card.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.exists,
-        "the card with \(label) doesn't show \(text)")
+  /// Waits for the card with `label`, the class's course and room, and keeps a screenshot of it. iOS stacks more than
+  /// one, with the ones behind left out of the query until a tap spreads them.
+  @discardableResult
+  private func checkCard(labeled label: String, count: Int = 1, timeout: TimeInterval = 10) throws -> XCUIElement {
+    let labeled = cards.containing(NSPredicate(format: "label CONTAINS %@", label))
+    try wait(labeled.firstMatch, "the card with \(label)", timeout)
+    if count > 1 {
+      keepScreenshot(named: "\(label)（叠放）")
+      labeled.firstMatch.tap()
     }
-    XCTAssertEqual(cards.count, 1, "more than one card shows")
+    let card = labeled.containing(NSPredicate(format: "label CONTAINS %@", course)).firstMatch
+    try wait(card, "the card of \(course)", 10)
+    XCTAssertTrue(shows(card, room), "the card with \(label) doesn't show \(room)")
+    let expected = expectation(for: NSPredicate(format: "count == %d", count), evaluatedWith: cards)
+    XCTAssertEqual(XCTWaiter.wait(for: [expected], timeout: 10), .completed, "\(cards.count) cards show, not \(count)")
+    keepScreenshot(named: label)
+    return card
+  }
+
+  private func shows(_ card: XCUIElement, _ text: String) -> Bool {
+    card.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.exists
+  }
+
+  private func keepScreenshot(named name: String) {
     let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-    attachment.name = label
+    attachment.name = name
     attachment.lifetime = .keepAlways
     add(attachment)
   }

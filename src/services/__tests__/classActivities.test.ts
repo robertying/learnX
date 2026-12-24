@@ -44,7 +44,10 @@ let held: {
 }[] = [];
 
 const list = () =>
-  held.map(({ props, state }) => `${props.courseName} ${props.phase} ${state}`);
+  held.map(
+    ({ props, state }) =>
+      `${props.classes.map(c => c.courseName).join(' + ')} ${props.phase} ${state}`,
+  );
 
 const setAppState = (state: AppStateStatus) => {
   AppState.currentState = state;
@@ -83,10 +86,14 @@ it('schedules both activities of a class, the first in place of its reminder', a
   const [[before, first], [during, second]] = factory.schedule.mock.calls;
   expect(before).toMatchObject({
     phase: 'before',
-    courseName: 'Course a',
-    location: '六教6A414',
-    building: '六教',
-    room: '6A414',
+    classes: [
+      {
+        courseName: 'Course a',
+        location: '六教6A414',
+        building: '六教',
+        room: '6A414',
+      },
+    ],
     from: now + 45 * minute,
     start: now + 60 * minute,
     end: now + 155 * minute,
@@ -122,10 +129,52 @@ it("clears the class's own reminder, whatever time it was set to", async () => {
     }).map(({ identifier }) => identifier),
   );
   for (const [props, { clearsNotifications }] of factory.schedule.mock.calls) {
-    const isA = props.courseName === a.courseName;
-    expect(reminderA.startsWith(clearsNotifications!)).toBe(isA);
-    expect(reminderB.startsWith(clearsNotifications!)).toBe(!isA);
+    const isA = props.classes[0].courseName === a.courseName;
+    const isCleared = (reminder: string) =>
+      clearsNotifications!.some(prefix => reminder.startsWith(prefix));
+    expect(isCleared(reminderA)).toBe(isA);
+    expect(isCleared(reminderB)).toBe(!isA);
   }
+});
+
+describe('with two classes that start together', () => {
+  const a = upcoming('a', 60);
+  const b = upcoming('b', 60, { end: now + 205 * minute });
+
+  it('counts down to both in one, in place of both reminders', async () => {
+    expect(await syncClassActivities([a, b], on)).toEqual(new Set(['a', 'b']));
+    expect(list()).toEqual([
+      'Course a + Course b before pending',
+      'Course a during pending',
+      'Course b during pending',
+    ]);
+    const [[, before], [, duringA]] = factory.schedule.mock.calls;
+    expect(before.url).toBe('learnx://today');
+    expect(before.alert.body).toMatch(/Course a.*\nCourse b/);
+    expect(before.clearsNotifications).toHaveLength(2);
+    expect(duringA.url).toBe('learnx://course/a');
+    expect(duringA.clearsNotifications).toHaveLength(1);
+  });
+
+  it('keeps each one showing until its own class is over', async () => {
+    await syncClassActivities([a, b], on);
+    held.shift();
+    held.forEach(item => (item.state = 'active'));
+    jest.setSystemTime(now + 160 * minute);
+    await syncClassActivities([a, b], on);
+    expect(list()).toEqual(['Course b during active']);
+  });
+
+  it('ends the one they share when either moves', async () => {
+    await syncClassActivities([a, b], on);
+    held[0].state = 'active';
+    jest.setSystemTime(now + 46 * minute);
+    await syncClassActivities([a, { ...b, location: '六教6B101' }], on);
+    expect(list()).toEqual([
+      'Course a during pending',
+      'Course b during pending',
+    ]);
+  });
 });
 
 it('leaves what is scheduled as it is', async () => {
@@ -337,7 +386,7 @@ it('ends one showing whose class moved', async () => {
   jest.setSystemTime(now + 46 * minute);
   await syncClassActivities([upcoming('a', 60, { location: '六教6B101' })], on);
   expect(list()).toEqual(['Course a during pending']);
-  expect(held[0].props.room).toBe('6B101');
+  expect(held[0].props.classes[0].room).toBe('6B101');
 });
 
 it.each([

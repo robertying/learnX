@@ -147,11 +147,17 @@ export const getSessionsOn = (sessions: ClassSession[], time: number) => {
   return sessions.filter(s => formatBeijingDate(s.start) === day);
 };
 
-/** The class going on at `now`, and the next one to start. */
-export const findCurrentAndNext = (sessions: ClassSession[], now: number) => ({
-  current: sessions.find(s => s.start <= now && now < s.end),
-  next: sessions.find(s => s.start > now),
-});
+/**
+ * The classes going on at `now`, and the next to start: more than one when
+ * classes overlap or start together. `sessions` are earliest first.
+ */
+export const findCurrentAndNext = (sessions: ClassSession[], now: number) => {
+  const nextStart = sessions.find(s => s.start > now)?.start;
+  return {
+    current: sessions.filter(s => s.start <= now && now < s.end),
+    next: sessions.filter(s => s.start === nextStart),
+  };
+};
 
 /**
  * A class's start and end in Beijing time, as the timetable lists them

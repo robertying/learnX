@@ -197,7 +197,7 @@ patchedDependencies:
   expo-modules-core@58.2.4: a3fefb97ab33b870bb8c6da865bfb1fd8352c756b8dcb6eae1e74943312cc7b5
   expo-modules-jsi@58.0.24: efba74049425e7e0dc21189f9a1d6d5a6a54c11fdd5a1b70947a40e81f52af64
   expo-task-manager@58.0.17: 850d096fd6902a61701c415fd3d0b19d3cd5282590ae82d6e286b588fbabc3b0
-  expo-widgets@58.0.35: cf9f24d230f7d25a97a66d71fd06feda7e15a56adf6a7d2819c2e0fc2afb395c
+  expo-widgets@58.0.35: 6a0d643dc6e3c4ab5f895bed0b9d6c31ff7a1572d1b3fba0b6db1bf4abb57cc3
   react-native-bottom-tabs@1.5.1: 0e07b2d2932ee636f5316c1b912ff98487b463176ce29a7f8fb76f0331331219
   react-native-pager-view@10.0.4: 31c2774c09732216b64769191dfa6e11a3caa0eb927d9e992576e0f8a8fe67c0
   react-native-screens@4.31.0: 77d1da8d9b619177a244241c8b9ce91bdf4ed7f6ffcc0c9d9403587330d17fba
@@ -374,7 +374,7 @@ importers:
         version: 58.0.25(expo@58.1.5)(react-native@0.89.1(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.1.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)
       expo-widgets:
         specifier: 58.0.35
-        version: 58.0.35(patch_hash=cf9f24d230f7d25a97a66d71fd06feda7e15a56adf6a7d2819c2e0fc2afb395c)(424df440d53948b5e01467df2fb3fa95)
+        version: 58.0.35(patch_hash=6a0d643dc6e3c4ab5f895bed0b9d6c31ff7a1572d1b3fba0b6db1bf4abb57cc3)(424df440d53948b5e01467df2fb3fa95)
       fuse.js:
         specifier: 7.5.0
         version: 7.5.0
@@ -10524,7 +10524,7 @@ snapshots:
     optionalDependencies:
       '@babel/runtime': 7.29.13
       expo: 58.1.5(1a5ebbea841afdd73ba0df745057225a)
-      expo-widgets: 58.0.35(patch_hash=cf9f24d230f7d25a97a66d71fd06feda7e15a56adf6a7d2819c2e0fc2afb395c)(424df440d53948b5e01467df2fb3fa95)
+      expo-widgets: 58.0.35(patch_hash=6a0d643dc6e3c4ab5f895bed0b9d6c31ff7a1572d1b3fba0b6db1bf4abb57cc3)(424df440d53948b5e01467df2fb3fa95)
     transitivePeerDependencies:
       - '@babel/core'
       - supports-color
@@ -11442,7 +11442,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  expo-widgets@58.0.35(patch_hash=cf9f24d230f7d25a97a66d71fd06feda7e15a56adf6a7d2819c2e0fc2afb395c)(424df440d53948b5e01467df2fb3fa95):
+  expo-widgets@58.0.35(patch_hash=6a0d643dc6e3c4ab5f895bed0b9d6c31ff7a1572d1b3fba0b6db1bf4abb57cc3)(424df440d53948b5e01467df2fb3fa95):
     dependencies:
       '@expo/plist': 0.10.3
       '@expo/ui': 58.2.1(patch_hash=7af783a4d808d8d1f0e36a599e9351224e6d5f233aaef48083d8bde6ae09c4f5)(424df440d53948b5e01467df2fb3fa95)

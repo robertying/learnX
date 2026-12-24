@@ -16,6 +16,7 @@ import {
   foregroundStyle,
   frame,
   hidden,
+  layoutPriority,
   lineLimit,
   minimumScaleFactor,
   monospacedDigit,
@@ -38,7 +39,9 @@ import type { ClassActivityProps } from 'widgets/props';
 /**
  * Runs in the widget extension, as the widgets' layouts do (UpNext.tsx). Every
  * size has the same arrangement: the class's state and time, its course, then
- * its room and the time left. Gray means the class is over.
+ * its room and the time left. Classes that start together have a line each for
+ * course and room, above the time left (beside the state on a small Watch).
+ * Gray means the class is over.
  */
 function ClassActivity(
   props: ClassActivityProps,
@@ -53,6 +56,8 @@ function ClassActivity(
   const before = props.phase === 'before' && !stale;
   const over = props.phase === 'during' && stale;
   const label = before ? props.next : over ? props.ended : props.now;
+  const classes = props.classes;
+  const single = classes.length === 1 ? classes[0] : undefined;
 
   // The brand color on the Dynamic Island, always black, and elsewhere.
   const islandAccent = kit.accent({ colorScheme: 'dark' });
@@ -98,7 +103,10 @@ function ClassActivity(
     </Text>
   );
 
-  const renderCourse = (textStyle: 'title3' | 'headline') => (
+  const renderCourse = (
+    textStyle: 'title3' | 'headline' | 'footnote',
+    courseName: string,
+  ) => (
     <Text
       modifiers={[
         font({ textStyle, weight: 'semibold' }),
@@ -106,9 +114,49 @@ function ClassActivity(
         lineLimit(1),
       ]}
     >
-      {props.courseName}
+      {courseName}
     </Text>
   );
+
+  const renderPlace = (small: boolean, place: string, modifiers: Modifiers) => (
+    <Text
+      modifiers={[
+        font({
+          textStyle: small ? 'caption2' : 'subheadline',
+          weight: 'medium',
+        }),
+        // Where to go matters most before the class.
+        ...(before ? [] : [kit.secondary]),
+        lineLimit(1),
+        // Cut in the middle to keep the room number.
+        truncationMode('middle'),
+        ...modifiers,
+      ]}
+    >
+      {place || ' '}
+    </Text>
+  );
+
+  // A class of several: its course, which shortens first, and its room, on a
+  // small Watch without the building.
+  const renderRow = (
+    small: boolean,
+    c: ClassActivityProps['classes'][number],
+    i: number,
+  ) => (
+    <HStack key={String(i)} alignment="firstTextBaseline" spacing={8}>
+      {renderCourse(small ? 'footnote' : 'headline', c.courseName)}
+      <Spacer minLength={0} />
+      {renderPlace(small, small ? c.room || c.building : c.location, [
+        layoutPriority(1),
+      ])}
+    </HStack>
+  );
+
+  const renderCourses = (small: boolean) =>
+    single
+      ? renderCourse(small ? 'headline' : 'title3', single.courseName)
+      : classes.map((c, i) => renderRow(small, c, i));
 
   // The room, and the time left at the end. A timer takes the width it's
   // offered, so it's aligned to its end. A hidden digit keeps the line's height
@@ -131,23 +179,10 @@ function ClassActivity(
         >
           0
         </Text>
-        <Text
-          modifiers={[
-            font({
-              textStyle: small ? 'caption2' : 'subheadline',
-              weight: 'medium',
-            }),
-            // Where to go matters most before the class.
-            ...(before ? [] : [kit.secondary]),
-            lineLimit(1),
-            // Cut in the middle to keep the room number.
-            truncationMode('middle'),
-            // A short one fits whole beside the timer on a small Watch.
-            minimumScaleFactor(small ? 0.8 : 1),
-          ]}
-        >
-          {props.location || ' '}
-        </Text>
+        {/* A short one fits whole beside the timer on a small Watch. */}
+        {renderPlace(small, single ? single.location : '', [
+          minimumScaleFactor(small ? 0.8 : 1),
+        ])}
         <Spacer minLength={8} />
         {over ? null : (
           <Text
@@ -188,17 +223,30 @@ function ClassActivity(
         accessibilityElement('combine'),
       ]}
     >
-      {/* The time is left out where both don't fit, as on a small Watch. */}
-      <kit.ViewThatFits axes="horizontal" modifiers={[]}>
+      {small && !single ? (
+        // No height for a line of its own for the time left.
         <HStack alignment="firstTextBaseline" spacing={8}>
           {renderLabel(accent)}
           <Spacer minLength={0} />
-          {renderTime()}
+          {renderTimer([
+            font({ textStyle: 'footnote', weight: 'semibold' }),
+            multilineTextAlignment('trailing'),
+            lineLimit(1),
+          ])}
         </HStack>
-        {renderLabel(accent)}
-      </kit.ViewThatFits>
-      {renderCourse(small ? 'headline' : 'title3')}
-      {renderLast(small)}
+      ) : (
+        // The time is left out where both don't fit, as on a small Watch.
+        <kit.ViewThatFits axes="horizontal" modifiers={[]}>
+          <HStack alignment="firstTextBaseline" spacing={8}>
+            {renderLabel(accent)}
+            <Spacer minLength={0} />
+            {renderTime()}
+          </HStack>
+          {renderLabel(accent)}
+        </kit.ViewThatFits>
+      )}
+      {renderCourses(small)}
+      {small && !single ? null : renderLast(small)}
     </VStack>
   );
 
@@ -211,7 +259,10 @@ function ClassActivity(
     />
   );
   const islandInset = 6;
-  const places = [props.building, props.room].filter(place => !!place);
+  // Each once, as two classes can be in one room.
+  const rooms = classes
+    .map(c => c.room || c.building)
+    .filter((room, i, all) => !!room && all.indexOf(room) === i);
   // Two islands side by side, landscape and iPhone Duo leave each side of the
   // compact island 28 points, too few for a building's name or an hour with
   // its minutes and seconds.
@@ -221,9 +272,17 @@ function ClassActivity(
   // without shrinking. iOS draws a timer that may shrink a third of a point
   // too high, so it's moved down for their digits to line up.
   const limitedSize = 9;
+  // Before the class, its building over its room, or the rooms of two classes.
   const compactPlaces = limited
-    ? places.filter(place => place === props.room && place.length <= 6)
-    : places;
+    ? classes.every(c => !!c.room && c.room.length <= 6)
+      ? rooms
+      : []
+    : single
+      ? [single.building, single.room].filter(place => !!place)
+      : rooms;
+  // The camera's height fits two lines.
+  const showsPlaces =
+    before && compactPlaces.length > 0 && compactPlaces.length <= 2;
 
   return {
     banner: renderCard(false),
@@ -249,41 +308,40 @@ function ClassActivity(
           accessibilityElement('combine'),
         ]}
       >
-        {renderCourse('title3')}
+        {renderCourses(false)}
         {renderLast(false)}
       </VStack>
     ),
-    // Where to go before the class: its building over its room, each cut to
-    // the width beside the camera. Two islands side by side leave no gap
-    // between the room and the timer, so the room keeps one of its own.
-    compactLeading:
-      before && compactPlaces.length ? (
-        <VStack
-          alignment="leading"
-          spacing={0}
-          modifiers={[
-            frame({
-              maxWidth: limited ? 25 : compactWidth,
-              alignment: 'leading',
-            }),
-          ]}
-        >
-          {compactPlaces.map(place => (
-            <Text
-              key={place}
-              modifiers={[
-                font({ size: limited ? limitedSize : 11, weight: 'semibold' }),
-                lineLimit(1),
-                minimumScaleFactor(limited ? 0.65 : 0.8),
-              ]}
-            >
-              {place}
-            </Text>
-          ))}
-        </VStack>
-      ) : (
-        renderIcon(16)
-      ),
+    // Where to go before the class, each line cut to the width beside the
+    // camera. Two islands side by side leave no gap between the room and the
+    // timer, so the room keeps one of its own.
+    compactLeading: showsPlaces ? (
+      <VStack
+        alignment="leading"
+        spacing={0}
+        modifiers={[
+          frame({
+            maxWidth: limited ? 25 : compactWidth,
+            alignment: 'leading',
+          }),
+        ]}
+      >
+        {compactPlaces.map(place => (
+          <Text
+            key={place}
+            modifiers={[
+              font({ size: limited ? limitedSize : 11, weight: 'semibold' }),
+              lineLimit(1),
+              minimumScaleFactor(limited ? 0.65 : 0.8),
+            ]}
+          >
+            {place}
+          </Text>
+        ))}
+      </VStack>
+    ) : (
+      renderIcon(16)
+    ),
     compactTrailing: over ? (
       <Text
         modifiers={[
