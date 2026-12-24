@@ -46,6 +46,7 @@ jest.mock('react-native-webview', () => {
     __esModule: true,
     default: function MockWebView(props: {
       style: object;
+      dataDetectorTypes?: string;
       decelerationRate?: string;
       javaScriptEnabled?: boolean;
       onShouldStartLoadWithRequest?: (request: object) => boolean;
@@ -60,6 +61,7 @@ jest.mock('react-native-webview', () => {
           testID="webview"
           style={props.style}
           {...{
+            dataDetectorTypes: props.dataDetectorTypes,
             decelerationRate: props.decelerationRate,
             javaScriptEnabled: props.javaScriptEnabled,
             onShouldStartLoadWithRequest: props.onShouldStartLoadWithRequest,
@@ -269,6 +271,7 @@ it("previews other kinds in a web view and an attachment isn't marked seen", asy
   });
   // A downloaded page's scripts don't run.
   expect(screen.getByTestId('webview')).toHaveProp('javaScriptEnabled', false);
+  expect(screen.getByTestId('webview')).toHaveProp('dataDetectorTypes', 'none');
   expect(screen.getByTestId('webview')).toHaveProp(
     'decelerationRate',
     'normal',

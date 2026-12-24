@@ -81,11 +81,12 @@ Android: picks with `ACTION_GET_CONTENT` so cloud and local providers both show.
 
 ## `expo-modules-core`
 
-iOS: `SceneGeometry.preferredScene` lets the app say which scene it's working in, and `foregroundScene()` (which `currentViewController()` and the key window go by) and `foregroundActiveScene()` (where expo-updates puts the screen it shows while an update's reload runs) take it while it's on screen. Without it, Expo takes the first scene in the foreground, and on iPad every window side by side is in the foreground, so a document or photo picker could open in another window than the one it was asked for in, and the reload screen, which becomes the key window, would make another window the one that links, commands and notification taps go to after the reload. The app sets it to the window the person last touched (`ios/learnX/TargetWindowPresenting.swift`).
+- iOS: `SceneGeometry.preferredScene` lets the app say which scene it's working in, and `foregroundScene()` (which `currentViewController()` and the key window go by) and `foregroundActiveScene()` (where expo-updates puts the screen it shows while an update's reload runs) take it while it's on screen. Without it, Expo takes the first scene in the foreground, and on iPad every window side by side is in the foreground, so a document or photo picker could open in another window than the one it was asked for in, and the reload screen, which becomes the key window, would make another window the one that links, commands and notification taps go to after the reload. The app sets it to the window the person last touched (`ios/learnX/TargetWindowPresenting.swift`).
+- Defines `WORKLETS_STABLE_API_TARGET` for the code that uses Worklets' C++ API, which Worklets 0.15 refuses to compile without. Upstream's fix (expo/expo#54332) is only in SDK 59.
 
-**Drop when:** Upstream lets the app choose the scene, or presents in the scene of the view that asked.
+**Drop when:** Scenes: upstream lets the app choose the scene, or presents in the scene of the view that asked. Worklets: with Expo SDK 59.
 
-**Tested by:** `ios/learnXTests/Patches/ExpoModulesCorePatchTests.swift`
+**Tested by:** `ios/learnXTests/Patches/ExpoModulesCorePatchTests.swift`; the Worklets define by both platforms' builds
 
 ## `expo-modules-jsi`
 
@@ -179,11 +180,10 @@ Mac Catalyst: leaves the pan gesture alone when KVO already subclassed the scrol
 
 - iOS: JavaScript alerts present from a view controller that is on screen, or are dismissed (crash); a page loaded at its top stays below a translucent header until scrolled (WebKit fits an image to the width and leaves it at offset 0).
 - iOS: a load that fails after it was committed (`didFailNavigation`) reaches `onError` like one that fails before (`didFailProvisionalNavigation`). WebKit's Quick Look conversion fails that way for a document it can't read (`QuickLookErrorDomain`), which otherwise showed WebKit's own error page and never ended the load, so File detail couldn't offer anything better.
-- Types: props don't collapse to `never` ([#3977](https://github.com/react-native-webview/react-native-webview/issues/3977)).
 
 **Drop when:** Fixed upstream.
 
-**Tested by:** `ios/learnXTests/Patches/WebViewPatchTests.swift`; the types by `pnpm typecheck`
+**Tested by:** `ios/learnXTests/Patches/WebViewPatchTests.swift`
 
 ## `whatwg-fetch`
 

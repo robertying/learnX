@@ -65,6 +65,11 @@ it('records a cookie store failure and loads without cookies', async () => {
   });
 });
 
+it('leaves phone numbers in the page as text', async () => {
+  await renderView();
+  expect(webView().dataDetectorTypes).toBe('none');
+});
+
 it('grows to the height the page reports', async () => {
   await renderView();
   expect(height()).toBe(0);

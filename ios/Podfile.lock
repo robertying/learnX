@@ -1917,7 +1917,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - react-native-webview (14.0.1):
+  - react-native-webview (17.2.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2416,7 +2416,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - RNGestureHandler (3.5.1):
+  - RNGestureHandler (3.5.2):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2442,7 +2442,7 @@ PODS:
     - ReactNativeDependencies
     - RNWorklets (>= 0.8.0)
     - Yoga
-  - RNReanimated (4.8.1):
+  - RNReanimated (4.9.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2466,38 +2466,12 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
-    - RNReanimated/apple (= 4.8.1)
-    - RNReanimated/common (= 4.8.1)
-    - RNReanimated/view (= 4.8.1)
+    - RNReanimated/apple (= 4.9.0)
+    - RNReanimated/common (= 4.9.0)
+    - RNReanimated/view (= 4.9.0)
     - RNWorklets
     - Yoga
-  - RNReanimated/apple (4.8.1):
-    - hermes-engine
-    - RCTRequired
-    - RCTTypeSafety
-    - React-bridging
-    - React-Core
-    - React-Core-prebuilt
-    - React-cxxstableapi
-    - React-debug
-    - React-Fabric
-    - React-FabricImage
-    - React-featureflags
-    - React-graphics
-    - React-hermes
-    - React-ImageManager
-    - React-jsi
-    - React-NativeModulesApple
-    - React-RCTFabric
-    - React-renderercss
-    - React-rendererdebug
-    - React-utils
-    - ReactCodegen
-    - ReactCommon/turbomodule/core
-    - ReactNativeDependencies
-    - RNWorklets
-    - Yoga
-  - RNReanimated/common (4.8.1):
+  - RNReanimated/apple (4.9.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2523,7 +2497,33 @@ PODS:
     - ReactNativeDependencies
     - RNWorklets
     - Yoga
-  - RNReanimated/view (4.8.1):
+  - RNReanimated/common (4.9.0):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-FabricImage
+    - React-featureflags
+    - React-graphics
+    - React-hermes
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - RNWorklets
+    - Yoga
+  - RNReanimated/view (4.9.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2624,7 +2624,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - RNWorklets (0.14.2):
+  - RNWorklets (0.15.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2648,10 +2648,10 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
-    - RNWorklets/apple (= 0.14.2)
-    - RNWorklets/common (= 0.14.2)
+    - RNWorklets/apple (= 0.15.0)
+    - RNWorklets/common (= 0.15.0)
     - Yoga
-  - RNWorklets/apple (0.14.2):
+  - RNWorklets/apple (0.15.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2676,7 +2676,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - RNWorklets/common (0.14.2):
+  - RNWorklets/common (0.15.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -3190,7 +3190,7 @@ SPEC CHECKSUMS:
   ExpoModulesCore: 4384ae3071e6be364f62bcef6e3ffb6f704addf6
   ExpoModulesJSI: bb7cee52e0461934e852c23383c36a5d11168c00
   ExpoModulesWorklets: b642e3cb4ceb059c0b86af5856445b25d0e289df
-  ExpoModulesWorkletsAdapter: bd8b8934d74749e0855a3d9dfe5d61128e0d6543
+  ExpoModulesWorkletsAdapter: 67d14fd322393b609cb9b20babfed3e1957c9749
   ExpoNotifications: 893ced405549d508c8682ce6175c5d9eaee18e66
   ExpoSecureStore: d2b79661c39643665b44a2fb1369031badb9fccd
   ExpoSQLite: def75ff86e272003fad1ccbd7e954c343d7b67bf
@@ -3261,7 +3261,7 @@ SPEC CHECKSUMS:
   react-native-bottom-tabs: 6f2be929b6d5b7fafd51b6f85ad572ebeaf4143f
   react-native-pager-view: a27f61d5c9750aec3f578632a29dd22187dd204b
   react-native-safe-area-context: 34aa4b91762aaa179094dfd26ee1834dca3aab82
-  react-native-webview: 9ac9e6b045f73f754db22ba151d33b79d381bf51
+  react-native-webview: 2eaa512191ded31a287d828b1f5edd0824637597
   React-NativeModulesApple: 6710336db4e7f681d0c6a5c5348afc4705b0b38e
   React-networking: 93d3c90615ef1d02d15f924e1e3ed0942867b130
   React-oscompat: f7934bef7747fe99abf39990546d37225d3c4868
@@ -3300,11 +3300,11 @@ SPEC CHECKSUMS:
   ReactCommon: 08a74d480097e3f7e21006b77f4c6d37b1f73e57
   ReactNativeDependencies: 890532ff89b1599792ad71429ec6a2b4f47a5907
   RNCAsyncStorage: c48b51acc2ad0abba9b3ffe3d32c23a8d511a014
-  RNGestureHandler: 960a55215b22309052e9d8820d978d08315f58b1
-  RNReanimated: d84e30d689b7062875bc4c1f854b05ece131dbd8
+  RNGestureHandler: 11dfd920168c2393e2541e9c26c349c544e7af4d
+  RNReanimated: 62b8e7e907910f43142856af20adec5756c0aa12
   RNScreens: aa7c9cd5dd9f2b4a46e5d1165600a1c9d87ced81
   RNShare: ae213765c5a457e27fcc0fd16b8328a61d982eb6
-  RNWorklets: 20cace09bd7b430d48afa3265de2b39d0158a281
+  RNWorklets: c34a485888c9b7534b1e6be76e8d8bc8dd7935ed
   Sidebar: a31eda9e3334e590905cc55e155541ca18c58b3f
   SocketRocket: 37aec555668fb852ec12e3c0de59a86ca58f0871
   SwiftUIIntrospect: fee9aa07293ee280373a591e1824e8ddc869ba5d

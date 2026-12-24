@@ -2,7 +2,7 @@ import Testing
 import UIKit
 import WebKit
 
-/// What patches/react-native-webview@14.0.1.patch changes on iOS: a JavaScript panel that can't be presented (the
+/// What patches/react-native-webview@17.2.0.patch changes on iOS: a JavaScript panel that can't be presented (the
 /// web view isn't in a window) answers at once (WebKit throws when a panel's completion handler is released without
 /// being called, which is what happened when the presentation silently failed), a page loaded at its top stays
 /// below a translucent header until it's scrolled, and a load that fails after it was committed (Quick Look's
