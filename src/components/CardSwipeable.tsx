@@ -1,5 +1,10 @@
 import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import {
+  StyleSheet,
+  View,
+  type GestureResponderEvent,
+  type NativeTouchEvent,
+} from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   ReduceMotion,
@@ -9,7 +14,12 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
-import { getDragOffset, getRestOffset } from 'helpers/cardSwipe';
+import {
+  DRAG_START,
+  getDragOffset,
+  getRestOffset,
+  isTap,
+} from 'helpers/cardSwipe';
 import { isApple } from 'helpers/platform';
 import { useTheme } from 'theme';
 import { getOpenWidth } from './CardSwipeAction';
@@ -17,10 +27,7 @@ import type { CardSwipeableProps } from './CardSwipeable.shared';
 
 export type { CardSwipeableMethods } from './CardSwipeable.shared';
 
-/** How far a finger moves sideways before the card follows it. */
-const DRAG_START = 10;
-
-type SwipeEvent = 'startDrag' | 'willOpen' | 'open' | 'willClose';
+type SwipeEvent = 'drag' | 'willOpen' | 'open' | 'willClose';
 type Notify = (event: SwipeEvent, offset: number) => void;
 
 /** Slides the card to `rest` and calls back once it has come to rest open. */
@@ -79,14 +86,21 @@ const CardSwipeable: React.FC<CardSwipeableProps> = ({
   // Where the card rests, or slides to: 0, or the width it opens by.
   const rest = useSharedValue(0);
 
+  // The touch on the card, while it may be a tap.
+  const touchRef = useRef<NativeTouchEvent | null>(null);
+
   // One function that never changes, so a render makes no new worklets.
   const handlersRef = useRef<Notify | null>(null);
   useLayoutEffect(() => {
     const handle: Notify = (event, offset) => {
       const side = offset > 0 ? 'leading' : 'trailing';
       switch (event) {
-        case 'startDrag':
-          onStartDrag();
+        case 'drag':
+          // The touch is a swipe now, wherever it ends.
+          touchRef.current = null;
+          if (offset === 0) {
+            onStartDrag();
+          }
           break;
         case 'willOpen':
           onWillOpen(side);
@@ -119,6 +133,19 @@ const CardSwipeable: React.FC<CardSwipeableProps> = ({
   };
   useImperativeHandle(ref, () => ({ close }));
 
+  // A tap anywhere on the open card closes it. The touch still reaches what's
+  // in the card, whose own press does nothing then (`useCardSwipe`), so a long
+  // press opens the menu, open or not.
+  const handleTouchStart = ({ nativeEvent }: GestureResponderEvent) => {
+    touchRef.current = nativeEvent;
+  };
+  const handleTouchEnd = ({ nativeEvent }: GestureResponderEvent) => {
+    if (touchRef.current && isTap(touchRef.current, nativeEvent)) {
+      close();
+    }
+    touchRef.current = null;
+  };
+
   const leading = !!renderLeading;
   const trailing = !!renderTrailing;
   const followsFinger = isApple();
@@ -129,9 +156,7 @@ const CardSwipeable: React.FC<CardSwipeableProps> = ({
     activeOffsetX: [-DRAG_START, DRAG_START],
     onActivate: () => {
       'worklet';
-      if (rest.get() === 0) {
-        scheduleOnRN(notify, 'startDrag', 0);
-      }
+      scheduleOnRN(notify, 'drag', rest.get());
     },
     onUpdate: event => {
       'worklet';
@@ -168,11 +193,8 @@ const CardSwipeable: React.FC<CardSwipeableProps> = ({
     },
   });
 
-  // The open card takes touches whole, so a tap on it closes it rather than
-  // press what's in it.
   const cardStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translation.get() }],
-    pointerEvents: rest.get() === 0 ? 'auto' : 'box-only',
   }));
 
   const surface = { backgroundColor: theme.colors.surface };
@@ -185,8 +207,8 @@ const CardSwipeable: React.FC<CardSwipeableProps> = ({
         <Animated.View
           testID="card-swipeable"
           style={[surface, cardStyle]}
-          onStartShouldSetResponder={() => true}
-          onResponderRelease={close}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
         >
           {children}
         </Animated.View>

@@ -1,4 +1,4 @@
-import { getDragOffset, getRestOffset } from 'helpers/cardSwipe';
+import { getDragOffset, getRestOffset, isTap } from 'helpers/cardSwipe';
 
 const both = { leading: true, trailing: true };
 const leadingOnly = { leading: true, trailing: false };
@@ -57,5 +57,19 @@ describe('getRestOffset', () => {
   it('never goes straight to the other side', () => {
     expect(getRestOffset(80, -300, -2000, both, 80)).toBe(0);
     expect(getRestOffset(-80, 300, 2000, both, 80)).toBe(0);
+  });
+});
+
+describe('isTap', () => {
+  const start = { pageX: 100, pageY: 100, timestamp: 1000 };
+
+  it('is a short touch that stays in place', () => {
+    expect(isTap(start, { pageX: 109, pageY: 91, timestamp: 1500 })).toBe(true);
+  });
+
+  it("isn't a swipe, a scroll or a long press", () => {
+    expect(isTap(start, { ...start, pageX: 90 })).toBe(false);
+    expect(isTap(start, { ...start, pageY: 110 })).toBe(false);
+    expect(isTap(start, { ...start, timestamp: 1501 })).toBe(false);
   });
 });

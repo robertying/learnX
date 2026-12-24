@@ -2,11 +2,7 @@ import { createRef } from 'react';
 import { Text } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { usePanGesture } from 'react-native-gesture-handler';
-import {
-  getAnimatedStyle,
-  makeMutable,
-  type SharedValue,
-} from 'react-native-reanimated';
+import { makeMutable, type SharedValue } from 'react-native-reanimated';
 import CardSwipeable, {
   type CardSwipeableMethods,
 } from 'components/CardSwipeable';
@@ -50,13 +46,13 @@ const swipe = async (
 
 const card = () => screen.getByTestId('card-swipeable');
 
-/** The card's `pointerEvents`. The library's type takes and returns nothing. */
-const touches = () =>
-  (
-    getAnimatedStyle as unknown as (component: object) => {
-      pointerEvents: string;
-    }
-  )(card()).pointerEvents;
+const TOUCH = { pageX: 100, pageY: 100, timestamp: 1000 };
+const touchDown = () => fireEvent(card(), 'touchStart', { nativeEvent: TOUCH });
+/** The finger lifts where it went down, `ms` later. */
+const touchUp = (ms = 100) =>
+  fireEvent(card(), 'touchEnd', {
+    nativeEvent: { ...TOUCH, timestamp: TOUCH.timestamp + ms },
+  });
 
 const setup = async (props: Partial<CardSwipeableProps> = {}) => {
   const ref = createRef<CardSwipeableMethods>();
@@ -141,15 +137,20 @@ it('springs back from a side without an action', async () => {
   expect(translation()).toBe(0);
 });
 
-it('takes the touches from what is in it only while open', async () => {
-  const { ref } = await setup();
-  expect(touches()).toBe('auto');
-  await swipe([60]);
+it('stays open after a second swipe that way, or a long press', async () => {
+  const { onWillClose, translation } = await setup();
+  await swipe([-60]);
   await settle();
-  expect(touches()).toBe('box-only');
-  await act(() => ref.current!.close());
+  // Out and back to where the finger went down, as fast as a tap.
+  await touchDown();
+  await swipe([-60, 0]);
+  await touchUp();
   await settle();
-  expect(touches()).toBe('auto');
+  await touchDown();
+  await touchUp(800);
+  await settle();
+  expect(onWillClose).not.toHaveBeenCalled();
+  expect(translation()).toBe(-80);
 });
 
 it('closes again when let go short of the button', async () => {
@@ -196,7 +197,8 @@ it('closes on a tap, or when asked, and only then', async () => {
 
   await swipe([60]);
   await settle();
-  await fireEvent(card(), 'responderRelease');
+  await touchDown();
+  await touchUp();
   await settle();
   expect(onWillClose).toHaveBeenCalledTimes(1);
   expect(translation()).toBe(0);

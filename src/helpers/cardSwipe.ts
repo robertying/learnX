@@ -8,6 +8,24 @@ export interface SwipeSides {
   trailing: boolean;
 }
 
+/** How far a finger moves sideways before the card follows it. */
+export const DRAG_START = 10;
+
+/** A touch held longer than this, in milliseconds, is a long press. */
+const TAP_MAX_MS = 500;
+
+interface Touch {
+  pageX: number;
+  pageY: number;
+  timestamp: number;
+}
+
+/** Whether a touch that began and ended so was a tap, not a swipe or a hold. */
+export const isTap = (start: Touch, end: Touch) =>
+  end.timestamp - start.timestamp <= TAP_MAX_MS &&
+  Math.abs(end.pageX - start.pageX) < DRAG_START &&
+  Math.abs(end.pageY - start.pageY) < DRAG_START;
+
 /**
  * How far a fling carries the card on after the finger lifts, in seconds at
  * its speed then, for choosing where the card comes to rest.
