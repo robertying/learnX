@@ -1,18 +1,12 @@
 import { useEffect, useRef } from 'react';
-import {
-  SwipeableMethods,
-  SwipeDirection,
-} from 'react-native-gesture-handler/ReanimatedSwipeable';
 import type { SwipeSide } from 'components/CardSwipeAction';
+import type { CardSwipeableMethods } from 'components/CardSwipeable';
 import { pressWhileSwiped } from 'helpers/cardActions';
 import { playHaptic } from 'services/haptics';
 import { isAndroid, isApple } from 'helpers/platform';
 
 /** Closes the card whose actions are open, so only one is open at a time, as in Mail */
 let closeOpenCard: (() => void) | null = null;
-
-const getSide = (direction: SwipeDirection): SwipeSide =>
-  direction === SwipeDirection.RIGHT ? 'leading' : 'trailing';
 
 /**
  * A card's swipe state: the swipeable's ref and its event handlers, and
@@ -33,7 +27,7 @@ const useCardSwipe = ({
   reorderMode?: boolean;
   onSwipe: (side: SwipeSide) => void;
 }) => {
-  const snapRef = useRef<SwipeableMethods>(null);
+  const snapRef = useRef<CardSwipeableMethods>(null);
   const openRef = useRef(false);
   const openedAtRef = useRef(0);
   const armedRef = useRef<Record<SwipeSide, boolean>>({
@@ -82,19 +76,18 @@ const useCardSwipe = ({
     commit(side);
   };
 
-  const onWillOpen = (direction: SwipeDirection) => {
+  const onWillOpen = (side: SwipeSide) => {
     closeOthers();
     openRef.current = true;
     openedAtRef.current = Date.now();
-    const side = getSide(direction);
     if (isApple() && armedRef.current[side]) {
       commit(side);
     }
   };
 
-  const onOpen = (direction: SwipeDirection) => {
+  const onOpen = (side: SwipeSide) => {
     if (isAndroid()) {
-      commit(getSide(direction));
+      commit(side);
     }
   };
 

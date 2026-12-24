@@ -13,6 +13,12 @@ export type { CardSwipeActionProps, SwipeSide } from './CardSwipeAction.shared';
 
 const buttonWidth = 80;
 
+/** How far the card rests open: on the button. */
+export const getOpenWidth: (rowWidth: number) => number = () => {
+  'worklet';
+  return buttonWidth;
+};
+
 /**
  * A card's swipe action on iOS, as in Mail: a button the swipe reveals and
  * rests open on, which stretches as the swipe goes on. Past `FULL_SWIPE` its
@@ -52,7 +58,7 @@ const CardSwipeAction: React.FC<CardSwipeActionProps> = ({
   });
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, leading ? styles.left : styles.right]}>
       <Animated.View
         style={[styles.fill, leading ? styles.left : styles.right, fillStyle]}
       >
@@ -103,17 +109,18 @@ const CardSwipeAction: React.FC<CardSwipeActionProps> = ({
 
 /**
  * Stands in for a card's swipe action until the card is first touched
- * (`CardWrapper`): as wide, so the swipe opens as far, and in the action's
- * color, so a swipe that starts before the action mounts shows its color.
+ * (`CardWrapper`), in the action's color, so a swipe that starts before the
+ * action mounts shows its color.
  */
 export const CardSwipeActionPlaceholder: React.FC<
-  Pick<CardSwipeActionProps, 'action'>
-> = ({ action }) => {
+  Pick<CardSwipeActionProps, 'side' | 'action'>
+> = ({ side, action }) => {
   const theme = useTheme();
   return (
     <View
       style={[
         styles.root,
+        side === 'leading' ? styles.left : styles.right,
         {
           backgroundColor: theme.colors.statusContainer[action.tone],
           opacity: statusContainerOpacity,
@@ -124,8 +131,10 @@ export const CardSwipeActionPlaceholder: React.FC<
 };
 
 const styles = StyleSheet.create({
-  // Its width is how far the card rests open.
   root: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
     width: buttonWidth,
   },
   fill: {

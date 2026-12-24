@@ -79,9 +79,7 @@ jest.mock('@expo/ui/swift-ui/modifiers', () =>
 jest.mock('@expo/ui/jetpack-compose', () => ({}));
 jest.mock('@expo/ui/jetpack-compose/modifiers', () => ({}));
 jest.mock('expo-symbols', () => require('./mocks/symbols'));
-jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () =>
-  require('./mocks/swipeable'),
-);
+jest.mock('components/CardSwipeable', () => require('./mocks/cardSwipeable'));
 jest.mock('react-native-screens/experimental', () =>
   require('./mocks/screensExperimental'),
 );

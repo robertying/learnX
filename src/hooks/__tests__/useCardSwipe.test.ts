@@ -1,16 +1,13 @@
 import { renderHook } from '@testing-library/react-native';
-import {
-  SwipeableMethods,
-  SwipeDirection,
-} from 'react-native-gesture-handler/ReanimatedSwipeable';
 import * as Haptics from 'expo-haptics';
 import { SWIPE_TAIL_MS } from 'helpers/cardActions';
+import type { CardSwipeableMethods } from 'components/CardSwipeable';
 import useCardSwipe from 'hooks/useCardSwipe';
 
 const swipeable = () =>
   ({
     close: jest.fn(),
-  }) as unknown as SwipeableMethods & { close: jest.Mock };
+  }) as unknown as CardSwipeableMethods & { close: jest.Mock };
 
 const setup = async (
   props: { selectionMode?: boolean; reorderMode?: boolean } = {},
@@ -25,9 +22,6 @@ const setup = async (
   return { ...hook, methods, onSwipe };
 };
 
-const right = SwipeDirection.RIGHT;
-const left = SwipeDirection.LEFT;
-
 beforeEach(() => {
   jest.useFakeTimers({ now: 1_000_000 });
 });
@@ -41,7 +35,7 @@ describe('useCardSwipe', () => {
 
   it('swallows the press that ends the swipe', async () => {
     const { result, methods } = await setup();
-    result.current.onWillOpen(left);
+    result.current.onWillOpen('trailing');
     jest.advanceTimersByTime(SWIPE_TAIL_MS);
     expect(result.current.interceptPress()).toBe(true);
     expect(methods.close).not.toHaveBeenCalled();
@@ -49,7 +43,7 @@ describe('useCardSwipe', () => {
 
   it('closes the actions on a later tap instead of pressing', async () => {
     const { result, methods } = await setup();
-    result.current.onWillOpen(left);
+    result.current.onWillOpen('trailing');
     jest.advanceTimersByTime(SWIPE_TAIL_MS + 1);
     expect(result.current.interceptPress()).toBe(true);
     expect(methods.close).toHaveBeenCalledTimes(1);
@@ -57,7 +51,7 @@ describe('useCardSwipe', () => {
 
   it('lets presses through again once closed', async () => {
     const { result } = await setup();
-    result.current.onWillOpen(left);
+    result.current.onWillOpen('trailing');
     result.current.onWillClose();
     jest.advanceTimersByTime(SWIPE_TAIL_MS + 1);
     expect(result.current.interceptPress()).toBe(false);
@@ -76,12 +70,12 @@ describe('useCardSwipe', () => {
   it('closes the card left open when another starts swiping, as in Mail', async () => {
     const first = await setup();
     const second = await setup();
-    first.result.current.onWillOpen(left);
+    first.result.current.onWillOpen('trailing');
     expect(first.methods.close).not.toHaveBeenCalled();
 
     second.result.current.onStartDrag();
     expect(first.methods.close).toHaveBeenCalledTimes(1);
-    second.result.current.onWillOpen(left);
+    second.result.current.onWillOpen('trailing');
     expect(second.methods.close).not.toHaveBeenCalled();
 
     // once closed, it's left alone
@@ -93,8 +87,8 @@ describe('useCardSwipe', () => {
   describe('on iOS', () => {
     it('rests open on the button when let go short of a full swipe', async () => {
       const { result, methods, onSwipe } = await setup();
-      result.current.onWillOpen(right);
-      result.current.onOpen(right);
+      result.current.onWillOpen('leading');
+      result.current.onOpen('leading');
       expect(onSwipe).not.toHaveBeenCalled();
       expect(methods.close).not.toHaveBeenCalled();
     });
@@ -103,7 +97,7 @@ describe('useCardSwipe', () => {
       const { result, methods, onSwipe } = await setup();
       result.current.onArmedChange('leading', true);
       expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
-      result.current.onWillOpen(right);
+      result.current.onWillOpen('leading');
       expect(onSwipe).toHaveBeenCalledWith('leading');
       expect(methods.close).toHaveBeenCalledTimes(1);
       // The card closing back under the point is silent.
@@ -111,13 +105,13 @@ describe('useCardSwipe', () => {
       expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
 
       // armed only for that swipe
-      result.current.onWillOpen(right);
+      result.current.onWillOpen('leading');
       expect(onSwipe).toHaveBeenCalledTimes(1);
     });
 
     it("runs a tapped button's action with a full swipe's tap, and closes", async () => {
       const { result, methods, onSwipe } = await setup();
-      result.current.onWillOpen(left);
+      result.current.onWillOpen('trailing');
       result.current.onActionPress('trailing');
       expect(onSwipe).toHaveBeenCalledWith('trailing');
       expect(methods.close).toHaveBeenCalledTimes(1);
@@ -130,9 +124,9 @@ describe('useCardSwipe', () => {
       const { result, onSwipe } = await setup();
       result.current.onArmedChange('trailing', true);
       result.current.onArmedChange('trailing', false);
-      result.current.onWillOpen(left);
+      result.current.onWillOpen('trailing');
       result.current.onArmedChange('trailing', true);
-      result.current.onWillOpen(right);
+      result.current.onWillOpen('leading');
       expect(onSwipe).not.toHaveBeenCalled();
       // A tap at each crossing: armed, back under, armed again.
       expect((Haptics.impactAsync as jest.Mock).mock.calls).toEqual([

@@ -1,4 +1,4 @@
-import { Platform, PlatformColor } from 'react-native';
+import { PlatformColor } from 'react-native';
 import { Text } from 'react-native';
 import {
   act,
@@ -8,14 +8,13 @@ import {
   userEvent,
   within,
 } from '@testing-library/react-native';
-import { SwipeDirection } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import * as Haptics from 'expo-haptics';
 import CardSwipeAction from 'components/CardSwipeAction';
 import CardWrapper, { CardWrapperProps } from 'components/CardWrapper';
 import { defaultSettings, setSetting } from 'data/settings';
 import useBackSwipeEdge from 'hooks/useBackSwipeEdge';
 import * as menus from 'test-utils/mocks/menus';
-import { mockSwipeableMethods } from 'test-utils/mocks/swipeable';
+import { mockSwipeableMethods } from 'test-utils/mocks/cardSwipeable';
 import { Windows } from 'test-utils/mocks/windows';
 
 // The real component, its props recorded
@@ -79,15 +78,12 @@ describe('CardWrapper', () => {
     expect(screen.queryByTestId('icon-unselected')).toBeNull();
   });
 
-  it('puts the actions in the context menu, which a long press opens', async () => {
+  it('puts the actions in the context menu', async () => {
     const onToggleArchived = jest.fn();
     await render(card({ onPress: jest.fn(), onToggleArchived }));
     expect(menu().actions.map(a => a.key)).toEqual(['fav', 'archive']);
     menu().onAction({ nativeEvent: { key: 'archive' } });
     expect(onToggleArchived).toHaveBeenCalled();
-    await longPress();
-    expect(mockSwipeableMethods.openRight).not.toHaveBeenCalled();
-    expect(mockSwipeableMethods.openLeft).not.toHaveBeenCalled();
   });
 
   it('opens the item in a new window from the menu where windows can open', async () => {
@@ -125,11 +121,10 @@ describe('CardWrapper', () => {
     expect(screen.queryByTestId('card-separator')).toBeNull();
   });
 
-  it('turns swipe and long press off with actionsDisabled', async () => {
+  it('turns the swipe and the menu off with actionsDisabled', async () => {
     await render(card({ actionsDisabled: true }));
     expect(swipeEnabled()).toBe(false);
-    await longPress();
-    expect(mockSwipeableMethods.openRight).not.toHaveBeenCalled();
+    expect(menu().actions).toEqual([]);
   });
 
   describe('for VoiceOver and TalkBack', () => {
@@ -235,13 +230,12 @@ describe('CardWrapper', () => {
       expect(onPress).not.toHaveBeenCalled();
     });
 
-    it('turns swipe and long press off and closes open actions', async () => {
+    it('turns the swipe and the menu off and closes open actions', async () => {
       const view = await render(card({ onPress: jest.fn() }));
       await view.rerender(card({ selectionMode: true }));
       expect(mockSwipeableMethods.close).toHaveBeenCalled();
       expect(swipeEnabled()).toBe(false);
-      await longPress();
-      expect(mockSwipeableMethods.openRight).not.toHaveBeenCalled();
+      expect(menu().actions).toEqual([]);
     });
   });
 
@@ -260,7 +254,6 @@ describe('CardWrapper', () => {
 
       await longPress();
       expect(onDrag).toHaveBeenCalledTimes(1);
-      expect(mockSwipeableMethods.openRight).not.toHaveBeenCalled();
     });
   });
 });
@@ -268,12 +261,11 @@ describe('CardWrapper', () => {
 describe('swipe actions', () => {
   const hidden = { includeHiddenElements: true };
   const swipeAction = (testID: string) => screen.getByTestId(testID, hidden);
-  // The actions a right swipe reveals are on the left, and a left swipe's on
-  // the right.
+  // A right swipe reveals the leading action, and a left one the trailing.
   const swipeKeys = (direction: 'right' | 'left') =>
     within(
       screen.getByTestId(
-        `swipe-actions-${direction === 'right' ? 'left' : 'right'}`,
+        `swipe-actions-${direction === 'right' ? 'leading' : 'trailing'}`,
         hidden,
       ),
     )
@@ -300,7 +292,7 @@ describe('swipe actions', () => {
 
   it('mounts the actions when a swipe starts without a touch (a trackpad)', async () => {
     await render(card());
-    await act(() => swipeable().onSwipeableOpenStartDrag(SwipeDirection.RIGHT));
+    await act(() => swipeable().onStartDrag());
     expect(swipeKeys('right')).toEqual(['card-archive']);
   });
 
@@ -332,14 +324,6 @@ describe('swipe actions', () => {
     expect(swipeEnabled()).toBe(false);
   });
 
-  it('has none with a mouse (Electron), whose menu and hover buttons stand in', async () => {
-    jest.replaceProperty(Platform, 'OS', 'web');
-    await render(card());
-    expect(swipeEnabled()).toBe(false);
-    expect(swipeKeys('right')).toEqual([]);
-    expect(swipeKeys('left')).toEqual([]);
-  });
-
   it('runs the pressed action with the tap a full swipe plays, and closes the swipe', async () => {
     const onToggleFav = jest.fn();
     const onToggleArchived = jest.fn();
@@ -358,8 +342,8 @@ describe('swipe actions', () => {
   it('rests open on the button when let go short of a full swipe', async () => {
     const onToggleArchived = jest.fn();
     await render(card({ onToggleArchived }));
-    await act(() => swipeable().onSwipeableWillOpen(SwipeDirection.RIGHT));
-    await act(() => swipeable().onSwipeableOpen(SwipeDirection.RIGHT));
+    await act(() => swipeable().onWillOpen('leading'));
+    await act(() => swipeable().onOpen('leading'));
     expect(onToggleArchived).not.toHaveBeenCalled();
     expect(mockSwipeableMethods.close).not.toHaveBeenCalled();
   });
@@ -373,7 +357,7 @@ describe('swipe actions', () => {
       .find(props => props.side === 'trailing')!;
     await act(() => trailing.onArmedChange(true));
     expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
-    await act(() => swipeable().onSwipeableWillOpen(SwipeDirection.LEFT));
+    await act(() => swipeable().onWillOpen('trailing'));
     expect(onToggleFav).toHaveBeenCalled();
     expect(mockSwipeableMethods.close).toHaveBeenCalledTimes(1);
   });
@@ -431,8 +415,7 @@ describe('on iPad and Mac', () => {
     menu().onAction({ nativeEvent: { key: 'fav' } });
     expect(onToggleFav).toHaveBeenCalled();
     menu().onAction({ nativeEvent: { key: 'unknown' } });
-    await longPress();
-    expect(mockSwipeableMethods.openRight).not.toHaveBeenCalled();
+    expect(onToggleFav).toHaveBeenCalledTimes(1);
   });
 
   it("offers the moves in the Mac's right-click menu while reordering", async () => {

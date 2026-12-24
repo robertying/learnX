@@ -7,9 +7,8 @@ import {
   userEvent,
   within,
 } from '@testing-library/react-native';
-import { SwipeDirection } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import CardWrapper, { CardWrapperProps } from 'components/CardWrapper';
-import { mockSwipeableMethods } from 'test-utils/mocks/swipeable';
+import { mockSwipeableMethods } from 'test-utils/mocks/cardSwipeable';
 
 const card = (props: CardWrapperProps = {}) => (
   <CardWrapper accessibilityLabel="Card label" {...props}>
@@ -106,7 +105,9 @@ it('swipes like Gmail: right archives and left favorites once the card slides of
   await act(() => fireEvent(cardElement(), 'pressIn'));
   // full-width backgrounds, hidden from TalkBack, which has the card's actions
   const archive = within(
-    screen.getByTestId('swipe-actions-left', { includeHiddenElements: true }),
+    screen.getByTestId('swipe-actions-leading', {
+      includeHiddenElements: true,
+    }),
   ).getByTestId('card-archive', { includeHiddenElements: true });
   // named under the icon
   expect(
@@ -114,12 +115,12 @@ it('swipes like Gmail: right archives and left favorites once the card slides of
   ).toBeTruthy();
   expect(screen.queryByTestId('card-archive')).toBeNull();
 
-  await act(() => swipeable.onSwipeableWillOpen(SwipeDirection.RIGHT));
+  await act(() => swipeable.onWillOpen('leading'));
   expect(onToggleArchived).not.toHaveBeenCalled();
-  await act(() => swipeable.onSwipeableOpen(SwipeDirection.RIGHT));
+  await act(() => swipeable.onOpen('leading'));
   expect(onToggleArchived).toHaveBeenCalled();
   expect(mockSwipeableMethods.close).toHaveBeenCalledTimes(1);
 
-  await act(() => swipeable.onSwipeableOpen(SwipeDirection.LEFT));
+  await act(() => swipeable.onOpen('trailing'));
   expect(onToggleFav).toHaveBeenCalled();
 });
