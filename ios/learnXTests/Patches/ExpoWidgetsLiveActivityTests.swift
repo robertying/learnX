@@ -58,7 +58,7 @@ import UserNotifications
   @available(iOS 26.0, *)
   @Test func anActivityWithNoAlertStartsAtOnceInItsOwnPlace() async throws {
     try await withFactory { factory in
-      var record = LiveActivityScheduleRecord()
+      let record = LiveActivityScheduleRecord()
       record.startDate = Date(timeIntervalSinceNow: -60)
       let restored = try factory.schedule(props: nil, url: nil, staleDate: nil, schedule: record)
       try await wait(for: "it to start") { restored.getState() == "active" }
@@ -75,22 +75,23 @@ import UserNotifications
   @Test func aStartedActivityCancelsTheReminderThatBacksItUp() async throws {
     try await withFactory { factory in
       let center = UNUserNotificationCenter.current()
+      // iOS holds no requests without the permission, and grants a provisional one without asking.
+      try #require(try await center.requestAuthorization(options: [.alert, .provisional]))
       let prefix = "\(name):\(UUID().uuidString):"
       let ids = ["\(prefix)backup", "\(name):other"]
       defer { center.removePendingNotificationRequests(withIdentifiers: ids) }
+      let content = UNMutableNotificationContent()
+      content.title = "Test"
       for id in ids {
         try await center.add(
           UNNotificationRequest(
             identifier: id,
-            content: UNNotificationContent(),
+            content: content,
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: 60 * 60, repeats: false)
           )
         )
       }
-      // Without the permission to notify, iOS takes the requests and holds none.
-      guard await pendingIdentifiers(of: center).isSuperset(of: ids) else {
-        return
-      }
+      #expect(await pendingIdentifiers(of: center).isSuperset(of: ids))
       _ = try schedule(factory, props: nil, in: 2, clearsNotifications: [prefix])
       let deadline = ContinuousClock.now + .seconds(30)
       while await pendingIdentifiers(of: center).contains(ids[0]) {
