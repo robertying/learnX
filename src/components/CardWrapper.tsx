@@ -6,7 +6,6 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SharedValue, useSharedValue } from 'react-native-reanimated';
-import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import DeviceInfo from 'constants/DeviceInfo';
 import { useSettings } from 'data/settings';
 import {
@@ -24,6 +23,7 @@ import CardSwipeAction, {
   CardSwipeActionPlaceholder,
   SwipeSide,
 } from './CardSwipeAction';
+import CardSwipeable from './CardSwipeable';
 import Touchable, { rowHighlight } from './Touchable';
 import SelectionMark from './SelectionMark';
 import SystemIcon from './SystemIcon';
@@ -154,15 +154,11 @@ const CardWrapper: React.FC<PropsWithChildren<CardWrapperProps>> = ({
     canHide: !!onToggleHidden,
   });
   const actionsEnabled = !actionsDisabled && !selectionMode && !reorderMode;
-  // One action each way, as chosen in Settings › Swipe Actions. None with a
-  // mouse (Electron), which has the menu and hover buttons instead: the
-  // swipe's buttons would sit hidden in the page, still reached by Tab.
-  const swipeActions: Record<SwipeSide, CardAction | undefined> = isElectron()
-    ? { leading: undefined, trailing: undefined }
-    : {
-        leading: findSwipeAction(actions, swipeSettings.right),
-        trailing: findSwipeAction(actions, swipeSettings.left),
-      };
+  // One action each way, as chosen in Settings › Swipe Actions.
+  const swipeActions: Record<SwipeSide, CardAction | undefined> = {
+    leading: findSwipeAction(actions, swipeSettings.right),
+    trailing: findSwipeAction(actions, swipeSettings.left),
+  };
   const rowWidth = useSharedValue(0);
   // The swipe actions mount when a finger first touches the card, or a swipe
   // starts without one (a trackpad), not with every row: a list draws a
@@ -295,14 +291,13 @@ const CardWrapper: React.FC<PropsWithChildren<CardWrapperProps>> = ({
     setMenuVisible(false);
   }
 
-  const renderSwipeAction =
-    (side: SwipeSide) =>
-    (_progress: SharedValue<number>, translation: SharedValue<number>) => {
-      const action = swipeActions[side];
-      if (!action) {
-        return null;
-      }
-      return swipeArmed ? (
+  const getSwipeRenderer = (side: SwipeSide) => {
+    const action = swipeActions[side];
+    if (!action) {
+      return undefined;
+    }
+    return (translation: SharedValue<number>) =>
+      swipeArmed ? (
         <CardSwipeAction
           side={side}
           action={action}
@@ -312,9 +307,9 @@ const CardWrapper: React.FC<PropsWithChildren<CardWrapperProps>> = ({
           onPress={() => onActionPress(side)}
         />
       ) : (
-        <CardSwipeActionPlaceholder action={action} />
+        <CardSwipeActionPlaceholder side={side} action={action} />
       );
-    };
+  };
 
   const handlePress = () => {
     if (menuVisible) {
@@ -458,35 +453,26 @@ const CardWrapper: React.FC<PropsWithChildren<CardWrapperProps>> = ({
   );
 
   return (
-    <ReanimatedSwipeable
+    <CardSwipeable
       ref={snapRef}
-      containerStyle={{ backgroundColor: theme.colors.surface }}
-      childrenContainerStyle={{ backgroundColor: theme.colors.surface }}
-      renderLeftActions={
-        swipeActions.leading ? renderSwipeAction('leading') : undefined
-      }
-      renderRightActions={
-        swipeActions.trailing ? renderSwipeAction('trailing') : undefined
-      }
-      // The card follows the finger past the button (iOS), as far as the
-      // full-swipe point and beyond.
-      overshootLeft={isApple()}
-      overshootRight={isApple()}
+      rowWidth={rowWidth}
+      renderLeading={getSwipeRenderer('leading')}
+      renderTrailing={getSwipeRenderer('trailing')}
       enabled={
         actionsEnabled && !!(swipeActions.leading || swipeActions.trailing)
       }
       // A swipe that starts at the screen's edge goes back, not to the card.
       hitSlop={backSwipeEdge ? { left: -backSwipeEdgeWidth } : undefined}
-      onSwipeableOpenStartDrag={() => {
+      onStartDrag={() => {
         armSwipe();
         onStartDrag();
       }}
-      onSwipeableWillOpen={onWillOpen}
-      onSwipeableOpen={onOpen}
-      onSwipeableWillClose={onWillClose}
+      onWillOpen={onWillOpen}
+      onOpen={onOpen}
+      onWillClose={onWillClose}
     >
       {content}
-    </ReanimatedSwipeable>
+    </CardSwipeable>
   );
 };
 

@@ -9,6 +9,12 @@ import {
 import CardActionIcon from './CardActionIcon';
 import { Text } from './Text';
 
+/** How far the card opens: all the way across. */
+export const getOpenWidth = (rowWidth: number) => {
+  'worklet';
+  return rowWidth;
+};
+
 /**
  * A card's swipe action on Android, as in Gmail: the card slides over a
  * full-width background in the action's color with its icon, named under it,
@@ -74,18 +80,16 @@ const CardSwipeAction: React.FC<CardSwipeActionProps> = ({
 };
 
 /**
- * Stands in for a card's swipe action until the card is first touched
- * (`CardWrapper`): as wide, so the swipe opens as far. Clear, since both
- * sides' panels overlap and only the moving card says which one shows.
+ * Nothing stands in for a card's swipe action until the card is first touched
+ * (`CardWrapper`): the panel shows only on the side the card moves away from.
  */
 export const CardSwipeActionPlaceholder: React.FC<
-  Pick<CardSwipeActionProps, 'action'>
-> = () => <View style={styles.root} />;
+  Pick<CardSwipeActionProps, 'side' | 'action'>
+> = () => null;
 
 const styles = StyleSheet.create({
-  // The whole card's width, so the swipe opens all the way across.
   root: {
-    width: '100%',
+    ...StyleSheet.absoluteFill,
     justifyContent: 'center',
     paddingHorizontal: 24,
   },
