@@ -266,6 +266,8 @@ const FileDetailContent: React.FC<{
               }
               return false;
             }}
+            // The library makes phone numbers links by default (WebKit doesn't).
+            dataDetectorTypes="none"
             decelerationRate={isApple() ? 'normal' : undefined}
             contentInsetAdjustmentBehavior={scrollInsetBehavior}
             // React Native's own inset adds the screen's safe area to
