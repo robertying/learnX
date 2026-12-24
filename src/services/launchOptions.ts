@@ -86,6 +86,8 @@ export interface LaunchOptions {
    * builds take it.
    */
   mockClassStartsIn?: unknown;
+  /** How many classes `mockClassStartsIn` adds, starting together; one if unset. */
+  mockClassCount?: unknown;
   /**
    * How long (ms) the app has to have been in the background before coming
    * back starts a downloaded update, in place of ten minutes (`setOtaAwayMs`),
@@ -255,7 +257,11 @@ export const applyLaunchOptions = (initialProps?: LaunchOptions) => {
     const minutes =
       typeof startsIn === 'string' && startsIn.trim() ? Number(startsIn) : NaN;
     if (Number.isFinite(minutes) && minutes > 0) {
-      setMockClassStartsIn(minutes);
+      const count = Number(read('mockClassCount', initialProps));
+      setMockClassStartsIn(
+        minutes,
+        Number.isInteger(count) && count > 0 ? count : undefined,
+      );
     }
   }
 

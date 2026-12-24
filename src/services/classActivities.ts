@@ -46,21 +46,20 @@ export const getLiveActivityPermission = (): boolean | null =>
 const isInForeground = () =>
   AppState.currentState === 'active' || AppState.currentState === 'inactive';
 
-/** A scheduled activity's class and times, without the text it shows them in. */
-const buildTimesKey = ({
-  phase,
-  courseName,
-  location,
-  from,
-  start,
-  end: endsAt,
-}: ClassActivityProps) =>
-  JSON.stringify([phase, courseName, location, from, start, endsAt]);
+/** A scheduled activity's classes and times, without the text it shows them in. */
+const buildTimesKey = ({ phase, classes, from, start }: ClassActivityProps) =>
+  JSON.stringify([
+    phase,
+    from,
+    start,
+    ...classes.map(c => [c.courseName, c.location, c.end]),
+  ]);
 
 /**
  * Makes the scheduled activities match the classes ahead, and ends the ones
- * showing whose class is over, moved or gone. Returns the keys of the classes
- * whose activity comes in place of their reminder.
+ * showing with a class that moved or is gone, or once their classes are over.
+ * Returns the keys of the classes whose activity comes in place of their
+ * reminder.
  */
 export const syncClassActivities = async (
   classes: UpcomingClass[],
@@ -116,13 +115,15 @@ export const syncClassActivities = async (
     }
     return !(
       enabled &&
-      classes.some(
-        c =>
-          c.courseName === props.courseName &&
-          c.location === props.location &&
-          c.start === props.start &&
-          c.end === props.end &&
-          c.end > now,
+      props.end > now &&
+      props.classes.every(shown =>
+        classes.some(
+          c =>
+            c.courseName === shown.courseName &&
+            c.location === shown.location &&
+            c.start === props.start &&
+            c.end === shown.end,
+        ),
       )
     );
   });
@@ -146,10 +147,14 @@ export const syncClassActivities = async (
     return true;
   };
 
-  for (const upcoming of new Set(plan.map(planned => planned.upcoming))) {
-    const own = plan.filter(planned => planned.upcoming === upcoming);
-    const { title, subtitle, body } = buildClassReminderContent(upcoming);
-    for (const { props, from, staleAt, replacesReminder } of own) {
+  // The classes that start together share the one before them.
+  for (const start of new Set(plan.map(({ props }) => props.start))) {
+    const own = plan.filter(({ props }) => props.start === start);
+    for (const planned of own) {
+      const { props, from, staleAt, replacesReminder } = planned;
+      const reminders = planned.classes.map(buildClassReminderContent);
+      const courseId =
+        planned.classes.length === 1 ? planned.classes[0].courseId : undefined;
       while (hasRoom && !scheduled.has(toKey(props))) {
         try {
           scheduled.set(
@@ -158,18 +163,20 @@ export const syncClassActivities = async (
               startDate: new Date(from),
               staleDate: new Date(staleAt),
               alert: {
-                title,
-                body: `${subtitle} · ${body}`,
+                title: reminders[0].title,
+                body: reminders
+                  .map(({ subtitle, body }) => `${subtitle} · ${body}`)
+                  .join('\n'),
                 ...(!replacesReminder && { sound: SILENCE }),
               },
               url: getTargetUrl(
-                upcoming.courseId
-                  ? { type: 'course', id: upcoming.courseId }
-                  : { type: 'today' },
+                courseId ? { type: 'course', id: courseId } : { type: 'today' },
               ),
               // A reminder that came earlier, during the class before, says
               // nothing the activity doesn't.
-              clearsNotifications: buildClassReminderPrefix(upcoming),
+              clearsNotifications: planned.classes.map(
+                buildClassReminderPrefix,
+              ),
             }),
           );
         } catch {
@@ -184,8 +191,12 @@ export const syncClassActivities = async (
     if (!held.some(({ phase }) => phase === 'during')) {
       // One before a class without the one during it would never turn gray.
       await end(held.map(({ props }) => scheduled.get(toKey(props))!));
-    } else if (held.some(({ replacesReminder }) => replacesReminder)) {
-      reminded.add(upcoming.key);
+    } else {
+      for (const { classes: shown, replacesReminder } of held) {
+        if (replacesReminder) {
+          shown.forEach(({ key }) => reminded.add(key));
+        }
+      }
     }
   }
   return reminded;

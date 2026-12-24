@@ -169,6 +169,22 @@ it('shows the current and next class, and opens a course', async () => {
   );
 });
 
+it('shows every class that is on now or starts together', async () => {
+  jest.useFakeTimers({ now: dayjs().hour(12).minute(0).toDate() });
+  mockSessions.push(
+    session('a', 'a', -30, 30),
+    session('b', 'b', -20, 40),
+    session('c', 'c', 60, 120),
+    session('d', 'd', 60, 170),
+    session('e', 'e', 180, 240),
+  );
+  await setup();
+  for (const name of ['a', 'b', 'c', 'd']) {
+    expect(screen.getByText(`Course ${name}`)).toBeTruthy();
+  }
+  expect(screen.queryByText('Course e')).toBeNull();
+});
+
 it("counts the day's classes and opens the schedule", async () => {
   jest.useFakeTimers({ now: dayjs().hour(12).minute(0).toDate() });
   mockSessions.push(session('a', 'a', -30, 30), session('b', 'b', 60, 120));

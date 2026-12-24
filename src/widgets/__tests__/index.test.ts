@@ -304,13 +304,18 @@ describe('the class Live Activity', () => {
       end,
     };
     expect(
-      buildClassActivityProps({ phase: 'before', upcoming, from }),
+      buildClassActivityProps({ phase: 'before', classes: [upcoming], from }),
     ).toEqual({
       phase: 'before',
-      courseName: '大学物理',
-      location: '六教6A414',
-      building: '六教',
-      room: '6A414',
+      classes: [
+        {
+          courseName: '大学物理',
+          location: '六教6A414',
+          building: '六教',
+          room: '6A414',
+          end,
+        },
+      ],
       time: expect.stringMatching(/9:50–11:25$/),
       from,
       start,
@@ -321,6 +326,16 @@ describe('the class Live Activity', () => {
       startsIn: '距上课',
       endsIn: '距下课',
     });
+
+    // Classes that end apart share only their start.
+    const later = { ...upcoming, key: 'b', end: end + 50 * 60 * 1000 };
+    const { time, end: lastEnd } = buildClassActivityProps({
+      phase: 'before',
+      classes: [later, upcoming],
+      from,
+    });
+    expect(time).toMatch(/9:50$/);
+    expect(lastEnd).toBe(later.end);
   });
 });
 

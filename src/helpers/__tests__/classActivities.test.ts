@@ -19,7 +19,7 @@ const upcoming = (
 /** The plan with its times as minutes from now. */
 const plan = (classes: UpcomingClass[], offset = 15, max = 10) =>
   planClassActivities(classes, { offset, max, now }).map(p => [
-    p.upcoming.key,
+    p.classes.map(c => c.key).join('+'),
     p.phase,
     (p.from - now) / minute,
     (p.staleAt - now) / minute,
@@ -68,6 +68,23 @@ it('has one before a class only from two minutes ahead on', () => {
   expect(phases(156)).toEqual(['during']);
 });
 
+it('shares the one before classes that start together, which end apart', () => {
+  expect(
+    plan([
+      upcoming('a', 60, 95),
+      upcoming('b', 60, 145),
+      upcoming('c', 210, 95),
+    ]),
+  ).toEqual([
+    ['a+b', 'before', 45, 60, true],
+    ['a', 'during', 60, 155, false],
+    ['b', 'during', 60, 205, false],
+    // Both have ended by then.
+    ['c', 'before', 205, 210, false],
+    ['c', 'during', 210, 305, false],
+  ]);
+});
+
 it('starts with the reminder hours ahead, up to the eight iOS shows one for', () => {
   expect(plan([upcoming('a', 600)], 180)).toEqual([
     ['a', 'before', 420, 600, true],
@@ -84,12 +101,17 @@ it('leaves out the ones iOS has started', () => {
   expect(plan([upcoming('a', 0)])).toEqual([]);
 });
 
-it('stops at the number of classes asked for', () => {
+it('stops at the number of starts asked for', () => {
   expect(
     plan(
-      [upcoming('a', 60), upcoming('b', 300), upcoming('c', 600)],
+      [
+        upcoming('a', 60),
+        upcoming('b', 60),
+        upcoming('c', 300),
+        upcoming('d', 600),
+      ],
       15,
       2,
     ).map(([key]) => key),
-  ).toEqual(['a', 'a', 'b', 'b']);
+  ).toEqual(['a+b', 'a', 'b', 'c', 'c']);
 });

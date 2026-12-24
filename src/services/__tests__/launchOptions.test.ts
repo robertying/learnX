@@ -268,7 +268,14 @@ describe('mockClassStartsIn', () => {
 
   it('adds a class that starts in so many minutes', () => {
     applyLaunchOptions({ mockClassStartsIn: '4' });
-    expect(setMockClassStartsIn).toHaveBeenCalledWith(4);
+    expect(setMockClassStartsIn).toHaveBeenCalledWith(4, undefined);
+  });
+
+  it('adds as many as asked for', () => {
+    applyLaunchOptions({ mockClassStartsIn: '4', mockClassCount: '2' });
+    expect(setMockClassStartsIn).toHaveBeenLastCalledWith(4, 2);
+    applyLaunchOptions({ mockClassStartsIn: '4', mockClassCount: '0' });
+    expect(setMockClassStartsIn).toHaveBeenLastCalledWith(4, undefined);
   });
 
   it('ignores other values', () => {
@@ -286,7 +293,7 @@ describe('mockClassStartsIn', () => {
 
     (env as { TEST_LOGIN?: boolean }).TEST_LOGIN = true;
     applyLaunchOptions({ mockClassStartsIn: '4' });
-    expect(setMockClassStartsIn).toHaveBeenCalledWith(4);
+    expect(setMockClassStartsIn).toHaveBeenCalledWith(4, undefined);
   });
 });
 
