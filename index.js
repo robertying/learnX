@@ -60,4 +60,8 @@ runInMenuBar();
 watchUpdates();
 
 // Test runs set the app up with launch arguments (services/launchOptions).
-AppRegistry.registerComponent(appName, () => withLaunchOptions(App));
+// Created once: React Native calls the function below for every window, and
+// each new root component would apply the arguments again.
+const LaunchedApp = withLaunchOptions(App);
+
+AppRegistry.registerComponent(appName, () => LaunchedApp);
