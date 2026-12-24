@@ -87,6 +87,23 @@ let roundingCases: [(Double, DateComponents)] = [
     #expect(sentence.contains("6A017"))
   }
 
+  @Test func saysEveryClassThatOverlapsOrStartsTogether() throws {
+    let sentence = NextClassIntent.sentence(
+      for: [
+        try upcomingClass("Physics", start: now - 600, end: now + 1200),
+        try upcomingClass("Chemistry", start: now - 300, end: now + 2400),
+        try upcomingClass("Calculus", location: "6A017", start: now + 3600, end: now + 7200),
+        try upcomingClass("Statistics", location: "5414", start: now + 3600, end: now + 9000),
+        try upcomingClass("History", start: now + 10800, end: now + 14400),
+      ],
+      now: now
+    )
+    for text in ["Physics", "Chemistry", "Calculus", "6A017", "Statistics", "5414"] {
+      #expect(sentence.contains(text))
+    }
+    #expect(!sentence.contains("History"))
+  }
+
   @Test func leavesOutAMissingLocation() throws {
     let sentence = NextClassIntent.sentence(
       for: [try upcomingClass("Calculus", start: now + 3600, end: now + 7200)],
