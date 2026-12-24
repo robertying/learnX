@@ -2,7 +2,11 @@ import { createRef } from 'react';
 import { Text } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { usePanGesture } from 'react-native-gesture-handler';
-import { makeMutable, type SharedValue } from 'react-native-reanimated';
+import {
+  getAnimatedStyle,
+  makeMutable,
+  type SharedValue,
+} from 'react-native-reanimated';
 import CardSwipeable, {
   type CardSwipeableMethods,
 } from 'components/CardSwipeable';
@@ -45,6 +49,14 @@ const swipe = async (
 };
 
 const card = () => screen.getByTestId('card-swipeable');
+
+/** The card's `pointerEvents`. The library's type takes and returns nothing. */
+const pointerEvents = () =>
+  (
+    getAnimatedStyle as unknown as (component: object) => {
+      pointerEvents: string;
+    }
+  )(card()).pointerEvents;
 
 const TOUCH = { pageX: 100, pageY: 100, timestamp: 1000 };
 const touchDown = () => fireEvent(card(), 'touchStart', { nativeEvent: TOUCH });
@@ -135,6 +147,17 @@ it('springs back from a side without an action', async () => {
   await settle();
   expect(onWillOpen).not.toHaveBeenCalled();
   expect(translation()).toBe(0);
+});
+
+it('keeps touches from what is in it only while open', async () => {
+  const { ref } = await setup();
+  expect(pointerEvents()).toBe('auto');
+  await swipe([60]);
+  await settle();
+  expect(pointerEvents()).toBe('box-only');
+  await act(() => ref.current!.close());
+  await settle();
+  expect(pointerEvents()).toBe('auto');
 });
 
 it('stays open after a second swipe that way, or a long press', async () => {

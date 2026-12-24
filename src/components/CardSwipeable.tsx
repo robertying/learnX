@@ -133,9 +133,7 @@ const CardSwipeable: React.FC<CardSwipeableProps> = ({
   };
   useImperativeHandle(ref, () => ({ close }));
 
-  // A tap anywhere on the open card closes it. The touch still reaches what's
-  // in the card, whose own press does nothing then (`useCardSwipe`), so a long
-  // press opens the menu, open or not.
+  // A tap on the open card closes it; a swipe or a long press doesn't.
   const handleTouchStart = ({ nativeEvent }: GestureResponderEvent) => {
     touchRef.current = nativeEvent;
   };
@@ -193,8 +191,10 @@ const CardSwipeable: React.FC<CardSwipeableProps> = ({
     },
   });
 
+  // The open card takes touches whole, so nothing in it is pressed.
   const cardStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translation.get() }],
+    pointerEvents: rest.get() === 0 ? 'auto' : 'box-only',
   }));
 
   const surface = { backgroundColor: theme.colors.surface };

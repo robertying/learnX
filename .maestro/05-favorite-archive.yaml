@@ -109,13 +109,28 @@ name: Favorite and archive a notice, hide a course
       LABEL: '(${T_all})(, .*)?'
 - assertVisible: '.*(${MOCK_NOTICE}).*'
 
-# iOS: a tap on a card that rests open on its button closes it, and only the next
-# one opens the notice. In the split layout a swipe may go all the way instead.
+# iOS: a swipe back or a tap on a card that rests open on its button closes it,
+# and only the next tap opens the notice. In the split layout a swipe may go all
+# the way instead.
 - runFlow:
     when:
       platform: iOS
       true: ${SPLIT != 'true'}
     commands:
+      - swipe:
+          from:
+            text: '.*(${MOCK_NOTICE}).*'
+          direction: LEFT
+          duration: 300
+      - waitForAnimationToEnd
+      - swipe:
+          from:
+            text: '.*(${MOCK_NOTICE}).*'
+          direction: RIGHT
+          duration: 300
+      - waitForAnimationToEnd
+      - assertNotVisible:
+          id: notice-detail
       - swipe:
           from:
             text: '.*(${MOCK_NOTICE}).*'
