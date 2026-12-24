@@ -361,6 +361,12 @@
       "comment" : "Between the sentences about the class on now and the next one",
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " "
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",

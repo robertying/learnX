@@ -104,6 +104,13 @@ let roundingCases: [(Double, DateComponents)] = [
     #expect(!sentence.contains("History"))
   }
 
+  /// The catalog needs an English value too: without one the build uses the key, which Siri would say.
+  @Test func putsASpaceBetweenEnglishSentences() throws {
+    let path = try #require(Bundle.main.path(forResource: "en", ofType: "lproj"))
+    let english = try #require(Bundle(path: path))
+    #expect(english.localizedString(forKey: "sentence separator", value: nil, table: nil) == " ")
+  }
+
   @Test func leavesOutAMissingLocation() throws {
     let sentence = NextClassIntent.sentence(
       for: [try upcomingClass("Calculus", start: now + 3600, end: now + 7200)],
