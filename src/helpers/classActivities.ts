@@ -22,7 +22,7 @@ export interface PlannedClassActivity {
 }
 
 /** An activity that would show for less than this isn't worth its alert. */
-export const SHORTEST_MS = 2 * 60 * 1000;
+const SHORTEST_MS = 2 * 60 * 1000;
 
 /** iOS ends an activity that has run for eight hours. */
 const LONGEST_MS = 8 * 60 * 60 * 1000;
@@ -41,12 +41,49 @@ const groupByStart = (classes: UpcomingClass[]) => {
   return [...groups.values()];
 };
 
+/** Each time that classes start, with when the activity before it starts. */
+const planStarts = (classes: UpcomingClass[], offset: number) =>
+  groupByStart(classes).map((group, i, groups) => {
+    const [{ start }] = group;
+    const reminder = start - offset * 60 * 1000;
+    const from = Math.max(
+      reminder,
+      start - LONGEST_MS,
+      ...groups
+        .slice(0, i)
+        .flat()
+        .map(c => c.end),
+    );
+    return { group, start, from, replacesReminder: from === reminder };
+  });
+
+const buildBefore = ({
+  group,
+  start,
+  from,
+  replacesReminder,
+}: ReturnType<typeof planStarts>[number]): PlannedClassActivity => ({
+  phase: 'before',
+  classes: group,
+  from,
+  staleAt: start,
+  replacesReminder,
+});
+
+const buildDuring = (upcoming: UpcomingClass): PlannedClassActivity => ({
+  phase: 'during',
+  classes: [upcoming],
+  from: upcoming.start,
+  staleAt: upcoming.end,
+  replacesReminder: false,
+});
+
 /**
  * The activities for the next `max` times that classes start, in the order
  * they start. The one before a class waits for the classes that started
  * earlier to end, so as not to take the place of theirs. Ones whose start has
  * passed are left out: iOS started them already, and one the user swiped away
- * shouldn't come back.
+ * shouldn't come back (`planStartedClassActivities` has them).
  */
 export const planClassActivities = (
   classes: UpcomingClass[],
@@ -61,41 +98,28 @@ export const planClassActivities = (
     now?: number;
   },
 ): PlannedClassActivity[] =>
-  groupByStart(classes)
-    .map((group, i, groups) => {
-      const [{ start }] = group;
-      const reminder = start - offset * 60 * 1000;
-      const from = Math.max(
-        reminder,
-        start - LONGEST_MS,
-        ...groups
-          .slice(0, i)
-          .flat()
-          .map(c => c.end),
-      );
-      return { group, start, from, replacesReminder: from === reminder };
-    })
+  planStarts(classes, offset)
     .filter(({ start }) => start > now)
     .slice(0, max)
-    .flatMap(
-      ({ group, start, from, replacesReminder }): PlannedClassActivity[] => [
-        ...(from > now && start - from >= SHORTEST_MS
-          ? [
-              {
-                phase: 'before' as const,
-                classes: group,
-                from,
-                staleAt: start,
-                replacesReminder,
-              },
-            ]
-          : []),
-        ...group.map(upcoming => ({
-          phase: 'during' as const,
-          classes: [upcoming],
-          from: start,
-          staleAt: upcoming.end,
-          replacesReminder: false,
-        })),
-      ],
-    );
+    .flatMap(planned => [
+      ...(planned.from > now && planned.start - planned.from >= SHORTEST_MS
+        ? [buildBefore(planned)]
+        : []),
+      ...planned.group.map(buildDuring),
+    ]);
+
+/**
+ * The activities that should be showing now, by the classes alone, unless
+ * they would for only a moment more.
+ */
+export const planStartedClassActivities = (
+  classes: UpcomingClass[],
+  { offset, now = Date.now() }: { offset: number; now?: number },
+): PlannedClassActivity[] =>
+  planStarts(classes, offset)
+    .flatMap(planned =>
+      planned.start > now
+        ? [buildBefore(planned)]
+        : planned.group.map(buildDuring),
+    )
+    .filter(({ from, staleAt }) => from <= now && staleAt - now >= SHORTEST_MS);

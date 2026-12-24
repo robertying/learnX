@@ -5,7 +5,7 @@ import type { UpcomingClass } from 'helpers/upNext';
 import {
   cancelClassActivities,
   getLiveActivityPermission,
-  HELD_KEY,
+  BUILD_KEY,
   MAX_CLASSES_WITH_ACTIVITIES,
   syncClassActivities,
 } from 'services/classActivities';
@@ -71,7 +71,7 @@ const updateApp = () => {
 
 beforeEach(() => {
   jest.useFakeTimers({ now });
-  kvStorage.removeItem(HELD_KEY);
+  kvStorage.removeItem(BUILD_KEY);
   setBuild('1');
   held = [];
   jest.spyOn(DeviceInfo, 'hasScheduledLiveActivities').mockReturnValue(true);
@@ -470,14 +470,17 @@ describe('after an update of the app', () => {
     expect(list()).toContain('Course a before active');
   });
 
-  it('leaves one the user had swiped away', async () => {
-    await sync([a], on);
-    jest.setSystemTime(now + 50 * minute);
-    held.shift();
-    await sync([a], on);
+  it('starts the one before a class again once the class before is over', async () => {
+    const b = upcoming('b', 160);
+    await sync([a, b], on);
     updateApp();
-    await sync([a], on);
-    expect(list()).toEqual(['Course a during pending']);
+    jest.setSystemTime(now + 156 * minute);
+    // The class before is over, so it's no longer among them.
+    await sync([b], on);
+    expect(list()).toEqual([
+      'Course b before active',
+      'Course b during pending',
+    ]);
   });
 
   it('starts no second one where iOS kept the first', async () => {
@@ -493,7 +496,7 @@ describe('after an update of the app', () => {
   });
 
   it.each([
-    ['its class moved', 50, [{ ...a, location: '六教6B101' }], on],
+    ['its class is gone', 50, [], on],
     ['it would show for a moment only', 59, [a], on],
     ['they are off', 50, [a], { ...on, classLiveActivity: false }],
   ])('starts none again when %s', async (_, minutes, classes, settings) => {
@@ -515,13 +518,12 @@ describe('after an update of the app', () => {
     expect(list()).toEqual(['Course a during pending']);
   });
 
-  it('starts none again after logging out', async () => {
+  it('starts it again after logging out and in too', async () => {
     await sync([a], on);
     await cancelClassActivities();
-    updateApp();
     jest.setSystemTime(now + 50 * minute);
     await sync([a], on);
-    expect(list()).toEqual(['Course a during pending']);
+    expect(list()).toContain('Course a before active');
   });
 });
 

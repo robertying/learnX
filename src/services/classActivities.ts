@@ -8,7 +8,10 @@ import type { LiveActivity, LiveActivityFactory } from 'expo-widgets';
 import DeviceInfo from 'constants/DeviceInfo';
 import { kvStorage } from 'data/storage';
 import type { NotificationSettings } from 'data/types/state';
-import { planClassActivities, SHORTEST_MS } from 'helpers/classActivities';
+import {
+  planClassActivities,
+  planStartedClassActivities,
+} from 'helpers/classActivities';
 import { getTargetUrl } from 'helpers/openTarget';
 import type { UpcomingClass } from 'helpers/upNext';
 import {
@@ -45,26 +48,12 @@ const end = (activities: LiveActivity<ClassActivityProps>[]) =>
 export const getLiveActivityPermission = (): boolean | null =>
   getClassActivityFactory()?.canSchedule() ?? null;
 
-/** The activities iOS last held, in the key-value store. */
-export const HELD_KEY = 'classActivities';
-
 /**
- * iOS drops an app's activities, scheduled and showing, when the app is
- * updated. What it held is kept with the build that saw it, so the next build
- * can tell one the update took away from one the user swiped away.
+ * The build that last scheduled the activities, in the key-value store. iOS
+ * drops an app's activities, scheduled and showing, when the app is updated,
+ * so in another build one that isn't there wasn't swiped away.
  */
-interface HeldActivities {
-  build: string;
-  activities: ClassActivityProps[];
-}
-
-const readHeld = (): HeldActivities | null => {
-  const saved = kvStorage.getItem(HELD_KEY) as string | null;
-  return saved ? (JSON.parse(saved) as HeldActivities) : null;
-};
-
-const saveHeld = (held: HeldActivities) =>
-  kvStorage.setItem(HELD_KEY, JSON.stringify(held));
+export const BUILD_KEY = 'classActivitiesBuild';
 
 /** The classes an activity shows; null when one of them moved or is gone. */
 const findShownClasses = (
@@ -123,35 +112,27 @@ const buildTimesKey = ({ phase, classes, from, start }: ClassActivityProps) =>
   ]);
 
 /**
- * Starts again, with no alert, the activities of `held` that would be showing
- * now and aren't. Their alert came the first time.
+ * Starts the activities that should be showing now and aren't, with no alert:
+ * theirs came before the update.
  */
-const restoreShowing = (
+const startMissing = (
   factory: LiveActivityFactory<ClassActivityProps>,
-  held: ClassActivityProps[],
-  { classes, now }: { classes: UpcomingClass[]; now: number },
+  classes: UpcomingClass[],
+  { offset, now }: { offset: number; now: number },
 ) => {
+  const toShownKey = ({ phase, start, classes: shown }: ClassActivityProps) =>
+    JSON.stringify([phase, start, ...shown.map(c => c.courseName)]);
   const present = new Set(
-    factory
-      .getInstances()
-      .map(activity => activity.getProps())
-      .map(props => props && buildTimesKey(props)),
+    factory.getInstances().map(activity => {
+      const props = activity.getProps();
+      return props && toShownKey(props);
+    }),
   );
-  for (const props of held) {
-    const { phase, from } = props;
-    const staleAt = phase === 'before' ? props.start : props.end;
-    const shown = findShownClasses(props, classes);
-    if (
-      shown &&
-      from <= now &&
-      staleAt - now >= SHORTEST_MS &&
-      !present.has(buildTimesKey(props))
-    ) {
+  for (const planned of planStartedClassActivities(classes, { offset, now })) {
+    const props = buildClassActivityProps(planned);
+    if (!present.has(toShownKey(props))) {
       try {
-        factory.schedule(
-          buildClassActivityProps({ phase, classes: shown, from }),
-          buildActivityOptions(shown, { from, staleAt }),
-        );
+        factory.schedule(props, buildActivityOptions(planned.classes, planned));
       } catch {
         // iOS refused it. The class's later activity and its reminder don't
         // depend on this one.
@@ -163,8 +144,8 @@ const restoreShowing = (
 /**
  * Makes the scheduled activities match the classes ahead, and ends the ones
  * showing with a class that moved or is gone, or once their classes are over.
- * The first time the app is open after an update, it also starts the ones
- * again that the update took away while they were showing.
+ * The first time the app is open after an update or a login, it also starts
+ * the ones that should be showing already.
  */
 export const syncClassActivities = async (
   classes: UpcomingClass[],
@@ -222,11 +203,15 @@ export const syncClassActivities = async (
   });
   await end(unwanted);
 
-  const held = readHeld();
   const build = DeviceInfo.buildNo();
-  const isUpdated = held !== null && held.build !== build;
-  if (enabled && isUpdated && isInForeground()) {
-    restoreShowing(factory, held.activities, { classes, now });
+  if (isInForeground() && kvStorage.getItem(BUILD_KEY) !== build) {
+    if (enabled) {
+      startMissing(factory, classes, {
+        offset: settings.classReminderOffset,
+        now,
+      });
+    }
+    kvStorage.setItem(BUILD_KEY, build);
   }
 
   /**
@@ -276,12 +261,12 @@ export const syncClassActivities = async (
         }
       }
     }
-    const taken = own.filter(({ props }) => scheduled.has(toKey(props)));
-    if (!taken.some(({ phase }) => phase === 'during')) {
+    const held = own.filter(({ props }) => scheduled.has(toKey(props)));
+    if (!held.some(({ phase }) => phase === 'during')) {
       // One before a class without the one during it would never turn gray.
-      await end(taken.map(({ props }) => scheduled.get(toKey(props))!));
+      await end(held.map(({ props }) => scheduled.get(toKey(props))!));
     } else {
-      for (const { classes: shown, replacesReminder } of taken) {
+      for (const { classes: shown, replacesReminder } of held) {
         if (replacesReminder) {
           shown.forEach(({ key }) => reminded.add(key));
         }
@@ -289,18 +274,11 @@ export const syncClassActivities = async (
     }
   }
 
-  const instances = factory.getInstances();
-  // Until the app is open to start them again, what the last build saw stays.
-  if (!isUpdated || isInForeground()) {
-    saveHeld({
-      build,
-      activities: instances.flatMap(activity => activity.getProps() ?? []),
-    });
-  }
   return {
     scheduled: reminded,
     showing: new Set(
-      instances
+      factory
+        .getInstances()
         .filter(activity => activity.getState() !== 'pending')
         .flatMap(activity => {
           const props = activity.getProps();
@@ -313,6 +291,6 @@ export const syncClassActivities = async (
 
 /** Ends every class's activities, e.g. when logging out. */
 export const cancelClassActivities = async () => {
-  kvStorage.removeItem(HELD_KEY);
+  kvStorage.removeItem(BUILD_KEY);
   await end(getClassActivityFactory()?.getInstances() ?? []);
 };
