@@ -202,7 +202,7 @@ const AutoHeightWebView: React.FC<AutoHeightWebViewProps> = ({
       directionalLockEnabled
       onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
       // The library makes phone numbers links by default (WebKit doesn't).
-      dataDetectorTypes="none"
+      dataDetectorTypes={isApple() ? 'none' : undefined}
       decelerationRate={isApple() ? 'normal' : undefined}
       originWhitelist={['*']}
       sharedCookiesEnabled

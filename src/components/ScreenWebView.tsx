@@ -48,7 +48,7 @@ const ScreenWebView: React.FC<
           {...recovery.handlers}
           style={[styles.webView, style]}
           // The library makes phone numbers links by default (WebKit doesn't).
-          dataDetectorTypes="none"
+          dataDetectorTypes={isApple() ? 'none' : undefined}
           decelerationRate={isApple() ? 'normal' : undefined}
           contentInsetAdjustmentBehavior={scrollInsetBehavior}
           // React Native's own inset adds the screen's safe area to
