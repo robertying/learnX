@@ -2,6 +2,7 @@ import ActivityKit
 import Foundation
 import Testing
 import UIKit
+import UserNotifications
 
 @testable internal import ExpoWidgets
 
@@ -54,7 +55,57 @@ import UIKit
     }
   }
 
+  @available(iOS 26.0, *)
+  @Test func anActivityWithNoAlertStartsAtOnceInItsOwnPlace() async throws {
+    try await withFactory { factory in
+      var record = LiveActivityScheduleRecord()
+      record.startDate = Date(timeIntervalSinceNow: -60)
+      let restored = try factory.schedule(props: nil, url: nil, staleDate: nil, schedule: record)
+      try await wait(for: "it to start") { restored.getState() == "active" }
+
+      // Its own start, not this one's, decides which one stays.
+      let next = try schedule(factory, props: nil, in: 2)
+      try await wait(for: "only the next one to be left") {
+        try next.getState() == "active" && factory.getInstances().map(\.id) == [next.id]
+      }
+    }
+  }
+
+  @available(iOS 26.0, *)
+  @Test func aStartedActivityCancelsTheReminderThatBacksItUp() async throws {
+    try await withFactory { factory in
+      let center = UNUserNotificationCenter.current()
+      let prefix = "\(name):\(UUID().uuidString):"
+      let ids = ["\(prefix)backup", "\(name):other"]
+      defer { center.removePendingNotificationRequests(withIdentifiers: ids) }
+      for id in ids {
+        try await center.add(
+          UNNotificationRequest(
+            identifier: id,
+            content: UNNotificationContent(),
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: 60 * 60, repeats: false)
+          )
+        )
+      }
+      // Without the permission to notify, iOS takes the requests and holds none.
+      guard await pendingIdentifiers(of: center).isSuperset(of: ids) else {
+        return
+      }
+      _ = try schedule(factory, props: nil, in: 2, clearsNotifications: [prefix])
+      let deadline = ContinuousClock.now + .seconds(30)
+      while await pendingIdentifiers(of: center).contains(ids[0]) {
+        try #require(ContinuousClock.now < deadline, "Timed out waiting for the reminder to be cancelled")
+        try await Task.sleep(for: .milliseconds(100))
+      }
+      #expect(await pendingIdentifiers(of: center).contains(ids[1]))
+    }
+  }
+
   // MARK: - Steps
+
+  private func pendingIdentifiers(of center: UNUserNotificationCenter) async -> Set<String> {
+    Set(await center.pendingNotificationRequests().map(\.identifier))
+  }
 
   /// Runs `body` with a factory of the tests' own, then ends every activity it made, also when it fails.
   private func withFactory(_ body: (LiveActivityFactory) async throws -> Void) async throws {
@@ -75,13 +126,14 @@ import UIKit
   }
 
   private func schedule(
-    _ factory: LiveActivityFactory, props: String?, in seconds: TimeInterval
+    _ factory: LiveActivityFactory, props: String?, in seconds: TimeInterval, clearsNotifications: [String] = []
   ) throws -> LiveActivity {
     var schedule = LiveActivityScheduleRecord()
     schedule.startDate = Date(timeIntervalSinceNow: seconds)
     schedule.alertTitle = "Test"
     schedule.alertBody = "Test"
     schedule.alertSound = "silence.wav"
+    schedule.clearsNotifications = clearsNotifications
     return try factory.schedule(props: props, url: nil, staleDate: nil, schedule: schedule)
   }
 

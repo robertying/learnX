@@ -76,7 +76,10 @@ jest.mock('services/classReminders', () => ({
   cancelClassReminders: jest.fn(async () => {}),
 }));
 jest.mock('services/classActivities', () => ({
-  syncClassActivities: jest.fn(async () => new Set()),
+  syncClassActivities: jest.fn(async () => ({
+    scheduled: new Set(),
+    showing: new Set(),
+  })),
   cancelClassActivities: jest.fn(async () => {}),
 }));
 jest.mock('services/calendar/actions', () => ({
@@ -355,11 +358,13 @@ it('feeds Up Next once the week is known', async () => {
   expect(updateUpNextWidget).toHaveBeenCalledTimes(1);
   expect(syncClassReminders).toHaveBeenCalledWith(
     [expect.objectContaining({ courseName: 'Course', start })],
-    { settings: expect.objectContaining({ classReminders: false }) },
+    expect.objectContaining({
+      settings: expect.objectContaining({ classReminders: false }),
+    }),
   );
 });
 
-it('reminds only of classes without a Live Activity in its place', async () => {
+it('tells the class reminders which classes have a Live Activity', async () => {
   cacheAssignments();
   const start = Date.now() + 60 * 60 * 1000;
   const session = (key: string) =>
@@ -374,13 +379,15 @@ it('reminds only of classes without a Live Activity in its place', async () => {
     source: 'courses',
     sessions: [session('a'), session('b')],
   });
-  jest
-    .mocked(syncClassActivities)
-    .mockImplementationOnce(async ([{ key }]) => new Set([key]));
+  const activities = { scheduled: new Set(['a']), showing: new Set<string>() };
+  jest.mocked(syncClassActivities).mockResolvedValueOnce(activities);
   await refreshSurfaces();
   expect(syncClassReminders).toHaveBeenCalledWith(
-    [expect.objectContaining({ courseName: 'b' })],
-    expect.anything(),
+    [
+      expect.objectContaining({ courseName: 'a' }),
+      expect.objectContaining({ courseName: 'b' }),
+    ],
+    expect.objectContaining({ activities }),
   );
 });
 

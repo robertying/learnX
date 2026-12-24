@@ -22,7 +22,7 @@ export interface PlannedClassActivity {
 }
 
 /** An activity that would show for less than this isn't worth its alert. */
-const SHORTEST_MS = 2 * 60 * 1000;
+export const SHORTEST_MS = 2 * 60 * 1000;
 
 /** iOS ends an activity that has run for eight hours. */
 const LONGEST_MS = 8 * 60 * 60 * 1000;
