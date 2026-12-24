@@ -196,7 +196,8 @@ test("saves a PDF from the viewer's download button where the user picks", async
 
   const saved = path.join(dataDir, 'Viewer.pdf');
   await main.stub({ save: saved });
-  // The button is in the viewer's own frame, inside its shadow trees.
+  // The button is in the viewer's own frame, inside its shadow trees. It's there
+  // before the document has loaded, but does nothing until then.
   await expect
     .poll(() =>
       app.evaluate(async ({ BrowserWindow }) => {
@@ -207,19 +208,24 @@ test("saves a PDF from the viewer's download button where the user picks", async
         return viewer
           ? viewer.executeJavaScript(
               `(() => {
-                const find = root => {
+                const find = (root, name, id) => {
                   for (const element of root.querySelectorAll('*')) {
-                    if (element.id === 'save' && element.localName === 'cr-icon-button') {
+                    if (element.localName === name && element.id === id) {
                       return element;
                     }
-                    const inside = element.shadowRoot && find(element.shadowRoot);
+                    const inside =
+                      element.shadowRoot && find(element.shadowRoot, name, id);
                     if (inside) {
                       return inside;
                     }
                   }
                   return null;
                 };
-                const button = find(document);
+                const toolbar = find(document, 'viewer-toolbar', 'toolbar');
+                if (toolbar?.loadProgress !== 100) {
+                  return false;
+                }
+                const button = find(toolbar.shadowRoot, 'cr-icon-button', 'save');
                 button?.click();
                 return Boolean(button);
               })()`,
