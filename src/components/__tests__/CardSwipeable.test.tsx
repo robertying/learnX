@@ -203,6 +203,64 @@ it('goes on from the button in a second swipe', async () => {
   expect(onStartDrag).toHaveBeenCalledTimes(1);
 });
 
+it('follows the finger from the button once open', async () => {
+  const { translation } = await setup();
+  await swipe([60]);
+  await settle();
+  await act(() => {
+    pan().onUpdate({ translationX: -30 });
+  });
+  expect(translation()).toBe(50);
+});
+
+it('opens on a short fling', async () => {
+  const { onOpen, translation } = await setup();
+  await swipe([20], { velocityX: 1000 });
+  await settle();
+  expect(onOpen).toHaveBeenCalledWith('leading');
+  expect(translation()).toBe(80);
+});
+
+it('slides on as fast as it was let go', async () => {
+  const slow = await setup();
+  await swipe([60]);
+  const slowOffset = slow.translation()!;
+  await screen.unmount();
+  const fast = await setup();
+  await swipe([60], { velocityX: 2000 });
+  expect(fast.translation()).toBeGreaterThan(slowOffset);
+});
+
+it('is not open while a finger catches it on the way', async () => {
+  const { onOpen } = await setup();
+  await swipe([60]);
+  await act(() => {
+    pan().onActivate({});
+    pan().onUpdate({ translationX: -10 });
+  });
+  await settle();
+  expect(onOpen).not.toHaveBeenCalled();
+});
+
+it('closes when asked while a finger drags it', async () => {
+  const { ref, translation } = await setup();
+  await act(() => {
+    pan().onUpdate({ translationX: 60 });
+  });
+  await act(() => ref.current!.close());
+  await settle();
+  expect(translation()).toBe(0);
+});
+
+it('stays open when the system takes a touch on it', async () => {
+  const { translation } = await setup();
+  await swipe([60]);
+  await settle();
+  await swipe([-70], { canceled: true });
+  await settle();
+  expect(translation()).toBe(80);
+});
+
 it('goes back to where it was when the system takes the touch', async () => {
   const { onWillOpen, onWillClose, translation } = await setup();
   await swipe([200], { canceled: true });
