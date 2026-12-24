@@ -1,4 +1,7 @@
-import { planClassActivities } from 'helpers/classActivities';
+import {
+  planClassActivities,
+  planStartedClassActivities,
+} from 'helpers/classActivities';
 import type { UpcomingClass } from 'helpers/upNext';
 
 const now = Date.parse('2026-11-09T00:00:00Z');
@@ -114,4 +117,31 @@ it('stops at the number of starts asked for', () => {
       2,
     ).map(([key]) => key),
   ).toEqual(['a+b', 'a', 'b', 'c', 'c']);
+});
+
+it.each([
+  ['before its reminder', [upcoming('a', 20)], []],
+  ['from its reminder on', [upcoming('a', 10)], [['a', 'before']]],
+  ['with a minute to go', [upcoming('a', 1)], []],
+  [
+    'while classes that overlap are on',
+    [upcoming('a', 0), upcoming('b', -5), upcoming('c', -5)],
+    [
+      ['b', 'during'],
+      ['c', 'during'],
+      ['a', 'during'],
+    ],
+  ],
+  [
+    'while the class before is still on',
+    [upcoming('a', -90), upcoming('b', 10)],
+    [['a', 'during']],
+  ],
+])('knows which ones should be showing %s', (_, classes, showing) => {
+  expect(
+    planStartedClassActivities(classes, { offset: 15, now }).map(p => [
+      p.classes.map(c => c.key).join('+'),
+      p.phase,
+    ]),
+  ).toEqual(showing);
 });

@@ -49,10 +49,10 @@ export const getLiveActivityPermission = (): boolean | null =>
   getClassActivityFactory()?.canSchedule() ?? null;
 
 /**
- * The build that last scheduled the activities, in the key-value store, while
- * they are on. iOS
- * drops an app's activities, scheduled and showing, when the app is updated,
- * so in another build one that isn't there wasn't swiped away.
+ * The build that last scheduled the activities, in the key-value store while
+ * they are on. iOS drops an app's activities, scheduled and showing, when the
+ * app is updated, so in another build one that isn't there may not have been
+ * swiped away.
  */
 export const BUILD_KEY = 'classActivitiesBuild';
 
