@@ -49,7 +49,8 @@ export const getLiveActivityPermission = (): boolean | null =>
   getClassActivityFactory()?.canSchedule() ?? null;
 
 /**
- * The build that last scheduled the activities, in the key-value store. iOS
+ * The build that last scheduled the activities, in the key-value store, while
+ * they are on. iOS
  * drops an app's activities, scheduled and showing, when the app is updated,
  * so in another build one that isn't there wasn't swiped away.
  */
@@ -113,7 +114,7 @@ const buildTimesKey = ({ phase, classes, from, start }: ClassActivityProps) =>
 
 /**
  * Starts the activities that should be showing now and aren't, with no alert:
- * theirs came before the update.
+ * it would be late.
  */
 const startMissing = (
   factory: LiveActivityFactory<ClassActivityProps>,
@@ -144,8 +145,8 @@ const startMissing = (
 /**
  * Makes the scheduled activities match the classes ahead, and ends the ones
  * showing with a class that moved or is gone, or once their classes are over.
- * The first time the app is open after an update or a login, it also starts
- * the ones that should be showing already.
+ * The first time the app is open after an update, a login or turning them on,
+ * it also starts the ones that should be showing already.
  */
 export const syncClassActivities = async (
   classes: UpcomingClass[],
@@ -204,13 +205,13 @@ export const syncClassActivities = async (
   await end(unwanted);
 
   const build = DeviceInfo.buildNo();
-  if (isInForeground() && kvStorage.getItem(BUILD_KEY) !== build) {
-    if (enabled) {
-      startMissing(factory, classes, {
-        offset: settings.classReminderOffset,
-        now,
-      });
-    }
+  if (!enabled) {
+    kvStorage.removeItem(BUILD_KEY);
+  } else if (isInForeground() && kvStorage.getItem(BUILD_KEY) !== build) {
+    startMissing(factory, classes, {
+      offset: settings.classReminderOffset,
+      now,
+    });
     kvStorage.setItem(BUILD_KEY, build);
   }
 

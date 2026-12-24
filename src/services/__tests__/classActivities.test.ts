@@ -518,6 +518,14 @@ describe('after an update of the app', () => {
     expect(list()).toEqual(['Course a during pending']);
   });
 
+  it('starts it once they are turned on, too', async () => {
+    jest.setSystemTime(now + 50 * minute);
+    await sync([a], { ...on, classReminders: false });
+    expect(list()).toEqual([]);
+    await sync([a], on);
+    expect(list()).toContain('Course a before active');
+  });
+
   it('starts it again after logging out and in too', async () => {
     await sync([a], on);
     await cancelClassActivities();
