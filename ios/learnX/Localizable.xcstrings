@@ -19,6 +19,24 @@
         }
       }
     },
+    "%@ in %@" : {
+      "comment" : "One of the classes that start together. 1: course name, 2: classroom",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@（%2$@）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@（%2$@）"
+          }
+        }
+      }
+    },
     "Next Class" : {
       "comment" : "The \"Next Class\" App Intent (NextClassIntent.swift)",
       "extractionState" : "manual",
@@ -321,10 +339,34 @@
         }
       }
     },
+    "Your next classes are %@, %@." : {
+      "comment" : "Classes that start together. 1: their course names, each with its classroom, 2: day and time",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下来同时开始的课是%1$@，%2$@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下来同时开始的课是%1$@，%2$@。"
+          }
+        }
+      }
+    },
     "sentence separator" : {
       "comment" : "Between the sentences about the class on now and the next one",
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " "
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
