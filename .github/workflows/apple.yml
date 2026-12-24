@@ -32,7 +32,7 @@ jobs:
     # always picks at least one, so the job never shows as skipped (with a
     # raw ${{ matrix.name }}).
     name: ${{ matrix.name }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 120
     strategy:
       fail-fast: false
