@@ -149,21 +149,30 @@ final class LiveActivityUITests: SimulatorUITestCase {
     top.press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.9)))
   }
 
-  /// The first card an app shows asks whether it may show them, over the dimmed card.
+  /// The first card an app shows asks whether it may show them, over the dimmed card, and a later one whether it may
+  /// go on.
   private func allowLiveActivities() throws {
     try wait(cards.firstMatch, "the card", 10)
-    let allow = springboard.buttons.matching(NSPredicate(format: "label IN %@", ["Allow", "允许"])).firstMatch
+    let allow = springboard.buttons.matching(
+      NSPredicate(format: "label IN %@", ["Allow", "允许", "Always Allow", "始终允许"])
+    ).firstMatch
     if allow.waitForExistence(timeout: 2) {
       allow.tap()
     }
   }
 
-  /// Waits for the card with `label`, the class's course and room, and keeps a screenshot of it.
+  /// Waits for the card with `label`, the class's course and room, and keeps a screenshot of it. iOS stacks more than
+  /// one, with the ones behind left out of the query until a tap spreads them.
   @discardableResult
   private func checkCard(labeled label: String, count: Int = 1, timeout: TimeInterval = 10) throws -> XCUIElement {
-    let card = cards.containing(NSPredicate(format: "label CONTAINS %@", label))
-      .containing(NSPredicate(format: "label CONTAINS %@", course)).firstMatch
-    try wait(card, "the card with \(label)", timeout)
+    let labeled = cards.containing(NSPredicate(format: "label CONTAINS %@", label))
+    try wait(labeled.firstMatch, "the card with \(label)", timeout)
+    if count > 1 {
+      keepScreenshot(named: "\(label)（叠放）")
+      labeled.firstMatch.tap()
+    }
+    let card = labeled.containing(NSPredicate(format: "label CONTAINS %@", course)).firstMatch
+    try wait(card, "the card of \(course)", 10)
     XCTAssertTrue(shows(card, room), "the card with \(label) doesn't show \(room)")
     let expected = expectation(for: NSPredicate(format: "count == %d", count), evaluatedWith: cards)
     XCTAssertEqual(XCTWaiter.wait(for: [expected], timeout: 10), .completed, "\(cards.count) cards show, not \(count)")
