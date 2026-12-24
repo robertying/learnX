@@ -11,10 +11,35 @@
 # A left swipe there is one too in landscape (ORIENTATION from
 # scripts/e2e/e2e.sh), where the list column starts past the sidebar, so the
 # 10% mark is more than half a card away.
+# Android has no button: the full swipe runs the action by itself, so there the
+# swipe starts near the far side of the card, to cross more than half of it.
 appId: ${APP_ID}
 ---
 - runFlow:
     when:
+      platform: Android
+      true: ${DIRECTION == 'LEFT'}
+    commands:
+      - swipe:
+          from:
+            text: ${CARD}
+            point: 80%, 50%
+          direction: LEFT
+          duration: 300
+- runFlow:
+    when:
+      platform: Android
+      true: ${DIRECTION == 'RIGHT'}
+    commands:
+      - swipe:
+          from:
+            text: ${CARD}
+            point: 20%, 50%
+          direction: RIGHT
+          duration: 300
+- runFlow:
+    when:
+      platform: iOS
       true: ${DIRECTION == 'LEFT'}
     commands:
       - swipe:
@@ -24,6 +49,7 @@ appId: ${APP_ID}
           duration: 300
 - runFlow:
     when:
+      platform: iOS
       true: ${DIRECTION == 'RIGHT'}
     commands:
       - swipe:
@@ -34,6 +60,7 @@ appId: ${APP_ID}
           duration: 300
 - runFlow:
     when:
+      platform: iOS
       true: ${SPLIT != 'true' || (DIRECTION == 'LEFT' && ORIENTATION == 'PORTRAIT')}
     commands:
       - tapOn:
