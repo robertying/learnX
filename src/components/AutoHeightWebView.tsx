@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Linking } from 'react-native';
+import { Linking, PixelRatio } from 'react-native';
 import WebView, { WebViewProps } from 'react-native-webview';
 import {
   WebViewMessageEvent,
@@ -18,6 +18,19 @@ import useWebViewRecovery from 'hooks/useWebViewRecovery';
 /** Whether a load is the web view's own page: HTML at Web Learning's root. */
 const isOwnPage = (url: string) =>
   url.startsWith('about:') || url.replace(/\/?(#.*)?$/, '') === Urls.learn;
+
+/**
+ * The tallest a web view can be on Android, in pixels. Compose, which lays out
+ * the form around it, throws on a height of 2^18 - 1 pixels or more ("Can't
+ * represent a width of 0 and height of … in Constraints").
+ */
+const ANDROID_MAX_HEIGHT_PX = 262_142;
+
+/** The height for a page that is `height` tall, as far as the platform can show it. */
+const clampHeight = (height: number) =>
+  isAndroid()
+    ? Math.min(height, Math.floor(ANDROID_MAX_HEIGHT_PX / PixelRatio.get()))
+    : height;
 
 /** Opens a tapped link outside the app: only web and mail links, since course content is written by teachers. */
 const openLink = (url: string) => {
@@ -121,7 +134,7 @@ const AutoHeightWebView: React.FC<AutoHeightWebViewProps> = ({
     if (isNaN(measuredHeight) || measuredHeight < 1) {
       return;
     }
-    setHeight(measuredHeight);
+    setHeight(clampHeight(measuredHeight));
     markReady();
   };
 

@@ -1,4 +1,4 @@
-import { Linking, Platform } from 'react-native';
+import { Linking, PixelRatio, Platform } from 'react-native';
 import { act, render, screen, userEvent } from '@testing-library/react-native';
 import type { WebViewProps } from 'react-native-webview';
 import CookieManager from '@preeternal/react-native-cookie-manager';
@@ -75,6 +75,22 @@ it('grows to the height the page reports', async () => {
   await message('nonsense');
   await message('0');
   expect(height()).toBe(320);
+});
+
+it('stays within the height Compose can lay out on Android', async () => {
+  const message = (data: string) =>
+    act(() => webView().onMessage!({ nativeEvent: { data } } as never));
+  jest.spyOn(PixelRatio, 'get').mockReturnValue(2.75);
+  await renderView();
+  await message('122355');
+  expect(height()).toBe(122355);
+
+  jest.replaceProperty(Platform, 'OS', 'android');
+  await message('122356');
+  expect(height()).toBe(95324);
+  expect(height() * 2.75).toBeLessThan(2 ** 18 - 1);
+  await message('500');
+  expect(height()).toBe(500);
 });
 
 it('waits for the session cookies before loading', async () => {
