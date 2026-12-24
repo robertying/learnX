@@ -16,19 +16,19 @@ const FLING_SECONDS = 0.05;
 
 /**
  * The card's offset under a finger that moved by `drag` since the card rested
- * at `rest`. It doesn't go to a side without an action, nor further than
- * `limit` to the others.
+ * at `rest`, for a card that opens by `openWidth` and no further, and not at
+ * all to a side without an action.
  */
 export const getDragOffset = (
   rest: number,
   drag: number,
   { leading, trailing }: SwipeSides,
-  limit: number,
+  openWidth: number,
 ) => {
   'worklet';
   return Math.min(
-    leading ? limit : 0,
-    Math.max(trailing ? -limit : 0, rest + drag),
+    leading ? openWidth : 0,
+    Math.max(trailing ? -openWidth : 0, rest + drag),
   );
 };
 

@@ -16,9 +16,9 @@ export type CardSwipeableProps = PropsWithChildren<{
   /** Takes the strip a swipe must not start in off the card's edges. */
   hitSlop?: { left: number };
   rowWidth: SharedValue<number>;
-  /** The action a right swipe reveals; without one the card stays put. */
+  /** The action a right swipe reveals, if there is one. */
   renderLeading?: RenderSwipeAction;
-  /** The action a left swipe reveals; without one the card stays put. */
+  /** The action a left swipe reveals, if there is one. */
   renderTrailing?: RenderSwipeAction;
   /** The closed card starts to follow a finger. */
   onStartDrag: () => void;

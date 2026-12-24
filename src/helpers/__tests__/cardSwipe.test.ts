@@ -12,16 +12,15 @@ describe('getDragOffset', () => {
     expect(getDragOffset(80, -100, both, 400)).toBe(-20);
   });
 
-  it('stops at the limit, if there is one', () => {
+  it('opens no further than its open width', () => {
     expect(getDragOffset(0, 500, both, 400)).toBe(400);
     expect(getDragOffset(0, -500, both, 400)).toBe(-400);
-    expect(getDragOffset(0, 500, both, Infinity)).toBe(500);
   });
 
   it("doesn't move to a side without an action", () => {
     expect(getDragOffset(0, -30, leadingOnly, 400)).toBe(0);
-    expect(getDragOffset(0, 30, trailingOnly, Infinity)).toBe(0);
-    expect(getDragOffset(80, -100, leadingOnly, Infinity)).toBe(0);
+    expect(getDragOffset(0, 30, trailingOnly, 400)).toBe(0);
+    expect(getDragOffset(80, -100, leadingOnly, 400)).toBe(0);
   });
 });
 

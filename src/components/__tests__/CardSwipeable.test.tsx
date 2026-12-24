@@ -115,6 +115,20 @@ it('follows the finger past the button', async () => {
   expect(translation()).toBe(300);
 });
 
+it('springs back from a side without an action', async () => {
+  const { onWillOpen, translation } = await setup({
+    renderTrailing: undefined,
+  });
+  await act(() => {
+    pan().onUpdate({ translationX: -100 });
+  });
+  expect(translation()).toBe(-100);
+  await swipe([-100]);
+  await settle();
+  expect(onWillOpen).not.toHaveBeenCalled();
+  expect(translation()).toBe(0);
+});
+
 it('closes again when let go short of the button', async () => {
   const { onWillOpen, onOpen, onWillClose, translation } = await setup();
   await swipe([-20, -30]);

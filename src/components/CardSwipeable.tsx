@@ -121,7 +121,7 @@ const CardSwipeable: React.FC<CardSwipeableProps> = ({
 
   const leading = !!renderLeading;
   const trailing = !!renderTrailing;
-  const overshoots = isApple();
+  const followsFinger = isApple();
 
   const pan = usePanGesture({
     enabled,
@@ -135,15 +135,18 @@ const CardSwipeable: React.FC<CardSwipeableProps> = ({
     },
     onUpdate: event => {
       'worklet';
+      const drag = event.translationX;
       translation.set(
-        getDragOffset(
-          rest.get(),
-          event.translationX,
-          { leading, trailing },
-          // The card follows the finger past the button on iOS, as far as the
-          // full-swipe point and beyond.
-          overshoots ? Infinity : getOpenWidth(rowWidth.get()),
-        ),
+        // The card follows the finger wherever it goes on iOS: past the
+        // button, to the full-swipe point and beyond.
+        followsFinger
+          ? rest.get() + drag
+          : getDragOffset(
+              rest.get(),
+              drag,
+              { leading, trailing },
+              getOpenWidth(rowWidth.get()),
+            ),
       );
     },
     onDeactivate: event => {
