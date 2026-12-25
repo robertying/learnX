@@ -256,15 +256,14 @@ const surfaces: Surface[] = [
         return;
       }
       const upcoming = JSON.parse(classes) as UpcomingClass[];
-      // A class whose Live Activity couldn't be scheduled keeps its reminder.
-      const reminded = await syncClassActivities(
+      const activities = await syncClassActivities(
         upcoming,
         settings.notifications,
       );
-      await syncClassReminders(
-        upcoming.filter(c => !reminded.has(c.key)),
-        { settings: settings.notifications },
-      );
+      await syncClassReminders(upcoming, {
+        settings: settings.notifications,
+        activities,
+      });
     },
   },
   {

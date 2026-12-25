@@ -16,6 +16,7 @@ import {
 } from 'services/scheduledNotifications';
 import { toBeijingWallClock, showsBeijingTime } from 'helpers/serverTime';
 import { UpcomingClass } from 'helpers/upNext';
+import type { ClassActivityCover } from 'services/classActivities';
 
 /**
  * iOS keeps at most 64 pending notifications per app, shared with deadline
@@ -26,6 +27,29 @@ export const MAX_CLASS_REMINDERS = 24;
 /** Identifiers of class reminders start with this, so others are left alone. */
 export const CLASS_REMINDER_PREFIX = 'class-reminder:';
 const PREFIX = CLASS_REMINDER_PREFIX;
+
+/**
+ * How long after its time the reminder of a class with a Live Activity comes,
+ * should the activity not: an app update drops the scheduled ones until
+ * learnX is opened. iOS wakes learnX within seconds of starting one, which
+ * cancels the backup (`LiveActivitySuccession` in the expo-widgets patch).
+ */
+export const BACKUP_DELAY_MS = 60 * 1000;
+
+const NO_ACTIVITIES: ClassActivityCover = {
+  scheduled: new Set(),
+  showing: new Set(),
+};
+
+const getReminderTime = (
+  { start }: UpcomingClass,
+  { classReminderOffset }: Pick<NotificationSettings, 'classReminderOffset'>,
+) => start - classReminderOffset * 60 * 1000;
+
+const buildBackupIdentifier = (
+  upcoming: UpcomingClass,
+  { classReminderOffset }: Pick<NotificationSettings, 'classReminderOffset'>,
+) => `${buildClassReminderPrefix(upcoming)}${classReminderOffset}:backup`;
 
 export interface PlannedClassReminder {
   /**
@@ -51,8 +75,9 @@ export const buildClassReminderPrefix = ({
 
 /**
  * The reminders to have scheduled: one per class `offset` minutes before it
- * starts, the earliest first, at most `MAX_CLASS_REMINDERS`. Reminders whose
- * time has passed are left out.
+ * starts, the earliest first, at most `MAX_CLASS_REMINDERS`, and a little
+ * later as the backup of a Live Activity. Reminders whose time has passed are
+ * left out.
  */
 export const planClassReminders = (
   classes: UpcomingClass[],
@@ -60,6 +85,7 @@ export const planClassReminders = (
     settings,
     now = Date.now(),
     inexact = false,
+    activities = NO_ACTIVITIES,
   }: {
     settings: Pick<
       NotificationSettings,
@@ -68,21 +94,29 @@ export const planClassReminders = (
     now?: number;
     /** Android without the exact alarm permission; see deadline reminders. */
     inexact?: boolean;
+    activities?: ClassActivityCover;
   },
 ): PlannedClassReminder[] => {
   if (!settings.classReminders) {
     return [];
   }
-  const offset = settings.classReminderOffset * 60 * 1000;
   return classes
-    .filter(c => c.start - offset > now)
+    .filter(c => getReminderTime(c, settings) > now)
     .sort((a, b) => a.start - b.start || a.key.localeCompare(b.key))
     .slice(0, MAX_CLASS_REMINDERS)
-    .map(c => ({
-      identifier: `${buildClassReminderPrefix(c)}${settings.classReminderOffset}${inexact ? ':inexact' : ''}`,
-      date: c.start - offset,
-      upcoming: c,
-    }));
+    .map(c =>
+      activities.scheduled.has(c.key)
+        ? {
+            identifier: buildBackupIdentifier(c, settings),
+            date: getReminderTime(c, settings) + BACKUP_DELAY_MS,
+            upcoming: c,
+          }
+        : {
+            identifier: `${buildClassReminderPrefix(c)}${settings.classReminderOffset}${inexact ? ':inexact' : ''}`,
+            date: getReminderTime(c, settings),
+            upcoming: c,
+          },
+    );
 };
 
 /**
@@ -118,21 +152,34 @@ export const buildClassReminderContent = ({
 
 /**
  * Makes the scheduled class reminders match the plan: cancels the ones no
- * longer wanted (class moved, turned off) and schedules the new ones.
- * Without the permission, cancels them all.
+ * longer wanted (class moved, turned off) and schedules the new ones. A
+ * backup that is about to come stays unless its activity is showing. Without
+ * the permission, cancels them all.
  */
 export const syncClassReminders = async (
   classes: UpcomingClass[],
   options: Omit<Parameters<typeof planClassReminders>[1], 'inexact'>,
 ) => {
   const granted = (await getNotificationPermission()) === 'granted';
-  const plan =
-    granted && options.settings.classReminders
-      ? planClassReminders(classes, {
-          ...options,
-          inexact: !(await canScheduleExactAlarms()),
-        })
-      : [];
+  const { settings, activities = NO_ACTIVITIES, now = Date.now() } = options;
+  const enabled = granted && settings.classReminders;
+  const plan = enabled
+    ? planClassReminders(classes, {
+        ...options,
+        inexact: !(await canScheduleExactAlarms()),
+      })
+    : [];
+  const due = new Set(
+    enabled
+      ? classes
+          .filter(
+            c =>
+              getReminderTime(c, settings) <= now &&
+              !activities.showing.has(c.key),
+          )
+          .map(c => buildBackupIdentifier(c, settings))
+      : [],
+  );
   await reconcileScheduled(
     id => id.startsWith(PREFIX),
     plan.map(r => ({
@@ -140,6 +187,7 @@ export const syncClassReminders = async (
       content: buildClassReminderContent(r.upcoming),
       trigger: buildDateTrigger(r.date, notificationChannels.classes),
     })),
+    id => due.has(id),
   );
 };
 

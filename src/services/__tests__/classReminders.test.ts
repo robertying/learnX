@@ -172,6 +172,63 @@ describe('syncClassReminders', () => {
   });
 });
 
+describe('the backup of a Live Activity', () => {
+  const none = new Set<string>();
+  const a = upcoming('a', 60);
+  const backup = `class-reminder:a%3ARoom%20101:${a.start}:15:backup`;
+
+  it("comes a minute after the class's reminder would have", async () => {
+    await syncClassReminders([a, upcoming('b', 300)], {
+      settings: on,
+      now,
+      activities: { scheduled: new Set(['a']), showing: none },
+    });
+    expect(schedule.mock.calls.map(([planned]) => planned)).toMatchObject([
+      { identifier: backup, trigger: { date: now + 46 * minute } },
+      { trigger: { date: now + 285 * minute } },
+    ]);
+  });
+
+  it('takes the place of the reminder, and the other way around', async () => {
+    const reminder = backup.replace(':backup', '');
+    scheduled.mockResolvedValue([{ identifier: reminder }] as never);
+    await syncClassReminders([a], {
+      settings: on,
+      now,
+      activities: { scheduled: new Set(['a']), showing: none },
+    });
+    expect(cancel.mock.calls).toEqual([[reminder]]);
+
+    cancel.mockClear();
+    scheduled.mockResolvedValue([{ identifier: backup }] as never);
+    await syncClassReminders([a], { settings: on, now });
+    expect(cancel.mock.calls).toEqual([[backup]]);
+  });
+
+  it.each([
+    ['stays while its activity is due and not there', none, []],
+    ['goes once its activity shows', new Set(['a']), [[backup]]],
+  ])('%s', async (_, showing, cancelled) => {
+    scheduled.mockResolvedValue([{ identifier: backup }] as never);
+    await syncClassReminders([a], {
+      settings: on,
+      now: now + 45 * minute + 5000,
+      activities: { scheduled: none, showing },
+    });
+    expect(cancel.mock.calls).toEqual(cancelled);
+    expect(schedule).not.toHaveBeenCalled();
+  });
+
+  it('goes when class reminders are turned off as it is due', async () => {
+    scheduled.mockResolvedValue([{ identifier: backup }] as never);
+    await syncClassReminders([a], {
+      settings: { ...on, classReminders: false },
+      now: now + 45 * minute + 5000,
+    });
+    expect(cancel.mock.calls).toEqual([[backup]]);
+  });
+});
+
 it('cancels only class reminders', async () => {
   scheduled.mockResolvedValue([
     { identifier: 'class-reminder:a:1:15' },

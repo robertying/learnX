@@ -191,7 +191,7 @@ index 1ffad5e5a9b07c06e28269c53023d295f80a1396..af8bca5dd886ae7d02ccc5bbaf5553a2
    val nightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
    return if (nightMode == Configuration.UI_MODE_NIGHT_YES) {
 diff --git a/build/Widgets.d.ts b/build/Widgets.d.ts
-index fb37d5dd61d34768907ac397d4a6ddfce675bccb..52e244f30724da9875dca00abebd6b45458c3f83 100644
+index fb37d5dd61d34768907ac397d4a6ddfce675bccb..6b15d8317251ef479078c016c5f36a8f414ffd51 100644
 --- a/build/Widgets.d.ts
 +++ b/build/Widgets.d.ts
 @@ -63,6 +63,10 @@ export declare class LiveActivity<T extends object = object> {
@@ -205,7 +205,7 @@ index fb37d5dd61d34768907ac397d4a6ddfce675bccb..52e244f30724da9875dca00abebd6b45
      /**
       * Returns the push token for this Live Activity, used to send push notification updates via APNs.
       * Returns `null` if push notifications are not enabled or the token is not yet available.
-@@ -95,7 +99,24 @@ export declare class LiveActivityFactory<T extends object = object> {
+@@ -95,7 +99,27 @@ export declare class LiveActivityFactory<T extends object = object> {
       * @platform ios
       */
      start(props: T, url?: string, staleDate?: Date): LiveActivity<T>;
@@ -218,11 +218,14 @@ index fb37d5dd61d34768907ac397d4a6ddfce675bccb..52e244f30724da9875dca00abebd6b45
 +     */
 +    schedule(props: T, options: {
 +        startDate: Date;
-+        /** iOS requires one. `sound` is a file in the app's bundle; the default sound when left out. */
-+        alert: { title: string; body: string; sound?: string };
++        /**
++         * iOS requires one to start it later. `sound` is a file in the app's bundle; the default sound when left out.
++         * With no alert, the activity starts at once, and `startDate` is when it would have.
++         */
++        alert?: { title: string; body: string; sound?: string };
 +        url?: string;
 +        staleDate?: Date;
-+        /** Once it starts, delivered notifications whose identifier starts with one of these are removed. */
++        /** Once it starts, notifications, scheduled or delivered, whose identifier starts with one of these are removed. */
 +        clearsNotifications?: string[];
 +    }): LiveActivity<T>;
 +    /**
@@ -231,7 +234,7 @@ index fb37d5dd61d34768907ac397d4a6ddfce675bccb..52e244f30724da9875dca00abebd6b45
       * @platform ios
       */
 diff --git a/build/Widgets.js b/build/Widgets.js
-index cc1efce0ce87337ac55d41a66659048c26698870..dae063c13fd245e5a517f3b3c2b4654feac7614a 100644
+index cc1efce0ce87337ac55d41a66659048c26698870..64902a333cd66d8a07ea0f6553f426725341cb03 100644
 --- a/build/Widgets.js
 +++ b/build/Widgets.js
 @@ -93,6 +93,13 @@ import ExpoWidgetsModule from './ExpoWidgets';
@@ -255,12 +258,12 @@ index cc1efce0ce87337ac55d41a66659048c26698870..dae063c13fd245e5a517f3b3c2b4654f
 +    /** learnX: whether activities can be scheduled now: iOS 26 and later, with Live Activities allowed. */ canSchedule() {
 +        return this.nativeLiveActivityFactory.canSchedule();
 +    }
-+    /** learnX: schedules an activity that starts by itself. */ schedule(props, { startDate, alert, url, staleDate, clearsNotifications }) {
++    /** learnX: schedules an activity that starts by itself, or starts it at once with no alert. */ schedule(props, { startDate, alert, url, staleDate, clearsNotifications }) {
 +        return new LiveActivity(this.nativeLiveActivityFactory.schedule(JSON.stringify(props), url, staleDate?.getTime(), {
 +            startDate: startDate.getTime(),
-+            alertTitle: alert.title,
-+            alertBody: alert.body,
-+            alertSound: alert.sound,
++            alertTitle: alert?.title,
++            alertBody: alert?.body,
++            alertSound: alert?.sound,
 +            clearsNotifications
 +        }));
 +    }
@@ -268,7 +271,7 @@ index cc1efce0ce87337ac55d41a66659048c26698870..dae063c13fd245e5a517f3b3c2b4654f
     * Returns all currently active instances of this Live Activity type.
     * @platform ios
 diff --git a/build/Widgets.types.d.ts b/build/Widgets.types.d.ts
-index 4c474bb2730376c8e182159c096a6031da4864de..5150f601539be4c27d926c85bf90696e5f12de89 100644
+index 4c474bb2730376c8e182159c096a6031da4864de..f6c86e15163603c8a3f7bbe257ba26e014b91fa6 100644
 --- a/build/Widgets.types.d.ts
 +++ b/build/Widgets.types.d.ts
 @@ -132,6 +132,12 @@ export type LiveActivityEnvironment = {
@@ -291,8 +294,8 @@ index 4c474bb2730376c8e182159c096a6031da4864de..5150f601539be4c27d926c85bf90696e
 +    canSchedule(): boolean;
 +    schedule(props: string | undefined, url: string | undefined, staleDate: number | undefined, schedule: {
 +        startDate: number;
-+        alertTitle: string;
-+        alertBody: string;
++        alertTitle?: string;
++        alertBody?: string;
 +        alertSound?: string;
 +        clearsNotifications?: string[];
 +    }): NativeLiveActivity;
@@ -368,7 +371,7 @@ index b80655d974acbdd764b7b476fdc9a56b6aa4dcca..7ba9aa0b7ed277b281b34faa1c67751d
  }
 +#endif
 diff --git a/ios/LiveActivityFactory.swift b/ios/LiveActivityFactory.swift
-index 29e4f1566d188665e301d32bc1ad85640f83e68c..a9b1fb3aedb18948eacdd9470a88e1e8471da19a 100644
+index 29e4f1566d188665e301d32bc1ad85640f83e68c..6974fee77e6ee7f2c69a87333ba07ed8579d27a4 100644
 --- a/ios/LiveActivityFactory.swift
 +++ b/ios/LiveActivityFactory.swift
 @@ -1,3 +1,4 @@
@@ -376,7 +379,7 @@ index 29e4f1566d188665e301d32bc1ad85640f83e68c..a9b1fb3aedb18948eacdd9470a88e1e8
  import ExpoModulesCore
  import ActivityKit
  
-@@ -36,13 +37,60 @@ final class LiveActivityFactory: SharedObject {
+@@ -36,13 +37,66 @@ final class LiveActivityFactory: SharedObject {
      }
    }
  
@@ -390,33 +393,39 @@ index 29e4f1566d188665e301d32bc1ad85640f83e68c..a9b1fb3aedb18948eacdd9470a88e1e8
 +
 +  // learnX: schedules an activity that iOS starts by itself, even when the app isn't running. Only while the app is in
 +  // the foreground. The one that starts last gets the Dynamic Island, and takes the place of the ones before it
-+  // (LiveActivitySuccession).
++  // (LiveActivitySuccession). Without an alert it starts at once: one that iOS dropped, started again.
 +  func schedule(props: String?, url: URL?, staleDate: Date?, schedule: LiveActivityScheduleRecord) throws -> LiveActivity {
 +    guard #available(iOS 26.0, *), ActivityAuthorizationInfo().areActivitiesEnabled else {
 +      throw LiveActivitiesNotSupportedException()
 +    }
 +
 +    do {
-+      let activity = try Activity.request(
-+        attributes: LiveActivityAttributes(
-+          url: url?.absoluteString,
-+          startDate: schedule.startDate,
-+          clearsNotifications: schedule.clearsNotifications
-+        ),
-+        content: ActivityContent(
-+          state: LiveActivityAttributes.ContentState(name: name, props: props),
-+          staleDate: staleDate,
-+          relevanceScore: schedule.startDate.timeIntervalSince1970
-+        ),
-+        pushType: nil,
-+        style: .standard,
-+        alertConfiguration: AlertConfiguration(
-+          title: "\(schedule.alertTitle)",
-+          body: "\(schedule.alertBody)",
-+          sound: schedule.alertSound.map { .named($0) } ?? .default
-+        ),
-+        start: schedule.startDate
++      let attributes = LiveActivityAttributes(
++        url: url?.absoluteString,
++        startDate: schedule.startDate,
++        clearsNotifications: schedule.clearsNotifications
 +      )
++      let content = ActivityContent(
++        state: LiveActivityAttributes.ContentState(name: name, props: props),
++        staleDate: staleDate,
++        relevanceScore: schedule.startDate.timeIntervalSince1970
++      )
++      let activity = if let alertTitle = schedule.alertTitle {
++        try Activity.request(
++          attributes: attributes,
++          content: content,
++          pushType: nil,
++          style: .standard,
++          alertConfiguration: AlertConfiguration(
++            title: "\(alertTitle)",
++            body: "\(schedule.alertBody)",
++            sound: schedule.alertSound.map { .named($0) } ?? .default
++          ),
++          start: schedule.startDate
++        )
++      } else {
++        try Activity.request(attributes: attributes, content: content, pushType: nil)
++      }
 +
 +      let instance = LiveActivity(id: activity.id, name: name)
 +      instances[activity.id] = instance
@@ -439,17 +448,17 @@ index 29e4f1566d188665e301d32bc1ad85640f83e68c..a9b1fb3aedb18948eacdd9470a88e1e8
      let activeIDs = Set(activities.map(\.id))
      instances = instances.filter { activeIDs.contains($0.key) }
  
-@@ -63,3 +111,4 @@ final class LiveActivityFactory: SharedObject {
+@@ -63,3 +117,4 @@ final class LiveActivityFactory: SharedObject {
      instances.removeAll()
    }
  }
 +#endif
 diff --git a/ios/LiveActivitySuccession.swift b/ios/LiveActivitySuccession.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..22051fc7390afc843449b00fd49adb4713619ba6
+index 0000000000000000000000000000000000000000..f7a185570a72c9771863372dcb80816862a695b5
 --- /dev/null
 +++ b/ios/LiveActivitySuccession.swift
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,103 @@
 +#if !targetEnvironment(macCatalyst)
 +import ActivityKit
 +import Foundation
@@ -464,7 +473,9 @@ index 0000000000000000000000000000000000000000..22051fc7390afc843449b00fd49adb47
 +// from here would close the island. In the simulator, unlike on an iPhone, the island doesn't open while the one before
 +// still holds it, but only at the next redraw, when the one that started goes stale.
 +//
-+// It also removes the delivered notifications that the one that starts makes out of date (`clearsNotifications`).
++// It also removes the notifications that the one that starts makes out of date (`clearsNotifications`): the delivered
++// ones, and the scheduled ones that stand in for it should it not start. With Live Activities turned off since it was
++// scheduled, iOS still starts it, but the app ends it, so those stay.
 +public enum LiveActivitySuccession {
 +  struct Running: Equatable {
 +    let id: String
@@ -511,7 +522,9 @@ index 0000000000000000000000000000000000000000..22051fc7390afc843449b00fd49adb47
 +    for activity in activities where replaced.contains(activity.id) {
 +      await activity.end(nil, dismissalPolicy: .immediate)
 +    }
-+    await clearNotifications(startingWith: activities.flatMap(\.attributes.clearsNotifications))
++    if ActivityAuthorizationInfo().areActivitiesEnabled {
++      await clearNotifications(startingWith: activities.flatMap(\.attributes.clearsNotifications))
++    }
 +  }
 +
 +  private static func clearNotifications(startingWith prefixes: [String]) async {
@@ -519,6 +532,11 @@ index 0000000000000000000000000000000000000000..22051fc7390afc843449b00fd49adb47
 +      return
 +    }
 +    let center = UNUserNotificationCenter.current()
++    let scheduled = await center.pendingNotificationRequests().map(\.identifier)
++    let unneeded = Self.cleared(scheduled, startingWith: prefixes)
++    if !unneeded.isEmpty {
++      center.removePendingNotificationRequests(withIdentifiers: unneeded)
++    }
 +    let delivered = await center.deliveredNotifications().map(\.request.identifier)
 +    let cleared = Self.cleared(delivered, startingWith: prefixes)
 +    if !cleared.isEmpty {
@@ -819,7 +837,7 @@ index 285136b3774e531b35c1a3e832506f93f61654be..485d88ba9e16e87487af4ea5ac063050
  
    private var pushNotificationsEnabled: Bool {
 diff --git a/ios/WidgetsRecords.swift b/ios/WidgetsRecords.swift
-index f1e1fee9ca6d2d96b041bb5e0f940bdfc817962b..f040b1beb39a8144f9a9829edf594341ddc0dc95 100644
+index f1e1fee9ca6d2d96b041bb5e0f940bdfc817962b..ffcbcf21969a6d487f761a73978fe5fbb756fee9 100644
 --- a/ios/WidgetsRecords.swift
 +++ b/ios/WidgetsRecords.swift
 @@ -23,6 +23,18 @@ struct WidgetConfigurationOptionRecord: Record {
@@ -827,14 +845,14 @@ index f1e1fee9ca6d2d96b041bb5e0f940bdfc817962b..f040b1beb39a8144f9a9829edf594341
  }
  
 +#if !targetEnvironment(macCatalyst)
-+// learnX: when a scheduled Live Activity starts, and the alert iOS requires for it.
++// learnX: when a scheduled Live Activity starts, and the alert iOS requires for it. Without one, it starts at once.
 +struct LiveActivityScheduleRecord: Record {
 +  @Field var startDate: Date = Date()
-+  @Field var alertTitle: String = ""
++  @Field var alertTitle: String?
 +  @Field var alertBody: String = ""
 +  // A sound file in the app's bundle; the default sound when unset.
 +  @Field var alertSound: String?
-+  // Delivered notifications whose identifier starts with one of these are removed once it starts.
++  // Notifications, scheduled or delivered, whose identifier starts with one of these are removed once it starts.
 +  @Field var clearsNotifications: [String] = []
 +}
 +
