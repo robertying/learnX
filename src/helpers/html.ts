@@ -76,10 +76,20 @@ export const getWebViewTemplate = (
                 : ''
           }
         }
+        /* As tall as the content, over any styles it brings: the web view
+           takes the page's height (preval/contentHeight.js). */
+        html, body {
+          height: auto !important;
+          min-height: 0 !important;
+          max-height: none !important;
+          overflow: visible !important;
+        }
         #root {
-          height: 100%;
           width: 100%;
+          /* Wide tables and images scroll sideways. */
           overflow: auto;
+          /* Holds what the content positions, which is measured with it. */
+          position: relative;
           /* A long URL wraps instead of running off the edge. */
           overflow-wrap: anywhere;
         }

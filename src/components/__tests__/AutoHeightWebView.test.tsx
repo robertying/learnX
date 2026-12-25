@@ -70,6 +70,17 @@ it('leaves phone numbers in the page as text', async () => {
   expect(webView().dataDetectorTypes).toBe('none');
 });
 
+it('has no room of its own to scroll vertically', async () => {
+  await renderView();
+  expect(webView().automaticallyAdjustContentInsets).toBe(false);
+  expect(webView().injectedJavaScriptBeforeContentLoaded).toContain(
+    'function measureContentHeight',
+  );
+  expect(webView().injectedJavaScriptBeforeContentLoaded).toMatch(
+    /"DOMContentLoaded", function \(\) \{\s*freeContentHeights\(document\);/,
+  );
+});
+
 it('grows to the height the page reports', async () => {
   await renderView();
   expect(height()).toBe(0);
