@@ -32,6 +32,9 @@ final class TodayUITests: SimulatorUITestCase {
   }
 
   func testScrollingCollapsesTheLargeTitle() throws {
+    guard #available(iOS 26.0, *) else {
+      throw XCTSkip("The tabs have large titles from iOS 26 on")
+    }
     try open(tab: "tab-today")
     try waitFor(id: "today-schedule", timeout: 30)
     // The tabs are one above another in a tab bar down the side.
