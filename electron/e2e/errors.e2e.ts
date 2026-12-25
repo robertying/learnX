@@ -47,6 +47,23 @@ test('says a server error and retries by itself, without a button', async ({
   await expect(getById(window, 'sync-status-relogin')).toBeHidden();
 });
 
+test('says when a refresh misses some courses', async ({ login, relaunch }) => {
+  await login();
+  const { window } = await relaunch({
+    launchOptions: { mockLatency: 'none', mockFailure: 'oneCourse' },
+  });
+  await openTab(window, 'notices');
+  await getShown(
+    window.getByRole('button', { name: matchExact('T_refresh') }),
+  ).click();
+  await expect(
+    getShown(
+      window.getByTestId('toast').getByText(matchText('T_refreshPartial')),
+    ),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(getById(window, 'sync-status')).toBeHidden();
+});
+
 test('offers to log in again when the trusted browser expired', async ({
   login,
   relaunch,

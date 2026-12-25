@@ -46,7 +46,7 @@ import {
   noticeFields,
 } from 'data/types/state';
 import { createElement, type ReactNode } from 'react';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { useAuthStore } from 'data/auth';
 import {
@@ -54,7 +54,9 @@ import {
   setCurrentSemester,
   useUserDataStore,
 } from 'data/userData';
+import { buildCoursesQuery } from 'data/queries';
 import { sortAssignments } from 'helpers/assignments';
+import { PartialRefreshError } from 'helpers/errors';
 
 // The app runs in English here, so the emulated server answers in English.
 const { mockAssignments, mockCourses, mockFiles, mockNotices } =
@@ -504,16 +506,74 @@ describe('fetching course by course', () => {
           ? Promise.reject(new Error('server error'))
           : getNotificationList(id)) as typeof getNotificationList);
 
-    const refetched = await queryClient.fetchQuery({
-      ...noticesQuery(semesterId),
-      staleTime: 0,
-    });
+    await expect(
+      queryClient.fetchQuery({ ...noticesQuery(semesterId), staleTime: 0 }),
+    ).rejects.toThrow(PartialRefreshError);
 
+    const refetched = queryClient.getQueryData(key)!;
     expect(refetched.map(n => n.id).sort()).toEqual(
       notices.map(n => n.id).sort(),
     );
     expect(refetched.filter(n => n.courseId === failing)).toEqual(kept);
     expect(isNewestFirst(queryClient.getQueryData(key)!)).toBe(true);
+  });
+
+  it('says so when a course fails, and stays out of date until it comes back', async () => {
+    const query = assignmentsQuery(semesterId);
+    const key = query.queryKey;
+    const before = await queryClient.fetchQuery(query);
+    const failing = before[0];
+    const other = before.find(a => a.courseId !== failing.courseId)!;
+    const edit = (title: string) =>
+      queryClient.setQueryData(
+        key,
+        old => old!.map(a => (a.id === other.id ? { ...a, title } : a)),
+        { updatedAt: 1_000 },
+      );
+    edit('stale');
+    const getHomeworkList = mockSource.getHomeworkList;
+    const failure = { reason: FailReason.UNEXPECTED_STATUS };
+    const list = jest
+      .spyOn(mockSource, 'getHomeworkList')
+      .mockImplementation(((id: string, options: HomeworkListOptions) =>
+        id === failing.courseId
+          ? Promise.reject(failure)
+          : getHomeworkList(id, options)) as typeof getHomeworkList);
+    const persist = jest.spyOn(queryPersister, 'persistQueryByKey');
+
+    const observer = new QueryObserver(queryClient, query);
+    const unsubscribe = observer.subscribe(() => {});
+    const result = await observer.refetch({ cancelRefetch: false });
+
+    expect(result.isError).toBe(true);
+    expect(result.error).toBeInstanceOf(PartialRefreshError);
+    expect(result.error?.cause).toBe(failure);
+    expect(result.data!.find(a => a.id === other.id)!.title).toBe(other.title);
+    expect(result.data!.find(a => a.id === failing.id)).toEqual(failing);
+    expect(result.dataUpdatedAt).toBe(1_000);
+    // What came back is on disk soon too.
+    await saveChangedQueries();
+    expect(persist).toHaveBeenCalledWith(key, queryClient);
+
+    // Another screen that shows the list in the next minute doesn't fetch
+    // every course again; one after that does.
+    const mountAnother = async () => {
+      list.mockClear();
+      new QueryObserver(queryClient, query).subscribe(() => {})();
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      return list.mock.calls.length;
+    };
+    expect(await mountAnother()).toBe(0);
+    const now = Date.now();
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(now + 60_000);
+    expect(await mountAnother()).toBe(courseIds.size);
+    clock.mockRestore();
+
+    list.mockRestore();
+    const again = await observer.refetch({ cancelRefetch: false });
+    unsubscribe();
+    expect(again.isError).toBe(false);
+    expect(again.dataUpdatedAt).toBeGreaterThan(1_000);
   });
 
   it('fails when every course fails', async () => {
@@ -648,9 +708,11 @@ describe('a list not cached yet', () => {
 
   it('keeps it due for a fetch when only some courses came back', async () => {
     const courseId = [...courseIds][0];
-    await contentLists.files.putCourses(semesterId, new Map([[courseId, []]]), {
-      complete: false,
+    await contentLists.files.putCourses(semesterId, {
       startedAt: Date.now(),
+      fetched: new Map([[courseId, []]]),
+      failed: new Map([['other', new Error('server error')]]),
+      stopped: false,
     });
     expect(
       queryClient.getQueryState(filesQuery(semesterId).queryKey)?.dataUpdatedAt,
@@ -672,11 +734,12 @@ describe('courses fetched apart from the list', () => {
         saved = true;
       });
 
-    const items = await contentLists.files.putCourses(
-      semesterId,
-      new Map([[courseId, []]]),
-      { complete: true, startedAt: Date.now() },
-    );
+    const items = (await contentLists.files.putCourses(semesterId, {
+      startedAt: Date.now(),
+      fetched: new Map([[courseId, []]]),
+      failed: new Map(),
+      stopped: false,
+    }))!;
 
     expect(saved).toBe(true);
     expect(items.map(f => f.id).sort()).toEqual(others.map(f => f.id).sort());
@@ -685,6 +748,21 @@ describe('courses fetched apart from the list', () => {
     );
     persist.mockRestore();
   });
+});
+
+it('drops the items of a course the semester no longer lists', async () => {
+  const notices = await queryClient.fetchQuery(noticesQuery(semesterId));
+  const gone = notices[0].courseId;
+  queryClient.setQueryData(buildCoursesQuery(semesterId).queryKey, old =>
+    old!.filter(course => course.id !== gone),
+  );
+  const refetched = await queryClient.fetchQuery({
+    ...noticesQuery(semesterId),
+    staleTime: 0,
+  });
+  expect(refetched.map(n => n.id)).toEqual(
+    notices.filter(n => n.courseId !== gone).map(n => n.id),
+  );
 });
 
 describe('files', () => {

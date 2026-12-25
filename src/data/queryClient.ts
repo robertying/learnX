@@ -13,6 +13,13 @@ import { localizeCachedCourseNames } from 'data/courseNames';
  */
 export const QUERY_CACHE_VERSION = '3';
 
+/**
+ * How long a response counts as fresh, in ms. Lists are refreshed on mount and
+ * by pull-to-refresh; a minute keeps the tabs from refetching the same thing as
+ * they mount one by one.
+ */
+export const STALE_TIME = 60 * 1000;
+
 /** How long a cached response may be shown before it must be fetched again. */
 const MAX_AGE = 30 * 24 * 60 * 60 * 1000;
 
@@ -57,9 +64,7 @@ export const queryClient = new QueryClient({
     queries: {
       // Writes each response to storage once it arrives.
       persister: queryPersister.persisterFn,
-      // Lists are refreshed on mount and by pull-to-refresh; a minute keeps
-      // the tabs from refetching the same thing as they mount one by one.
-      staleTime: 60 * 1000,
+      staleTime: STALE_TIME,
       // Code outside React (the background task, server actions, widgets)
       // reads the cache directly, so nothing is dropped while the app runs.
       gcTime: Infinity,

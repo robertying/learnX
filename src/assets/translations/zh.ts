@@ -331,6 +331,7 @@ const zh: typeof en = {
   syncStatusUpdated: '{time}更新',
   syncStatusLogIn: '登录',
   refreshFailed: '刷新失败，显示的是已保存的数据。',
+  refreshPartial: '部分课程刷新失败，请重试。',
   archive: '归档',
   unarchive: '取消归档',
   swipeActions: '滑动操作',

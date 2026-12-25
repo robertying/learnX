@@ -47,7 +47,7 @@ import useItemStepping from 'hooks/useItemStepping';
 import usePendingTarget from 'hooks/usePendingTarget';
 import { useWindowRestoration, useWindowTitle } from 'hooks/useWindow';
 import { useMinute } from 'hooks/useClock';
-import usePullToRefresh from 'hooks/usePullToRefresh';
+import usePullToRefresh, { getWorstResult } from 'hooks/usePullToRefresh';
 import useRefreshCommand from 'hooks/useRefreshCommand';
 import useSettingsBadge from 'hooks/useSettingsBadge';
 import { debugTitle, getTitleOptions } from 'navigation/options';
@@ -104,13 +104,14 @@ const Today: React.FC<Props> = ({ navigation }) => {
   const syncShown = !!useSyncStatus();
 
   const handleRefresh = async () => {
-    const results = await Promise.all([
-      schedule.refetch(),
-      assignmentsQuery.refetch({ cancelRefetch: false }),
-      noticesQuery.refetch({ cancelRefetch: false }),
-      filesQuery.refetch({ cancelRefetch: false }),
-    ]);
-    return { isError: results.some(r => r.isError) };
+    return getWorstResult(
+      await Promise.all([
+        schedule.refetch(),
+        assignmentsQuery.refetch({ cancelRefetch: false }),
+        noticesQuery.refetch({ cancelRefetch: false }),
+        filesQuery.refetch({ cancelRefetch: false }),
+      ]),
+    );
   };
   const pullToRefresh = usePullToRefresh(handleRefresh);
 

@@ -138,6 +138,7 @@ const failures = new Set<unknown>([
   'none',
   'offline',
   'serverError',
+  'oneCourse',
   'untrustedDevice',
   'timeout',
   'quickTimeout',
