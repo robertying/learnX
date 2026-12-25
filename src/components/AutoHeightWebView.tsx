@@ -77,11 +77,18 @@ const injectedScript = `
     }
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
+  function start() {
     freeContentHeights(document);
     observe();
     postHeight();
-  });
+  }
+
+  // Android may run this only after the page has loaded.
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
   window.addEventListener("load", postHeight);
   window.addEventListener("resize", postHeight);
 

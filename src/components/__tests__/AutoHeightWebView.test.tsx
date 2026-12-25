@@ -8,6 +8,8 @@ import AutoHeightWebView, {
 import { recordError } from 'services/crashReporting';
 import { getScriptNonce } from 'helpers/webContent';
 
+const { runInNewContext } = require('node:vm');
+
 jest.mock('services/crashReporting', () => ({ recordError: jest.fn() }));
 // The native web view, as a view that keeps its props.
 let mockMounts = 0;
@@ -73,13 +75,46 @@ it('leaves phone numbers in the page as text', async () => {
 it('has no room of its own to scroll vertically', async () => {
   await renderView();
   expect(webView().automaticallyAdjustContentInsets).toBe(false);
-  expect(webView().injectedJavaScriptBeforeContentLoaded).toContain(
-    'function measureContentHeight',
-  );
-  expect(webView().injectedJavaScriptBeforeContentLoaded).toMatch(
-    /"DOMContentLoaded", function \(\) \{\s*freeContentHeights\(document\);/,
-  );
 });
+
+it.each(['loading', 'interactive', 'complete'])(
+  "frees the content's heights and reports its height when it starts on a page that is %s",
+  async readyState => {
+    await renderView();
+    const box = { style: { overflowY: 'auto', height: '200px' } };
+    const page = {
+      getBoundingClientRect: () => ({ height: box.style.height ? 200 : 900 }),
+      scrollHeight: 0,
+    };
+    const listeners: Record<string, () => void> = {};
+    const postMessage = jest.fn();
+    const observe = jest.fn();
+    class ResizeObserver {
+      observe = observe;
+    }
+    runInNewContext(webView().injectedJavaScriptBeforeContentLoaded!, {
+      window: {
+        ReactNativeWebView: { postMessage },
+        ResizeObserver,
+        addEventListener: () => {},
+      },
+      ResizeObserver,
+      document: {
+        readyState,
+        documentElement: page,
+        body: page,
+        getElementById: () => null,
+        querySelectorAll: () => [box],
+        addEventListener: (type: string, listener: () => void) => {
+          listeners[type] = listener;
+        },
+      },
+    });
+    listeners.DOMContentLoaded?.();
+    expect(postMessage).toHaveBeenLastCalledWith('900');
+    expect(observe).toHaveBeenCalledTimes(2);
+  },
+);
 
 it('grows to the height the page reports', async () => {
   await renderView();
