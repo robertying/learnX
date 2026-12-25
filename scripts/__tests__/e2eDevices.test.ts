@@ -24,6 +24,7 @@ const sims = {
   'learnX iPad': '22222222-2222-2222-2222-222222222222',
   'learnX iPad Windowed': '33333333-3333-3333-3333-333333333333',
   'learnX iPhone Duo': '44444444-4444-4444-4444-444444444444',
+  'learnX iPhone Min': '55555555-5555-5555-5555-555555555555',
 };
 
 let dir: string;
@@ -65,6 +66,7 @@ ${Object.entries(sims)
   ;;
 boot) touch "${booted}/$3"; ${count} ;;
 shutdown) rm -f "${booted}/$3" ;;
+install) echo "install $3" >> "${dir}/builds.log" ;;
 esac`,
   );
   script(
@@ -75,14 +77,24 @@ esac`,
   exit 0
 fi
 case "$*" in
-*'emu avd name'*) echo Fold ;;
+*'emu avd name'*) cat "${booted}/emulator-5554" ;;
 *'emu kill'*) rm -f "${booted}/emulator-5554" ;;
 *'pm path'*) echo package:/data/app/base.apk ;;
 esac`,
   );
   script(
     join(dir, 'sdk/emulator/emulator'),
-    `touch "${booted}/emulator-5554"; ${count}`,
+    `echo "$2" > "${booted}/emulator-5554"; ${count}`,
+  );
+  script(join(dir, 'scripts/e2e/android-locale.sh'), 'exit 0');
+  // A build: installed on the device it's for, and left in DerivedData as
+  // this checkout's.
+  script(
+    join(dir, 'scripts/e2e/e2e-build.sh'),
+    `echo "build $2" >> "${dir}/builds.log"
+[ "$1" = ios ] || exit 0
+mkdir -p "$DERIVED_DATA"
+printf '<key>WorkspacePath</key>\n<string>%s</string>\n' "$(pwd -P)/ios/learnX.xcworkspace" > "$DERIVED_DATA/info.plist"`,
   );
   // The script's waits between its checks, and a run's time, a tenth as long.
   script(
@@ -130,6 +142,9 @@ const run = (profiles: string[], env: Record<string, string> = {}) => {
           E2E_IPAD_WINDOWED: 'learnX iPad Windowed',
           E2E_DUO: 'learnX iPhone Duo',
           E2E_AVD: 'Fold',
+          E2E_IPHONE_MIN: 'learnX iPhone Min',
+          E2E_AVD_MIN: 'Phone Min',
+          DERIVED_DATA: join(dir, 'derived'),
           ...env,
         },
         encoding: 'utf8',
@@ -231,4 +246,26 @@ test('fails the lane whose run failed and still runs the others', () => {
   expect(status).toBe(1);
   expect(output).toMatch(/Passed: iphone$/m);
   expect(output).toMatch(/Failed: ipad ipad-landscape /);
+});
+
+test('runs the oldest iOS and Android too when no profile is named', () => {
+  const { status, output } = run([]);
+  expect(status).toBe(0);
+  expect(output).toMatch(/Passed:.* iphone-min( |$)/m);
+  expect(output).toMatch(/Passed:.* android-min( |$)/m);
+  expect(lines('runs.log')).toContain(`start ${sims['learnX iPhone Min']}`);
+});
+
+test("reuses an iOS build, but never between the oldest iOS's simulator and the others", () => {
+  const { status } = run(['iphone', 'ipad', 'iphone-min', 'duo-folded'], {
+    E2E_PARALLEL: '0',
+    E2E_BUILD: '1',
+  });
+  expect(status).toBe(0);
+  expect(lines('builds.log')).toEqual([
+    `build ${sims['learnX iPhone']}`,
+    `install ${sims['learnX iPad']}`,
+    `build ${sims['learnX iPhone Min']}`,
+    `build ${sims['learnX iPhone Duo']}`,
+  ]);
 });
