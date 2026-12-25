@@ -38,7 +38,7 @@ import { startOfWeek } from 'helpers/schedule';
 import { formatBeijingDate } from 'helpers/serverTime';
 import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { defaultSettings, setSetting } from 'data/settings';
 import { getNotifiedKeys, resetNotified } from 'data/notified';
@@ -958,6 +958,16 @@ describe('the background task', () => {
       BackgroundTask.BackgroundTaskResult.Success,
     );
     expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('syncs in the Electron app with its window open too', async () => {
+    setAppState('active');
+    const list = jest.spyOn(mockSource, 'getNotificationList');
+    await backgroundTask({} as never);
+    expect(list).not.toHaveBeenCalled();
+    jest.replaceProperty(Platform, 'OS', 'web');
+    await backgroundTask({} as never);
+    expect(list).toHaveBeenCalled();
   });
 
   it('checks for a new version too, even when the sync fails', async () => {

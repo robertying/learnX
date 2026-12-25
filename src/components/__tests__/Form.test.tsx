@@ -539,6 +539,7 @@ describe('form helpers', () => {
       null,
       null,
     ]);
+    expect(parseNumberInput('1')).toBe(1);
     expect(parseNumberInput('12')).toBe(12);
   });
 

@@ -132,8 +132,8 @@ beforeEach(() => {
 
 it('shows the current and next class, and opens a course', async () => {
   // Keep both on today, whatever time the test runs.
-  jest.useFakeTimers({ now: dayjs().hour(12).minute(0).toDate() });
-  mockSessions.push(session('a', 'a', -30, 30), session('b', 'b', 60, 120));
+  jest.useFakeTimers({ now: dayjs().startOf('day').hour(12).toDate() });
+  mockSessions.push(session('a', 'a', -30, 90), session('b', 'b', 120, 180));
   mockAssignments.push({
     id: 'x',
     courseId: 'a',
@@ -145,8 +145,10 @@ it('shows the current and next class, and opens a course', async () => {
   });
   const { navigation } = await setup();
 
-  expect(screen.getByText(/^Now · Ends in \d+ minutes$/)).toBeOnTheScreen();
-  expect(screen.getByText('Next Class · Starts in an hour')).toBeOnTheScreen();
+  expect(screen.getByText('Now · Ends in 2 hours')).toBeOnTheScreen();
+  // Half an hour into two hours.
+  expect(screen.getByTestId('progress')).toHaveAccessibilityValue({ now: 25 });
+  expect(screen.getByText('Next Class · Starts in 2 hours')).toBeOnTheScreen();
   expect(screen.getByText('Homework')).toBeOnTheScreen();
   expect(screen.getByText('1 unread notice')).toBeOnTheScreen();
   expect(

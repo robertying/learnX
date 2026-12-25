@@ -119,6 +119,28 @@ it('refreshes both lists while logged in, and logs in again otherwise', async ()
   ).toBeTruthy();
 });
 
+it('waits for a fetch under way on a pull, without starting another', async () => {
+  await act(() => useAuthStore.setState({ loggedIn: true }));
+  // Out of date, so the screen fetches both as it opens.
+  const outOfDate = { updatedAt: 1_000 };
+  queryClient.setQueryData(semestersQuery.queryKey, s => s, outOfDate);
+  queryClient.setQueryData(
+    schoolSemesterQuery.queryKey,
+    { id: '2025-2026-2', startDate: '2026-02-23', endDate: '2026-06-28' },
+    outOfDate,
+  );
+  jest
+    .mocked(dataSource.getSemesterIdList)
+    .mockReturnValue(new Promise(() => {}));
+  jest
+    .mocked(dataSource.getCurrentSemester)
+    .mockReturnValue(new Promise(() => {}));
+  await renderScreen();
+  await refresh();
+  expect(dataSource.getSemesterIdList).toHaveBeenCalledTimes(1);
+  expect(dataSource.getCurrentSemester).toHaveBeenCalledTimes(1);
+});
+
 it('says when the refresh fails', async () => {
   await act(() => useAuthStore.setState({ loggedIn: true }));
   jest

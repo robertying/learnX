@@ -138,7 +138,8 @@ it('refetches on a pull only with a session and a semester', async () => {
   await act(() => setCurrentSemester('2026-2027-1'));
   await renderScreen();
   await act(() => mockList.onRefresh());
-  expect(refetch).toHaveBeenCalled();
+  // Joins a fetch under way, such as the one after the login.
+  expect(refetch).toHaveBeenCalledWith({ cancelRefetch: false });
 });
 
 it('opens the course a class event links to', async () => {

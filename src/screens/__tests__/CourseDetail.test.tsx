@@ -5,6 +5,7 @@ import {
   screen,
   userEvent,
 } from '@testing-library/react-native';
+import DeviceInfo from 'constants/DeviceInfo';
 import { initialAuth, useAuthStore } from 'data/auth';
 import {
   mockAssignments,
@@ -164,6 +165,10 @@ it('shows the file categories above all the files, and opens one', async () => {
   expect(screen.getAllByTestId('file-card')).toHaveLength(own.length);
   const rows = screen.getAllByTestId('file-category');
   expect(rows.at(-1)).toHaveTextContent(new RegExp(`^\\(Uncategorized\\)`));
+  // None under the last category, nor under the last file.
+  expect(screen.queryAllByTestId('card-separator')).toHaveLength(
+    rows.length - 1 + own.length - 1,
+  );
 
   await userEvent.press(screen.getByText(title));
   expect(push).toHaveBeenLastCalledWith('CourseFileCategory', {
@@ -239,6 +244,20 @@ it("logs in without a session, and refreshes the course's list after it", async 
   await act(() => useAuthStore.setState({ loggingIn: false, loggedIn: true }));
   expect(mockRefresh.notice.mutateAsync).toHaveBeenCalledTimes(1);
   expect(login).toHaveBeenCalledTimes(1);
+});
+
+it("refreshes the selected tab's list from the header on the Mac", async () => {
+  jest.spyOn(DeviceInfo, 'isMac').mockReturnValue(true);
+  useAuthStore.setState({ loggedIn: true });
+  await renderScreen();
+  await selectTab(2);
+  const [refreshButton] = navigation.setOptions.mock.calls
+    .findLast(([o]) => o.unstable_headerRightItems)![0]
+    .unstable_headerRightItems();
+  expect(refreshButton.label).toBe(t('refresh'));
+  await act(async () => refreshButton.onPress());
+  expect(mockRefresh.file.mutateAsync).toHaveBeenCalledTimes(1);
+  expect(mockRefresh.notice.mutateAsync).not.toHaveBeenCalled();
 });
 
 it('says so when the refresh fails', async () => {

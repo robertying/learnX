@@ -1247,6 +1247,12 @@ describe('the class Live Activity', () => {
     expect(words(activity.compactTrailing)).toEqual(['Ended']);
     expect(words(activity.minimal)).toEqual(['studentdesk Ended']);
     expect(Object.values(activity).every(isGray)).toBe(true);
+    // Text with no color of its own would be drawn black or white.
+    const uncolored = Object.values(activity)
+      .flatMap(all)
+      .filter(n => n.type === 'Text' || n.type === 'Image')
+      .filter(n => !isHidden(n) && !modifier(n, 'foregroundStyle'));
+    expect(uncolored).toEqual([]);
     expect(isGray(render('during', false).banner)).toBe(false);
   });
 

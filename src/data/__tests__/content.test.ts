@@ -577,6 +577,20 @@ describe('fetching course by course', () => {
     expect(again.dataUpdatedAt).toBeGreaterThan(1_000);
   });
 
+  it('fetches again on a mount only once it is out of date', async () => {
+    const query = noticesQuery(semesterId);
+    const notices = await queryClient.fetchQuery(query);
+    const list = jest.spyOn(mockSource, 'getNotificationList');
+    const mount = async () => {
+      new QueryObserver(queryClient, query).subscribe(() => {})();
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      return list.mock.calls.length;
+    };
+    expect(await mount()).toBe(0);
+    queryClient.setQueryData(query.queryKey, notices, { updatedAt: 1_000 });
+    expect(await mount()).toBe(courseIds.size);
+  });
+
   it('fails when every course fails', async () => {
     await queryClient.fetchQuery(filesQuery(semesterId));
     jest
@@ -686,6 +700,50 @@ describe('fetches under way when the account’s data is forgotten', () => {
     expect(
       queryClient.getQueryData(noticesQuery(semesterId).queryKey),
     ).toBeUndefined();
+  });
+
+  it('leaves the list out of the cache, with nothing for who asked', async () => {
+    await queryClient.fetchQuery(buildCoursesQuery(semesterId));
+    const landing: (() => void)[] = [];
+    jest
+      .spyOn(mockSource, 'getNotificationList')
+      .mockImplementation(
+        () => new Promise(resolve => landing.push(() => resolve([]))),
+      );
+    const query = noticesQuery(semesterId);
+    const list = (query.queryFn as (context: object) => Promise<Notice[]>)({
+      queryKey: query.queryKey,
+    });
+    await waitFor(() => expect(landing.length).toBeGreaterThan(0));
+    resetContentOverrides();
+    while (landing.length) {
+      landing.splice(0).forEach(land => land());
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+
+    expect(await list).toEqual([]);
+    expect(queryClient.getQueryData(query.queryKey)).toBeUndefined();
+  });
+
+  it("doesn't put off the next account's fetch for courses this one missed", async () => {
+    const query = noticesQuery(semesterId);
+    const notices = await queryClient.fetchQuery(query);
+    const getNotificationList = mockSource.getNotificationList;
+    const list = jest
+      .spyOn(mockSource, 'getNotificationList')
+      .mockImplementation(((id: string) =>
+        id === notices[0].courseId
+          ? Promise.reject(new Error('server error'))
+          : getNotificationList(id)) as typeof getNotificationList);
+    await expect(fetchAgain(query)).rejects.toThrow(PartialRefreshError);
+
+    clearQueryCache();
+    resetContentOverrides();
+    list.mockClear();
+    queryClient.setQueryData(query.queryKey, notices, { updatedAt: 1_000 });
+    new QueryObserver(queryClient, query).subscribe(() => {})();
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(list).toHaveBeenCalled();
   });
 
   it('brings back no courses', async () => {
@@ -1174,6 +1232,31 @@ describe('list hooks', () => {
         await listFetch;
       });
       expect(getCached(target.id).answerContent).toBe('the answer');
+    });
+
+    it('gives way to what later fetches bring, and stays with its account', async () => {
+      const target = await fetchList();
+      jest
+        .spyOn(mockSource, 'getHomeworkDetail')
+        .mockResolvedValue({ answerContent: 'the answer' });
+      const { result, unmount } = await openAssignment(target.id);
+      await waitFor(() =>
+        expect(result.current.assignment.answerContent).toBe('the answer'),
+      );
+      await unmount();
+
+      // A refresh that starts after the detail landed says there is none.
+      const now = Date.now();
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(now + 1);
+      await act(() => refreshCourseAssignments(semesterId, target.courseId));
+      expect(getCached(target.id).answerContent).toBeUndefined();
+
+      // Another account's fetch, by a clock set back.
+      clock.mockReturnValue(now - 60_000);
+      clearQueryCache();
+      resetContentOverrides();
+      await fetchAgain(assignmentsQuery(semesterId));
+      expect(getCached(target.id).answerContent).toBeUndefined();
     });
 
     it('says a detail never fetched is loading, then shows it', async () => {

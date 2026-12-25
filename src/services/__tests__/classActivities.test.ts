@@ -378,6 +378,30 @@ it('still gives reminders when one is gone before it can be ended', async () => 
   expect(await sync([upcoming('b', 300)], on)).toEqual(new Set(['b']));
 });
 
+it("doesn't count one iOS won't end as showing for a class it no longer has", async () => {
+  await sync([upcoming('a', 60)], on);
+  held[0].state = 'active';
+  jest.setSystemTime(now + 46 * minute);
+  const activities = factory.getInstances();
+  activities[0].end = () =>
+    Promise.reject(new Error('Live Activity not found'));
+  factory.getInstances.mockReturnValue(activities);
+  const moved = [upcoming('a', 60, { location: '六教6B101' })];
+  expect((await syncClassActivities(moved, on)).showing).toEqual(new Set());
+});
+
+it('leaves one alone that it cannot read', async () => {
+  const unreadable = {
+    getProps: () => null,
+    getState: () => 'active',
+    end: jest.fn(),
+  };
+  factory.getInstances.mockReturnValue([unreadable] as never);
+  const { showing } = await syncClassActivities([upcoming('a', 60)], on);
+  expect(unreadable.end).not.toHaveBeenCalled();
+  expect(showing).toEqual(new Set());
+});
+
 it('ends one showing whose class moved', async () => {
   await sync([upcoming('a', 60)], on);
   held[0].state = 'active';
