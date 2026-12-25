@@ -73,6 +73,10 @@ describe('mockSource', () => {
       })
     ).find(a => a.id === assignment.id)!;
     expect(detailed.description).toBe(assignment.description);
+    // Or on its own, with nothing the list has.
+    const detail = await mockSource.getHomeworkDetail(detailed);
+    expect(detail.description).toBe(assignment.description);
+    expect(detail).not.toHaveProperty('title');
   });
 
   it('lists excellent homework without details', async () => {

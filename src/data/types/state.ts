@@ -132,6 +132,7 @@ export type Notice = Pick<
 
 export const assignmentFields = [
   'id',
+  'baseId',
   'title',
   'description',
   'deadline',
@@ -161,9 +162,15 @@ export const assignmentFields = [
 
 export type Assignment = Pick<
   Homework,
-  Exclude<(typeof assignmentFields)[number], keyof CourseExtraInfo>
+  Exclude<(typeof assignmentFields)[number], keyof CourseExtraInfo | 'baseId'>
 > &
-  CourseExtraInfo;
+  CourseExtraInfo & {
+    /**
+     * Asks for the description. Missing from an assignment cached by a version
+     * that didn't keep it, until the list is fetched again.
+     */
+    baseId?: string;
+  };
 
 export const fileFields = [
   'id',

@@ -47,6 +47,7 @@ export type DataSource = Pick<
   | 'getCourseList'
   | 'getNotificationList'
   | 'getHomeworkList'
+  | 'getHomeworkDetail'
   | 'getExcellentHomeworkDetail'
   | 'getFileList'
   | 'getFavorites'

@@ -23,8 +23,15 @@ jest.mock('components/AutoHeightWebView', () => {
   );
 });
 let mockAssignment: Assignment | undefined;
+const mockUseAssignmentDetail = jest.fn<
+  typeof mockMissing,
+  [assignment: Assignment]
+>(() => mockMissing);
+let mockMissing: 'loading' | 'failed' | undefined;
 jest.mock('data/content', () => ({
   useAssignment: () => mockAssignment,
+  useAssignmentDetail: (assignment: Assignment) =>
+    mockUseAssignmentDetail(assignment),
   useExcellentHomeworkDetail: (homework: object) => homework,
 }));
 jest.mock('hooks/useDetailNavigator', () => jest.fn(() => undefined));
@@ -253,6 +260,21 @@ describe('what each state of the assignment shows', () => {
     gradeLevel: undefined,
     grade: undefined,
     ...fields,
+  });
+
+  it('says a description never fetched is loading, or failed, not that there is none', async () => {
+    const missing = assignment({ description: undefined });
+    mockMissing = 'loading';
+    await renderScreen(missing);
+    expect(mockUseAssignmentDetail).toHaveBeenLastCalledWith(missing);
+    expect(screen.queryByText(t('noAssignmentDescription'))).toBeNull();
+    expect(screen.queryByText(t('assignmentDescriptionFailed'))).toBeNull();
+
+    mockMissing = 'failed';
+    await renderScreen(missing);
+    expect(screen.getByText(t('assignmentDescriptionFailed'))).toBeTruthy();
+    expect(screen.queryByText(t('noAssignmentDescription'))).toBeNull();
+    mockMissing = undefined;
   });
 
   it('says there is no description as text, with no web view', async () => {

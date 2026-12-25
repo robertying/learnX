@@ -575,6 +575,15 @@ export const mockSource: AppSource = {
       courseId,
     )) as AppSource['getHomeworkList'],
   // The app passes the whole item; the mock tells them apart by id.
+  getHomeworkDetail: homework =>
+    request(() =>
+      pick(
+        getMock().mockAssignments.find(
+          item => item.id === (homework as { id?: string }).id,
+        ) ?? {},
+        homeworkDetailFields,
+      ),
+    ),
   getExcellentHomeworkDetail: homework =>
     request(() =>
       pick(

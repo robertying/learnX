@@ -11,6 +11,7 @@ export const queryKeys = {
   /** A semester's notices, assignments or files (`data/content`). */
   content: (list: ContentListName, semesterId: string) =>
     [list, semesterId] as const,
+  assignmentDetail: (id: string) => ['assignmentDetail', id] as const,
   excellentHomework: (id: string) => ['excellentHomework', id] as const,
   /** Every week of the registrar's calendar (`data/schedule`). */
   calendarAll: ['calendar'] as const,
