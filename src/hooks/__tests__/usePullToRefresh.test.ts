@@ -3,7 +3,8 @@ import { toast } from 'components/Toast';
 import { initialAuth, useAuthStore, useLoggedIn } from 'data/auth';
 import { login } from 'data/login';
 import { t } from 'helpers/i18n';
-import usePullToRefresh from 'hooks/usePullToRefresh';
+import { PartialRefreshError } from 'helpers/errors';
+import usePullToRefresh, { getWorstResult } from 'hooks/usePullToRefresh';
 
 jest.mock('components/Toast', () => ({ toast: jest.fn() }));
 // Like the real one, it marks the login running before it resolves.
@@ -17,7 +18,7 @@ afterEach(() => {
   useAuthStore.setState(initialAuth);
 });
 
-const render = (refresh: () => Promise<{ isError: boolean } | void>) =>
+const render = (refresh: Parameters<typeof usePullToRefresh>[0]) =>
   renderHook(() => usePullToRefresh(refresh));
 
 /** Pulls, and tells whether `onRefresh`'s promise has settled. */
@@ -46,6 +47,30 @@ it('refetches while logged in, saying so when it fails', async () => {
   await act(() => result.current.onRefresh());
   expect(toast).toHaveBeenCalledWith(t('refreshFailed'), 'error');
   expect(login).not.toHaveBeenCalled();
+});
+
+it('says when only some courses failed', async () => {
+  useAuthStore.setState({ loggedIn: true });
+  const error = new PartialRefreshError(new Error('server error'));
+  const { result } = await render(async () => ({ isError: true, error }));
+
+  await act(() => result.current.onRefresh());
+
+  expect(toast).toHaveBeenCalledTimes(1);
+  expect(toast).toHaveBeenCalledWith(t('refreshPartial'), 'warning');
+});
+
+it('takes the worst of several lists refreshed together', () => {
+  const ok = { isError: false };
+  const partial = { isError: true, error: new PartialRefreshError(undefined) };
+  const failed = { isError: true, error: new Error('server error') };
+  expect(getWorstResult([ok, ok])).toEqual({ isError: false });
+  expect(getWorstResult([ok, partial])).toBe(partial);
+  expect(getWorstResult([partial, failed, ok])).toBe(failed);
+  // The timetable says only that it failed.
+  expect(getWorstResult([partial, { isError: true }])).toEqual({
+    isError: true,
+  });
 });
 
 it('spins only while a refresh the user started runs', async () => {

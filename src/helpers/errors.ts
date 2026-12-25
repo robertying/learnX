@@ -25,6 +25,17 @@ export const isNetworkError = (err: unknown): boolean =>
     isConnectionError((err as { extra?: unknown }).extra));
 
 /**
+ * A list's refresh that some courses came back from and others didn't: the list
+ * has the new items of those that did. `cause` is one of the failures.
+ */
+export class PartialRefreshError extends Error {
+  constructor(cause: unknown) {
+    super('Some courses failed to refresh', { cause });
+    this.name = 'PartialRefreshError';
+  }
+}
+
+/**
  * Why a login didn't go through, as the app tells it apart:
  * - `offline`: no answer (no connection, or none in time);
  * - `serverError`: the school's servers answered with an error, as when

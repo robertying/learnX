@@ -356,6 +356,7 @@ export default {
   syncStatusUpdated: 'Updated {time}',
   syncStatusLogIn: 'Log In',
   refreshFailed: "Couldn't refresh. Showing saved data.",
+  refreshPartial: "Couldn't refresh some courses. Try again.",
   archive: 'Archive',
   unarchive: 'Unarchive',
   swipeActions: 'Swipe Actions',
