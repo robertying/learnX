@@ -5,10 +5,12 @@ import {
   screen,
   userEvent,
 } from '@testing-library/react-native';
+import DeviceInfo from 'constants/DeviceInfo';
 import { initialAuth, useAuthStore } from 'data/auth';
 import { mockCourses, mockFiles } from 'data/mock';
 import { useCourse } from 'data/queries';
 import { t } from 'helpers/i18n';
+import { useItemRestoration, useWindowTitle } from 'hooks/useWindow';
 import CourseFileCategory from 'screens/CourseFileCategory';
 
 import { buildScreenProps } from 'test-utils/screenProps';
@@ -32,6 +34,11 @@ jest.mock('data/content', () => ({
 jest.mock('services/listActions', () => ({
   toggleArchived: jest.fn(),
   toggleFavorite: jest.fn(),
+}));
+jest.mock('hooks/useWindow', () => ({
+  ...jest.requireActual('hooks/useWindow'),
+  useItemRestoration: jest.fn(),
+  useWindowTitle: jest.fn(),
 }));
 jest.mock('components/FlatList', () => require('react-native').FlatList);
 
@@ -60,7 +67,10 @@ beforeEach(() => {
   jest.mocked(useCourse).mockReturnValue(course);
 });
 
-afterEach(() => act(() => useAuthStore.setState(initialAuth)));
+afterEach(async () => {
+  mockRefresh.isPending = false;
+  await act(() => useAuthStore.setState(initialAuth));
+});
 
 it("lists only the category's files, without naming it on each", async () => {
   await renderScreen(category.id);
@@ -95,6 +105,36 @@ it("refreshes the course's files when pulled", async () => {
   }
   await fireEvent(list, 'refresh');
   expect(mockRefresh.mutateAsync).toHaveBeenCalledTimes(1);
+});
+
+it('refreshes from the header on the Mac, once at a time', async () => {
+  jest.spyOn(DeviceInfo, 'isMac').mockReturnValue(true);
+  useAuthStore.setState({ loggedIn: true });
+  const refreshButton = () =>
+    navigation.setOptions.mock.calls
+      .findLast(([o]) => o.unstable_headerRightItems)![0]
+      .unstable_headerRightItems()[0];
+  const { unmount } = await renderScreen(category.id);
+  expect(refreshButton()).toMatchObject({
+    label: t('refresh'),
+    disabled: false,
+  });
+  await act(async () => refreshButton().onPress());
+  expect(mockRefresh.mutateAsync).toHaveBeenCalledTimes(1);
+  await unmount();
+
+  mockRefresh.isPending = true;
+  await renderScreen(category.id);
+  expect(refreshButton().disabled).toBe(true);
+});
+
+it('names its window after the category, and reopens it at the course', async () => {
+  await renderScreen(category.id);
+  expect(useWindowTitle).toHaveBeenLastCalledWith(category.title);
+  expect(useItemRestoration).toHaveBeenLastCalledWith({
+    type: 'course',
+    id: course.id,
+  });
 });
 
 it('shows Not Found once the category has no files, or the course is gone', async () => {

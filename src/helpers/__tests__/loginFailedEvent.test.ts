@@ -130,3 +130,11 @@ it.each([
 ])('has nothing to say about the servers for %j', error => {
   expect(buildLoginFailedEvent(error)).toBeNull();
 });
+
+it('cuts a page type to the 100 characters Analytics takes', () => {
+  const event = buildLoginFailedEvent({
+    reason: FailReason.UNEXPECTED_ID_RESPONSE,
+    extra: { length: 1, contentType: 'a'.repeat(101), text: '' },
+  });
+  expect(event).toMatchObject({ page_type: 'a'.repeat(100) });
+});
