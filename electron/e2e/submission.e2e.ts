@@ -60,6 +60,7 @@ test('submits a file chosen in the open dialog', async ({
   // Choose Attachment goes straight to the open dialog.
   await main.stub({ open: [report] });
   await getById(window, 'pickAttachment').click();
+  await expect(getShown(window.getByText('report.pdf'))).toBeVisible();
   await expect(getById(window, 'submissionFilename')).toBeVisible();
   await expect(window.getByRole('dialog')).toHaveCount(0);
   const pickAgain = getShown(
@@ -77,12 +78,8 @@ test('submits a file chosen in the open dialog', async ({
   );
   await main.stub({ open: [photo] });
   await pickAgain.click();
-  await expect
-    .poll(async () =>
-      (await main.record()).dialogs.filter(d => d.type === 'open'),
-    )
-    .toHaveLength(2);
-  await expect(getById(window, 'submissionFilename')).toBeVisible();
+  await expect(getShown(window.getByText('photo.png'))).toBeVisible();
+  await expect(window.getByText('report.pdf')).toHaveCount(0);
 
   await submit(window);
 });

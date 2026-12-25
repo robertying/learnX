@@ -19,14 +19,16 @@ final class SearchUITests: LearnXUITestCase {
     try scope("T_files")
     waitForAbsence(card: "assignment-card", "MOCK_SEARCH_ASSIGNMENT", in: results)
     try waitFor(id: "file-card")
+
+    // The file is archived (data/mock.ts), and archived items are in by default: the filter menu leaves it out and
+    // takes it back.
+    try filter("T_archived")
+    waitForAbsence(id: "file-card")
+    try filter("T_archived")
+    try waitFor(id: "file-card")
+
     try scope("T_all")
     try waitFor(card: "notice-card", "MOCK_SEARCH_NOTICE")
-
-    // The filter menu leaves archived items out and takes them back.
-    try filter("T_archived")
-    try waitFor(card: "notice-card", "MOCK_SEARCH_NOTICE")
-    try filter("T_archived")
-
     try open(card: "notice-card", "MOCK_SEARCH_NOTICE", detail: "notice-detail")
   }
 

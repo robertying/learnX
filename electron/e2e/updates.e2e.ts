@@ -19,7 +19,7 @@ import path from 'node:path';
 import { SIGNATURE_SUFFIX, signUpdateFile } from '../updateSignature.ts';
 import { expect, packagedApp, test } from './fixtures.ts';
 import { matchExact, matchText } from './maestroEnv.ts';
-import { getById, openSettings, openTab, getShown } from './steps.ts';
+import { getById, openSettings, openTab } from './steps.ts';
 
 const VERSION = '99.0.0';
 
@@ -326,7 +326,7 @@ for (const deb of [false, true]) {
     const served = await serve(path.join(dataDir, 'release'), log);
     server = served.server;
     await login();
-    const { window } = await relaunch({
+    const { window, main } = await relaunch({
       env: {
         ...updateEnv(served.url, dataDir),
         ...(deb ? { LEARNX_UPDATE_MODE: 'notify' } : {}),
@@ -339,7 +339,9 @@ for (const deb of [false, true]) {
         timeout: 60_000,
       })
       .toBe(true);
-    await expect(getShown(window.getByTestId('settings-list'))).toBeVisible();
+    await expect
+      .poll(async () => (await main.updaterLog()).join('\n'))
+      .toMatch(/failed: .*checksum/);
     await expect(window.getByTestId('settings-update')).toHaveCount(0);
   });
 }

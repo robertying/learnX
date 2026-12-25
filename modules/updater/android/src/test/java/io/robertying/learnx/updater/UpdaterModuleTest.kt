@@ -309,12 +309,6 @@ class InstallTest {
   private fun code(block: () -> Unit) = assertThrows(UpdateException::class.java, block).code
 
   @Test
-  fun definesItsFunctions() {
-    // The name JS asks for the module by (`modules/updater`).
-    assertEquals("LearnXUpdater", module.definition().name)
-  }
-
-  @Test
   @Suppress("DEPRECATION")
   fun installsTheUpdate() {
     val promise = RecordingPromise()

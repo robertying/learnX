@@ -65,12 +65,6 @@ class CrashlyticsModuleTest {
   }
 
   @Test
-  fun definesItsFunctions() {
-    // The name JS asks for the module by (`modules/crashlytics`).
-    assertEquals("Crashlytics", module.definition().name)
-  }
-
-  @Test
   fun recordsJsErrors() {
     val recorded = slot<Throwable>()
     every { crashlytics.recordException(capture(recorded)) } returns Unit

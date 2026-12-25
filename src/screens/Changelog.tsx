@@ -9,7 +9,12 @@ const Changelog: React.FC = () => {
   useEffect(() => {
     setChangelogSeen(DeviceInfo.appVersion());
   }, []);
-  return <ScreenWebView source={{ uri: `${Urls.repo}/releases` }} />;
+  return (
+    <ScreenWebView
+      testID="changelog"
+      source={{ uri: `${Urls.repo}/releases` }}
+    />
+  );
 };
 
 export default Changelog;

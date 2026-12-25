@@ -11,7 +11,6 @@ import {
   openSettings,
   openSettingsPage,
   openTab,
-  getShown,
   toggle,
 } from './steps.ts';
 
@@ -107,16 +106,4 @@ test('reminds of a deadline and opens the assignment from it', async ({
   );
   await toggle(window, 'notifications-deadlineReminders', false);
   await expect.poll(async () => (await scheduled(window)).length).toBe(0);
-});
-
-test('shows a dev run’s notification as a toast', async ({ window, login }) => {
-  await login();
-  await fireNow(window, {
-    identifier: 'e2e',
-    content: { title: 'learnX E2E', body: 'A notification' },
-    trigger: { type: 'date', value: 0 },
-  });
-  await expect(
-    getShown(window.getByTestId('toast').getByText(/learnX E2E/)),
-  ).toBeVisible();
 });

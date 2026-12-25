@@ -30,7 +30,10 @@ test('opens the Schedule and Today from the Jump List', async ({
   await main.secondLaunch(['--learnx-open=schedule']);
   await expect(getById(window, 'schedule')).toBeVisible();
   // Anything else only shows the window.
+  await main.hideWindow();
+  await expect.poll(() => main.windowVisible()).toBe(false);
   await main.secondLaunch(['--learnx-open=settings']);
+  await expect.poll(() => main.windowVisible()).toBe(true);
   await expect(getById(window, 'schedule')).toBeVisible();
 });
 
