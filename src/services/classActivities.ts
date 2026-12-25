@@ -5,8 +5,6 @@
 // reminder (`services/classReminders`).
 import { AppState } from 'react-native';
 import type { LiveActivity, LiveActivityFactory } from 'expo-widgets';
-import DeviceInfo from 'constants/DeviceInfo';
-import { kvStorage } from 'data/storage';
 import type { NotificationSettings } from 'data/types/state';
 import {
   planClassActivities,
@@ -47,14 +45,6 @@ const end = (activities: LiveActivity<ClassActivityProps>[]) =>
  */
 export const getLiveActivityPermission = (): boolean | null =>
   getClassActivityFactory()?.canSchedule() ?? null;
-
-/**
- * The build that last scheduled the activities, in the key-value store while
- * they are on. iOS drops an app's activities, scheduled and showing, when the
- * app is updated, so in another build one that isn't there may not have been
- * swiped away.
- */
-export const BUILD_KEY = 'classActivitiesBuild';
 
 /** The classes an activity shows; null when one of them moved or is gone. */
 const findShownClasses = (
@@ -113,31 +103,23 @@ const buildTimesKey = ({ phase, classes, from, start }: ClassActivityProps) =>
   ]);
 
 /**
- * Starts the activities that should be showing now and aren't, with no alert:
- * it would be late.
+ * Starts the activities that should be showing now, with no alert: it would be
+ * late.
  */
-const startMissing = (
+const startShowing = (
   factory: LiveActivityFactory<ClassActivityProps>,
   classes: UpcomingClass[],
   { offset, now }: { offset: number; now: number },
 ) => {
-  const toShownKey = ({ phase, start, classes: shown }: ClassActivityProps) =>
-    JSON.stringify([phase, start, ...shown.map(c => c.courseName)]);
-  const present = new Set(
-    factory.getInstances().map(activity => {
-      const props = activity.getProps();
-      return props && toShownKey(props);
-    }),
-  );
   for (const planned of planStartedClassActivities(classes, { offset, now })) {
-    const props = buildClassActivityProps(planned);
-    if (!present.has(toShownKey(props))) {
-      try {
-        factory.schedule(props, buildActivityOptions(planned.classes, planned));
-      } catch {
-        // iOS refused it. The class's later activity and its reminder don't
-        // depend on this one.
-      }
+    try {
+      factory.schedule(
+        buildClassActivityProps(planned),
+        buildActivityOptions(planned.classes, planned),
+      );
+    } catch {
+      // iOS refused it. The class's later activity and its reminder don't
+      // depend on this one.
     }
   }
 };
@@ -185,7 +167,8 @@ export const syncClassActivities = async (
     : buildTimesKey;
   const wanted = new Set(plan.map(({ props }) => toKey(props)));
   const scheduled = new Map<string, LiveActivity<ClassActivityProps>>();
-  const unwanted = factory.getInstances().filter(activity => {
+  const instances = factory.getInstances();
+  const unwanted = instances.filter(activity => {
     const props = activity.getProps();
     if (!props) {
       return false;
@@ -204,15 +187,14 @@ export const syncClassActivities = async (
   });
   await end(unwanted);
 
-  const build = DeviceInfo.buildNo();
-  if (!enabled) {
-    kvStorage.removeItem(BUILD_KEY);
-  } else if (isInForeground() && kvStorage.getItem(BUILD_KEY) !== build) {
-    startMissing(factory, classes, {
+  // With none at all, not even one scheduled, the user didn't swipe one away:
+  // iOS drops them when the app is updated, and none were there before a login
+  // or while they were off.
+  if (enabled && instances.length === 0 && isInForeground()) {
+    startShowing(factory, classes, {
       offset: settings.classReminderOffset,
       now,
     });
-    kvStorage.setItem(BUILD_KEY, build);
   }
 
   /**
@@ -292,6 +274,5 @@ export const syncClassActivities = async (
 
 /** Ends every class's activities, e.g. when logging out. */
 export const cancelClassActivities = async () => {
-  kvStorage.removeItem(BUILD_KEY);
   await end(getClassActivityFactory()?.getInstances() ?? []);
 };

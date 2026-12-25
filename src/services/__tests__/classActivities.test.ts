@@ -1,11 +1,9 @@
 import { AppState, type AppStateStatus } from 'react-native';
 import DeviceInfo from 'constants/DeviceInfo';
-import { kvStorage } from 'data/storage';
 import type { UpcomingClass } from 'helpers/upNext';
 import {
   cancelClassActivities,
   getLiveActivityPermission,
-  BUILD_KEY,
   MAX_CLASSES_WITH_ACTIVITIES,
   syncClassActivities,
 } from 'services/classActivities';
@@ -59,20 +57,14 @@ const setAppState = (state: AppStateStatus) => {
   AppState.currentState = state;
 };
 
-const setBuild = (build: string) =>
-  jest.spyOn(DeviceInfo, 'buildNo').mockReturnValue(build);
-
-/** Installs another build, for which iOS drops every activity. */
+/** Updates the app, for which iOS drops every activity. */
 const updateApp = () => {
   held = [];
   factory.schedule.mockClear();
-  setBuild('2');
 };
 
 beforeEach(() => {
   jest.useFakeTimers({ now });
-  kvStorage.removeItem(BUILD_KEY);
-  setBuild('1');
   held = [];
   jest.spyOn(DeviceInfo, 'hasScheduledLiveActivities').mockReturnValue(true);
   setAppState('active');
@@ -487,7 +479,6 @@ describe('after an update of the app', () => {
     await sync([a], on);
     held[0].state = 'active';
     jest.setSystemTime(now + 50 * minute);
-    setBuild('2');
     await sync([a], on);
     expect(list()).toEqual([
       'Course a before active',
