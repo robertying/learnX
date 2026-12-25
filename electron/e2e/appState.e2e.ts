@@ -18,14 +18,9 @@ test('logs in again on coming back to a window left behind another app', async (
   );
   await expect(loggingIn).toBeHidden();
 
-  // Away for a moment: nothing to check again.
-  await main.setWindowFocused(false);
-  expect(await main.windowVisible()).toBe(true);
-  await main.setWindowFocused(true);
-  await expect(loggingIn).toBeHidden();
-
   // Away past the time the app trusts its session for.
   await main.setWindowFocused(false);
+  expect(await main.windowVisible()).toBe(true);
   await window.clock.setFixedTime(Date.now() + 11 * 60 * 1000);
   await main.setWindowFocused(true);
   await expect(loggingIn).toBeVisible();

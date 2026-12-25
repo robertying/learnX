@@ -32,6 +32,8 @@ appId: com.apple.reminders
     when:
       true: ${FOUND != 'true'}
     commands:
+      # Once the list is in.
+      - waitForAnimationToEnd
       - assertNotVisible: ${MATCH}
 # The back button has an id from iOS 26 on (IOS_MAJOR, scripts/e2e/e2e.sh); before,
 # only its label. In the split layout (iPad, the open iPhone Duo) the lists stay

@@ -1164,7 +1164,8 @@ export const mockUserData: UserData = {
   archived: {
     notice: [getNoticeId(14)],
     assignment: [getAssignmentId(15)],
-    file: [getFileId(16)],
+    // 15 is the one file search finds in the E2E tests (.maestro/06-search.yaml).
+    file: [getFileId(15), getFileId(16)],
   },
   hiddenCourses: [research.id],
   courseOrder: [],

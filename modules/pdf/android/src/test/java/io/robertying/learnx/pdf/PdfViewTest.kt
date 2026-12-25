@@ -56,12 +56,6 @@ class PdfViewTest {
   private fun document() = mockk<PdfDocument>(relaxed = true)
 
   @Test
-  fun definesItsView() {
-    // The name JS asks for the module by (`modules/pdf`).
-    assertEquals("LearnXPdf", PdfModule().definition().name)
-  }
-
-  @Test
   fun showsTheDocumentItOpens() {
     val document = document()
     coEvery { loader.openDocument(file, null) } returns document

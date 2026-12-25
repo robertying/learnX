@@ -82,7 +82,9 @@ test('syncs in the background from the tray’s Check for New Content', async ({
     .toBe(1);
   const [run] = syncRuns(dataDir);
   expect(run.status).toBe('synced');
-  for (const { fetched, total } of Object.values(run.courses ?? {})) {
+  const courses = Object.values(run.courses ?? {});
+  expect(courses).not.toHaveLength(0);
+  for (const { fetched, total } of courses) {
     expect(fetched).toBe(total);
   }
   // The window stays in the tray.

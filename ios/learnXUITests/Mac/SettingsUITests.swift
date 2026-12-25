@@ -37,6 +37,7 @@ final class SettingsUITests: LearnXUITestCase {
   func testOpensSettingsPagesAndLogsOut() throws {
     try open(tab: "tab-settings")
     try settingsRow("settings-changelog").click()
+    try waitFor(id: "changelog")
     try settingsRow("settings-about").click()
     try waitFor(matching: ".*© \\d+ Rui Ying.*")
     try logOut()

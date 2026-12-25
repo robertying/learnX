@@ -22,6 +22,10 @@ tags:
 # Changelog before About: on iPad the page it opens beside the list is a web
 # view, which would keep the logout alert out of Maestro's snapshot.
 - tapOn: '.*(${T_changelog}).*'
+- extendedWaitUntil:
+    visible:
+      id: changelog
+    timeout: 10000
 - runFlow:
     file: subflows/back.yaml
     env:

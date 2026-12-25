@@ -41,6 +41,34 @@ name: Search and open a result
     timeout: 5000
 - assertVisible:
     id: file-card
+
+# The file is archived (data/mock.ts), and archived items are in by default:
+# the filter menu leaves it out and takes it back.
+- runFlow: subflows/search-filter.yaml
+- tapOn: '(${T_archived})(, .*)?'
+# Android's menu stays open for more choices.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- extendedWaitUntil:
+    notVisible:
+      id: file-card
+    timeout: 5000
+- runFlow: subflows/search-filter.yaml
+- tapOn: '(${T_archived})(, .*)?'
+# Android's menu stays open for more choices.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: file-card
+    timeout: 5000
+
 - runFlow:
     when:
       platform: Android
@@ -59,26 +87,6 @@ name: Search and open a result
     visible: '.*(${MOCK_SEARCH_NOTICE}).*'
     timeout: 5000
 
-# The filter menu leaves archived items out and takes them back.
-- runFlow: subflows/search-filter.yaml
-- tapOn: '(${T_archived})(, .*)?'
-# Android's menu stays open for more choices.
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - back
-- waitForAnimationToEnd
-- assertVisible: '.*(${MOCK_SEARCH_NOTICE}).*'
-- runFlow: subflows/search-filter.yaml
-- tapOn: '(${T_archived})(, .*)?'
-# Android's menu stays open for more choices.
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - back
-- waitForAnimationToEnd
 # While the search field has focus, the results list may spend the first tap
 # on blurring it, so tap again if needed.
 - tapOn: '.*(${MOCK_SEARCH_NOTICE}).*'

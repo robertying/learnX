@@ -24,4 +24,6 @@ appId: com.apple.mobilecal
     when:
       true: ${FOUND != 'true'}
     commands:
+      # Once the results are in.
+      - waitForAnimationToEnd
       - assertNotVisible: ${MATCH}

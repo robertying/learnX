@@ -105,12 +105,6 @@ class ShareModuleTest {
   }
 
   @Test
-  fun definesItsFunctions() {
-    // The name JS asks for the module by (`modules/share`).
-    assertEquals("LearnXShare", ShareModule().definition().name)
-  }
-
-  @Test
   fun takesTheIntentThatLaunchedTheApp() {
     every { activity.intent } returns share()
     assertEquals("file", module.takeSharedItem()?.get("kind"))

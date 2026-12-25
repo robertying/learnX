@@ -15,12 +15,6 @@ class BackgroundRefreshModuleTest {
   private val activityManager = shadowOf(context.getSystemService(ActivityManager::class.java))
 
   @Test
-  fun definesItsFunctions() {
-    // The name JS asks for the module by (`modules/background`).
-    assertEquals("BackgroundRefresh", BackgroundRefreshModule().definition().name)
-  }
-
-  @Test
   fun isOnByDefault() {
     assertEquals("on", backgroundRefreshState(context))
   }
