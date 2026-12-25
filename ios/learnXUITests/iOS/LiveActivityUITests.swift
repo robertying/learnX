@@ -15,6 +15,10 @@ final class LiveActivityUITests: SimulatorUITestCase {
   /// Minutes, the shortest time an activity shows before a class (`helpers/classActivities.ts`).
   private let shortest = "2"
 
+  /// How long an activity may take to come: the class starts within four minutes (`launchOptions`), and the card before
+  /// it can show as soon as class reminders are on.
+  private let untilClass: TimeInterval = 260
+
   /// The class reminder settings the test found, once it has changed them.
   private var found: (on: Bool, minutes: String?)?
 
@@ -49,13 +53,13 @@ final class LiveActivityUITests: SimulatorUITestCase {
     XCUIDevice.shared.press(.home)
 
     // Its room, then the time left.
-    try wait(island(showing: room), "the island before the class", 200)
+    try wait(island(showing: room), "the island before the class", untilClass)
     pullDownLockScreen()
     try allowLiveActivities()
     try checkCard(labeled: "下一节课")
 
     // At the class's start, the second activity takes the first one's place.
-    try checkCard(labeled: "正在上课", timeout: 200)
+    try checkCard(labeled: "正在上课", timeout: untilClass)
     XCUIDevice.shared.press(.home)
     try wait(island(showing: "正在上课"), "the island during the class", 10)
     XCTAssertFalse(island(showing: room).exists, "the island still shows the activity before the class")
@@ -74,14 +78,14 @@ final class LiveActivityUITests: SimulatorUITestCase {
     keepScreenshot(named: "今天")
     XCUIDevice.shared.press(.home)
 
-    try wait(island(showing: room), "the island before the classes", 200)
+    try wait(island(showing: room), "the island before the classes", untilClass)
     keepScreenshot(named: "灵动岛")
     pullDownLockScreen()
     try allowLiveActivities()
     let shared = try checkCard(labeled: "下一节课")
     XCTAssertTrue(shows(shared, secondCourse), "the card doesn't show the second class")
 
-    try checkCard(labeled: "正在上课", count: 2, timeout: 200)
+    try checkCard(labeled: "正在上课", count: 2, timeout: untilClass)
     try wait(
       cards.containing(NSPredicate(format: "label CONTAINS %@", secondCourse)).firstMatch,
       "the second class's card", 10)
@@ -135,6 +139,7 @@ final class LiveActivityUITests: SimulatorUITestCase {
     self.found = nil
   }
 
+  /// Then lets go of the field: a simulator that shows the keyboard on screen has it over the tab bar.
   private func setMinutes(_ minutes: String) throws {
     let field = try minutesField()
     // At its end, where the cursor then is.
@@ -142,6 +147,7 @@ final class LiveActivityUITests: SimulatorUITestCase {
     let old = field.value as? String ?? ""
     field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count) + minutes)
     try waitForValue(minutes, of: field)
+    try wait(app.navigationBars.buttons["完成"], "Done in the header", 10).tap()
   }
 
   private func pullDownLockScreen() {
