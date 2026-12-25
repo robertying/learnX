@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Bundle
 import com.facebook.react.ReactActivity
 import io.mockk.mockk
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
