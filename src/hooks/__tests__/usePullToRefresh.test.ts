@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { toast } from 'components/Toast';
-import { initialAuth, useAuthStore } from 'data/auth';
+import { initialAuth, useAuthStore, useLoggedIn } from 'data/auth';
 import { login } from 'data/login';
 import { t } from 'helpers/i18n';
 import usePullToRefresh from 'hooks/usePullToRefresh';
@@ -19,6 +19,19 @@ afterEach(() => {
 
 const render = (refresh: () => Promise<{ isError: boolean } | void>) =>
   renderHook(() => usePullToRefresh(refresh));
+
+/** Pulls, and tells whether `onRefresh`'s promise has settled. */
+const pull = async (result: {
+  current: ReturnType<typeof usePullToRefresh>;
+}) => {
+  const pulled = { ended: false };
+  await act(async () => {
+    void result.current.onRefresh().then(() => {
+      pulled.ended = true;
+    });
+  });
+  return pulled;
+};
 
 it('refetches while logged in, saying so when it fails', async () => {
   useAuthStore.setState({ loggedIn: true });
@@ -47,14 +60,14 @@ it('spins only while a refresh the user started runs', async () => {
   const { result } = await render(refresh);
   expect(result.current.refreshing).toBe(false);
 
-  let pull: Promise<void> = Promise.resolve();
+  let pulled: Promise<void> = Promise.resolve();
   await act(async () => {
-    pull = result.current.onRefresh();
+    pulled = result.current.onRefresh();
   });
   expect(result.current.refreshing).toBe(true);
   await act(async () => {
     finish({ isError: false });
-    await pull;
+    await pulled;
   });
   expect(result.current.refreshing).toBe(false);
 });
@@ -66,27 +79,81 @@ it('stops spinning when the refresh throws', async () => {
   expect(result.current.refreshing).toBe(false);
 });
 
-it('logs in again without a session, spinning until the login ends', async () => {
-  const refresh = jest.fn();
+it('logs in without a session, spinning until the refresh after it ends', async () => {
+  let finish: (value: { isError: boolean }) => void = () => {};
+  const refresh = jest.fn(
+    () =>
+      new Promise<{ isError: boolean }>(resolve => {
+        finish = resolve;
+      }),
+  );
   const { result } = await render(refresh);
 
-  await act(async () => {
-    useAuthStore.setState({ loggingIn: true });
-    await result.current.onRefresh();
-  });
-  // A login already running isn't started again.
-  expect(login).not.toHaveBeenCalled();
-
-  await act(() => useAuthStore.setState({ loggingIn: false }));
-  await act(() => result.current.onRefresh());
+  const pulled = await pull(result);
   expect(login).toHaveBeenCalledWith({});
   expect(refresh).not.toHaveBeenCalled();
   expect(result.current.refreshing).toBe(true);
-  await act(() => useAuthStore.setState({ loggingIn: false }));
+
+  await act(() => useAuthStore.setState({ loggingIn: false, loggedIn: true }));
+  expect(refresh).toHaveBeenCalledTimes(1);
+  expect(result.current.refreshing).toBe(true);
+  expect(pulled.ended).toBe(false);
+  await act(async () => finish({ isError: true }));
+  expect(pulled.ended).toBe(true);
+  expect(toast).toHaveBeenCalledWith(t('refreshFailed'), 'error');
   expect(result.current.refreshing).toBe(false);
-  // A later login the user didn't pull for shows no spinner.
+  expect(refresh).toHaveBeenCalledTimes(1);
+});
+
+// A refused login under way (its daily retry) keeps the failure until it ends.
+it.each([null, 'badCredential'] as const)(
+  'waits for the login under way, then refreshes (last failure: %s)',
+  async failure => {
+    useAuthStore.setState({ loggingIn: true, failure });
+    // As the lists' own refreshes do, it only fetches with a session.
+    const fetchList = jest.fn();
+    const { result } = await renderHook(() => {
+      const loggedIn = useLoggedIn();
+      return usePullToRefresh(() => (loggedIn ? fetchList() : undefined));
+    });
+
+    // A second pull meanwhile waits with the first.
+    const pulls = [await pull(result), await pull(result)];
+    expect(login).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+    expect(result.current.refreshing).toBe(true);
+    expect(pulls).toEqual([{ ended: false }, { ended: false }]);
+
+    await act(() =>
+      useAuthStore.setState({
+        loggingIn: false,
+        loggedIn: true,
+        failure: null,
+      }),
+    );
+    expect(fetchList).toHaveBeenCalledTimes(1);
+    expect(pulls).toEqual([{ ended: true }, { ended: true }]);
+    expect(result.current.refreshing).toBe(false);
+  },
+);
+
+it('stops spinning without a refresh when the login fails', async () => {
+  useAuthStore.setState({ loggingIn: true });
+  const refresh = jest.fn();
+  const { result } = await render(refresh);
+  const pulled = await pull(result);
+
+  await act(() =>
+    useAuthStore.setState({ loggingIn: false, failure: 'offline' }),
+  );
+  expect(result.current.refreshing).toBe(false);
+  expect(pulled.ended).toBe(true);
+
+  // A later login the user didn't pull for neither spins nor refreshes.
   await act(() => useAuthStore.setState({ loggingIn: true }));
   expect(result.current.refreshing).toBe(false);
+  await act(() => useAuthStore.setState({ loggingIn: false, loggedIn: true }));
+  expect(refresh).not.toHaveBeenCalled();
 });
 
 it.each([

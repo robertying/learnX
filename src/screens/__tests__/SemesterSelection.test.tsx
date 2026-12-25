@@ -44,8 +44,12 @@ const renderScreen = (params?: { closeOnSelect?: boolean }) =>
     </QueryClientProvider>,
   );
 
+// Not waited for: without a session it only ends after the login, which is
+// after React has rendered what `act` holds back.
 const refresh = () =>
-  act(() => jest.mocked(refreshable).mock.calls.at(-1)![0]());
+  act(async () => {
+    void jest.mocked(refreshable).mock.calls.at(-1)![0]();
+  });
 
 beforeEach(() => {
   clearQueryCache();

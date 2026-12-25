@@ -53,7 +53,9 @@ const Courses: React.FC<Props> = ({ navigation }) => {
   const loggedIn = useLoggedIn();
   const loading = useFirstLoad({ isPending, isFetching: fetching });
   const handleRefresh = () =>
-    loggedIn && currentSemesterId ? refetch() : undefined;
+    loggedIn && currentSemesterId
+      ? refetch({ cancelRefetch: false })
+      : undefined;
 
   const pullToRefresh = usePullToRefresh(handleRefresh);
 

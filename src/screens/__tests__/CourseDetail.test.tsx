@@ -155,26 +155,42 @@ it('opens an item on top of the course', async () => {
   expect(mockPush).toHaveBeenCalledWith('NoticeDetail', { id: notice.id });
 });
 
-// A pull on the list that holds the first row.
+// A pull on the list that holds the first row. Not waited for: without
+// a session it only ends after the login, which is after React has rendered
+// what `act` holds back.
 const pull = () => {
   let list = screen.getByText(of(mockNotices)[0].title);
   while (list.type !== 'RCTScrollView') {
     list = list.parent!;
   }
-  return fireEvent(list, 'refresh');
+  return act(async () => {
+    void list.props.refreshControl.props.onRefresh();
+  });
 };
 
-it("refreshes the tab's list while logged in, and logs in again while not", async () => {
+it("refreshes the tab's list while logged in", async () => {
+  useAuthStore.setState({ loggedIn: true });
   await renderScreen();
   await pull();
-  expect(mockRefresh.notice.mutateAsync).not.toHaveBeenCalled();
-  expect(login).toHaveBeenCalledTimes(1);
-  await act(() => useAuthStore.setState({ loggedIn: true }));
-  await renderScreen();
-  await pull();
-  expect(mockRefresh.notice.mutateAsync).toHaveBeenCalled();
-  expect(login).toHaveBeenCalledTimes(1);
+  expect(mockRefresh.notice.mutateAsync).toHaveBeenCalledTimes(1);
+  expect(login).not.toHaveBeenCalled();
   expect(toast).not.toHaveBeenCalled();
+});
+
+it("logs in without a session, and refreshes the course's list after it", async () => {
+  jest
+    .mocked(login)
+    .mockImplementationOnce(async () =>
+      useAuthStore.setState({ loggingIn: true }),
+    );
+  await renderScreen();
+  await pull();
+  expect(login).toHaveBeenCalledTimes(1);
+  expect(mockRefresh.notice.mutateAsync).not.toHaveBeenCalled();
+
+  await act(() => useAuthStore.setState({ loggingIn: false, loggedIn: true }));
+  expect(mockRefresh.notice.mutateAsync).toHaveBeenCalledTimes(1);
+  expect(login).toHaveBeenCalledTimes(1);
 });
 
 it('says so when the refresh fails', async () => {
