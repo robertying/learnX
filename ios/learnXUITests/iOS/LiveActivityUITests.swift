@@ -143,7 +143,7 @@ final class LiveActivityUITests: SimulatorUITestCase {
     let old = field.value as? String ?? ""
     field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count) + minutes)
     try waitForValue(minutes, of: field)
-    try waitFor(id: "keyboard-done").tap()
+    try wait(app.navigationBars.buttons["完成"], "Done in the header", 10).tap()
   }
 
   private func pullDownLockScreen() {
