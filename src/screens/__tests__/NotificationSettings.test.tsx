@@ -305,6 +305,10 @@ describe('background refresh', () => {
       turnOnFiles();
       await renderScreen();
       expect(screen.queryByTestId('background-refresh-allow')).toBeNull();
+      expect(screen.queryByText(t('backgroundRefreshOffCaption'))).toBeNull();
+      expect(
+        screen.queryByText(t('backgroundRefreshManagedCaption')),
+      ).toBeNull();
     },
   );
 

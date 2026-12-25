@@ -6,10 +6,6 @@ import UIKit
 
 @MainActor
 @Suite struct ToastViewsTests {
-  @Test func definesItsViews() {
-    _ = ToastModule(appContext: AppContext()).definition()
-  }
-
   @Test func takesItsPropsFromJS() throws {
     let appContext = AppContext()
     let views = ToastModule(appContext: appContext).definition().views

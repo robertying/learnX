@@ -52,10 +52,6 @@ func frame(_ symbol: String, _ file: String, _ line: Int, _ column: Int) -> JSSt
     module.reporter = fake
   }
 
-  @Test func definesItsFunctions() {
-    _ = module.definition()
-  }
-
   @Test func recordsTheJSStack() {
     module.recordError(
       name: "TypeError",

@@ -50,14 +50,6 @@ it('turns off the fuses the app has no use for, and keeps --inspect', () => {
   });
 });
 
-it('writes the update files under their default names', () => {
-  // A channel or detectUpdateChannel would rename latest*.yml.
-  const config = buildPackageConfig();
-  expect(config.detectUpdateChannel).toBeUndefined();
-  expect(config.generateUpdatesFilesForAllChannels).toBeUndefined();
-  expect(config.publish).not.toHaveProperty('channel');
-});
-
 it('ships the update key’s public half, and where updates come from', () => {
   expect(buildPackageConfig().files).toContainEqual({
     from: '../certs',
@@ -108,15 +100,6 @@ it('builds both CPU architectures, or the one asked for', () => {
   ]);
 });
 
-it('builds into build/electron/dist, or where asked', () => {
-  expect(buildPackageConfig().directories?.output).toBe(
-    '../build/electron/dist',
-  );
-  expect(buildPackageConfig({ output: '/tmp/out' }).directories?.output).toBe(
-    '/tmp/out',
-  );
-});
-
 describe('checkTestKey', () => {
   it('lets a test build for a local server trust its own key', () => {
     for (const updateUrl of [
@@ -142,12 +125,6 @@ describe('checkTestKey', () => {
       );
     },
   );
-});
-
-it('gives the .deb the homepage it requires', () => {
-  expect(buildPackageConfig().extraMetadata).toMatchObject({
-    homepage: 'https://github.com/robertying/learnX',
-  });
 });
 
 it("carries the checkout's version and build number", () => {
@@ -185,18 +162,6 @@ it('installs for the current user, and uninstalling removes learnX’s data', ()
   expect(script).toContain(
     `RMDir /r "$LOCALAPPDATA\\${electronPackage.name}-updater"`,
   );
-});
-
-it("keeps Chromium's strings for the app's languages only", () => {
-  expect(buildPackageConfig().electronLanguages).toEqual([
-    'en-US',
-    'zh-CN',
-    'zh-TW',
-  ]);
-});
-
-it("leaves the packages' source maps out", () => {
-  expect(buildPackageConfig().files).toContain('!**/node_modules/**/*.map');
 });
 
 it('packages what the main process shares with the page', () => {

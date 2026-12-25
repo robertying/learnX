@@ -38,6 +38,9 @@ public final class WindowsModule: Module {
     }.runOnQueue(.main)
   }
 
+  /// Sends JS an event. Tests replace it, since `sendEvent` needs a JS runtime.
+  lazy var send: (String, [String: Any?]) -> Void = { [weak self] in self?.sendEvent($0, $1) }
+
   func startObserving() {
     for name in AppActivation.notifications {
       // A selector, unlike a block, doesn't hand the (non-Sendable) module to a @Sendable closure.
@@ -53,7 +56,7 @@ public final class WindowsModule: Module {
 
   @objc private func activationChanged(_ notification: Notification) {
     if let active = AppActivation.isActive(after: notification.name) {
-      sendEvent("onActiveChange", ["active": active])
+      send("onActiveChange", ["active": active])
     }
   }
 }

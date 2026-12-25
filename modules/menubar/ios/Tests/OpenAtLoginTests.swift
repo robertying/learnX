@@ -76,12 +76,7 @@ struct OpenAtLoginTests {
     }
   }
 
-  #if targetEnvironment(macCatalyst)
-    @Test func readsTheStateOnTheMac() {
-      // Only reads it: registering would add the test host to the Mac's login items.
-      _ = SystemLoginItem().state
-    }
-  #else
+  #if !targetEnvironment(macCatalyst)
     @Test func isNeverOnOffTheMac() throws {
       // iPhone and iPad have no login items.
       #expect(SystemLoginItem().state == .off)

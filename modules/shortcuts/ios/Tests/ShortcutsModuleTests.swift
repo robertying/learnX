@@ -8,10 +8,6 @@ import Testing
 @Suite(.serialized) struct ShortcutsModuleTests {
   let module = ShortcutsModule(appContext: AppContext())
 
-  @Test func definesItsFunctions() {
-    _ = module.definition()
-  }
-
   @Test func savesTheUpcomingDeadlines() {
     var record = UpcomingDeadlineRecord()
     record.id = "1"

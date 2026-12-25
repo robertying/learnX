@@ -16,12 +16,17 @@ afterEach(() => {
 
 describe('NoticeCard', () => {
   it('sets the title in medium weight, read or not; the dot marks unread', async () => {
-    await render(<NoticeCard data={makeNotice({ hasRead: false })} />);
-    expect(
+    const weight = () =>
       StyleSheet.flatten(screen.getByText('Midterm room change').props.style)
-        .fontWeight,
-    ).toBe('500');
+        .fontWeight;
+    const view = await render(
+      <NoticeCard data={makeNotice({ hasRead: false })} />,
+    );
+    expect(weight()).toBe('500');
     expect(screen.getByTestId('unread-dot')).toBeTruthy();
+    await view.rerender(<NoticeCard data={makeNotice({ hasRead: true })} />);
+    expect(weight()).toBe('500');
+    expect(screen.queryByTestId('unread-dot')).toBeNull();
   });
 
   it('wraps the title only at accessibility text sizes', async () => {
@@ -65,8 +70,14 @@ describe('NoticeCard', () => {
   });
 
   it('leaves out the content line when the notice has no text', async () => {
-    await render(<NoticeCard data={makeNotice({ content: '<p> </p>' })} />);
-    expect(screen.queryByText(/Room/)).toBeNull();
+    const countTexts = () =>
+      screen.container.queryAll(node => node.type === 'Text').length;
+    const view = await render(<NoticeCard data={makeNotice()} />);
+    const withContent = countTexts();
+    await view.rerender(
+      <NoticeCard data={makeNotice({ content: '<p> </p>' })} />,
+    );
+    expect(countTexts()).toBe(withContent - 1);
   });
 
   it('marks attachments, importance and unread notices', async () => {

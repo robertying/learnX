@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import {
   FormButton,
   FormChoiceButton,
@@ -46,16 +52,17 @@ it('draws rows without their optional parts', () => {
   expect(screen.getByText('Ready')).toBeTruthy();
 });
 
-it('fills a row under the pointer, darker while pressed', () => {
+it('fills a row under the pointer, darker while pressed', async () => {
   renderForm(<FormLink title="Open" onPress={() => {}} testID="row" />);
   const row = screen.getByTestId('row');
-  const before = row.className;
-  fireEvent.mouseOver(row);
-  fireEvent.pointerOver(row);
-  fireEvent.pointerDown(row, { button: 0, pointerType: 'mouse' });
-  fireEvent.mouseDown(row);
-  expect(row.className === before || row.getAttribute('style')).toBeTruthy();
-  fireEvent.pointerUp(row, { button: 0, pointerType: 'mouse' });
+  const fill = () => getComputedStyle(row).backgroundColor;
+  const resting = fill();
+  fireEvent.pointerEnter(row, { pointerType: 'mouse' });
+  fireEvent.mouseEnter(row);
+  const hovered = fill();
+  expect(hovered).not.toBe(resting);
+  fireEvent.mouseDown(row, { button: 0, buttons: 1 });
+  await waitFor(() => expect([resting, hovered]).not.toContain(fill()));
 });
 
 it('colors a destructive choice red, and takes a number typed as text', async () => {

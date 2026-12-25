@@ -44,10 +44,12 @@ import Testing
 
   @Test func forwardsCheckForNewContentWhileJSListens() {
     let module = MenuBarModule(appContext: AppContext())
+    var sent: [String] = []
+    module.send = { name, _ in sent.append(name) }
     module.startObserving()
-    // Sent as an event (dropped here, with no JS runtime).
     NotificationCenter.default.post(name: MenuBar.checkForNewContent, object: nil)
     module.stopObserving()
     NotificationCenter.default.post(name: MenuBar.checkForNewContent, object: nil)
+    #expect(sent == ["onCheckForNewContent"])
   }
 }

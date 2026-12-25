@@ -145,16 +145,25 @@ let roundingCases: [(Double, DateComponents)] = [
       try upcomingDeadline(title: "Homework", courseName: "Calculus", deadline: .now + 3600)
     ])
     try await withSaved("LearnXUpcomingDeadlines", deadline) {
-      _ = try await NextDeadlineIntent().perform()
+      let answer = try #require(try await NextDeadlineIntent().perform().value)
+      #expect(answer.contains("Homework"))
+      #expect(answer.contains("Calculus"))
     }
     try await withSaved("LearnXUpcomingDeadlines", nil) {
-      _ = try await NextDeadlineIntent().perform()
+      #expect(
+        try await NextDeadlineIntent().perform().value == NextDeadlineIntent.sentence(for: nil, now: .now))
     }
   }
 
   @Test func answersTheNextClass() async throws {
+    let classes = try JSONEncoder().encode([
+      try upcomingClass("Physics", start: .now + 3600, end: .now + 7200)
+    ])
+    try await withSaved("LearnXUpcomingClasses", classes) {
+      #expect(try #require(try await NextClassIntent().perform().value).contains("Physics"))
+    }
     try await withSaved("LearnXUpcomingClasses", nil) {
-      _ = try await NextClassIntent().perform()
+      #expect(try await NextClassIntent().perform().value == NextClassIntent.sentence(for: [], now: .now))
     }
   }
 

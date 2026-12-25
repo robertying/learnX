@@ -46,10 +46,6 @@ extension SidebarView {
 
 @MainActor
 @Suite struct SidebarViewTests {
-  @Test func definesItsView() {
-    _ = SidebarModule(appContext: AppContext()).definition()
-  }
-
   @Test func takesItsPropsFromJS() throws {
     let appContext = AppContext()
     let definition = SidebarModule(appContext: appContext).definition()
