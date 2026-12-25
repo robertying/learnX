@@ -57,12 +57,21 @@ describe('measureContentHeight', () => {
   });
 
   /** A page whose wrapper is `height` tall by itself, with `content` in it. */
-  const buildPage = (height: number, content: number, scrollBar = 0) => {
+  const buildPage = (
+    height: number,
+    content: number,
+    {
+      scrollBar = 0,
+      wide = scrollBar > 0,
+    }: { scrollBar?: number; wide?: boolean } = {},
+  ) => {
     const style = { minHeight: '999px' };
     const getOuterHeight = () =>
       Math.max(height + scrollBar, parseFloat(style.minHeight) || 0);
     const root = {
       style,
+      clientWidth: 300,
+      scrollWidth: wide ? 760 : 300,
       get offsetHeight() {
         return getOuterHeight();
       },
@@ -98,8 +107,16 @@ describe('measureContentHeight', () => {
   });
 
   it('adds the horizontal scroll bar', () => {
-    const { root, doc } = buildPage(320, 705, 15);
+    const { root, doc } = buildPage(320, 705, { scrollBar: 15 });
     expect(measureContentHeight(doc)).toBe(720);
+    expect(root.scrollHeight).toBe(root.clientHeight);
+  });
+
+  it('leaves room below the content for a scroll bar drawn over it', () => {
+    const { root, doc } = buildPage(320, 320, { wide: true });
+    expect(measureContentHeight(doc)).toBe(332);
+    // The same when measured again.
+    expect(measureContentHeight(doc)).toBe(332);
     expect(root.scrollHeight).toBe(root.clientHeight);
   });
 
