@@ -16,6 +16,7 @@ import {
   foregroundStyle,
   frame,
   hidden,
+  kerning,
   layoutPriority,
   lineLimit,
   minimumScaleFactor,
@@ -263,15 +264,18 @@ function ClassActivity(
   const rooms = classes
     .map(c => c.room || c.building)
     .filter((room, i, all) => !!room && all.indexOf(room) === i);
-  // Two islands side by side, landscape and iPhone Duo leave each side of the
-  // compact island 28 points, too few for a building's name or an hour with
-  // its minutes and seconds.
+  // Two or three islands side by side, landscape and iPhone Duo leave each side
+  // of the compact island 24 to 28 points, too few for a building's name or an
+  // hour with its minutes and seconds. iOS cuts off what's wider and doesn't
+  // tell how many there are, so everything fits the fewest.
   const limited = !!environment.isDynamicIslandLimitedInWidth;
-  const compactWidth = limited ? 28 : 52;
+  const compactWidth = limited ? 24 : 52;
   // The room and the timer beside it are the same size there, one that fits
   // without shrinking. iOS draws a timer that may shrink a third of a point
   // too high, so it's moved down for their digits to line up.
-  const limitedSize = 9;
+  const limitedSize = 8.25;
+  // Characters are closer there, so that they shrink less.
+  const limitedKerning = limited ? [kerning(-0.5)] : [];
   // Before the class, its building over its room, or the rooms of two classes.
   const compactPlaces = limited
     ? classes.every(c => !!c.room && c.room.length <= 6)
@@ -313,15 +317,15 @@ function ClassActivity(
       </VStack>
     ),
     // Where to go before the class, each line cut to the width beside the
-    // camera. Two islands side by side leave no gap between the room and the
-    // timer, so the room keeps one of its own.
+    // camera. Three islands side by side leave no gap between the room and the
+    // camera, so the room keeps one of its own.
     compactLeading: showsPlaces ? (
       <VStack
         alignment="leading"
         spacing={0}
         modifiers={[
           frame({
-            maxWidth: limited ? 25 : compactWidth,
+            maxWidth: limited ? compactWidth - 1.5 : compactWidth,
             alignment: 'leading',
           }),
         ]}
@@ -331,6 +335,7 @@ function ClassActivity(
             key={place}
             modifiers={[
               font({ size: limited ? limitedSize : 11, weight: 'semibold' }),
+              ...limitedKerning,
               lineLimit(1),
               minimumScaleFactor(limited ? 0.65 : 0.8),
             ]}
@@ -367,10 +372,11 @@ function ClassActivity(
               ? { size: before ? limitedSize : 11, weight: 'semibold' }
               : { textStyle: 'subheadline', weight: 'semibold' },
           ),
+          ...limitedKerning,
           foregroundStyle(islandAccent),
           multilineTextAlignment('trailing'),
           lineLimit(1),
-          minimumScaleFactor(limited ? 0.65 : 0.7),
+          minimumScaleFactor(limited ? 0.55 : 0.7),
           frame({ maxWidth: compactWidth }),
           ...(limited && before ? [offset({ y: 1 / 3 })] : []),
         ],
