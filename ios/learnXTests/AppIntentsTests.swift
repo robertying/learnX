@@ -150,8 +150,8 @@ let roundingCases: [(Double, DateComponents)] = [
       #expect(answer.contains("Calculus"))
     }
     try await withSaved("LearnXUpcomingDeadlines", nil) {
-      #expect(
-        try await NextDeadlineIntent().perform().value == NextDeadlineIntent.sentence(for: nil, now: .now))
+      let answer = try await NextDeadlineIntent().perform().value
+      #expect(answer == NextDeadlineIntent.sentence(for: nil, now: .now))
     }
   }
 
@@ -160,10 +160,12 @@ let roundingCases: [(Double, DateComponents)] = [
       try upcomingClass("Physics", start: .now + 3600, end: .now + 7200)
     ])
     try await withSaved("LearnXUpcomingClasses", classes) {
-      #expect(try #require(try await NextClassIntent().perform().value).contains("Physics"))
+      let answer = try #require(try await NextClassIntent().perform().value)
+      #expect(answer.contains("Physics"))
     }
     try await withSaved("LearnXUpcomingClasses", nil) {
-      #expect(try await NextClassIntent().perform().value == NextClassIntent.sentence(for: [], now: .now))
+      let answer = try await NextClassIntent().perform().value
+      #expect(answer == NextClassIntent.sentence(for: [], now: .now))
     }
   }
 
