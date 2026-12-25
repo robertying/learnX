@@ -21,15 +21,18 @@ test('puts the profiles sharing a device in its lane, longest lanes first', () =
       'duo-folded',
       'duo-half-open',
       'duo-open',
+      'iphone-min',
       'fold-folded',
       'fold-unfolded',
+      'android-min',
     ),
   ).toEqual([
     ['duo', '1', 'E2E_DUO', 'duo-folded duo-half-open duo-open'],
+    ['android', '2', 'E2E_AVD', 'fold-folded fold-unfolded android-min'],
     ['ipad', '1', 'E2E_IPAD', 'ipad ipad-landscape'],
-    ['android', '2', 'E2E_AVD', 'fold-folded fold-unfolded'],
     ['iphone', '1', 'E2E_IPHONE', 'iphone'],
     ['ipad-windowed', '1', 'E2E_IPAD_WINDOWED', 'ipad-windowed'],
+    ['iphone-min', '1', 'E2E_IPHONE_MIN', 'iphone-min'],
   ]);
 });
 

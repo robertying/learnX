@@ -25,16 +25,16 @@
 #                   builds for), in Chinese
 #   android-min     every flow on a phone emulator on the oldest Android the
 #                   app supports (minSdkVersion, API 29), in Chinese
-# The -min profiles aren't in the default run: name them. They're local only.
 #
 # The flows run on the Release app (what ships: bundled JS, Hermes, R8).
 # Install it with scripts/e2e/e2e-build.sh first, or set E2E_BUILD=1 to have this
 # script build and install it on each device it uses (one iOS build for every
-# simulator; DERIVED_DATA as in e2e-build.sh). The script
-# boots a device that isn't running and shuts down only the devices it
-# booted. It refuses to boot one that would take the simulators and
-# emulators running on the Mac past E2E_MAX_BOOTED (4), an emulator counting
-# as two simulators: four simulators, or an emulator and two simulators.
+# simulator but iphone-min's, which gets its own; DERIVED_DATA as in
+# e2e-build.sh). The script boots a device that isn't running and shuts down
+# only the devices it booted. It refuses to boot one that would take the
+# simulators and emulators running on the Mac past E2E_MAX_BOOTED (4), an
+# emulator counting as two simulators: four simulators, or an emulator and two
+# simulators.
 #
 # Devices, by simulator name or UDID and by AVD name, each needed only by the
 # profiles that use it (a profile whose device isn't set fails):
@@ -75,7 +75,7 @@ cd "$(dirname "$0")/../.."
 # shellcheck source=scripts/lib/derived-data.sh
 . scripts/lib/derived-data.sh
 
-all_profiles="iphone ipad ipad-landscape ipad-windowed duo-folded duo-half-open duo-open fold-folded fold-unfolded"
+all_profiles="iphone ipad ipad-landscape ipad-windowed duo-folded duo-half-open duo-open iphone-min fold-folded fold-unfolded android-min"
 profiles="${*:-$all_profiles}"
 
 iphone="${E2E_IPHONE:-}"
@@ -104,8 +104,9 @@ failed=""
 passed=""
 # Devices the Release app was installed on in this run (E2E_BUILD=1).
 installed=""
-# The Release app built for the simulators in this run.
-ios_built=false
+# Which simulators this run's last iOS build is for: "min" (iphone-min's, older
+# than the deployment target) or "current" (the others).
+ios_built=""
 # The UDID or serial of the device the current profile runs on.
 device=""
 # In a lane (E2E_PARALLEL=1), the file to create once its device is up, which
@@ -167,21 +168,22 @@ trap cleanup EXIT
 ios_derived="$(derived_real_path "${DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/learnX-e2e}")"
 
 # With E2E_BUILD=1, build the Release app and install it on device $2 (once
-# per run; the iOS build is reused for every simulator).
+# per run). $3 is which simulators the iOS build is for, as in ios_built: the
+# build is reused for those.
 install_app() {
   if [ "$build" != 1 ] || [[ " $installed " == *" $2 "* ]]; then
     return 0
   fi
   log "Installing the Release app on $2"
-  # Every simulator takes the iOS build e2e-build.sh made for the first,
-  # unless another checkout has built over it since (scripts/lib/derived-data.sh).
-  if [ "$1" = ios ] && [ "$ios_built" = true ] &&
+  # The simulators share the iOS build e2e-build.sh made for the first, unless
+  # another checkout has built over it since (scripts/lib/derived-data.sh).
+  if [ "$1" = ios ] && [ "$ios_built" = "$3" ] &&
     with_derived_lock "$ios_derived" install_built "$ios_derived" "$2"; then
     :
   else
     scripts/e2e/e2e-build.sh "$1" "$2" || return 1
     if [ "$1" = ios ]; then
-      ios_built=true
+      ios_built="$3"
     fi
   fi
   installed="$installed $2"
@@ -202,7 +204,7 @@ sim_udid() {
 # $device to its UDID. (Not printed: a command substitution's subshell would
 # lose $booted.)
 use_sim() {
-  local udid
+  local udid target=current
   if [ -z "$1" ]; then
     echo "set $2 to the simulator's name or UDID" >&2
     return 1
@@ -225,7 +227,10 @@ use_sim() {
   fi
   xcrun simctl bootstatus "$udid" -b >/dev/null || return 1
   device_up
-  install_app ios "$udid" || return 1
+  if [ "$2" = E2E_IPHONE_MIN ]; then
+    target=min
+  fi
+  install_app ios "$udid" "$target" || return 1
   if ! xcrun simctl get_app_container "$udid" "$ios_app_id" >/dev/null 2>&1; then
     echo "learnX isn't installed on \"$1\"; install the Release app with scripts/e2e/e2e-build.sh" >&2
     return 1
@@ -388,7 +393,7 @@ run_profile() {
     run_android_suite "$device" "" "$out"
     ;;
   *)
-    echo "unknown profile \"$profile\" (one of: $all_profiles iphone-min android-min)" >&2
+    echo "unknown profile \"$profile\" (one of: $all_profiles)" >&2
     return 2
     ;;
   esac
