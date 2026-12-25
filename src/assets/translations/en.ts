@@ -425,6 +425,8 @@ export default {
   fileTeacher: 'Teacher',
   fileUploadTime: 'Uploaded',
   fileCategory: 'Category',
+  fileCategories: 'Categories',
+  uncategorized: '(Uncategorized)',
   fileDescription: 'Description',
   somethingWentWrong: 'Something Went Wrong',
   tryAgain: 'Try Again',

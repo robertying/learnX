@@ -10,6 +10,8 @@ import ContentCard, {
 
 export interface FileCardProps extends ContentCardProps {
   data: File;
+  /** Leaves out the category's name, in a list of one category's files. */
+  hideCategory?: boolean;
 }
 
 const FileCard: React.FC<FileCardProps> = ({
@@ -26,13 +28,14 @@ const FileCard: React.FC<FileCardProps> = ({
     category,
   },
   hideCourseName,
+  hideCategory,
   highlight,
   ...restProps
 }) => {
   // Re-renders the row at midnight, past the list's row memoization.
   const today = useToday();
   const details = [
-    category?.title,
+    hideCategory ? undefined : category?.title,
     fileType?.toUpperCase(),
     size && formatServerFileSize(size),
   ]

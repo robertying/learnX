@@ -1,6 +1,6 @@
 // .maestro/07-screens.yaml: opens every other screen: the Schedule, the
-// submission page, courseX's course information, every course's courseX and
-// every Settings page.
+// submission page, courseX's course information, a category of a course's
+// files, every course's courseX and every Settings page.
 // Swipe Actions isn't in the Electron app's Settings (cards don't swipe).
 import { expect, test } from './fixtures.ts';
 import { matchExact } from './maestroEnv.ts';
@@ -39,6 +39,15 @@ test('opens every other screen', async ({ window, login }) => {
   await expect(getById(window, 'courseXReload')).toBeVisible();
   await goBack(window);
   await expect(getById(window, 'courseXReload')).toBeHidden();
+
+  // A category of the course's files, whose cards leave out its name.
+  const course = getById(window, 'course-detail');
+  await course.getByRole('tab', { name: matchExact('T_files') }).click();
+  await getShown(course.getByTestId('file-category')).click();
+  const category = getById(window, 'course-file-category');
+  await expect(category.getByTestId('file-card')).toBeVisible();
+  await goBack(window);
+  await expect(category).toBeHidden();
 
   // Every course's courseX, from the Courses list's More menu: about the
   // whole app, so over the whole window (with Close) even beside a course.

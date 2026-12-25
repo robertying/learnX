@@ -28,6 +28,7 @@ import Files from 'screens/Files';
 import FileDetail from 'screens/FileDetail';
 import Courses from 'screens/Courses';
 import CourseDetail from 'screens/CourseDetail';
+import CourseFileCategory from 'screens/CourseFileCategory';
 import Settings from 'screens/Settings';
 import Login from 'screens/Login';
 import Welcome from 'screens/Welcome';
@@ -92,6 +93,7 @@ const itemDetailScreens: {
   [Name in keyof ItemDetailParams]: React.ComponentType<any>;
 } = {
   CourseDetail,
+  CourseFileCategory,
   NoticeDetail,
   AssignmentDetail,
   FileDetail,

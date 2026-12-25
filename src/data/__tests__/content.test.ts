@@ -9,6 +9,7 @@ import {
   assignmentsQuery,
   contentLists,
   filesQuery,
+  getFileCategory,
   markFileSeen,
   markNoticeRead,
   noticesQuery,
@@ -701,6 +702,15 @@ describe('files', () => {
     );
     await refreshCourseFiles(semesterId, courseId);
     expect(queryClient.getQueryData(key)).toEqual(files);
+  });
+
+  it('finds a file category by the cached files in it', async () => {
+    await queryClient.fetchQuery(filesQuery(semesterId));
+    const { category } = mockFiles.find(
+      f => f.category && courseIds.has(f.courseId),
+    )!;
+    expect(getFileCategory(category!.id)).toEqual(category);
+    expect(getFileCategory('gone')).toBeUndefined();
   });
 
   it('asks for the file favorites once for every course of a fetch', async () => {

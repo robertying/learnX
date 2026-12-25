@@ -36,6 +36,7 @@ jest.mock('screens/Assignments', () => () => null);
 jest.mock('screens/CalendarSettings', () => () => null);
 jest.mock('screens/Changelog', () => () => null);
 jest.mock('screens/CourseDetail', () => () => null);
+jest.mock('screens/CourseFileCategory', () => () => null);
 jest.mock('screens/CourseInformationSharing', () => () => null);
 jest.mock('screens/CourseX', () => () => null);
 jest.mock('screens/Courses', () => () => null);
@@ -84,6 +85,7 @@ const settingDetails = [
 ];
 const itemDetails = [
   'CourseDetail',
+  'CourseFileCategory',
   'NoticeDetail',
   'AssignmentDetail',
   'FileDetail',

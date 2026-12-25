@@ -4,14 +4,20 @@ import type {
   NativeStackNavigationProp,
 } from '@react-navigation/native-stack';
 import type { ViewStyle } from 'react-native';
+import { getFileCategoryHeader } from 'helpers/fileCategories';
 import { t } from 'helpers/i18n';
 import HeaderTitle from 'components/HeaderTitle';
 import { brandColor } from 'theme';
 import DeviceInfo from 'constants/DeviceInfo';
-import { getAssignment, getFile, getNotice } from 'data/content';
+import {
+  getAssignment,
+  getFile,
+  getFileCategory,
+  getNotice,
+} from 'data/content';
 import { getCachedCourses } from 'data/queries';
 import { buildHeaderButtons } from './headerButtons';
-import type { ItemDetailParams } from './types';
+import type { FileCategoryParams, ItemDetailParams } from './types';
 import { isApple, isElectron } from 'helpers/platform';
 
 // From iOS 26 the header shows a subtitle itself.
@@ -158,6 +164,15 @@ export const getItemTitle = ({
   if (name === 'CourseDetail') {
     const course = getCachedCourses().find(c => c.id === params.id);
     return [course?.name, course?.teacherName];
+  }
+  if (name === 'CourseFileCategory') {
+    const { categoryId } = params as FileCategoryParams;
+    const course = getCachedCourses().find(c => c.id === params.id);
+    return getFileCategoryHeader(
+      course?.name,
+      categoryId,
+      categoryId ? getFileCategory(categoryId) : undefined,
+    );
   }
   if (name === 'FileDetail') {
     const file = getFile(params.id);

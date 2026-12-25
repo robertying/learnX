@@ -37,6 +37,11 @@ describe('FileCard', () => {
     expect(screen.getByText('Yesterday')).toBeTruthy();
   });
 
+  it('leaves out the category where the list is of one', async () => {
+    await render(<FileCard data={makeFile()} hideCategory />);
+    expect(screen.getByText('PDF · 2.1 MB')).toBeTruthy();
+  });
+
   it('drops a missing category or type from the details', async () => {
     await render(
       <FileCard

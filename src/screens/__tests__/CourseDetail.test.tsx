@@ -142,6 +142,54 @@ it("lists the course's notices, and its assignments and files by tab", async () 
   expect(screen.getByText(of(mockFiles)[0].title)).toBeTruthy();
 });
 
+it('shows the file categories above all the files, and opens one', async () => {
+  const mixed = mockCourses.find(c => {
+    const own = mockFiles.filter(f => f.courseId === c.id);
+    return own.some(f => f.category) && own.some(f => !f.category);
+  })!;
+  jest.mocked(useCourse).mockReturnValue(mixed);
+  const push = jest.fn();
+  await render(
+    <CourseDetail
+      {...buildScreenProps({
+        navigation: { ...navigation, push },
+        route: { params: { id: mixed.id } },
+      })}
+    />,
+  );
+  await selectTab(2);
+  const own = mockFiles.filter(f => f.courseId === mixed.id);
+  const { id: categoryId, title } = own.find(f => f.category)!.category!;
+  expect(screen.getByRole('header', { name: t('all') })).toBeTruthy();
+  expect(screen.getAllByTestId('file-card')).toHaveLength(own.length);
+  const rows = screen.getAllByTestId('file-category');
+  expect(rows.at(-1)).toHaveTextContent(new RegExp(`^\\(Uncategorized\\)`));
+
+  await userEvent.press(screen.getByText(title));
+  expect(push).toHaveBeenLastCalledWith('CourseFileCategory', {
+    id: mixed.id,
+    categoryId,
+  });
+  await userEvent.press(screen.getByText(t('uncategorized')));
+  expect(push).toHaveBeenLastCalledWith('CourseFileCategory', {
+    id: mixed.id,
+    categoryId: undefined,
+  });
+});
+
+it('shows the files alone when none has a category', async () => {
+  const plain = mockCourses.find(c => {
+    const own = mockFiles.filter(f => f.courseId === c.id);
+    return own.length && own.every(f => !f.category);
+  })!;
+  jest.mocked(useCourse).mockReturnValue(plain);
+  await renderScreen();
+  await selectTab(2);
+  expect(screen.getAllByTestId('file-card').length).toBeGreaterThan(0);
+  expect(screen.queryByTestId('file-category')).toBeNull();
+  expect(screen.queryByRole('header')).toBeNull();
+});
+
 it('says so when a tab has nothing yet', async () => {
   jest.mocked(useCourse).mockReturnValue({ ...course, id: 'new-course' });
   await renderScreen();

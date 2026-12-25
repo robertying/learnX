@@ -401,12 +401,15 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
   const useItem = (id: string) =>
     useList().items.find(item => item.id === id) ?? getItem(id);
 
-  /** The item with `id` in any semester's cached list, outside React. */
-  const getItem = (id: string) =>
+  /** The first item that `matches` in any semester's cached list, outside React. */
+  const findItem = (matches: (item: T) => boolean) =>
     queryClient
       .getQueriesData<T[]>({ queryKey: queryKeys.contentAll(name) })
       .flatMap(([, items]) => items ?? [])
-      .find(item => item.id === id);
+      .find(matches);
+
+  /** The item with `id` in any semester's cached list, outside React. */
+  const getItem = (id: string) => findItem(item => item.id === id);
 
   /**
    * The semester whose cached list has the item with `id`: the shown one
@@ -443,6 +446,7 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     useList,
     useItem,
     getItem,
+    findItem,
     findSemester,
     useRefreshCourse,
   };
@@ -650,6 +654,9 @@ export const filesQuery = files.buildQuery;
 export const refreshCourseFiles = files.refreshCourse;
 export const useFile = files.useItem;
 export const getFile = files.getItem;
+/** A file category, which is only cached with the files in it. */
+export const getFileCategory = (id: string) =>
+  files.findItem(file => file.category?.id === id)?.category;
 export const useRefreshCourseFiles = files.useRefreshCourse;
 /** Downloading a file marks it seen on the server; the list shows it now. */
 export const markFileSeen = (id: string) =>
