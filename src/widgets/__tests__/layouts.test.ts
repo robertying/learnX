@@ -1395,7 +1395,7 @@ describe('the class Live Activity', () => {
       expect(modifier(room, 'font')).toEqual(modifier(compactTrailing, 'font'));
     });
 
-    it('keeps text within its 28 points', () => {
+    it('keeps text within the 24 points beside two other islands', () => {
       const widths = [
         renderLimited('before', false),
         renderLimited('during', false),
@@ -1409,8 +1409,8 @@ describe('the class Live Activity', () => {
         .map(
           node => (modifier(node, 'frame') as { maxWidth: number }).maxWidth,
         );
-      // The room leaves a gap before the timer.
-      expect(widths).toEqual([25, 28, 28, 28]);
+      // The room leaves a gap before the camera.
+      expect(widths).toEqual([22.5, 24, 24, 24]);
     });
   });
 });
