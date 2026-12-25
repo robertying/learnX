@@ -135,6 +135,7 @@ final class LiveActivityUITests: SimulatorUITestCase {
     self.found = nil
   }
 
+  /// Then lets go of the field: a simulator that shows the keyboard on screen has it over the tab bar.
   private func setMinutes(_ minutes: String) throws {
     let field = try minutesField()
     // At its end, where the cursor then is.
@@ -142,6 +143,7 @@ final class LiveActivityUITests: SimulatorUITestCase {
     let old = field.value as? String ?? ""
     field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count) + minutes)
     try waitForValue(minutes, of: field)
+    try waitFor(id: "keyboard-done").tap()
   }
 
   private func pullDownLockScreen() {
