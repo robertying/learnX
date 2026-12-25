@@ -15,7 +15,12 @@ import {
   type HomeworkDetail,
 } from '@robertying/thu-learn-lib';
 import dayjs from 'dayjs';
-import { queryClient, queryPersister, saveQuerySoon } from 'data/queryClient';
+import {
+  queryClient,
+  queryPersister,
+  saveQuerySoon,
+  STALE_TIME,
+} from 'data/queryClient';
 import { buildCoursesQuery, getCourseNames } from 'data/queries';
 import { queryKeys } from 'data/queryKeys';
 import { useLoggedIn } from 'data/auth';
@@ -32,6 +37,7 @@ import {
 import { getUserData, useCurrentSemester, useUserData } from 'data/userData';
 import { getLocalChanges } from 'data/pendingActions';
 import { sortAssignments } from 'helpers/assignments';
+import { PartialRefreshError } from 'helpers/errors';
 import { createLimiter } from 'helpers/limiter';
 import { waitUntilAborted } from 'helpers/waitAtMost';
 import { isSameServerTime } from 'helpers/serverTime';
@@ -69,11 +75,23 @@ const fetchCourseIds = async (semesterId: string) =>
     c => c.id,
   );
 
+/** What a list's `fetchCourses` brought back. */
+interface CoursesRun {
+  /** When the fetches started (ms). */
+  startedAt: number;
+  /** The items of the courses that came back, by course id. */
+  fetched: ReadonlyMap<string, object[]>;
+  /** Why the others failed, by course id. */
+  failed: ReadonlyMap<string, unknown>;
+  /** Whether it ended before every course came back or failed. */
+  stopped: boolean;
+}
+
 /**
  * Notices, assignments and files work the same way: one list per semester,
- * fetched course by course (a course that fails keeps its cached items; the
- * list fails only when every course does), and CourseDetail refreshing a single
- * course's items into it.
+ * fetched course by course (a course that fails keeps its cached items, and the
+ * fetch says so with a `PartialRefreshError`), and CourseDetail refreshing a
+ * single course's items into it.
  */
 const createContent = <T extends { id: string; courseId: string }, Run = void>({
   name,
@@ -121,6 +139,8 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
    * lands later doesn't put back older items.
    */
   const refreshedAt = new Map<string, number>();
+  /** When a semester's list was last fetched with some courses failing (ms). */
+  const missedAt = new Map<string, number>();
   /**
    * Counts how often the account's data was forgotten. Items whose fetch
    * started before the last time belong to whoever was logged in then, and
@@ -195,7 +215,8 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     semesterId: string,
     courseIds: readonly string[],
     { signal }: { signal?: AbortSignal } = {},
-  ) => {
+  ): Promise<CoursesRun> => {
+    const startedAt = Date.now();
     const fetched = new Map<string, object[]>();
     const failed = new Map<string, unknown>();
     const startedFor = account;
@@ -221,32 +242,15 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     await waitUntilAborted(Promise.all(runs), signal);
     done = true;
     if (account !== startedFor) {
-      return { fetched: new Map<string, object[]>(), failed, stopped: true };
+      return { startedAt, fetched: new Map(), failed, stopped: true };
     }
     return {
+      startedAt,
       fetched,
       failed,
       stopped: fetched.size + failed.size < courseIds.length,
     };
   };
-
-  const buildQuery = (semesterId: string) =>
-    queryOptions({
-      queryKey: queryKeys.content(name, semesterId),
-      queryFn: async (): Promise<T[]> => {
-        const startedAt = Date.now();
-        const courseIds = await fetchCourseIds(semesterId);
-        const { fetched, failed } = await fetchCourses(semesterId, courseIds);
-        if (fetched.size === 0 && failed.size > 0) {
-          throw failed.values().next().value;
-        }
-        // A course that failed keeps what was cached for it; a course no
-        // longer listed goes.
-        return merge(semesterId, fetched, startedAt, courseId =>
-          failed.has(courseId),
-        );
-      },
-    });
 
   /**
    * The semester's list with `fetched` courses' items in place of the cached
@@ -283,6 +287,67 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
   };
 
   /**
+   * Puts what a `fetchCourses` brought back into the semester list, for the
+   * screens and the background sync alike, and returns the new list, or
+   * undefined when nothing came back. A course that failed, or wasn't asked
+   * for, keeps its cached items; one the semester no longer lists goes. Unless
+   * every course asked for came back, the list keeps its old fetch time, so it
+   * still counts as out of date.
+   */
+  const applyCourses = (
+    semesterId: string,
+    { startedAt, fetched, failed, stopped }: CoursesRun,
+  ) => {
+    const complete = failed.size === 0 && !stopped;
+    if (!complete && fetched.size === 0) {
+      return undefined;
+    }
+    const listed = queryClient
+      .getQueryData(buildCoursesQuery(semesterId).queryKey)
+      ?.map(course => course.id);
+    const items = merge(
+      semesterId,
+      fetched,
+      startedAt,
+      courseId => !listed || listed.includes(courseId),
+    );
+    const queryKey = queryKeys.content(name, semesterId);
+    queryClient.setQueryData<T[]>(queryKey, items, {
+      updatedAt: complete ? Date.now() : getFetchedAt(queryKey),
+    });
+    return items;
+  };
+
+  const buildQuery = (semesterId: string) =>
+    queryOptions({
+      queryKey: queryKeys.content(name, semesterId),
+      queryFn: async ({ queryKey }): Promise<T[]> => {
+        const run = await fetchCourses(
+          semesterId,
+          await fetchCourseIds(semesterId),
+        );
+        const items = applyCourses(semesterId, run);
+        if (run.failed.size > 0) {
+          const [error] = run.failed.values();
+          if (!items) {
+            throw error;
+          }
+          missedAt.set(semesterId, Date.now());
+          // Only a fetch that succeeds is saved by itself.
+          saveQuerySoon(queryKey);
+          throw new PartialRefreshError(error);
+        }
+        // None when the account's data was forgotten meanwhile, and the
+        // query with it.
+        return items ?? [];
+      },
+      // A list missing some courses is out of date, but the next screens to
+      // show it don't each fetch all of it again right away.
+      refetchOnMount: () =>
+        Date.now() - (missedAt.get(semesterId) ?? -Infinity) >= STALE_TIME,
+    });
+
+  /**
    * Replaces one course's items in the semester list and saves it. Every item
    * gets its per-item requests again, as the user asked for it (or it follows
    * a submission), so details changed in place show up too. What a side
@@ -316,23 +381,13 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     await queryPersister.persistQueryByKey(queryKey, queryClient);
   };
 
-  /**
-   * Puts freshly fetched courses into the semester list, keeping the cached
-   * items of the other courses, and saves it. Unless `complete`, the list
-   * keeps its old fetch time, so the app still refetches it when it shows it.
-   * `startedAt` is when the fetches started (ms).
-   */
-  const putCourses = async (
-    semesterId: string,
-    fetched: ReadonlyMap<string, object[]>,
-    { complete, startedAt }: { complete: boolean; startedAt: number },
-  ) => {
-    const { queryKey } = buildQuery(semesterId);
-    const items = merge(semesterId, fetched, startedAt, () => true);
-    queryClient.setQueryData<T[]>(queryKey, items, {
-      updatedAt: complete ? Date.now() : getFetchedAt(queryKey),
-    });
-    await queryPersister.persistQueryByKey(queryKey, queryClient);
+  /** `applyCourses`, and saves the list: resolves once it's on disk. */
+  const putCourses = async (semesterId: string, run: CoursesRun) => {
+    const items = applyCourses(semesterId, run);
+    if (items) {
+      const { queryKey } = buildQuery(semesterId);
+      await queryPersister.persistQueryByKey(queryKey, queryClient);
+    }
     return items;
   };
 
@@ -434,6 +489,7 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     resetOverrides: () => {
       overrides.clear();
       refreshedAt.clear();
+      missedAt.clear();
       account += 1;
     },
     fetchCourses,
@@ -702,7 +758,7 @@ export const resetContentOverrides = () => {
 
 /**
  * Fetching some of a list's courses and saving them into it, as the
- * background sync does; the same fetches the screens' refreshes run.
+ * background sync does; the same steps the screens' refreshes take.
  */
 export const contentLists = {
   notices: {

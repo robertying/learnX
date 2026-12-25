@@ -7,7 +7,7 @@ import type { Assignment, File, Notice } from 'data/types/state';
 import { useShowDetail } from 'hooks/useDetailNavigator';
 import useFilteredData, { type ExtraLists } from 'hooks/useFilteredData';
 import usePendingTarget from 'hooks/usePendingTarget';
-import usePullToRefresh from 'hooks/usePullToRefresh';
+import usePullToRefresh, { type RefreshResult } from 'hooks/usePullToRefresh';
 import { targetRoutes, type ItemTarget } from 'helpers/openTarget';
 
 type ContentType = ItemTarget['type'];
@@ -16,9 +16,7 @@ type ContentType = ItemTarget['type'];
 export interface ContentListQuery {
   isFetching: boolean;
   isPending: boolean;
-  refetch: (options: { cancelRefetch: boolean }) => Promise<{
-    isError: boolean;
-  }>;
+  refetch: (options: { cancelRefetch: boolean }) => Promise<RefreshResult>;
 }
 
 /**

@@ -33,6 +33,7 @@ import {
   watchAssignmentChanges,
 } from 'services/background';
 import { buildCalendarWeekQuery } from 'data/schedule';
+import { PartialRefreshError } from 'helpers/errors';
 import { startOfWeek } from 'helpers/schedule';
 import { formatBeijingDate } from 'helpers/serverTime';
 import * as BackgroundTask from 'expo-background-task';
@@ -193,6 +194,94 @@ it('keeps the lists that fetched when another fails', async () => {
   expect(diff.assignments.added).toEqual([]);
 });
 
+it('keeps a failed course as cached, and tells about the others', async () => {
+  await seed();
+  const key = assignmentsQuery(semesterId).queryKey;
+  const graded = queryClient.getQueryData(key)!.filter(a => a.graded);
+  // The emulated server fails its first course.
+  const failing = mockCourses.find(c => c.semesterId === semesterId)!.id;
+  const other = graded.find(a => a.courseId !== failing)!;
+  // Both were ungraded when the app last looked.
+  queryClient.setQueryData(
+    key,
+    old =>
+      old!.map(a =>
+        a.courseId === failing || a.id === other.id
+          ? { ...a, graded: false }
+          : a,
+      ),
+    { updatedAt: 1_000 },
+  );
+  const cached = queryClient
+    .getQueryData(key)!
+    .filter(a => a.courseId === failing);
+  expect(cached.length).toBeGreaterThan(0);
+  setMockNetworkConfig({ failure: 'oneCourse' });
+
+  const diff = await sync();
+
+  expect(diff.assignments.graded.map(c => c.after.id)).toEqual([other.id]);
+  expect(diff.assignments.added).toEqual([]);
+  expect(
+    queryClient.getQueryData(key)!.filter(a => a.courseId === failing),
+  ).toEqual(cached);
+  expect(queryClient.getQueryState(key)!.dataUpdatedAt).toBe(1_000);
+  const [run] = useSyncLogStore.getState().runs;
+  expect(run.stopped).toBeUndefined();
+  expect(run.courses!.assignments).toEqual({
+    fetched: courseIds.size - 1,
+    total: courseIds.size,
+  });
+});
+
+it('puts a list right after a refresh in the app that missed a course', async () => {
+  await seed();
+  const query = noticesQuery(semesterId);
+  setMockNetworkConfig({ failure: 'oneCourse' });
+  await expect(
+    queryClient.fetchQuery({ ...query, staleTime: 0 }),
+  ).rejects.toThrow(PartialRefreshError);
+  setMockNetworkConfig({ failure: 'none' });
+  const startedAt = Date.now();
+
+  const diff = await sync();
+
+  // The course it missed was cached, so its items aren't new.
+  expect(diff.notices.added).toEqual([]);
+  const state = queryClient.getQueryState(query.queryKey)!;
+  expect(state.status).toBe('success');
+  expect(state.dataUpdatedAt).toBeGreaterThanOrEqual(startedAt);
+});
+
+it('updates the widgets and reminders once for the three lists', async () => {
+  await seed();
+  // `watchSurfaces` refreshes once for the changes of one turn.
+  const turns: string[][] = [];
+  let turn: string[] | undefined;
+  const unsubscribe = queryClient.getQueryCache().subscribe(event => {
+    const list = String(event.query.queryKey[0]);
+    if (
+      event.type !== 'updated' ||
+      event.action.type !== 'success' ||
+      !['assignments', 'notices', 'files'].includes(list)
+    ) {
+      return;
+    }
+    if (!turn) {
+      turns.push((turn = []));
+      setTimeout(() => {
+        turn = undefined;
+      }, 0);
+    }
+    turn.push(list);
+  });
+
+  await syncContent();
+  unsubscribe();
+
+  expect(turns).toEqual([['assignments', 'notices', 'files']]);
+});
+
 it('skips hidden courses and keeps their cached items', async () => {
   await seed();
   const hiddenNotice = inSemester(mockNotices)[0];
@@ -203,8 +292,14 @@ it('skips hidden courses and keeps their cached items', async () => {
   );
   const fetched = jest.spyOn(mockSource, 'getNotificationList');
 
+  const startedAt = Date.now();
+
   const diff = await sync();
 
+  // The hidden course doesn't leave the list out of date.
+  expect(
+    queryClient.getQueryState(noticesQuery(semesterId).queryKey)!.dataUpdatedAt,
+  ).toBeGreaterThanOrEqual(startedAt);
   expect(fetched).not.toHaveBeenCalledWith(hidden);
   expect(fetched).toHaveBeenCalledTimes(courseIds.size - 1);
   expect(diff.notices.added).toEqual([]);
