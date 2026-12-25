@@ -6,6 +6,9 @@ import XCTest
 @MainActor
 final class RestorationUITests: SimulatorUITestCase {
   func testTheOpenItemComesBackAfterTheSystemEndsTheApp() throws {
+    // When an app is ended in front, as each test ends it, iOS 17 forgets the window that opens next: open another.
+    endInBackground()
+    app.launch()
     try open(tab: "tab-assignments")
     let card = app.buttons.matching(identifier: "assignment-card").firstMatch
     try wait(card, "an assignment", 30).tap()
@@ -13,15 +16,21 @@ final class RestorationUITests: SimulatorUITestCase {
     let title = detail.staticTexts.firstMatch.label
     XCTAssertFalse(title.isEmpty)
 
-    // In the background, as the system finds it when it needs the memory.
-    XCUIDevice.shared.press(.home)
-    // Until it's suspended: UIKit saves the scene's restoration activity after the app leaves the foreground, and
-    // ending the app before that loses it.
-    XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 30), "the app wasn't suspended")
-    app.terminate()
+    endInBackground()
     app.launch()
     let restored = try waitFor(id: "assignment-detail", timeout: 30)
     XCTAssertEqual(restored.staticTexts.firstMatch.label, title, "another assignment came back")
+  }
+
+  /// Ends the app in the background, as the system does when it needs the memory.
+  private func endInBackground() {
+    XCUIDevice.shared.press(.home)
+    let left = expectation(
+      for: NSPredicate(format: "state != %d", XCUIApplication.State.runningForeground.rawValue), evaluatedWith: app)
+    wait(for: [left], timeout: 10)
+    // UIKit asks the scene for its restoration activity as it leaves the foreground.
+    sleep(2)
+    app.terminate()
   }
 }
 #endif
