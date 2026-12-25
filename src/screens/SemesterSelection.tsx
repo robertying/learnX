@@ -33,8 +33,8 @@ const SemesterSelection: React.FC<Props> = ({ navigation, route }) => {
 
   const handleRefresh = async () => {
     const results = await Promise.all([
-      semestersResult.refetch(),
-      latestResult.refetch(),
+      semestersResult.refetch({ cancelRefetch: false }),
+      latestResult.refetch({ cancelRefetch: false }),
     ]);
     return { isError: results.some(result => result.isError) };
   };
