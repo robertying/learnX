@@ -2,7 +2,8 @@
 import XCTest
 
 /// `.maestro/07-screens.yaml`: the screens the other tests don't reach (the timetable, an assignment's submission
-/// page, a course's courseX page, every course's courseX, every Settings page and What's New), each checked by its id.
+/// page, a course's courseX page and one of its file categories, every course's courseX, every Settings page and
+/// What's New), each checked by its id.
 @MainActor
 final class ScreensUITests: LearnXUITestCase {
   func testOpensTheSchedule() throws {
@@ -31,6 +32,19 @@ final class ScreensUITests: LearnXUITestCase {
     try waitFor(id: "courseXReload")
     try back()
     waitForAbsence(id: "courseXReload")
+  }
+
+  func testOpensACategoryOfACoursesFiles() throws {
+    try open(tab: "tab-courses")
+    try open(card: "course-card", "MOCK_COURSE", detail: "course-detail")
+    let tabs = try waitFor(id: "course-tabs")
+    let files = tabs.descendants(matching: .any).matching(predicate("T_files", "==", ["label", "title"])).firstMatch
+    try wait(files, "the course's Files tab", 5).click()
+    try waitFor(id: "file-category").click()
+    let category = try waitFor(id: "course-file-category")
+    try wait(category.descendants(matching: .any)["file-card"].firstMatch, "a file in the category", 5)
+    try back()
+    waitForAbsence(id: "course-file-category")
   }
 
   /// Every course's courseX, from the Courses list's More menu: about the whole app, not the open course, so a page

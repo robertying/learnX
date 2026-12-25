@@ -31,12 +31,16 @@ export type FileDetailParams = (
 ) &
   ExtraParams;
 
+/** A course by id, and one of its file categories: missing for the files with none. */
+export type FileCategoryParams = DetailParams & { categoryId?: string };
+
 /** The detail screens of items, which several stacks show. */
 export type ItemDetailParams = {
   NoticeDetail: DetailParams;
   AssignmentDetail: DetailParams;
   FileDetail: FileDetailParams;
   CourseDetail: DetailParams;
+  CourseFileCategory: FileCategoryParams;
 };
 
 type ItemDetails<Name extends keyof ItemDetailParams> = Pick<

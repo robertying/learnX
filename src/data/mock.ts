@@ -921,13 +921,16 @@ const fileTypes: Record<Sample, string> = {
   scopeMp4: 'mp4',
 };
 
+// In the order each course's teacher made them.
+const fileCategories = ['课件', 'Slides', '实验', '作业', '作业答案'] as const;
+
 const makeFile = (
   n: number,
   c: Course,
   sample: Sample,
   fields: Pick<File, 'title' | 'uploadTime'> &
     Partial<Pick<File, 'description' | 'isNew' | 'markedImportant' | 'size'>>,
-  category?: string,
+  category?: (typeof fileCategories)[number],
 ): File => ({
   id: getFileId(n),
   description: '',
@@ -940,7 +943,9 @@ const makeFile = (
     category: {
       id: `${c.id}-${category}`,
       title: category,
-      creationTime: mockSemesterStart.format(),
+      creationTime: mockSemesterStart
+        .add(fileCategories.indexOf(category), 'minute')
+        .format(),
     },
   }),
   ...fields,
@@ -1111,6 +1116,38 @@ export const mockFiles: File[] = [
     title: '历年期末试题',
     uploadTime: formatDateTime(-145, 10, 0),
   }),
+  makeFile(
+    19,
+    digitalSystem,
+    'lecturePdf',
+    {
+      title: '第八讲 状态机设计',
+      uploadTime: formatDateTime(-8, 16, 5),
+      size: '3.4M',
+    },
+    '课件',
+  ),
+  makeFile(
+    20,
+    digitalSystem,
+    'lecturePdf',
+    {
+      title: '第七讲 时序逻辑电路',
+      uploadTime: formatDateTime(-15, 16, 10),
+      size: '2.9M',
+    },
+    '课件',
+  ),
+  makeFile(
+    21,
+    digitalSystem,
+    'solutionPdf',
+    {
+      title: '第4次作业参考答案',
+      uploadTime: formatDateTime(-12, 11, 30),
+    },
+    '作业答案',
+  ),
 ];
 
 // --- The user's own data ------------------------------------------------------

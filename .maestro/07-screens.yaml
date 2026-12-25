@@ -3,9 +3,9 @@ name: Open every other screen
 # Mock content only: the assignment it opens must take online submissions.
 ---
 # The screens the other flows don't reach: the timetable, an assignment's
-# submission sheet, a course's courseX page, every course's courseX (from the
-# Courses list) and every Settings page apart from Changelog and About
-# (16-settings-logout). Each is checked by its id.
+# submission sheet, a course's courseX page and one of its file categories,
+# every course's courseX (from the Courses list) and every Settings page apart
+# from Changelog and About (16-settings-logout). Each is checked by its id.
 - runFlow: subflows/login.yaml
 
 # Today › Schedule
@@ -73,6 +73,46 @@ name: Open every other screen
 - extendedWaitUntil:
     notVisible:
       id: courseXReload
+    timeout: 10000
+
+# A category of the course's files, pushed on the course in every layout
+- tapOn:
+    text: '${T_files}'
+    childOf:
+      id: course-tabs
+- tapOn:
+    id: file-category
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: course-file-category
+    timeout: 10000
+- assertVisible:
+    id: file-card
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+      true: ${SPLIT == 'true'}
+    commands:
+      - tapOn:
+          id: BackButton
+- runFlow:
+    when:
+      platform: iOS
+      true: ${SPLIT != 'true'}
+    commands:
+      - runFlow:
+          file: subflows/back.yaml
+          env:
+            LIST: '${T_filter}'
+- extendedWaitUntil:
+    notVisible:
+      id: course-file-category
     timeout: 10000
 - runFlow:
     file: subflows/back.yaml

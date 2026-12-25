@@ -399,6 +399,8 @@ const zh: typeof en = {
   fileTeacher: '教师',
   fileUploadTime: '上传时间',
   fileCategory: '分类',
+  fileCategories: '分类',
+  uncategorized: '（未分类）',
   fileDescription: '描述',
   somethingWentWrong: '出错了',
   tryAgain: '重试',

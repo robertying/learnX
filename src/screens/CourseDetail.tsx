@@ -4,16 +4,13 @@ import {
   useSafeAreaFrame,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
 import {
   SceneRendererProps,
   TabView,
   NavigationState,
 } from 'react-native-tab-view';
-import { Assignment, Course, File, Notice } from 'data/types/state';
+import { Course } from 'data/types/state';
 import { useCourse } from 'data/queries';
-import { useUserData, type BookmarkType } from 'data/userData';
-import { toggleArchived, toggleFavorite } from 'services/listActions';
 import {
   useAssignments,
   useFiles,
@@ -25,21 +22,18 @@ import {
 import NoticeCard from 'components/NoticeCard';
 import AssignmentCard from 'components/AssignmentCard';
 import FileCard from 'components/FileCard';
-import Empty from 'components/Empty';
+import CourseItemList, { refreshList } from 'components/CourseItemList';
+import FileCategoryRow from 'components/FileCategoryRow';
+import ListHeading from 'components/ListHeading';
 import SafeArea from 'components/SafeArea';
-import FlatList from 'components/FlatList';
-import ListBackground from 'components/ListBackground';
+import { summarizeFileCategories } from 'helpers/fileCategories';
 import { t } from 'helpers/i18n';
 import useDetailNavigator from 'hooks/useDetailNavigator';
 import { SplitViewContext } from 'navigation/SplitView';
 import Styles from 'constants/Styles';
 import NotFound from 'components/NotFound';
 import useHeaderTitle from 'hooks/useHeaderTitle';
-import {
-  CourseDetailParamList,
-  MainStackNavigationProp,
-  MainStackScreenProps,
-} from 'navigation/types';
+import { CourseDetailParamList, MainStackScreenProps } from 'navigation/types';
 import useHeaderButtons from 'hooks/useHeaderButtons';
 import useInert from 'hooks/useInert';
 import useRefreshCommand from 'hooks/useRefreshCommand';
@@ -48,106 +42,7 @@ import SegmentedTabs from 'components/SegmentedTabs';
 import { SafeAreaView } from 'react-native-screens/experimental';
 import { hasGlassHeader } from 'navigation/options';
 import { isApple } from 'helpers/platform';
-import { scrollInsetBehavior } from 'constants/scrollInsetBehavior';
 import { useItemRestoration, useWindowTitle } from 'hooks/useWindow';
-
-type NavigationProp = MainStackNavigationProp<
-  CourseDetailParamList,
-  'CourseDetail'
->;
-
-/** A course's refresh of one list (`useRefreshCourseNotices`, …). */
-interface CourseRefresh {
-  isPending: boolean;
-  mutateAsync: () => Promise<unknown>;
-}
-
-/** Refreshes a course's list for `usePullToRefresh`, which says if it fails. */
-const refreshList = (refresh: CourseRefresh) =>
-  refresh.mutateAsync().then(
-    () => ({ isError: false }),
-    () => ({ isError: true }),
-  );
-
-interface CourseItemListProps<T extends Notice | Assignment | File> {
-  data: T[];
-  card: React.FC<{
-    data: T;
-    fav?: boolean;
-    onToggleFav?: () => void;
-    archived?: boolean;
-    onToggleArchived?: () => void;
-    hideCourseName?: boolean;
-    markArchived?: boolean;
-    onPress?: () => void;
-    last?: boolean;
-  }>;
-  detailScreen: 'NoticeDetail' | 'AssignmentDetail' | 'FileDetail';
-  /** What the list holds, for its empty state and the cards' actions. */
-  type: BookmarkType;
-  /** The course's refresh of this list (`useRefreshCourseNotices`, …). */
-  refresh: CourseRefresh;
-  /** The height of the tabs floating over the top of the list. */
-  topInset: number;
-}
-
-/** One of the course's notices, assignments and files tabs. */
-const CourseItemList = <T extends Notice | Assignment | File>({
-  data,
-  card: Card,
-  detailScreen,
-  type,
-  refresh,
-  topInset,
-}: CourseItemListProps<T>) => {
-  const navigation = useNavigation<NavigationProp>();
-  // Every item of the course, archived ones too, which their cards show as
-  // such (Unarchive in their actions).
-  const archivedIds = useUserData(userData => userData.archived[type]);
-  const archivedSet = new Set(archivedIds);
-
-  // Logs in again when logged out, as the app's other lists do.
-  const pullToRefresh = usePullToRefresh(() => refreshList(refresh));
-
-  return (
-    <View style={Styles.flex1}>
-      {data.length ? null : (
-        <ListBackground>
-          <Empty type={type} />
-        </ListBackground>
-      )}
-      <FlatList
-        data={data}
-        renderItem={({ item, index }) => (
-          <Card
-            data={item}
-            last={index === data.length - 1}
-            fav={!!item.isFavorite}
-            onToggleFav={() => toggleFavorite(type, item.id, !!item.isFavorite)}
-            archived={archivedSet.has(item.id)}
-            onToggleArchived={() =>
-              toggleArchived(type, [item.id], archivedSet.has(item.id))
-            }
-            hideCourseName
-            markArchived
-            onPress={() => navigation.push(detailScreen, { id: item.id })}
-          />
-        )}
-        keyExtractor={item => item.id}
-        refreshing={pullToRefresh.refreshing}
-        onRefresh={pullToRefresh.onRefresh}
-        contentInsetAdjustmentBehavior={scrollInsetBehavior}
-        contentInset={{ top: topInset }}
-        // Starts at the top of its inset. React Native reuses scroll views,
-        // and one that showed a list before keeps the offset it was given
-        // (none: zero), which UIKit then moves by the header's height only,
-        // so a list opened after a tab switch sat under the tabs.
-        contentOffset={{ x: 0, y: -topInset }}
-        scrollIndicatorInsets={{ top: topInset }}
-      />
-    </View>
-  );
-};
 
 const routes = [
   { key: 'notice', title: t('notices') },
@@ -209,6 +104,7 @@ const CourseDetailContent: React.FC<{
     }>;
   }) => (
     <SegmentedTabs
+      testID="course-tabs"
       titles={navigationState.routes.map(r => r.title)}
       selectedIndex={navigationState.index}
       onSelect={i => jumpTo(navigationState.routes[i].key)}
@@ -226,6 +122,31 @@ const CourseDetailContent: React.FC<{
       {renderList(sceneRoute.key)}
     </CoursePage>
   );
+
+  const courseFiles = files.filter(i => i.courseId === course.id);
+  const fileCategories = summarizeFileCategories(courseFiles);
+
+  // The categories, each opening its files, above all the files by time.
+  const renderFileCategories = () =>
+    fileCategories.length ? (
+      <>
+        <ListHeading>{t('fileCategories')}</ListHeading>
+        {fileCategories.map((category, i) => (
+          <FileCategoryRow
+            key={category.id ?? ''}
+            data={category}
+            last={i === fileCategories.length - 1}
+            onPress={() =>
+              navigation.push('CourseFileCategory', {
+                id: course.id,
+                categoryId: category.id,
+              })
+            }
+          />
+        ))}
+        <ListHeading>{t('all')}</ListHeading>
+      </>
+    ) : undefined;
 
   const renderList = (key: string) => {
     switch (key) {
@@ -254,7 +175,8 @@ const CourseDetailContent: React.FC<{
       case 'file':
         return (
           <CourseItemList
-            data={files.filter(i => i.courseId === course.id)}
+            header={renderFileCategories()}
+            data={courseFiles}
             card={FileCard}
             detailScreen="FileDetail"
             type="file"
@@ -328,6 +250,7 @@ const CourseDetailContent: React.FC<{
         >
           <View onLayout={e => setTabsHeight(e.nativeEvent.layout.height)}>
             <SegmentedTabs
+              testID="course-tabs"
               titles={routes.map(r => r.title)}
               selectedIndex={index}
               onSelect={setIndex}

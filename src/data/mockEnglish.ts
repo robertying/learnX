@@ -346,6 +346,9 @@ const files: Record<number, Overlay> = {
   16: { title: 'Verilog Syntax Cheat Sheet' },
   17: { title: 'Final Exam Review Outline' },
   18: { title: 'Past Final Exams' },
+  19: { title: 'Lecture 8: Designing State Machines' },
+  20: { title: 'Lecture 7: Sequential Logic Circuits' },
+  21: { title: 'Homework 4 Solutions' },
 };
 
 const mapById = (table: Record<number, Overlay>, idOf: (n: number) => string) =>

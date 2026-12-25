@@ -25,6 +25,7 @@ jest.mock('data/content', () => {
       { id: 'a', courseName: 'Physics', courseTeacherName: 'Prof. Zhao' },
     ]),
     getFile: find([{ id: 'f', title: 'Slides', courseName: 'Calculus' }]),
+    getFileCategory: find([{ id: 'labs', title: 'Labs' }]),
   };
 });
 jest.mock('data/queries', () => ({
@@ -94,6 +95,13 @@ it('titles item detail screens from the cached item', () => {
   expect(getItemTitle(route('CourseDetail', { id: 'gone' }))).toEqual([
     undefined,
     undefined,
+  ]);
+  expect(
+    getItemTitle(route('CourseFileCategory', { id: 'c', categoryId: 'labs' })),
+  ).toEqual(['Labs', 'Calculus · Files']);
+  expect(getItemTitle(route('CourseFileCategory', { id: 'c' }))).toEqual([
+    '(Uncategorized)',
+    'Calculus · Files',
   ]);
 
   const options = getItemDetailOptions({
