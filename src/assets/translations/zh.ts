@@ -54,6 +54,7 @@ const zh: typeof en = {
   specialThanks: '特别感谢',
   openSourceLibraries: '开源库',
   noAssignmentDescription: '无说明',
+  assignmentDescriptionFailed: '说明加载失败',
   assignmentSyncNoCalendarPermission:
     '作业同步失败：请在系统设置中允许learnX完全访问日历；如已允许，请重启learnX。',
   assignmentSyncNoCalendarPermissionAndroid:

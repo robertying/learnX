@@ -55,6 +55,7 @@ export default {
   specialThanks: 'Special Thanks',
   openSourceLibraries: 'Open Source Libraries',
   noAssignmentDescription: 'No description',
+  assignmentDescriptionFailed: "Couldn't load the description",
   assignmentSyncNoCalendarPermission:
     "Couldn't sync assignments. Give learnX full access to Calendars in System Settings. If it already has access, restart learnX.",
   assignmentSyncNoCalendarPermissionAndroid:

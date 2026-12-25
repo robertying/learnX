@@ -1,4 +1,5 @@
 import {
+  hashKey,
   QueryKey,
   queryOptions,
   useMutation,
@@ -18,7 +19,7 @@ import dayjs from 'dayjs';
 import { queryClient, queryPersister, saveQuerySoon } from 'data/queryClient';
 import { buildCoursesQuery, getCourseNames } from 'data/queries';
 import { queryKeys } from 'data/queryKeys';
-import { useLoggedIn } from 'data/auth';
+import { useLoggedIn, useLoggingIn } from 'data/auth';
 import { dataSource } from 'data/source';
 import {
   Assignment,
@@ -122,6 +123,12 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
    */
   const refreshedAt = new Map<string, number>();
   /**
+   * What an item's own fetch (`putDetail`) last changed, and when it landed
+   * (ms), so a list fetch that started earlier and lands later doesn't put
+   * back the older detail it kept from the cache.
+   */
+  const putDetails = new Map<string, { detail: Partial<T>; at: number }>();
+  /**
    * Counts how often the account's data was forgotten. Items whose fetch
    * started before the last time belong to whoever was logged in then, and
    * must not land in the list of whoever is now.
@@ -149,9 +156,10 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     });
   };
   /**
-   * Lays over a response fetched since `startedAt` (ms) what the user changed
-   * in the app: the session's overrides, then the server actions still
-   * waiting or taken since the fetch started (`data/pendingActions`).
+   * Lays over a response fetched since `startedAt` (ms) the details that came
+   * in on their own since then, and what the user changed in the app: the
+   * session's overrides, then the server actions still waiting or taken since
+   * the fetch started (`data/pendingActions`).
    */
   const withOverrides = (items: T[], startedAt: number) => {
     const pending = getLocalChanges(
@@ -159,12 +167,16 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
       getUserData().pendingActions,
       startedAt,
     );
-    return overrides.size === 0 && pending.size === 0
+    return overrides.size === 0 && pending.size === 0 && putDetails.size === 0
       ? items
       : items.map(item => {
+          const put = putDetails.get(item.id);
+          const detail = put && put.at >= startedAt ? put.detail : undefined;
           const change = overrides.get(item.id);
           const local = pending.get(item.id);
-          return change || local ? { ...item, ...change, ...local } : item;
+          return detail || change || local
+            ? { ...item, ...detail, ...change, ...local }
+            : item;
         });
   };
 
@@ -344,12 +356,14 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
   const updateItem = (
     id: string,
     change: Partial<T>,
-    { keep = true }: { keep?: boolean } = {},
+    {
+      keep = true,
+      semesterId = getUserData().currentSemester,
+    }: { keep?: boolean; semesterId?: string | null } = {},
   ) => {
     if (keep) {
       overrides.set(id, { ...overrides.get(id), ...change });
     }
-    const semesterId = getUserData().currentSemester;
     if (!semesterId) {
       return;
     }
@@ -421,6 +435,25 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     return holding.find(semesterId => semesterId === shown) ?? holding[0];
   };
 
+  /**
+   * Puts an item's detail, fetched on its own, into its cached list, whichever
+   * semester's that is. A detail that is as cached changes nothing, so nothing
+   * is saved or drawn again.
+   */
+  const putDetail = (id: string, detail: Partial<T>) => {
+    const item = getItem(id);
+    const keys = Object.keys(detail) as (keyof T)[];
+    if (
+      !item ||
+      hashKey(keys.map(key => item[key])) ===
+        hashKey(keys.map(key => detail[key]))
+    ) {
+      return;
+    }
+    putDetails.set(id, { detail, at: Date.now() });
+    updateItem(id, detail, { keep: false, semesterId: findSemester(id) });
+  };
+
   /** Refreshes one course's items; `isPending` while it runs. */
   const useRefreshCourse = (courseId: string) => {
     const semesterId = useCurrentSemester();
@@ -434,12 +467,14 @@ const createContent = <T extends { id: string; courseId: string }, Run = void>({
     resetOverrides: () => {
       overrides.clear();
       refreshedAt.clear();
+      putDetails.clear();
       account += 1;
     },
     fetchCourses,
     putCourses,
     refreshCourse,
     updateItem,
+    putDetail,
     useList,
     useItem,
     getItem,
@@ -520,7 +555,9 @@ export const useNotices = () => {
  * What the assignment list says about an assignment; its detail (description,
  * attachments, submission, answer) takes two more requests, so it's only
  * fetched for an assignment that is new, whose list entry changed, or whose
- * detail failed last time.
+ * detail failed last time. Nothing here says that the teacher published the
+ * answer or edited the description: `useAssignmentDetail` finds that out when
+ * the assignment is opened.
  */
 const listFields = [
   'title',
@@ -609,6 +646,47 @@ export const assignmentSemester = assignments.findSemester;
 export const useAssignments = () => {
   const { items, ...result } = assignments.useList();
   return { ...result, assignments: items };
+};
+
+/**
+ * Fetches an assignment's detail again while it's shown, as the list doesn't
+ * say when the answer, the description or an attachment changed, and puts it
+ * into the cached list, which the screen shows meanwhile. A fetch that fails
+ * leaves what is cached.
+ *
+ * Returns what to say in place of a detail that was never fetched (its
+ * request failed when the list first had the assignment): that it's loading
+ * or that it failed. Undefined when there is a detail to show.
+ */
+export const useAssignmentDetail = (
+  assignment: Assignment,
+): 'loading' | 'failed' | undefined => {
+  const { id, url, baseId, detailError } = assignment;
+  const loggedIn = useLoggedIn();
+  const loggingIn = useLoggingIn();
+  const { isFetching } = useQuery({
+    queryKey: queryKeys.assignmentDetail(id),
+    queryFn: async () => {
+      const detail = await dataSource.getHomeworkDetail({
+        id,
+        url,
+        baseId: baseId!,
+      } as Pick<Homework, 'id' | 'url' | 'baseId'>);
+      assignments.putDetail(id, {
+        // Every field, so one the server no longer has goes.
+        ...Object.fromEntries(detailFields.map(key => [key, detail[key]])),
+        detailError: undefined,
+      });
+      return null;
+    },
+    // The list is what's saved.
+    persister: undefined,
+    enabled: loggedIn && !!baseId,
+  });
+  if (!detailError || detailFields.some(field => assignment[field])) {
+    return undefined;
+  }
+  return isFetching || loggingIn ? 'loading' : 'failed';
 };
 
 /**

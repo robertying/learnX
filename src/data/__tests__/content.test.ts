@@ -17,6 +17,8 @@ import {
   refreshCourseNotices,
   resetContentOverrides,
   showFavorite,
+  useAssignment,
+  useAssignmentDetail,
   useAssignments,
   useExcellentHomeworkDetail,
   useFiles,
@@ -37,7 +39,12 @@ import {
   queryPersister,
   saveChangedQueries,
 } from 'data/queryClient';
-import { assignmentFields, Notice, noticeFields } from 'data/types/state';
+import {
+  type Assignment,
+  assignmentFields,
+  Notice,
+  noticeFields,
+} from 'data/types/state';
 import { createElement, type ReactNode } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
@@ -70,6 +77,9 @@ const isNewestFirst = (notices: Notice[]) =>
       dayjs(notices[i - 1].publishTime).unix() >= dayjs(n.publishTime).unix(),
   );
 
+const fetchAgain = <T>(query: { queryKey: readonly unknown[] }) =>
+  queryClient.fetchQuery({ ...(query as any), staleTime: 0 }) as Promise<T>;
+
 beforeEach(() => {
   setMockNetworkConfig({ ...defaultMockNetworkConfig, latency: 'none' });
   clearQueryCache();
@@ -101,7 +111,6 @@ describe('notices', () => {
     const assignments = await queryClient.fetchQuery(
       assignmentsQuery(semesterId),
     );
-    expect(assignments.some(a => 'baseId' in a)).toBe(false);
     for (const item of [...notices, ...assignments]) {
       for (const key of Object.keys(item)) {
         expect([...noticeFields, ...assignmentFields]).toContain(key);
@@ -204,9 +213,6 @@ describe('assignments', () => {
 });
 
 describe('per-item details', () => {
-  const refetch = <T>(query: { queryKey: readonly unknown[] }) =>
-    queryClient.fetchQuery({ ...(query as any), staleTime: 0 }) as Promise<T>;
-
   it('fetches assignment details only for new or changed assignments', async () => {
     const query = assignmentsQuery(semesterId);
     const first = await queryClient.fetchQuery(query);
@@ -228,7 +234,7 @@ describe('per-item details', () => {
       ),
     );
 
-    const second = await refetch<typeof first>(query);
+    const second = await fetchAgain<typeof first>(query);
     // Each course's selector, asked about that course's assignments.
     const calls = list.mock.calls as unknown as [
       string,
@@ -267,7 +273,7 @@ describe('per-item details', () => {
         })),
       );
 
-    const second = await refetch<typeof first>(query);
+    const second = await fetchAgain<typeof first>(query);
     expect(
       second.find(a => a.id === withExcellent.id)!.excellentHomeworkList,
     ).toEqual(withExcellent.excellentHomeworkList);
@@ -306,7 +312,7 @@ describe('per-item details', () => {
     queryClient.setQueryData(query.queryKey, old =>
       old!.map(a => (a.id === target.id ? { ...a, title: 'old title' } : a)),
     );
-    const second = await refetch<typeof first>(query);
+    const second = await fetchAgain<typeof first>(query);
     const kept = second.find(a => a.id === target.id)!;
     expect(kept.title).toBe(target.title);
     expect(kept.description).toBe(target.description);
@@ -316,7 +322,7 @@ describe('per-item details', () => {
 
     // Unchanged in the list, but its detail is asked for again.
     const list = jest.spyOn(mockSource, 'getHomeworkList');
-    const third = await refetch<typeof first>(query);
+    const third = await fetchAgain<typeof first>(query);
     const calls = list.mock.calls as unknown as [
       string,
       HomeworkListOptions?,
@@ -355,14 +361,14 @@ describe('per-item details', () => {
               }
             : n,
         )) as typeof getList);
-    const second = await refetch<typeof first>(query);
+    const second = await fetchAgain<typeof first>(query);
     const kept = second.find(n => n.id === target.id)!;
     expect(kept.attachment).toEqual(target.attachment);
     expect(kept.detailError).toEqual({ reason: FailReason.UNEXPECTED_STATUS });
     failing.mockRestore();
 
     const list = jest.spyOn(mockSource, 'getNotificationList');
-    const third = await refetch<typeof first>(query);
+    const third = await fetchAgain<typeof first>(query);
     const selected = list.mock.calls.flatMap(([courseId, options]) => {
       const select = options?.attachments;
       return mockNotices.filter(
@@ -397,7 +403,7 @@ describe('per-item details', () => {
             }
           : n,
       )) as typeof getList);
-    const second = await refetch<typeof first>(query);
+    const second = await fetchAgain<typeof first>(query);
     expect(second.find(n => n.id === target.id)).not.toHaveProperty(
       'attachment',
     );
@@ -415,7 +421,7 @@ describe('per-item details', () => {
     }
 
     const list = jest.spyOn(mockSource, 'getNotificationList');
-    const second = await refetch<typeof first>(query);
+    const second = await fetchAgain<typeof first>(query);
     const selected = list.mock.calls.flatMap(([courseId, options]) => {
       const select = options?.attachments;
       return mockNotices.filter(
@@ -448,7 +454,7 @@ describe('per-item details', () => {
           ...n,
           publishTime: inUtc(n.publishTime),
         }))) as typeof getNotificationList);
-    await refetch<typeof first>(query);
+    await fetchAgain<typeof first>(query);
     const selected = list.mock.calls.flatMap(([courseId, options]) => {
       const select = options?.attachments;
       return mockNotices.filter(
@@ -957,6 +963,203 @@ describe('list hooks', () => {
       .getMutationCache()
       .getAll()
       .forEach(mutation => mutation.destroy());
+  });
+
+  describe('an open assignment', () => {
+    const { queryKey } = assignmentsQuery(semesterId);
+    const getCached = (id: string) =>
+      queryClient.getQueryData(queryKey)!.find(a => a.id === id)!;
+    const change = (id: string, fields: Partial<Assignment>) =>
+      queryClient.setQueryData(queryKey, old =>
+        old!.map(a => (a.id === id ? { ...a, ...fields } : a)),
+      );
+    /** The list as fetched, and an assignment with no answer yet. */
+    const fetchList = async () => {
+      const list = await queryClient.fetchQuery(assignmentsQuery(semesterId));
+      return list.find(a => a.description && !a.answerContent)!;
+    };
+    /** What the screen does: shows the cached item and fetches its detail. */
+    const openAssignment = (id: string) =>
+      renderHook(
+        () => {
+          const assignment = useAssignment(id)!;
+          return { assignment, missing: useAssignmentDetail(assignment) };
+        },
+        { wrapper },
+      );
+
+    it('shows and saves the answer and the edits its list entry says nothing of', async () => {
+      const target = await fetchList();
+      const detail = jest
+        .spyOn(mockSource, 'getHomeworkDetail')
+        .mockResolvedValue({
+          description: 'edited',
+          answerContent: 'the answer',
+        });
+      // The list alone keeps the old detail.
+      await fetchAgain(assignmentsQuery(semesterId));
+      expect(getCached(target.id).answerContent).toBeUndefined();
+      expect(detail).not.toHaveBeenCalled();
+
+      const updatedAt = queryClient.getQueryState(queryKey)!.dataUpdatedAt;
+      const { result } = await openAssignment(target.id);
+      await waitFor(() =>
+        expect(result.current.assignment).toMatchObject({
+          title: target.title,
+          description: 'edited',
+          answerContent: 'the answer',
+        }),
+      );
+      // What the server no longer has is gone.
+      expect(result.current.assignment.attachment).toBeUndefined();
+      expect(detail).toHaveBeenCalledTimes(1);
+      expect(detail).toHaveBeenCalledWith(
+        expect.objectContaining({ url: target.url, baseId: target.baseId }),
+      );
+      expect(queryClient.getQueryState(queryKey)!.dataUpdatedAt).toBe(
+        updatedAt,
+      );
+
+      await saveChangedQueries();
+      queryClient.clear();
+      await queryPersister.restoreQueries(queryClient);
+      expect(getCached(target.id).answerContent).toBe('the answer');
+      // Only the list is saved, not the detail a second time.
+      expect(
+        queryClient.getQueriesData({ queryKey: ['assignmentDetail'] }),
+      ).toEqual([]);
+    });
+
+    it('leaves the list as it is when the detail has not changed', async () => {
+      const target = await fetchList();
+      const list = queryClient.getQueryData(queryKey);
+      const updates = queryClient.getQueryState(queryKey)!.dataUpdateCount;
+      const detail = jest.spyOn(mockSource, 'getHomeworkDetail');
+      await openAssignment(target.id);
+      await act(async () => {
+        await detail.mock.results[0].value;
+      });
+      expect(queryClient.getQueryData(queryKey)).toBe(list);
+      expect(queryClient.getQueryState(queryKey)!.dataUpdateCount).toBe(
+        updates,
+      );
+    });
+
+    it('keeps showing the cached detail when the fetch fails', async () => {
+      const target = await fetchList();
+      const detail = jest
+        .spyOn(mockSource, 'getHomeworkDetail')
+        .mockRejectedValue({ reason: FailReason.NETWORK_ERROR });
+      const { result } = await openAssignment(target.id);
+      await waitFor(() => expect(detail).toHaveBeenCalled());
+      expect(result.current).toEqual({
+        assignment: target,
+        missing: undefined,
+      });
+    });
+
+    it('is not put back by a list fetch that was already under way', async () => {
+      const target = await fetchList();
+      let land = () => {};
+      const landing = new Promise<void>(resolve => {
+        land = resolve;
+      });
+      const getList = mockSource.getHomeworkList;
+      jest.spyOn(mockSource, 'getHomeworkList').mockImplementation((async (
+        ...args: Parameters<typeof getList>
+      ) => {
+        const list = await getList(...args);
+        await landing;
+        return list;
+      }) as typeof getList);
+      const listFetch = fetchAgain(assignmentsQuery(semesterId));
+
+      jest
+        .spyOn(mockSource, 'getHomeworkDetail')
+        .mockResolvedValue({ answerContent: 'the answer' });
+      const { result } = await openAssignment(target.id);
+      await waitFor(() =>
+        expect(result.current.assignment.answerContent).toBe('the answer'),
+      );
+      await act(async () => {
+        land();
+        await listFetch;
+      });
+      expect(getCached(target.id).answerContent).toBe('the answer');
+    });
+
+    it('says a detail never fetched is loading, then shows it', async () => {
+      const target = await fetchList();
+      change(target.id, {
+        description: undefined,
+        attachment: undefined,
+        submittedContent: undefined,
+        submittedAttachment: undefined,
+        gradeAttachment: undefined,
+        answerAttachment: undefined,
+        detailError: { reason: FailReason.REQUEST_TIMEOUT },
+      });
+      let answer = () => {};
+      const detail = jest
+        .spyOn(mockSource, 'getHomeworkDetail')
+        .mockImplementation(
+          () =>
+            new Promise((resolve, reject) => {
+              answer = () =>
+                detail.mock.calls.length === 1
+                  ? reject({ reason: FailReason.REQUEST_TIMEOUT })
+                  : resolve({});
+            }),
+        );
+      const { result } = await openAssignment(target.id);
+      expect(result.current.missing).toBe('loading');
+      await act(async () => answer());
+      await waitFor(() => expect(result.current.missing).toBe('failed'));
+
+      // Fetched again: the assignment turns out to have no description.
+      await act(async () => {
+        void queryClient.refetchQueries({ queryKey: ['assignmentDetail'] });
+      });
+      await waitFor(() => expect(result.current.missing).toBe('loading'));
+      expect(detail).toHaveBeenCalledTimes(2);
+      await act(async () => answer());
+      await waitFor(() => expect(result.current.missing).toBeUndefined());
+      expect(result.current.assignment.detailError).toBeUndefined();
+    });
+
+    it('updates an assignment of another semester than the one shown', async () => {
+      const target = await fetchList();
+      jest
+        .spyOn(mockSource, 'getHomeworkDetail')
+        .mockResolvedValue({ answerContent: 'the answer' });
+      setCurrentSemester('another');
+      queryClient.setQueryData(assignmentsQuery('another').queryKey, []);
+      await openAssignment(target.id);
+      await waitFor(() =>
+        expect(getCached(target.id).answerContent).toBe('the answer'),
+      );
+    });
+
+    it('waits for the login, and for the id a list cached by an older version lacks', async () => {
+      const target = await fetchList();
+      const detail = jest.spyOn(mockSource, 'getHomeworkDetail');
+      change(target.id, { baseId: undefined });
+      const { result } = await openAssignment(target.id);
+      expect(detail).not.toHaveBeenCalled();
+      expect(result.current.assignment.description).toBe(target.description);
+
+      await act(async () => {
+        useAuthStore.setState({ loggedIn: false });
+      });
+      await act(async () => {
+        change(target.id, { baseId: target.baseId });
+      });
+      expect(detail).not.toHaveBeenCalled();
+      await act(async () => {
+        useAuthStore.setState({ loggedIn: true });
+      });
+      expect(detail).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("fetches an excellent homework's attachments unless listed with them", async () => {

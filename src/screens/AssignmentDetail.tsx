@@ -24,7 +24,11 @@ import {
   formatGrade,
 } from 'helpers/assignments';
 import { Assignment } from 'data/types/state';
-import { useAssignment, useExcellentHomeworkDetail } from 'data/content';
+import {
+  useAssignment,
+  useAssignmentDetail,
+  useExcellentHomeworkDetail,
+} from 'data/content';
 import { useHasSubmissionDraft } from 'data/submissionDrafts';
 import NotFound from 'components/NotFound';
 import useHeaderTitle from 'hooks/useHeaderTitle';
@@ -39,6 +43,7 @@ import {
   FormSection,
   FormText,
   FormTitle,
+  FormView,
 } from 'components/Form';
 import { useItemRestoration, useWindowTitle } from 'hooks/useWindow';
 
@@ -98,6 +103,7 @@ const AssignmentDetailContent: React.FC<{
 }> = ({ assignment, navigation }) => {
   const detailNavigator = useDetailNavigator();
   const hasDraft = useHasSubmissionDraft(assignment.id);
+  const missingDetail = useAssignmentDetail(assignment);
 
   const {
     id,
@@ -256,6 +262,12 @@ const AssignmentDetailContent: React.FC<{
               content={description ?? ''}
               accessibilityLabel={t('description')}
             />
+          ) : missingDetail === 'loading' ? (
+            <FormView loading>
+              <></>
+            </FormView>
+          ) : missingDetail === 'failed' ? (
+            <FormEmpty text={t('assignmentDescriptionFailed')} />
           ) : !attachment ? (
             <FormEmpty text={t('noAssignmentDescription')} />
           ) : null}
