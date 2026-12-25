@@ -179,6 +179,8 @@ export type MockFailure =
   | 'offline'
   /** The server answers with an unexpected status. */
   | 'serverError'
+  /** As `serverError`, but only for the lists of the semester's first course. */
+  | 'oneCourse'
   /**
    * Logins are refused for a device fingerprint the SSO server no longer
    * trusts (it asks for a second factor); other requests go through.
@@ -272,11 +274,19 @@ const createApiError = (reason: FailReason, extra?: unknown): ApiError => ({
   extra,
 });
 
+const getFirstCourseId = () =>
+  getMock().mockCourses.find(
+    course => course.semesterId === getMock().mockCurrentSemester,
+  )?.id;
+
 /**
  * Waits like a round trip, then throws if a failure is switched on, with the
- * errors thu-learn-lib gives.
+ * errors thu-learn-lib gives. `courseId` is the course whose list is asked for.
  */
-const simulateRoundTrip = async ({ isLogin = false } = {}) => {
+const simulateRoundTrip = async ({
+  isLogin = false,
+  courseId,
+}: { isLogin?: boolean; courseId?: string } = {}) => {
   switch (config.failure) {
     case 'offline':
       // No connection fails before the request leaves the device.
@@ -294,6 +304,12 @@ const simulateRoundTrip = async ({ isLogin = false } = {}) => {
       throw createApiError(
         isLogin ? FailReason.ERROR_FETCH_FROM_ID : FailReason.UNEXPECTED_STATUS,
       );
+    case 'oneCourse':
+      await wait(pickLatency());
+      if (courseId && courseId === getFirstCourseId()) {
+        throw createApiError(FailReason.UNEXPECTED_STATUS);
+      }
+      break;
     case 'untrustedDevice':
       await wait(pickLatency());
       if (isLogin) {
@@ -323,8 +339,11 @@ const simulateRoundTrip = async ({ isLogin = false } = {}) => {
   }
 };
 
-const request = async <T>(getResult: () => T): Promise<T> => {
-  await simulateRoundTrip();
+const request = async <T>(
+  getResult: () => T,
+  courseId?: string,
+): Promise<T> => {
+  await simulateRoundTrip({ courseId });
   // A fresh copy for every response, as if parsed off the wire.
   const result = getResult();
   return result === undefined ? result : JSON.parse(JSON.stringify(result));
@@ -541,6 +560,7 @@ export const mockSource: AppSource = {
             options?.attachments,
           ),
         ) as any,
+      courseId,
     ),
   getHomeworkList: ((courseId: string, options?: any) =>
     request(
@@ -552,6 +572,7 @@ export const mockSource: AppSource = {
               options?.details,
             ),
         ) as any,
+      courseId,
     )) as AppSource['getHomeworkList'],
   // The app passes the whole item; the mock tells them apart by id.
   getExcellentHomeworkDetail: homework =>
@@ -584,7 +605,7 @@ export const mockSource: AppSource = {
               ? withFavorite(file as { id: string })
               : omit(file, ['isFavorite']),
       ) as any;
-    }),
+    }, courseId),
   // The account's favorites of every course, of one type when asked.
   getFavorites: options =>
     request(() =>

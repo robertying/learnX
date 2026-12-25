@@ -71,6 +71,8 @@ it('reads how the emulated server fails', () => {
   jest.replaceProperty(Platform, 'OS', 'android');
   applyLaunchOptions({ mockFailure: 'offline' });
   expect(getMockNetworkConfig().failure).toBe('offline');
+  applyLaunchOptions({ mockFailure: 'oneCourse' });
+  expect(getMockNetworkConfig().failure).toBe('oneCourse');
   applyLaunchOptions({ mockFailure: 'quickTimeout' });
   expect(getMockNetworkConfig().failure).toBe('quickTimeout');
 

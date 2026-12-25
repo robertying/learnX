@@ -259,7 +259,6 @@ export const syncContent = async ({
 
     // The three lists share the screens' limiter, which starts assignments
     // first, so deadlines are in if time runs out.
-    const fetchStartedAt = Date.now();
     const runs = await Promise.all(
       SYNC_LISTS.map(list =>
         contentLists[list].fetchCourses(semesterId, courseIds, {
@@ -276,17 +275,10 @@ export const syncContent = async ({
     // Saves the courses of each list that came back into it.
     const after: ContentLists = Object.fromEntries(
       await Promise.all(
-        SYNC_LISTS.map(async (list, i) => {
-          const { fetched } = runs[i];
-          const items =
-            fetched.size > 0
-              ? await contentLists[list].putCourses(semesterId, fetched, {
-                  complete: fetched.size === courseIds.length,
-                  startedAt: fetchStartedAt,
-                })
-              : undefined;
-          return [list, items];
-        }),
+        SYNC_LISTS.map(async (list, i) => [
+          list,
+          await contentLists[list].putCourses(semesterId, runs[i]),
+        ]),
       ),
     );
     const details = {
