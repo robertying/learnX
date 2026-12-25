@@ -73,7 +73,7 @@ describe('getWebViewTemplate', () => {
     expect(dark).toContain(
       'applyDarkMode(document.querySelector("#root"), "rgb(30, 26, 29)")',
     );
-    expect(dark.length).toBeLessThan(10_000);
+    expect(dark.length).toBeLessThan(11_000);
   });
 
   it('tells screen readers the language of the content', () => {

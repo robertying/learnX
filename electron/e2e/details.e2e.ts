@@ -38,3 +38,43 @@ test('opens a notice, an assignment and a file', async ({
   await openTab(window, 'files');
   await openCard(window, 'MOCK_FILE', 'file-detail');
 });
+
+test('sizes a notice to its content, with nothing to scroll inside it', async ({
+  window,
+  login,
+}) => {
+  await login();
+  await openTab(window, 'notices');
+  await openCard(window, 'MOCK_NOTICE', 'notice-detail');
+  const view = getById(window, 'notice-detail').locator('webview').first();
+  const run = (code: string) =>
+    view.evaluate(
+      (element, script) =>
+        (
+          element as HTMLElement & {
+            executeJavaScript(code: string): Promise<unknown>;
+          }
+        )
+          .executeJavaScript(script)
+          .catch(() => null),
+      code,
+    );
+  await expect
+    .poll(() => run('document.querySelector("#root p") !== null'))
+    .toBe(true);
+
+  // Taller than the box the content gives it, as an image can be.
+  await run(
+    `document.querySelector('#root').insertAdjacentHTML('beforeend', '<div style="height: 20px"><div style="height: 600px"></div></div>'); true`,
+  );
+  await expect
+    .poll(() =>
+      run(`(() => {
+        const root = document.querySelector('#root');
+        return root.scrollHeight >= 600 &&
+          root.scrollHeight === root.clientHeight &&
+          document.documentElement.scrollHeight === innerHeight;
+      })()`),
+    )
+    .toBe(true);
+});

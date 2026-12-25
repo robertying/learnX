@@ -15,6 +15,8 @@ import { syncWebViewCookies } from 'services/webViewCookies';
 import { isAndroid, isApple } from 'helpers/platform';
 import useWebViewRecovery from 'hooks/useWebViewRecovery';
 
+const contentHeight = require('helpers/preval/contentHeight.preval.js');
+
 /** Whether a load is the web view's own page: HTML at Web Learning's root. */
 const isOwnPage = (url: string) =>
   url.startsWith('about:') || url.replace(/\/?(#.*)?$/, '') === Urls.learn;
@@ -40,29 +42,19 @@ const openLink = (url: string) => {
 };
 
 /**
- * Posts the content's height to React Native whenever it changes.
+ * Lets the content take its full height, and posts that height to React Native
+ * whenever it changes.
  */
 const injectedScript = `
   var lastHeight = 0;
 
-  // Measure the content itself rather than the viewport: the client/scroll
-  // height of the root element is never smaller than the web view, so it
-  // could not shrink once the content reflows into fewer lines.
-  function measure() {
-    return Math.ceil(
-      Math.max(
-        document.documentElement?.getBoundingClientRect().height ?? 0,
-        document.body?.getBoundingClientRect().height ?? 0,
-        document.body?.scrollHeight ?? 0
-      )
-    );
-  }
+  ${contentHeight}
 
   function postHeight() {
     if (!window.ReactNativeWebView?.postMessage) {
       setTimeout(postHeight, 200);
     } else {
-      var height = measure();
+      var height = measureContentHeight(document);
       if (height !== lastHeight) {
         lastHeight = height;
         window.ReactNativeWebView.postMessage(height.toString());
@@ -85,10 +77,18 @@ const injectedScript = `
     }
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
+  function start() {
+    freeContentHeights(document);
     observe();
     postHeight();
-  });
+  }
+
+  // Android may run this only after the page has loaded.
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
   window.addEventListener("load", postHeight);
   window.addEventListener("resize", postHeight);
 
@@ -199,6 +199,9 @@ const AutoHeightWebView: React.FC<AutoHeightWebViewProps> = ({
       // only scrolls sideways itself, for wide tables and images. Without
       // the bounce, a vertical drag goes to the page.
       bounces={false}
+      // iOS: React Native would pad it by the screen's safe area, which makes
+      // room to scroll vertically.
+      automaticallyAdjustContentInsets={false}
       directionalLockEnabled
       onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
       // The library makes phone numbers links by default (WebKit doesn't).
