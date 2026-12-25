@@ -1012,6 +1012,8 @@ describe('a signal already aborted', () => {
       [...courseIds],
       { signal: AbortSignal.abort() },
     );
+    // The courses' turns come after the run has already returned.
+    await new Promise<void>(resolve => setImmediate(() => resolve()));
     expect(getFileList).not.toHaveBeenCalled();
     expect(fetched.size + failed.size).toBe(0);
     expect(stopped).toBe(true);

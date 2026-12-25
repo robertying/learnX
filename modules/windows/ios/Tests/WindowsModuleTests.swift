@@ -17,8 +17,9 @@ import UIKit
 
   @Test func forwardsTheMacAppsActivationWhileJSListens() {
     let module = WindowsModule(appContext: AppContext())
+    var sent: [Bool?] = []
+    module.send = { name, body in sent.append(name == "onActiveChange" ? body["active"] as? Bool : nil) }
     module.startObserving()
-    // Sent as events (dropped here, with no JS runtime).
     for name in AppActivation.notifications {
       NotificationCenter.default.post(name: name, object: nil)
     }
@@ -27,5 +28,6 @@ import UIKit
     for name in AppActivation.notifications {
       NotificationCenter.default.post(name: name, object: nil)
     }
+    #expect(sent == [true, false])
   }
 }

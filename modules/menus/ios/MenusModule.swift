@@ -27,6 +27,9 @@ public final class MenusModule: Module {
     }
   }
 
+  /// Sends JS an event. Tests replace it, since `sendEvent` needs a JS runtime.
+  lazy var send: (String, [String: Any?]) -> Void = { [weak self] in self?.sendEvent($0, $1) }
+
   func startObserving() {
     // Commands are posted on the main thread, from the menu bar or a key command. A selector, unlike a block,
     // doesn't hand the (non-Sendable) module to a @Sendable closure.
@@ -46,6 +49,6 @@ public final class MenusModule: Module {
     guard let command = notification.userInfo?[AppCommands.commandKey] as? String else {
       return
     }
-    sendEvent("onCommand", ["command": command])
+    send("onCommand", ["command": command])
   }
 }

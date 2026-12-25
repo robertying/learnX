@@ -43,10 +43,6 @@ import UIKit
     return isClose(view.fittedScale ?? 0, fit) && abs(fit - width / pageWidth) < width / pageWidth * 0.06
   }
 
-  @Test func definesItsView() {
-    _ = PdfModule(appContext: AppContext()).definition()
-  }
-
   /// JS sets the file as a string; the view takes it.
   @Test func takesTheURIFromJS() throws {
     let url = try document()

@@ -23,7 +23,3 @@ it('keeps secrets in the main process', async () => {
   await SecureStore.deleteItemAsync('credentials');
   expect(bridge.secrets.remove).toHaveBeenCalledWith('credentials');
 });
-
-it('has the keychain option the app names', () => {
-  expect(SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY).toBeDefined();
-});

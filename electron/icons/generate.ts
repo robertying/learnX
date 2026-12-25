@@ -35,7 +35,7 @@ export const ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256];
 /** Linux's: electron-builder scales it down for the hicolor theme. */
 export const PNG_SIZE = 512;
 /** The README logo's: 4x the 128 points it's shown at. */
-export const LOGO_SIZE = 512;
+const LOGO_SIZE = 512;
 /** How much of the canvas the shape takes in the .ico: all of it. */
 export const ICO_SHAPE_FRACTION = 1;
 /** And in the Linux PNG: between GNOME's squares (104) and circles (112). */

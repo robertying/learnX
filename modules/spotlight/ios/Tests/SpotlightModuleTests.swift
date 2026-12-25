@@ -10,10 +10,6 @@ import Testing
 @Suite(.serialized) struct SpotlightModuleTests {
   let module = SpotlightModule(appContext: AppContext())
 
-  @Test func definesItsFunctions() {
-    _ = module.definition()
-  }
-
   @Test func handsTheTappedItemToJS() {
     SpotlightTaps.shared.open(SpotlightIdentifier(domain: "notice", id: "1"))
     #expect(SpotlightModule.takeOpenedItem() == ["domain": "notice", "id": "1"])

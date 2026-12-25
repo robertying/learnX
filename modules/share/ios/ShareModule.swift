@@ -44,6 +44,12 @@ public final class ShareModule: Module {
     SharedFileInbox(bundle: .main)
   }
 
+  /// Takes the file that waits. Tests replace it, since they have no app group.
+  var take: () -> [String: String]? = ShareModule.takeSharedItem
+
+  /// Sends JS an event. Tests replace it, since `sendEvent` needs a JS runtime.
+  lazy var send: (String, [String: Any?]) -> Void = { [weak self] in self?.sendEvent($0, $1) }
+
   func startObserving() {
     // The subscriber posts on the main thread, from the app delegate. A selector, unlike a block, doesn't hand the
     // (non-Sendable) module to a @Sendable closure.
@@ -60,8 +66,8 @@ public final class ShareModule: Module {
   }
 
   @objc private func linkOpened() {
-    if let item = Self.takeSharedItem() {
-      sendEvent("onShare", item)
+    if let item = take() {
+      send("onShare", item)
     }
   }
 

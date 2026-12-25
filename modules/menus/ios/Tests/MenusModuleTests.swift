@@ -7,18 +7,18 @@ import UIKit
 
 @MainActor
 @Suite(.serialized) struct MenusModuleTests {
-  @Test func definesItsFunctionsAndView() {
-    _ = MenusModule(appContext: AppContext()).definition()
-  }
-
   @Test func forwardsCommandsWhileJSListens() {
     let module = MenusModule(appContext: AppContext())
+    var sent: [String?] = []
+    module.send = { name, body in sent.append(name == "onCommand" ? body["command"] as? String : name) }
+    AppCommands.post("before")
     module.startObserving()
-    // Sent as events (dropped here, with no JS runtime); one without a command is ignored.
     AppCommands.post("refresh")
+    // One without a command is ignored.
     NotificationCenter.default.post(name: AppCommands.notification, object: nil)
     module.stopObserving()
-    module.stopObserving()
+    AppCommands.post("after")
+    #expect(sent == ["refresh"])
   }
 }
 

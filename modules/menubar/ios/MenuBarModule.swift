@@ -59,6 +59,9 @@ public final class MenuBarModule: Module {
     }
   }
 
+  /// Sends JS an event. Tests replace it, since `sendEvent` needs a JS runtime.
+  lazy var send: (String, [String: Any?]) -> Void = { [weak self] in self?.sendEvent($0, $1) }
+
   func startObserving() {
     // A selector, unlike a block, doesn't hand the (non-Sendable) module to a @Sendable closure.
     NotificationCenter.default.addObserver(
@@ -74,6 +77,6 @@ public final class MenuBarModule: Module {
   }
 
   @objc private func checkForNewContent() {
-    sendEvent("onCheckForNewContent")
+    send("onCheckForNewContent", [:])
   }
 }

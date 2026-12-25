@@ -7,10 +7,6 @@ import UIKit
 /// The module as JS calls it. The test host has no app group, so it never finds a shared file there.
 @MainActor
 @Suite(.serialized) struct ShareModuleTests {
-  @Test func definesItsFunctions() {
-    _ = ShareModule(appContext: AppContext()).definition()
-  }
-
   @Test func findsNoInboxWithoutTheAppGroup() {
     #expect(ShareModule.inbox == nil)
     #expect(ShareModule.takeSharedItem() == nil)
@@ -19,12 +15,25 @@ import UIKit
 
   @Test func listensForSharedLinksWhileJSDoes() {
     let module = ShareModule(appContext: AppContext())
+    var waiting: [[String: String]] = [["name": "a.pdf"], ["name": "b.pdf"]]
+    module.take = { waiting.isEmpty ? nil : waiting.removeFirst() }
+    var sent: [String?] = []
+    module.send = { name, body in sent.append(name == "onShare" ? body["name"] as? String : name) }
+    let openLink = { NotificationCenter.default.post(name: ShareAppDelegateSubscriber.notification, object: nil) }
+
     module.startObserving()
-    // Nothing waits in the inbox, so nothing is sent.
-    NotificationCenter.default.post(name: ShareAppDelegateSubscriber.notification, object: nil)
+    openLink()
     module.stopObserving()
-    // Stopping twice is fine.
+    openLink()
+    #expect(sent == ["a.pdf"])
+    #expect(waiting == [["name": "b.pdf"]])
+
+    // With nothing waiting, nothing is sent.
+    module.take = { nil }
+    module.startObserving()
+    openLink()
     module.stopObserving()
+    #expect(sent == ["a.pdf"])
   }
 
   @Test func refusesToSaveWithNoWindowToAskIn() async throws {

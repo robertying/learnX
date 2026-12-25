@@ -189,18 +189,13 @@ describe('patches', () => {
   });
 
   it("leaves this app's JS-only patches out of the fingerprint", () => {
-    const ignored = config.ignorePaths ?? [];
-    expect(ignored).toEqual(
-      expect.arrayContaining([
-        'patches/whatwg-fetch\\@3.6.20.patch',
-        'patches/react-native-tab-view\\@4.3.6.patch',
-      ]),
+    const jsOnly = listJsOnlyPatches();
+    expect(jsOnly.length).toBeGreaterThan(0);
+    expect(config.ignorePaths).toEqual(
+      expect.arrayContaining(
+        jsOnly.map(name => `patches/${config.escapeGlob(name)}`),
+      ),
     );
-    expect(ignored).not.toContain(
-      'patches/react-native-screens\\@4.31.0.patch',
-    );
-    expect(listJsOnlyPatches()).not.toEqual(
-      expect.arrayContaining(['react-native@0.89.1.patch']),
-    );
+    expect(jsOnly.filter(name => name.startsWith('react-native@'))).toEqual([]);
   });
 });

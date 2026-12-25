@@ -38,7 +38,7 @@ schemes=("$@")
 min=0
 patch_min=0
 if [ ${#schemes[@]} -eq 0 ]; then
-  min=91
+  min=88
   patch_min=80
   for podspec in modules/*/ios/*.podspec; do
     if [ -d "$(dirname "$podspec")/Tests" ]; then

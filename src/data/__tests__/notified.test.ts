@@ -1,4 +1,9 @@
-import { addNotifiedKeys, getNotifiedKeys, resetNotified } from 'data/notified';
+import {
+  addNotifiedKeys,
+  getNotifiedKeys,
+  resetNotified,
+  useNotifiedStore,
+} from 'data/notified';
 
 beforeEach(resetNotified);
 
@@ -11,9 +16,12 @@ describe('notified keys', () => {
 
   it('keeps the store as it is when nothing is added', () => {
     addNotifiedKeys(['a']);
-    const before = getNotifiedKeys();
+    const changed = jest.fn();
+    const unsubscribe = useNotifiedStore.subscribe(changed);
     addNotifiedKeys([]);
-    expect(getNotifiedKeys()).toEqual(before);
+    unsubscribe();
+    expect(changed).not.toHaveBeenCalled();
+    expect([...getNotifiedKeys()]).toEqual(['a']);
   });
 
   it('forgets the oldest keys past 3000', () => {

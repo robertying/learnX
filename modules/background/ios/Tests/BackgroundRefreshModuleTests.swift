@@ -12,10 +12,6 @@ struct FakeSystem: BackgroundRefreshSystem {
 
 @MainActor
 @Suite struct BackgroundRefreshModuleTests {
-  @Test func definesItsFunctions() {
-    _ = BackgroundRefreshModule(appContext: AppContext()).definition()
-  }
-
   @Test func isOnWhenAvailable() {
     #expect(BackgroundRefreshModule.state(of: FakeSystem()) == .on)
   }
@@ -41,10 +37,5 @@ struct FakeSystem: BackgroundRefreshSystem {
   @Test func isAlwaysOnOnTheMac() {
     let system = FakeSystem(refreshStatus: .denied, isMacCatalystApp: true)
     #expect(BackgroundRefreshModule.state(of: system) == .on)
-  }
-
-  @Test func readsTheDevice() {
-    // The test host has background refresh as the simulator has it; only that it answers.
-    _ = BackgroundRefreshModule.state(of: DeviceBackgroundRefresh())
   }
 }

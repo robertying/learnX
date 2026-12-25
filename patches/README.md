@@ -94,7 +94,7 @@ iOS: `IRuntimeCompat.h` reads React Native's version from `react/utils/ReactNati
 
 **Drop when:** An `expo-modules-jsi` release includes expo/expo#54301.
 
-**Tested by:** `scripts/__tests__/expoModulesJSIHeader.test.ts`; the iOS and Mac release builds (`bundle exec fastlane ios build`, `bundle exec fastlane mac build`)
+**Tested by:** the iOS and Mac release builds (`bundle exec fastlane ios build`, `bundle exec fastlane mac build`)
 
 ## `expo-task-manager`
 
