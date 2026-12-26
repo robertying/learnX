@@ -84,7 +84,10 @@ type ShownContent = { title: string; subtitle?: string; body: string };
 /** A notification as the notifier uses one. */
 export type ShownNotification = {
   show: () => void;
-  on: (event: 'click' | 'close' | 'failed', listener: () => void) => void;
+  on: (
+    event: 'click' | 'close' | 'failed',
+    listener: (details?: { reason?: string }) => void,
+  ) => void;
   close?: () => void;
 };
 
@@ -112,8 +115,9 @@ export const createNotifier = ({
     { request: NotificationRequest; at: number }
   >();
   /**
-   * Notifications on screen, kept so they aren't garbage-collected before
-   * they're clicked (which would drop the click).
+   * Notifications that can still be clicked, on screen or in Windows'
+   * notification center, kept so they aren't garbage-collected before then
+   * (which would drop the click).
    */
   const shown = new Set<ShownNotification>();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -128,7 +132,13 @@ export const createNotifier = ({
       forget();
       onClick(request);
     });
-    notification.on('close', forget);
+    notification.on('close', details => {
+      // Windows also says `close` when the banner times out, which leaves the
+      // notification in the notification center, still to be clicked.
+      if (details?.reason !== 'timedOut') {
+        forget();
+      }
+    });
     notification.on('failed', forget);
     notification.show();
   };

@@ -1,3 +1,5 @@
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import {
   CHECK_MS,
   STALE_MS,
@@ -189,6 +191,46 @@ describe('createNotifier', () => {
     expect(() => shown[1].listeners.get('close')!()).not.toThrow();
     expect(() => shown[1].listeners.get('failed')!()).not.toThrow();
   });
+
+  // Electron drops the click of a notification that was garbage-collected.
+  it.each([
+    { reason: 'timedOut', kept: true },
+    { reason: 'userCanceled', kept: false },
+  ])(
+    'keeps a notification for its click after closing: $reason, $kept',
+    async ({ reason, kept }) => {
+      setFlagsFromString('--expose-gc');
+      const collectGarbage = runInNewContext('gc') as () => void;
+      type Listener = (details?: { reason?: string }) => void;
+      let posted: WeakRef<{ listeners: Map<string, Listener> }> | undefined;
+      const onClick = jest.fn();
+      const notifier = createNotifier({
+        platform: 'win32',
+        onClick,
+        createNotification: () => {
+          const listeners = new Map<string, Listener>();
+          const notification = {
+            listeners,
+            show: () => {},
+            on: (event: string, listener: Listener) => {
+              listeners.set(event, listener);
+            },
+          };
+          posted = new WeakRef(notification);
+          return notification;
+        },
+      });
+      const request = { identifier: 'n', content, trigger: null };
+      notifier.schedule(request);
+      posted?.deref()?.listeners.get('close')?.({ reason });
+      // A WeakRef keeps what it was asked for until the current job ends.
+      await new Promise(resolve => setImmediate(resolve));
+      collectGarbage();
+
+      posted?.deref()?.listeners.get('click')?.();
+      expect(onClick.mock.calls).toEqual(kept ? [[request]] : []);
+    },
+  );
 
   it('drops every reminder on clear', () => {
     const { notifier, shown } = setUp('darwin');
