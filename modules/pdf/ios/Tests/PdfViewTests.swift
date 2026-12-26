@@ -108,8 +108,8 @@ import UIKit
     scrollView.contentInsetAdjustmentBehavior = .never
     scrollView.contentInset.top = 100
 
-    // The view goes to the first page once the main queue gets to it.
-    try await Task.sleep(for: .milliseconds(200))
+    // The view goes to the first page once the main queue gets to it: after this, it has.
+    await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
     #expect(scrollView.contentOffset.y == -100)
   }
 

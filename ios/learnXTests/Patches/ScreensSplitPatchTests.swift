@@ -126,7 +126,7 @@ import UIKit
     try await withSavedSidebar(false) {
       let split = try await SplitHost(columns: 3, props: ["sidebarAutosaveName": sidebarName])
       split.show()
-      try await Task.sleep(for: .milliseconds(600))
+      try await settled { split.controller.displayMode.rawValue }
 
       split.controller.hide(.primary)
       try await wait { split.controller.displayMode == .oneBesideSecondary }
@@ -238,16 +238,14 @@ import UIKit
     tabs.viewControllers = [plain, split.root]
     split.show(in: tabs)
     try await wait { tabs.contentLayoutGuide.layoutFrame.minY > tabs.view.safeAreaInsets.top }
-    try await Task.sleep(for: .milliseconds(600))
     let bar = plainColumn.navigationBar
-    let barTop = bar.convert(bar.bounds.origin, to: tabs.view).y
+    let barTop = try await settled { bar.convert(bar.bounds.origin, to: tabs.view).y }
 
     tabs.selectedViewController = split.root
     tabs.view.layoutIfNeeded()
     try await wait { !split.controller.isCollapsed }
-    try await Task.sleep(for: .milliseconds(600))
     let column = try #require(split.columnControllers.first).view!
-    let top = column.convert(CGPoint(x: 0, y: column.safeAreaInsets.top), to: tabs.view).y
+    let top = try await settled { column.convert(CGPoint(x: 0, y: column.safeAreaInsets.top), to: tabs.view).y }
     #expect(abs(top - barTop) < 1)
   }
 
@@ -282,6 +280,19 @@ import UIKit
     try await Task.sleep(for: .milliseconds(50))
   }
   try #require(condition(), "timed out", sourceLocation: sourceLocation)
+}
+
+/// What `value` is once UIKit's animations have left it alone for a while.
+@MainActor @discardableResult private func settled<Value: Equatable>(_ value: () -> Value) async throws -> Value {
+  var last = value()
+  var same = 0
+  for _ in 0..<100 where same < 12 {
+    try await Task.sleep(for: .milliseconds(50))
+    let now = value()
+    same = now == last ? same + 1 : 0
+    last = now
+  }
+  return last
 }
 
 /// An `RNSSplitHostComponentView` with its columns mounted, as React Native mounts them. Its classes are only declared

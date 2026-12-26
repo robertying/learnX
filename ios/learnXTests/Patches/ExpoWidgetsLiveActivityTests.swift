@@ -44,11 +44,9 @@ import UserNotifications
   @available(iOS 26.0, *)
   @Test func aStartedActivityEndsTheOneBeforeIt() async throws {
     try await withFactory { factory in
-      let first = try schedule(factory, props: nil, in: 2)
-      try await wait(for: "the first to start") { first.getState() == "active" }
+      let first = try await started { try schedule(factory, props: nil, in: 2) }
       // Scheduled only now, since iOS may start both at once when the first is late.
-      let second = try schedule(factory, props: nil, in: 2)
-      try await wait(for: "the second to start") { second.getState() == "active" }
+      let second = try await started { try schedule(factory, props: nil, in: 2) }
       try await wait(for: "the first to be gone") { try factory.getInstances().map(\.id) == [second.id] }
       #expect(first.getState() == nil)
       #expect(second.getState() == "active")
@@ -60,11 +58,10 @@ import UserNotifications
     try await withFactory { factory in
       let record = LiveActivityScheduleRecord()
       record.startDate = Date(timeIntervalSinceNow: -60)
-      let restored = try factory.schedule(props: nil, url: nil, staleDate: nil, schedule: record)
-      try await wait(for: "it to start") { restored.getState() == "active" }
+      _ = try await started { try factory.schedule(props: nil, url: nil, staleDate: nil, schedule: record) }
 
       // Its own start, not this one's, decides which one stays.
-      let next = try schedule(factory, props: nil, in: 2)
+      let next = try await started { try schedule(factory, props: nil, in: 2) }
       try await wait(for: "only the next one to be left") {
         try next.getState() == "active" && factory.getInstances().map(\.id) == [next.id]
       }
@@ -98,7 +95,7 @@ import UserNotifications
         try Test.cancel("iOS holds no notification requests here")
       }
       #expect(await pendingIdentifiers(of: center).isSuperset(of: ids))
-      _ = try schedule(factory, props: nil, in: 2, clearsNotifications: [prefix])
+      _ = try await started { try schedule(factory, props: nil, in: 2, clearsNotifications: [prefix]) }
       let deadline = ContinuousClock.now + .seconds(30)
       while await pendingIdentifiers(of: center).contains(ids[0]) {
         try #require(ContinuousClock.now < deadline, "Timed out waiting for the reminder to be cancelled")
@@ -144,6 +141,20 @@ import UserNotifications
     return try factory.schedule(props: props, url: nil, staleDate: nil, schedule: schedule)
   }
 
+  /// The activity `schedule` makes, once it has started. On a busy simulator, iOS can draw one that starts before
+  /// it has its content, and ends it at once ("Activity was started but had no payload" in chronod's log), so it's made
+  /// again.
+  private func started(_ schedule: () throws -> LiveActivity) async throws -> LiveActivity {
+    for _ in 1...5 {
+      let activity = try schedule()
+      try await wait(for: "it to start") { activity.getState() != "pending" }
+      if activity.getState() == "active" {
+        return activity
+      }
+    }
+    throw LiveActivityDropped()
+  }
+
   /// iOS can start an activity seconds late.
   private func wait(
     for what: Comment, timeout: Duration = .seconds(30), until condition: () throws -> Bool
@@ -154,4 +165,8 @@ import UserNotifications
       try await Task.sleep(for: .milliseconds(100))
     }
   }
+}
+
+private struct LiveActivityDropped: Error, CustomStringConvertible {
+  let description = "iOS ended every activity as it started"
 }

@@ -54,7 +54,7 @@ import UIKit
     let tabs = try await HostedTabs()
     defer { tabs.close() }
     tabs.view.selectedPage = "files"
-    try await tabs.settle()
+    try await tabs.settle { tabs.controller.selectedTab?.identifier == tabs.tab("files").identifier }
     #expect(tabs.controller.selectedTab?.identifier == tabs.tab("files").identifier)
     #expect(tabs.selections.isEmpty)
   }
@@ -90,11 +90,13 @@ import UIKit
     try await withSavedSidebar(hidden) {
       let tabs = try await HostedTabs(sidebar: true)
       defer { tabs.close() }
+      try await tabs.settle { tabs.controller.sidebar.isHidden == hidden }
       #expect(tabs.controller.sidebar.isHidden == hidden)
 
+      var isKept: Bool { UserDefaults.standard.object(forKey: Self.sidebarKey) as? Bool == !hidden }
       tabs.controller.sidebar.isHidden = !hidden
-      try await tabs.settle()
-      #expect(UserDefaults.standard.object(forKey: Self.sidebarKey) as? Bool == !hidden)
+      try await tabs.settle { isKept }
+      #expect(isKept)
     }
   }
 
@@ -105,7 +107,7 @@ import UIKit
       let tabs = try await HostedTabs(sidebar: true)
       defer { tabs.close() }
       tabs.root.traitOverrides.horizontalSizeClass = .compact
-      try await tabs.settle()
+      try await tabs.settle { tabs.controller.traitCollection.horizontalSizeClass == .compact }
       UserDefaults.standard.set(false, forKey: Self.sidebarKey)
       tabs.controller.sidebar.isHidden = true
       let delegate = try #require(tabs.controller.sidebar.delegate)
@@ -157,7 +159,7 @@ private final class DisappearanceRecorder: UIViewController {
     root.view.addSubview(view)
     window.rootViewController = root
     window.isHidden = false
-    try await settle()
+    try await settle { self.controllerIfMade?.selectedViewController != nil }
   }
 
   func close() {
@@ -165,19 +167,23 @@ private final class DisappearanceRecorder: UIViewController {
     window.rootViewController = nil
   }
 
-  /// SwiftUI updates the tab bar over a few turns of the run loop, and UIKit animates it.
-  func settle() async throws {
+  /// SwiftUI updates the tab bar over a few turns of the run loop, more on a busy machine, and UIKit animates it.
+  func settle(until condition: () -> Bool = { true }) async throws {
     window.layoutIfNeeded()
+    for _ in 0..<100 where !condition() {
+      try await Task.sleep(for: .milliseconds(50))
+    }
     try await Task.sleep(for: .milliseconds(700))
     window.layoutIfNeeded()
   }
 
-  var controller: UITabBarController {
+  private var controllerIfMade: UITabBarController? {
     func find(_ parent: UIViewController) -> UITabBarController? {
       parent as? UITabBarController ?? parent.children.lazy.compactMap(find).first
     }
-    return find(root)!
+    return find(root)
   }
+  var controller: UITabBarController { controllerIfMade! }
 
   @available(iOS 18.0, *)
   func tab(_ key: String) -> UITab {

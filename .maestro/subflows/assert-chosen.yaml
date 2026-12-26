@@ -10,7 +10,7 @@ appId: ${APP_ID}
           visible:
             id: ${ID}
             selected: true
-          timeout: 5000
+          timeout: 15000
 - runFlow:
     when:
       platform: Android
@@ -19,4 +19,4 @@ appId: ${APP_ID}
           visible:
             id: ${ID}
             checked: true
-          timeout: 5000
+          timeout: 15000
