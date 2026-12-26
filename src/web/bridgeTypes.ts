@@ -264,6 +264,11 @@ export interface Bridge {
      * .deb, opens it in the system's installer.
      */
     install: () => void;
+    /**
+     * Whether learnX opened again because Windows blocked the installer of a
+     * Restart. True once: a reloaded page doesn't say it again.
+     */
+    takeBlocked: () => boolean;
   };
   /** Files outside the app's folders, through dialogs and the system. */
   shell: {

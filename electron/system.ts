@@ -25,6 +25,9 @@ const OPEN_TARGETS = ['today', 'schedule'] as const;
 /** The argument Start at login launches with on Windows: start in the tray. */
 export const HIDDEN_ARG = '--hidden';
 
+/** The argument learnX starts again with after Windows blocked an update. */
+export const UPDATE_BLOCKED_ARG = '--learnx-update-blocked';
+
 /** The screen a launch's arguments ask for, if any. */
 export const openTargetOf = (argv: readonly string[]): string | null => {
   const arg = argv.find(a => a.startsWith(OPEN_ARG));
@@ -82,8 +85,13 @@ export const claimSingleInstance = (
   return false;
 };
 
+/** Whether an argument is about the launch it was given to, not later ones. */
+const isOneLaunchArg = (arg: string): boolean =>
+  arg === HIDDEN_ARG || arg === UPDATE_BLOCKED_ARG || arg.startsWith(OPEN_ARG);
+
 /**
- * How learnX starts again (`app.relaunch`): as this run was started, except
+ * How learnX starts again (`app.relaunch`): as this run was started, but with
+ * its window shown and no screen asked for (`isOneLaunchArg`), and except
  * from an AppImage, whose executable is in the image's mount, which goes
  * away as this run ends. That one starts from the AppImage's own file, with
  * this run's arguments, which Electron leaves out when it's given another
@@ -92,24 +100,32 @@ export const claimSingleInstance = (
  * AppImage has that terminal's.
  * @param execPath this run's executable
  * @param argv this run's arguments, the executable first
+ * @param updateBlocked the new run says that Windows blocked an update
  */
 export const getRelaunchOptions = ({
   platform,
   env,
   execPath,
   argv,
+  updateBlocked = false,
 }: {
   platform: string;
   env: Record<string, string | undefined>;
   execPath: string;
   argv: readonly string[];
-}): Electron.RelaunchOptions =>
-  platform === 'linux' &&
-  env.APPIMAGE &&
-  env.APPDIR &&
-  execPath.startsWith(`${env.APPDIR.replace(/\/+$/, '')}/`)
-    ? { execPath: env.APPIMAGE, args: argv.slice(1) }
-    : {};
+  updateBlocked?: boolean;
+}): Electron.RelaunchOptions => {
+  const args = argv.slice(1).filter(arg => !isOneLaunchArg(arg));
+  if (updateBlocked) {
+    args.push(UPDATE_BLOCKED_ARG);
+  }
+  return platform === 'linux' &&
+    env.APPIMAGE &&
+    env.APPDIR &&
+    execPath.startsWith(`${env.APPDIR.replace(/\/+$/, '')}/`)
+    ? { execPath: env.APPIMAGE, args }
+    : { args };
+};
 
 type Labels = typeof DEFAULT_LABELS;
 

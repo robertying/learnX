@@ -46,6 +46,7 @@ import { createSecrets } from './secrets.ts';
 import {
   claimSingleInstance,
   getRelaunchOptions,
+  UPDATE_BLOCKED_ARG,
   setUpSystem,
 } from './system.ts';
 import type { System } from './system.ts';
@@ -673,13 +674,14 @@ const mode: UpdateMode | null = devUpdateUrl
       packageType: readPackageType(),
     });
 /** Quits and starts learnX again, with its arguments. */
-const relaunchApp = () => {
+const relaunchApp = ({ updateBlocked = false } = {}) => {
   app.relaunch(
     getRelaunchOptions({
       platform: process.platform,
       env: process.env,
       execPath: process.execPath,
       argv: process.argv,
+      updateBlocked,
     }),
   );
   app.quit();
@@ -762,7 +764,8 @@ const loadUpdater = async (updaterMode: UpdateMode) => {
         }
       });
     },
-    restart: relaunchApp,
+    // Only on Windows does the system block it (Smart App Control).
+    restart: () => relaunchApp({ updateBlocked: process.platform === 'win32' }),
     feed: {
       url: feedUrl,
       provider: createSignedProvider({
@@ -847,6 +850,12 @@ ipcMain.on('updates:pending', event => {
 ipcMain.on('updates:install', event => {
   assertFromApp(event);
   updater?.install();
+});
+let updateBlocked = process.argv.includes(UPDATE_BLOCKED_ARG);
+ipcMain.on('updates:takeBlocked', event => {
+  assertFromApp(event);
+  event.returnValue = updateBlocked;
+  updateBlocked = false;
 });
 // No application menu in a packaged build: Electron's default one (shown with
 // Alt) is English-only and has Developer Tools, Force Reload and Electron's

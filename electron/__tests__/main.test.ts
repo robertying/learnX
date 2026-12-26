@@ -761,6 +761,77 @@ describe('updates', () => {
   });
 });
 
+describe('an update that Windows blocks on Restart', () => {
+  // Where electron-updater looks for a Linux package's `package-type`.
+  beforeEach(() => {
+    Object.assign(process, { resourcesPath: dataDir });
+  });
+  afterEach(() => {
+    delete (process as { resourcesPath?: string }).resourcesPath;
+  });
+
+  const takeBlocked = () => {
+    const event = eventFrom('window', 'app://learnx/');
+    fake.handlers.get('updates:takeBlocked')!(event);
+    return event.returnValue;
+  };
+
+  it.each([
+    ['win32', true],
+    ['linux', false],
+  ] as const)(
+    'opens learnX again on %s, told so: %s',
+    async (platform, told) => {
+      jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+      try {
+        jest.replaceProperty(process, 'env', {
+          ...process.env,
+          LEARNX_NO_UPDATES: '',
+          LEARNX_UPDATE_URL: 'http://127.0.0.1:1/',
+        });
+        await onPlatform(platform, async () => {
+          await loadMain();
+          const { autoUpdater } =
+            require('electron-updater') as typeof import('electron-updater');
+          jest.spyOn(autoUpdater, 'quitAndInstall').mockImplementation(() => {
+            autoUpdater.emit('error', new Error('spawn UNKNOWN'));
+          });
+          autoUpdater.emit('update-downloaded', {
+            version: '99.0.0',
+            downloadedFile: 'learnX.exe',
+          } as import('electron-updater').UpdateDownloadedEvent);
+          fake.handlers.get('updates:install')!(
+            eventFrom('window', 'app://learnx/'),
+          );
+        });
+        expect(fake.app.relaunch).toHaveBeenCalledWith({
+          args: [
+            ...process.argv.slice(1),
+            ...(told ? ['--learnx-update-blocked'] : []),
+          ],
+        });
+        expect(fake.app.quit).toHaveBeenCalled();
+      } finally {
+        jest.clearAllTimers();
+        jest.useRealTimers();
+      }
+    },
+  );
+
+  it('is said by the next run, once', async () => {
+    await loadMain();
+    expect(takeBlocked()).toBe(false);
+
+    jest.replaceProperty(process, 'argv', [
+      ...process.argv,
+      '--learnx-update-blocked',
+    ]);
+    await loadMain();
+    expect(takeBlocked()).toBe(true);
+    expect(takeBlocked()).toBe(false);
+  });
+});
+
 describe('an E2E run', () => {
   beforeEach(() => {
     jest.replaceProperty(process, 'env', { ...process.env, LEARNX_E2E: '1' });
@@ -997,7 +1068,9 @@ describe('the app’s own language', () => {
     expect(langSwitches()).toEqual([]);
 
     await call('app:relaunch');
-    expect(fake.app.relaunch).toHaveBeenCalledWith({});
+    expect(fake.app.relaunch).toHaveBeenCalledWith({
+      args: process.argv.slice(1),
+    });
     expect(fake.app.quit).toHaveBeenCalled();
 
     await onPlatform('win32', () => loadMain());

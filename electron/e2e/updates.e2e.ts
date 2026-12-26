@@ -217,6 +217,21 @@ test('downloads an update and restarts into it', async ({
   await expect.poll(async () => (await main.record()).installs).toBe(1);
 });
 
+test('says that Windows blocked the update when learnX opens again', async ({
+  relaunch,
+}) => {
+  const { window } = await relaunch({ args: ['--learnx-update-blocked'] });
+  const dialog = window.getByRole('alertdialog');
+  await expect(dialog).toContainText(matchText('T_updateFailed'));
+  await expect(dialog).toContainText(matchText('T_updateBlockedMessage'));
+  await dialog.getByRole('button', { name: matchExact('T_ok') }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await window.reload();
+  await expect(getById(window, 'welcome')).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+});
+
 /** The notifications that say an update is out. */
 const updateNotifications = async (main: {
   shownNotifications: () => Promise<{ title?: string; body?: string }[]>;
