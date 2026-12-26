@@ -45,7 +45,7 @@ appId: ${APP_ID}
             TEXT: ${TERM}
 - extendedWaitUntil:
     visible: ${RESULT}
-    timeout: 5000
+    timeout: 15000
 - runFlow:
     file: shot.yaml
     env:

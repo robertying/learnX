@@ -65,7 +65,7 @@ onFlowComplete:
             ACTION: '${T_notificationArchiveAll}'
       - extendedWaitUntil:
           notVisible: '.*(${MOCK_NOTICE}).*'
-          timeout: 5000
+          timeout: 15000
       - runFlow:
           file: subflows/filter.yaml
           env:

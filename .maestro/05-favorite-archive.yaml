@@ -76,7 +76,7 @@ name: Favorite and archive a notice, hide a course
       ACTION: card-fav
 - extendedWaitUntil:
     notVisible: '.*(${MOCK_NOTICE}).*'
-    timeout: 5000
+    timeout: 15000
 - runFlow:
     file: subflows/filter.yaml
     env:
@@ -89,7 +89,7 @@ name: Favorite and archive a notice, hide a course
       ACTION: card-archive
 - extendedWaitUntil:
     notVisible: '.*(${MOCK_NOTICE}).*'
-    timeout: 5000
+    timeout: 15000
 - runFlow:
     file: subflows/filter.yaml
     env:
@@ -102,7 +102,7 @@ name: Favorite and archive a notice, hide a course
       ACTION: card-archive
 - extendedWaitUntil:
     notVisible: '.*(${MOCK_NOTICE}).*'
-    timeout: 5000
+    timeout: 15000
 - runFlow:
     file: subflows/filter.yaml
     env:

@@ -25,11 +25,8 @@ final class RestorationUITests: SimulatorUITestCase {
   /// Ends the app in the background, as the system does when it needs the memory.
   private func endInBackground() {
     XCUIDevice.shared.press(.home)
-    let left = expectation(
-      for: NSPredicate(format: "state != %d", XCUIApplication.State.runningForeground.rawValue), evaluatedWith: app)
-    wait(for: [left], timeout: 10)
-    // UIKit asks the scene for its restoration activity as it leaves the foreground.
-    sleep(2)
+    // UIKit asks the scene for its restoration activity as it leaves the foreground, before it suspends the app.
+    XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 60), "learnX wasn't suspended")
     app.terminate()
   }
 }

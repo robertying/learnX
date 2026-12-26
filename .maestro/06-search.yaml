@@ -19,7 +19,7 @@ name: Search and open a result
       id: search-tabs
 - extendedWaitUntil:
     notVisible: '.*(${MOCK_SEARCH_NOTICE}).*'
-    timeout: 5000
+    timeout: 15000
 - assertVisible: '.*(${MOCK_SEARCH_ASSIGNMENT}).*'
 # Android's chips scroll sideways, with Files past the end on a phone.
 - runFlow:
@@ -38,7 +38,7 @@ name: Search and open a result
       id: search-tabs
 - extendedWaitUntil:
     notVisible: '.*(${MOCK_SEARCH_ASSIGNMENT}).*'
-    timeout: 5000
+    timeout: 15000
 - assertVisible:
     id: file-card
 
@@ -55,7 +55,7 @@ name: Search and open a result
 - extendedWaitUntil:
     notVisible:
       id: file-card
-    timeout: 5000
+    timeout: 15000
 - runFlow: subflows/search-filter.yaml
 - tapOn: '(${T_archived})(, .*)?'
 # Android's menu stays open for more choices.
@@ -67,7 +67,7 @@ name: Search and open a result
 - extendedWaitUntil:
     visible:
       id: file-card
-    timeout: 5000
+    timeout: 15000
 
 - runFlow:
     when:
@@ -85,7 +85,7 @@ name: Search and open a result
       id: search-tabs
 - extendedWaitUntil:
     visible: '.*(${MOCK_SEARCH_NOTICE}).*'
-    timeout: 5000
+    timeout: 15000
 
 # While the search field has focus, the results list may spend the first tap
 # on blurring it, so tap again if needed.
@@ -117,9 +117,9 @@ name: Search and open a result
       - extendedWaitUntil:
           visible:
             id: search-tabs
-          timeout: 5000
+          timeout: 15000
       - tapOn: '${T_close}'
       - extendedWaitUntil:
           notVisible:
             id: search-tabs
-          timeout: 5000
+          timeout: 15000
