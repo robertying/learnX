@@ -672,6 +672,18 @@ const mode: UpdateMode | null = devUpdateUrl
         fs.existsSync(path.join(process.resourcesPath, 'app-update.yml')),
       packageType: readPackageType(),
     });
+/** Quits and starts learnX again, with its arguments. */
+const relaunchApp = () => {
+  app.relaunch(
+    getRelaunchOptions({
+      platform: process.platform,
+      env: process.env,
+      execPath: process.execPath,
+      argv: process.argv,
+    }),
+  );
+  app.quit();
+};
 /**
  * The updater, once electron-updater has loaded: only for a run that takes
  * updates, after its first module has run (it takes a while to load, and
@@ -750,6 +762,7 @@ const loadUpdater = async (updaterMode: UpdateMode) => {
         }
       });
     },
+    restart: relaunchApp,
     feed: {
       url: feedUrl,
       provider: createSignedProvider({
@@ -818,18 +831,10 @@ ipcMain.handle('language:set', (event, language) => {
   assertFromApp(event);
   return offersLanguage && saveLanguage(languageFile, language);
 });
-// Quits and starts learnX again, with its arguments, for a new language.
+// For a new language.
 ipcMain.on('app:relaunch', event => {
   assertFromApp(event);
-  app.relaunch(
-    getRelaunchOptions({
-      platform: process.platform,
-      env: process.env,
-      execPath: process.execPath,
-      argv: process.argv,
-    }),
-  );
-  app.quit();
+  relaunchApp();
 });
 ipcMain.on('updates:checks', event => {
   assertFromApp(event);

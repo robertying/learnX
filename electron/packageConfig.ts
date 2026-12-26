@@ -153,6 +153,11 @@ export const buildPackageConfig = (
     nsis: {
       oneClick: false,
       perMachine: false,
+      // Without elevate.exe, electron-updater can't run an installer that
+      // Windows blocked again as administrator: that only shows a prompt, and
+      // Smart App Control blocks the installer all the same. A per-user
+      // install never needs an administrator.
+      packElevateHelper: false,
       // Per user only, and what uninstalling removes (installer.nsh).
       include: 'installer.nsh',
       deleteAppDataOnUninstall: true,
