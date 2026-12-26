@@ -119,6 +119,8 @@ const setup = async () => {
 };
 
 beforeEach(() => {
+  jest.mocked(useDetailNavigator).mockReturnValue(undefined);
+  jest.mocked(useDetailRoot).mockReturnValue(undefined);
   mockListeners.clear();
   mockSessions.length = 0;
   mockAssignments.length = 0;
@@ -327,8 +329,6 @@ describe('menu bar commands', () => {
   });
 
   afterEach(async () => {
-    jest.mocked(useDetailNavigator).mockReturnValue(undefined);
-    jest.mocked(useDetailRoot).mockReturnValue(undefined);
     await act(() => useAuthStore.setState(initialAuth));
   });
 

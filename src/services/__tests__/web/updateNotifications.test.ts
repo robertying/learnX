@@ -109,8 +109,9 @@ it('says an update found before logging in once, after the login', async () => {
   ]);
 });
 
-it('says nothing when the main process has nothing pending', async () => {
-  jest.mocked(bridge.updates.onReady).mock.calls[0]?.[0]({ version: '19.4.0' });
+it('says nothing on logging in when the main process has nothing pending', async () => {
+  useAuthStore.setState(initialAuth);
+  useAuthStore.setState({ loggedIn: true });
   await new Promise(resolve => setTimeout(resolve));
   expect(posted()).toEqual([]);
   // The main process checks on its own timer.

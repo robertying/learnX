@@ -24,11 +24,18 @@ afterEach(() => {
 const download = `${roots.cache}downloads/c/Lecture%201.pdf`;
 
 it('maps the app’s files to the preview’s own origin', () => {
-  // Before the main process has said where the folders are (asked once).
-  jest
-    .mocked((globalThis as any).learnx.files.sync)
-    .mockReturnValueOnce({ error: 'no' });
-  expect(getPreviewUrl(download)).toBeNull();
+  // Before the main process has said where the folders are, which is asked
+  // once: a fresh module.
+  jest.isolateModules(() => {
+    const fresh: typeof import('web/FilePreview') = require('web/FilePreview');
+    jest
+      .mocked((globalThis as any).learnx.files.sync)
+      .mockReturnValueOnce({ error: 'no' });
+    expect(fresh.getPreviewUrl(download)).toBeNull();
+    expect(fresh.getPreviewUrl(download)).toBe(
+      'app://files/cache/downloads/c/Lecture%201.pdf',
+    );
+  });
   expect(getPreviewUrl(download)).toBe(
     'app://files/cache/downloads/c/Lecture%201.pdf',
   );

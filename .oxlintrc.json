@@ -132,6 +132,12 @@
       }
     },
     {
+      "files": ["**/*.test.{ts,tsx}", "electron/e2e/**/*.ts"],
+      "rules": {
+        "learnx/no-fixed-waits-in-tests": "error"
+      }
+    },
+    {
       "files": ["src/**/*.{js,ts,tsx}"],
       "rules": {
         "learnx/no-han-outside-translations": "error"

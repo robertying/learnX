@@ -242,6 +242,7 @@ test('installs an update and comes back as the new version', async ({
   // And stays up: a second instance (one that started while the old one
   // still held the single-instance lock) hands over and quits at once.
   const pids = relaunched();
+  // oxlint-disable-next-line learnx/no-fixed-waits-in-tests -- it has to stay up a while
   await new Promise(resolve => setTimeout(resolve, 5000));
   expect(pids.some(isRunning)).toBe(true);
 });

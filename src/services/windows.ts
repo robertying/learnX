@@ -190,6 +190,8 @@ let launchLinkTaken = new WeakSet<object>();
 
 /** For tests: as at launch. */
 export const resetLaunchLinks = () => {
+  shownLinks.clear();
+  reloadLinks = null;
   launchLinkTaken = new WeakSet();
 };
 

@@ -14,6 +14,7 @@ it('renders more list cells in act() when their timer fires between test steps',
   const screen = await render(list(['a']));
   // An update starts the list's 50 ms timer to render more cells.
   await screen.rerender(list(['a', 'b']));
+  // oxlint-disable-next-line learnx/no-fixed-waits-in-tests -- the list's timer has to be a real one that fires outside act()
   await new Promise(resolve => setTimeout(resolve, 100));
   expect(error).not.toHaveBeenCalled();
 });

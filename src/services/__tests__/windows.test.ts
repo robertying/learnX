@@ -25,6 +25,8 @@ jest.mock('modules/menubar', () => ({
 const unregister: (() => void)[] = [];
 const open = (id: string) => unregister.push(registerWindow(id));
 
+beforeEach(() => resetLaunchLinks());
+
 afterEach(() => {
   unregister.splice(0).forEach(remove => remove());
   jest.mocked(Windows!.targetWindowId).mockReturnValue(null);
@@ -163,11 +165,9 @@ describe('takeLaunchLink', () => {
   const none = () => false;
 
   beforeEach(() => {
-    resetLaunchLinks();
     jest.spyOn(Linking, 'getInitialURL').mockResolvedValue(null);
   });
 
-  // The first call reads the saved links for the rest of the runtime.
   it('gives each window what it showed before a reload once, ahead of its own link, and deletes the saved links', async () => {
     kvStorage.setItem(
       RELOAD_LINKS_KEY,

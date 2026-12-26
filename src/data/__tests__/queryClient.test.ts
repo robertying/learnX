@@ -23,6 +23,9 @@ const {
   saveQuerySoon,
 }: typeof import('data/queryClient') = require('data/queryClient');
 
+// A test that requires the module again leaves the listener as that one's.
+const changeAppState = appStateListener;
+
 const key = ['notice', '2026-2027-1'];
 
 /** What the next launch would load for the list. */
@@ -52,20 +55,20 @@ it('saves a list changed in place a moment later', async () => {
 it('saves at once when the app leaves the foreground, and only with changes', async () => {
   queryClient.setQueryData(key, ['read']);
   saveQuerySoon(key);
-  appStateListener('active');
+  changeAppState('active');
   // Time for a save to be written, had one started.
   await jest.advanceTimersByTimeAsync(0);
   expect(await saved()).toBeUndefined();
 
   queryClient.setQueryData(key, ['read']);
   saveQuerySoon(key);
-  appStateListener('background');
+  changeAppState('background');
   await jest.advanceTimersByTimeAsync(0);
   expect(await saved()).toEqual(['read']);
 
   // Nothing waiting: leaving again writes nothing.
   clearQueryCache();
-  appStateListener('background');
+  changeAppState('background');
   expect(await saved()).toBeUndefined();
 });
 

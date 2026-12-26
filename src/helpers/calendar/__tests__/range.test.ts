@@ -7,5 +7,6 @@ it('offers today and the next four weeks', () => {
     start: now.startOf('day'),
     end: now.startOf('day').add(28, 'day'),
   });
-  expect(getDefaultCalendarRange().start.isSame(dayjs(), 'day')).toBe(true);
+  jest.useFakeTimers({ now: now.valueOf() });
+  expect(getDefaultCalendarRange()).toEqual(getDefaultCalendarRange(now));
 });

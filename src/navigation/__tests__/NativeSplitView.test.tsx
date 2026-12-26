@@ -195,7 +195,7 @@ describe('with a sidebar', () => {
   });
 });
 
-it('gives each column the safe area it reports on screen, and splits not yet laid out the same', async () => {
+it('gives each column the safe area it reports on screen, and splits not yet laid out the same, until they know their own', async () => {
   const seenLaidOut = jest.fn<void, [boolean]>();
   const laidOut = () => seenLaidOut.mock.lastCall![0];
   const LaidOut = () => {
@@ -220,10 +220,10 @@ it('gives each column the safe area it reports on screen, and splits not yet lai
 
   await act(() => master.onDidDisappear());
   expect(screen.getByTestId('master-insets')).toHaveTextContent('0');
-});
 
-// Last: a column on screen reports its metrics to every split for good.
-it('knows its layout once its columns have been on screen', async () => {
+  // Each split still knows its own layout only once its own columns have been
+  // on screen. In one test with the above, which must come first: a column on
+  // screen reports its metrics to every split for good.
   await renderSplit();
   // Until then, UIKit may still collapse it.
   expect(context().laidOut).toBe(false);

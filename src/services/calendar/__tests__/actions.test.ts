@@ -53,6 +53,11 @@ jest.mock('services/calendar/electronExport', () => ({
   })),
 }));
 
+beforeEach(() => {
+  jest.mocked(saveClassesToCalendar).mockReset();
+  jest.mocked(saveAssignmentsToReminderOrCalendar).mockReset();
+});
+
 const fail = (code: CalendarErrorCode) => async () => {
   throw new CalendarError(code);
 };

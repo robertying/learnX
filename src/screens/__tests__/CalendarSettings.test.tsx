@@ -77,6 +77,7 @@ const access = (
 
 beforeEach(() => {
   resetSettings();
+  resetCalendarSync();
   access();
   jest.mocked(useCourseScheduleSync).mockReturnValue({ ...courseSync, picker });
   jest.mocked(useAssignmentSync).mockReturnValue({

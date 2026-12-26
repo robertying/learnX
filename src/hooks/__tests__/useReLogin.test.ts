@@ -19,6 +19,7 @@ import {
 import { flushServerActionsWithin } from 'data/serverActions';
 import useReLogin, { resetReLogin } from 'hooks/useReLogin';
 import env from 'test-utils/mocks/env';
+import { resetOtaChecks } from 'services/ota';
 import { toast } from 'components/Toast';
 
 jest.mock('components/Toast', () => ({ toast: jest.fn() }));
@@ -41,6 +42,7 @@ beforeEach(async () => {
   (AppState as { currentState: string }).currentState = 'active';
   useAuthStore.setState(initialAuth);
   resetReLogin();
+  resetOtaChecks();
   await saveCredentials(credentials);
 });
 

@@ -45,6 +45,7 @@ jest.mock('screens/StoreReport', () => {
 });
 
 afterEach(() => {
+  mockSettingsGet.mockReset();
   setMockNetworkConfig(defaultMockNetworkConfig);
 });
 
@@ -144,6 +145,7 @@ describe('live login', () => {
   afterEach(() => {
     (globalThis as unknown as { __DEV__: boolean }).__DEV__ = dev;
     delete (env as { TEST_LOGIN?: boolean }).TEST_LOGIN;
+    mockSettingsGet.mockReset();
     applyLaunchOptions();
   });
 
@@ -360,12 +362,14 @@ describe('mockClock', () => {
   });
 
   it('starts the clock from the moment and keeps it running', () => {
+    const systemClock = jest.spyOn(RealDate, 'now').mockReturnValue(5_000);
     applyLaunchOptions({ mockClock: moment });
 
     const start = RealDate.parse(moment);
-    expect(Date.now() - start).toBeGreaterThanOrEqual(0);
-    expect(Date.now() - start).toBeLessThan(1000);
-    expect(new Date().getTime() - start).toBeLessThan(1000);
+    expect(Date.now()).toBe(start);
+    systemClock.mockReturnValue(5_000 + 1500);
+    expect(Date.now()).toBe(start + 1500);
+    expect(new Date().getTime()).toBe(start + 1500);
     expect(new Date()).toBeInstanceOf(RealDate);
   });
 

@@ -154,6 +154,7 @@ const header = () =>
 
 beforeEach(() => {
   resetSettings();
+  jest.mocked(useDetailRoot).mockReturnValue(undefined);
 });
 
 afterEach(() => {
