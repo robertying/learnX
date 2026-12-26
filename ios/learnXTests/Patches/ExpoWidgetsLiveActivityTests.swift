@@ -82,14 +82,20 @@ import UserNotifications
       defer { center.removePendingNotificationRequests(withIdentifiers: ids) }
       let content = UNMutableNotificationContent()
       content.title = "Test"
-      for id in ids {
-        try await center.add(
-          UNNotificationRequest(
-            identifier: id,
-            content: content,
-            trigger: UNTimeIntervalNotificationTrigger(timeInterval: 60 * 60, repeats: false)
+      do {
+        for id in ids {
+          try await center.add(
+            UNNotificationRequest(
+              identifier: id,
+              content: content,
+              trigger: UNTimeIntervalNotificationTrigger(timeInterval: 60 * 60, repeats: false)
+            )
           )
-        )
+        }
+      } catch let error as NSError where error.domain == UNErrorDomain && error.code == 2003 {
+        // Some simulators, CI's among them, grant the permission and still refuse every request ("Source is not
+        // authorized"), so there is no reminder to cancel.
+        try Test.cancel("iOS holds no notification requests here")
       }
       #expect(await pendingIdentifiers(of: center).isSuperset(of: ids))
       _ = try schedule(factory, props: nil, in: 2, clearsNotifications: [prefix])
