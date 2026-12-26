@@ -83,12 +83,13 @@ import UserNotifications
       let content = UNMutableNotificationContent()
       content.title = "Test"
       for id in ids {
-        try await center.add(
+        try await add(
           UNNotificationRequest(
             identifier: id,
             content: content,
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: 60 * 60, repeats: false)
-          )
+          ),
+          to: center
         )
       }
       #expect(await pendingIdentifiers(of: center).isSuperset(of: ids))
@@ -103,6 +104,20 @@ import UserNotifications
   }
 
   // MARK: - Steps
+
+  /// iOS can refuse a request just after it granted the permission ("Source is not authorized"), as it does on a slow
+  /// machine's new simulator.
+  private func add(_ request: UNNotificationRequest, to center: UNUserNotificationCenter) async throws {
+    let deadline = ContinuousClock.now + .seconds(30)
+    while true {
+      do {
+        return try await center.add(request)
+      } catch {
+        if ContinuousClock.now >= deadline { throw error }
+        try await Task.sleep(for: .milliseconds(100))
+      }
+    }
+  }
 
   private func pendingIdentifiers(of center: UNUserNotificationCenter) async -> Set<String> {
     Set(await center.pendingNotificationRequests().map(\.identifier))
