@@ -149,9 +149,18 @@ device_up() {
 }
 
 release_device() {
+  local waited=0
   case "$booted" in
   ios\ *) xcrun simctl shutdown "${booted#ios }" || true ;;
-  android\ *) adb -s "${booted#android }" emu kill >/dev/null || true ;;
+  android\ *)
+    adb -s "${booted#android }" emu kill >/dev/null || true
+    # It closes a while later, and counts as running until then.
+    while [ "$waited" -lt 60 ] &&
+      grep -q "^${booted#android }[[:space:]]" < <(adb devices 2>/dev/null); do
+      sleep 1
+      waited=$((waited + 1))
+    done
+    ;;
   esac
   booted=""
 }
@@ -468,13 +477,16 @@ if [ "$parallel" = 1 ]; then
   lane_pids=()
   next=0
   running=0
+  # What the running lanes' devices count, also while one changes devices.
+  reserved=0
   while [ "$next" -lt "${#lane_names[@]}" ] || [ "$running" -gt 0 ]; do
     # Start the next lane once its device fits: it's running already, or
     # booting it stays within max_booted. With no lane running, start it
     # anyway, to fail with check_room's message if it doesn't fit.
     if [ "$next" -lt "${#lane_names[@]}" ] && {
       [ "$running" = 0 ] || device_running "${lane_devices[$next]}" ||
-        [ $(($(booted_count) + lane_costs[next])) -le "$max_booted" ]
+        { [ $((reserved + lane_costs[next])) -le "$max_booted" ] &&
+          [ $(($(booted_count) + lane_costs[next])) -le "$max_booted" ]; }
     }; then
       name="${lane_names[$next]}"
       log "Lane $name: ${lane_profiles[$next]}"
@@ -483,6 +495,7 @@ if [ "$parallel" = 1 ]; then
       start_lane "$name" "$up" ${lane_profiles[$next]}
       lane_pids[next]=$!
       running=$((running + 1))
+      reserved=$((reserved + lane_costs[next]))
       # Count its device before deciding on the next lane.
       while [ ! -f "$up" ] && kill -0 "${lane_pids[$next]}" 2>/dev/null; do
         sleep 2
@@ -497,6 +510,7 @@ if [ "$parallel" = 1 ]; then
         wait "${lane_pids[$i]}" || true
         unset 'lane_pids[i]'
         running=$((running - 1))
+        reserved=$((reserved - lane_costs[i]))
       fi
     done
   done

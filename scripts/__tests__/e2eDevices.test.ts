@@ -2,7 +2,8 @@
 // one per device, side by side within E2E_MAX_BOOTED. It runs in a copy of its
 // scripts where `xcrun simctl`, `adb` and the emulator are stand-ins keeping
 // which devices are booted in a folder, and scripts/e2e/e2e.sh one that logs
-// its device and takes a moment, as a run of the flows does.
+// its device and takes a moment, as a run of the flows does. An emulator
+// takes a while to show up and to close, as a real one does.
 import { execFileSync } from 'node:child_process';
 import {
   chmodSync,
@@ -78,13 +79,13 @@ esac`,
 fi
 case "$*" in
 *'emu avd name'*) cat "${booted}/emulator-5554" ;;
-*'emu kill'*) rm -f "${booted}/emulator-5554" ;;
+*'emu kill'*) (sleep 10; rm -f "${booted}/emulator-5554") >/dev/null 2>&1 & ;;
 *'pm path'*) echo package:/data/app/base.apk ;;
 esac`,
   );
   script(
     join(dir, 'sdk/emulator/emulator'),
-    `echo "$2" > "${booted}/emulator-5554"; ${count}`,
+    `sleep 10; echo "$2" > "${booted}/emulator-5554"; ${count}`,
   );
   script(join(dir, 'scripts/e2e/android-locale.sh'), 'exit 0');
   // A build: installed on the device it's for, and left in DerivedData as
@@ -246,6 +247,15 @@ test('fails the lane whose run failed and still runs the others', () => {
   expect(status).toBe(1);
   expect(output).toMatch(/Passed: iphone$/m);
   expect(output).toMatch(/Failed: ipad ipad-landscape /);
+});
+
+test('starts the second emulator once the first has closed, in the room it had', () => {
+  const { status, output } = run(['fold-folded', 'android-min', 'iphone'], {
+    E2E_MAX_BOOTED: '2',
+  });
+  expect(output).toMatch(/Passed: fold-folded android-min iphone$/m);
+  expect(status).toBe(0);
+  expect(lines('counts.log')).toEqual(['2', '2', '1']);
 });
 
 test('runs the oldest iOS and Android too when no profile is named', () => {
