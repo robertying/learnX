@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
-import type { Logger } from 'electron-updater';
+import path from 'node:path';
+import type { AppUpdater, Logger } from 'electron-updater';
 import {
   CHECK_INTERVAL,
   FIRST_CHECK_DELAY,
@@ -225,6 +226,70 @@ it('restarts into the installer only when an update is waiting', () => {
   autoUpdater.emit('update-downloaded', { version: '19.0.1' });
   updater.install();
   expect(autoUpdater.quitAndInstall).toHaveBeenCalledWith(true, true);
+});
+
+it('opens again when the installer can’t start on Restart, once', () => {
+  const autoUpdater = fakeAutoUpdater();
+  const restart = jest.fn();
+  const updater = createUpdater({
+    autoUpdater,
+    feed,
+    onReady: jest.fn(),
+    restart,
+  });
+  autoUpdater.emit('update-downloaded', { version: '19.0.1' });
+  // A failure while no one asked for a restart.
+  autoUpdater.emit('error', new Error('offline'));
+  expect(restart).not.toHaveBeenCalled();
+  updater.install();
+  autoUpdater.emit('error', new Error('spawn UNKNOWN'));
+  autoUpdater.emit('error', new Error('spawn UNKNOWN'));
+  expect(restart).toHaveBeenCalledTimes(1);
+});
+
+// What packageConfig.ts counts on by leaving elevate.exe out.
+describe('electron-updater, when Windows blocks the installer', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(process, 'resourcesPath');
+    jest.dontMock('child_process');
+  });
+
+  it.each(['UNKNOWN', 'EACCES'])(
+    '%s: tries nothing but elevate.exe, and reports the failure',
+    async code => {
+      jest.resetModules();
+      const commands: string[] = [];
+      jest.doMock('child_process', () => ({
+        ...jest.requireActual<object>('child_process'),
+        spawn: (command: string) => {
+          commands.push(command);
+          throw Object.assign(new Error(`spawn ${code}`), { code });
+        },
+      }));
+      // Electron's, which Node doesn't have.
+      Object.assign(process, { resourcesPath: '/app' });
+      const { NsisUpdater } = jest.requireActual<{
+        NsisUpdater: new (options: null, app: object) => AppUpdater;
+      }>('electron-updater/out/NsisUpdater.js');
+      const updater = new NsisUpdater(null, { version: '19.0.0' });
+      updater.logger = null;
+      Object.assign(updater, {
+        downloadedUpdateHelper: {
+          file: '/cache/pending/learnX-windows-v19.0.1.exe',
+          downloadedFileInfo: { isAdminRightsRequired: false },
+        },
+      });
+      const failed = new Promise(resolve => updater.on('error', resolve));
+      (updater as unknown as { install: (silent: boolean) => void }).install(
+        true,
+      );
+      await expect(failed).resolves.toMatchObject({ code });
+      expect(commands).toEqual([
+        '/cache/pending/learnX-windows-v19.0.1.exe',
+        path.join('/app', 'elevate.exe'),
+      ]);
+    },
+  );
 });
 
 it('logs nowhere by default', () => {

@@ -107,6 +107,7 @@ export const createUpdater = ({
   autoUpdater,
   mode = 'install',
   openInstaller = () => {},
+  restart = () => {},
   feed,
   onReady,
   log = () => {},
@@ -117,6 +118,8 @@ export const createUpdater = ({
   mode?: UpdateMode;
   /** In `notify` mode, opens a downloaded installer in the system's. */
   openInstaller?: (file: string) => void;
+  /** Quits and opens the app again as it is, when the installer can't start. */
+  restart?: () => void;
   // electron-updater's Provider, which a custom feed takes as a class.
   feed: { url: string; provider: new (...args: any[]) => any };
   onReady: (update: ReadyUpdate) => void;
@@ -133,6 +136,8 @@ export const createUpdater = ({
   let checking = false;
   let started = false;
   let retryScheduled = false;
+  /** Quitting into the installer, which opens the app again. */
+  let installing = false;
 
   // Where updates come from (app-update.yml's url), read through the
   // provider that checks the update file's signature.
@@ -168,6 +173,15 @@ export const createUpdater = ({
   // doesn't match yet): tried again half an hour later, once.
   autoUpdater.on('error', error => {
     log(`failed: ${error.message}`);
+    // The installer didn't start: Windows blocks it while Smart App Control
+    // doesn't know the unsigned file. The app is quitting by then, and only
+    // the installer would open it again. The update stays downloaded, for the
+    // next quit or Restart to try again.
+    if (installing) {
+      installing = false;
+      restart();
+      return;
+    }
     if (started && !retryScheduled) {
       retryScheduled = true;
       timers.setTimeout(() => {
@@ -216,6 +230,7 @@ export const createUpdater = ({
         return;
       }
       if (mode === 'install') {
+        installing = true;
         autoUpdater.quitAndInstall(true, true);
       } else {
         openInstaller(installer);

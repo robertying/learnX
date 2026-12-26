@@ -141,6 +141,7 @@ it('installs for the current user, and uninstalling removes learnX’s data', ()
   expect(nsis).toMatchObject({
     oneClick: false,
     perMachine: false,
+    packElevateHelper: false,
     include: 'installer.nsh',
     deleteAppDataOnUninstall: true,
   });
