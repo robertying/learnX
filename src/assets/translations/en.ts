@@ -263,6 +263,8 @@ export default {
   updateDownloading: 'Downloading {percent}%',
   updateRestartMessage:
     'learnX will restart to install the update. Otherwise, it installs the next time you quit learnX.',
+  updateBlockedMessage:
+    'Windows blocked the update. learnX will try again the next time you quit.',
   restart: 'Restart',
   updateDebMessage:
     "The new version has downloaded. Open its .deb to install it. You'll be asked for your password.",

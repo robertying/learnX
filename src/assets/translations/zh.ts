@@ -242,6 +242,7 @@ const zh: typeof en = {
   updateDownloading: '正在下载{percent}%',
   updateRestartMessage:
     'learnX将重新启动以安装更新。如果不重新启动，更新将在下次退出learnX时安装。',
+  updateBlockedMessage: '更新被Windows阻止，将在下次退出learnX时重试。',
   restart: '重新启动',
   updateDebMessage:
     '新版本已下载。打开安装包（.deb）即可安装，系统会要求输入密码。',

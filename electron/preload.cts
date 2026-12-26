@@ -73,6 +73,7 @@ const learnx: Bridge = {
       ipcRenderer.on('updates:ready', (_event, update) => listener(update));
     },
     install: () => ipcRenderer.send('updates:install'),
+    takeBlocked: () => ipcRenderer.sendSync('updates:takeBlocked'),
   },
   // Around the window (system.ts).
   shell: {

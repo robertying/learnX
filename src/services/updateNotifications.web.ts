@@ -1,3 +1,4 @@
+import { Alert } from 'react-native';
 import { t } from 'helpers/i18n';
 import { getBridge } from 'web/bridge';
 import { getPendingUpdate, subscribeToUpdates } from 'services/electronUpdates';
@@ -15,7 +16,8 @@ let watching = false;
  * Says when the main process has a new version ready (`notifyUpdate`):
  * downloaded and installing on quit, or for a .deb, to open from Settings. The
  * main process checks every few hours (electron/updater.ts), also while the
- * window is closed to the tray, where this page keeps running. Runs from
+ * window is closed to the tray, where this page keeps running. Also says why
+ * a Restart opened the old version again, when Windows blocked it. Runs from
  * `index.js`; safe to call more than once.
  */
 export const watchUpdates = () => {
@@ -38,6 +40,9 @@ export const watchUpdates = () => {
   // An update found before logging in, said once someone does. It installs
   // on quit either way.
   notifyOnLogin(notifyPending);
+  if (getBridge().updates.takeBlocked()) {
+    Alert.alert(t('updateFailed'), t('updateBlockedMessage'));
+  }
 };
 
 /** The main process checks on its own timer (electron/updater.ts). */

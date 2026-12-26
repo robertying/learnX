@@ -6,6 +6,7 @@ import {
   DEFAULT_LABELS,
   HIDDEN_ARG,
   OPEN_ARG,
+  UPDATE_BLOCKED_ARG,
   SYNC_INTERVAL_MS,
   claimSingleInstance,
   isLoginItemSupported,
@@ -237,6 +238,7 @@ describe('getRelaunchOptions', () => {
   });
 
   it('starts anything else again as it was started', () => {
+    const asStarted = { args: ['--no-sandbox'] };
     // A .deb opened from a terminal that is itself an AppImage.
     expect(
       getRelaunchOptions({
@@ -247,21 +249,49 @@ describe('getRelaunchOptions', () => {
           APPDIR: '/tmp/.mount_term',
         },
       }),
-    ).toEqual({});
+    ).toEqual(asStarted);
     expect(
       getRelaunchOptions({
         ...run,
         execPath: '/tmp/.mount_learnXabcd/learnx',
         env: appImage,
       }),
-    ).toEqual({});
-    expect(getRelaunchOptions({ ...run, env: {} })).toEqual({});
+    ).toEqual(asStarted);
+    expect(getRelaunchOptions({ ...run, env: {} })).toEqual(asStarted);
     expect(
       getRelaunchOptions({ ...run, env: { APPIMAGE: appImage.APPIMAGE } }),
-    ).toEqual({});
+    ).toEqual(asStarted);
     expect(
       getRelaunchOptions({ ...run, platform: 'win32', env: appImage }),
-    ).toEqual({});
+    ).toEqual(asStarted);
+  });
+
+  it('leaves out what was for this launch only, so the window shows', () => {
+    expect(
+      getRelaunchOptions({
+        ...run,
+        platform: 'win32',
+        env: {},
+        argv: [
+          'learnX.exe',
+          HIDDEN_ARG,
+          `${OPEN_ARG}today`,
+          UPDATE_BLOCKED_ARG,
+          '--no-sandbox',
+        ],
+      }),
+    ).toEqual({ args: ['--no-sandbox'] });
+  });
+
+  it('tells the new run that Windows blocked an update', () => {
+    expect(
+      getRelaunchOptions({
+        ...run,
+        platform: 'win32',
+        env: {},
+        updateBlocked: true,
+      }),
+    ).toEqual({ args: ['--no-sandbox', UPDATE_BLOCKED_ARG] });
   });
 });
 

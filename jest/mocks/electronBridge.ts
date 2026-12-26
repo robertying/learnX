@@ -56,6 +56,7 @@ export const installBridge = (overrides: Partial<Bridge> = {}): Bridge => {
       pending: jest.fn(() => null),
       onReady: jest.fn(),
       install: jest.fn(),
+      takeBlocked: jest.fn(() => false),
     },
     shell: {
       open: jest.fn(async () => ''),

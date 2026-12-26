@@ -1,3 +1,4 @@
+import { Alert } from 'react-native';
 import { t } from 'helpers/i18n';
 import { initialAuth, useAuthStore } from 'data/auth';
 import { useCredentialsStore } from 'data/credentials';
@@ -114,4 +115,28 @@ it('says nothing when the main process has nothing pending', async () => {
   expect(posted()).toEqual([]);
   // The main process checks on its own timer.
   await expect(checkForUpdate()).resolves.toBeUndefined();
+});
+
+describe('an update that Windows blocked on Restart', () => {
+  /** Starts watching as a new launch does: `watchUpdates` runs once. */
+  const launch = (blocked: boolean) => {
+    jest.mocked(bridge.updates.takeBlocked).mockReturnValue(blocked);
+    jest.isolateModules(() => {
+      const native = require('react-native') as typeof import('react-native');
+      native.Alert.alert = alert;
+      (
+        require('services/updateNotifications.web') as typeof import('services/updateNotifications.web')
+      ).watchUpdates();
+    });
+  };
+  const alert = jest.fn<void, Parameters<typeof Alert.alert>>();
+
+  it('is said when learnX opens again', () => {
+    launch(false);
+    expect(alert).not.toHaveBeenCalled();
+    launch(true);
+    expect(alert.mock.calls).toEqual([
+      [t('updateFailed'), t('updateBlockedMessage')],
+    ]);
+  });
 });
