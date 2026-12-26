@@ -87,13 +87,25 @@ describe('checkForUpdate', () => {
 });
 
 describe('watchUpdates', () => {
+  // Watching starts once per runtime, however often it's asked for.
+  let listeners: Parameters<typeof AppState.addEventListener>[] | undefined;
+  let cleared: number;
+  beforeEach(() => {
+    if (listeners) {
+      return;
+    }
+    const addListener = jest.spyOn(AppState, 'addEventListener').mockClear();
+    jest.mocked(clearDownloadedUpdate).mockClear();
+    watchUpdates();
+    watchUpdates();
+    listeners = [...addListener.mock.calls];
+    cleared = jest.mocked(clearDownloadedUpdate).mock.calls.length;
+  });
+
   it("says what the app's own checks find, and checks on coming back", async () => {
-    const addListener = jest.spyOn(AppState, 'addEventListener');
-    watchUpdates();
-    watchUpdates();
-    expect(addListener).toHaveBeenCalledTimes(1);
+    expect(listeners).toHaveLength(1);
     // Installing an update ends the app before it deletes the APK.
-    expect(clearDownloadedUpdate).toHaveBeenCalledTimes(1);
+    expect(cleared).toBe(1);
 
     latest('19.1.0');
     await queryClient.fetchQuery(latestReleaseQuery);
@@ -106,7 +118,7 @@ describe('watchUpdates', () => {
       queryKey: latestReleaseQuery.queryKey,
       refetchType: 'none',
     });
-    const onChange = addListener.mock.calls[0][1];
+    const onChange = listeners![0][1];
     onChange('active');
     await new Promise(setImmediate);
     expect(getLatestRelease).toHaveBeenCalledTimes(1);
@@ -123,7 +135,6 @@ describe('watchUpdates', () => {
   });
 
   it('says what it found before logging in once, after the login', async () => {
-    // Watching since the test above.
     useAuthStore.setState(initialAuth);
     useCredentialsStore.setState({ credentials: null });
     latest('19.2.0');

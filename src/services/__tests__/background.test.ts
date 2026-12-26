@@ -124,6 +124,9 @@ beforeEach(() => {
   resetUserData();
   setCurrentSemester(semesterId);
   mockSavedCredentials = mockCredentials;
+  jest
+    .mocked(Notifications.getPermissionsAsync)
+    .mockResolvedValue({ granted: false, canAskAgain: true } as never);
   resetSyncLog();
 });
 
@@ -514,9 +517,12 @@ describe('giving way to the app', () => {
     jest.spyOn(mockSource, 'getNotificationList').mockImplementation(later);
     jest.spyOn(mockSource, 'getFileList').mockImplementation(later);
     const calendar = jest.spyOn(mockSource, 'getCalendar');
+    // On a fake clock, moving it on lets everything that can answer do so;
+    // in real time a busy machine may not have got to it yet.
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
 
     const syncing = syncContent({ budget: 60_000 });
-    await new Promise(resolve => setTimeout(resolve, 50));
+    await jest.advanceTimersByTimeAsync(50);
     app.change('active');
     const result = await syncing;
 
@@ -982,10 +988,11 @@ describe('the background task', () => {
       .mocked(checkForUpdate)
       .mockReturnValueOnce(new Promise<void>(resolve => (finish = resolve)));
     let over = false;
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
     const run = backgroundTask({} as never).then(() => {
       over = true;
     });
-    await new Promise(resolve => setTimeout(resolve, 50));
+    await jest.advanceTimersByTimeAsync(50);
     expect(over).toBe(false);
     finish();
     await run;

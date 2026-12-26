@@ -66,6 +66,8 @@ const credentials = (username: string) =>
 beforeEach(() => {
   clearQueryCache();
   credentials('2020000000');
+  jest.mocked(useLoginItem).mockReturnValue(null);
+  jest.mocked(useAppLanguage).mockReturnValue(null);
   useAppStateStore.setState({
     courseSharingSeen: false,
     changelogSeenVersion: DeviceInfo.appVersion(),

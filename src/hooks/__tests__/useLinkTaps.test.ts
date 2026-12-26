@@ -9,6 +9,7 @@ import {
 } from 'data/mockSource';
 import useLinkTaps from 'hooks/useLinkTaps';
 import { WindowProvider } from 'hooks/useWindow';
+import { resetLaunchLinks } from 'services/windows';
 import { Windows } from 'test-utils/mocks/windows';
 
 const mockOpen = jest.fn();
@@ -19,6 +20,8 @@ const addEventListener = jest.spyOn(Linking, 'addEventListener');
 const remove = jest.fn();
 
 beforeEach(() => {
+  resetLaunchLinks();
+  getInitialURL.mockResolvedValue(null);
   addEventListener.mockReturnValue({ remove } as never);
 });
 

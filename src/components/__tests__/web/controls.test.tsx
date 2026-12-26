@@ -457,6 +457,8 @@ it('draws the other states of the small controls', () => {
   act(() => toast('Careful', 'warning'));
   expect(screen.getByText('Careful')).toBeTruthy();
   expect(screen.getByRole('heading', { name: 'Plain' })).toBeTruthy();
+  // A toast outlives the components that show it.
+  act(() => toast('', 'none'));
 });
 
 it('starts a date range today when it has none', () => {

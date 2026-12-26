@@ -76,6 +76,7 @@ test('keeps drawing at full rate under another window', async ({
     cover.showInactive();
   });
   // Windows works out which windows are covered a moment after one moves.
+  // oxlint-disable-next-line learnx/no-fixed-waits-in-tests -- nothing says when it has
   await window.waitForTimeout(1000);
   expect(await framesInASecond(window)).toBeGreaterThan(20);
 });

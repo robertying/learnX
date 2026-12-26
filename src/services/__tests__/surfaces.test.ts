@@ -122,11 +122,17 @@ const aMinuteLater = () => {
 };
 
 beforeEach(async () => {
+  jest.useFakeTimers();
   clearQueryCache();
   resetUserData();
   resetSettings();
   setCurrentSemester(semester);
+  // Once `watchSurfaces` runs, the resets above schedule a refresh.
+  await jest.advanceTimersByTimeAsync(SETTINGS_SETTLE_MS);
   await clearSurfaces();
+  jest
+    .mocked(getCachedWeekSessions)
+    .mockReturnValue({ sessions: [], source: 'none' });
   jest.clearAllMocks();
 });
 
@@ -416,7 +422,7 @@ it('is cleared only once the reminders are cancelled', async () => {
   const clearing = clearSurfaces().then(() => {
     cleared = true;
   });
-  await new Promise(resolve => setTimeout(resolve, 0));
+  await jest.advanceTimersByTimeAsync(0);
   expect(cleared).toBe(false);
   finish();
   await clearing;
@@ -530,21 +536,32 @@ it('records a failed output and tries it again on the next refresh', async () =>
 
 describe('watchSurfaces', () => {
   const addListener = jest.spyOn(AppState, 'addEventListener');
-  // Watching starts once per runtime; beforeEach clears the call record.
-  let onChange: (state: AppStateStatus) => void;
+  let listeners: Parameters<typeof AppState.addEventListener>[];
+  const onChange = (state: AppStateStatus) => listeners[0][1](state);
+
+  beforeAll(async () => {
+    jest.useFakeTimers();
+    // Watching starts once per runtime, however often it's asked for.
+    addListener.mockClear();
+    watchSurfaces();
+    watchSurfaces();
+    listeners = [...addListener.mock.calls];
+    // The refresh it starts with.
+    await jest.advanceTimersByTimeAsync(0);
+    jest.useRealTimers();
+  });
+
+  // A refresh still scheduled would wait for a clock the next test replaces.
+  afterEach(() => jest.advanceTimersByTimeAsync(SETTINGS_SETTLE_MS));
+
   /** Lets the refresh scheduled for this tick run. */
   const settle = async () => {
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await jest.advanceTimersByTimeAsync(0);
     await refreshSurfaces();
   };
 
   it('refreshes after watched lists, settings and user data change', async () => {
-    watchSurfaces();
-    watchSurfaces();
-    expect(addListener).toHaveBeenCalledTimes(1);
-    onChange = addListener.mock.calls[0][1];
-    await settle();
-
+    expect(listeners).toHaveLength(1);
     cacheAssignments();
     await settle();
     expect(updateDeadlineWidget).toHaveBeenCalledTimes(1);
@@ -565,32 +582,25 @@ describe('watchSurfaces', () => {
   });
 
   it('waits for a run of settings changes to settle', async () => {
-    // Past the refresh beforeEach's settings reset scheduled.
-    await new Promise(resolve => setTimeout(resolve, SETTINGS_SETTLE_MS));
     cacheAssignments();
     await settle();
     expect(syncDeadlineReminders).toHaveBeenCalledTimes(1);
-    jest.useFakeTimers();
-    try {
-      // Two changes in a row.
-      setSetting('notifications', {
-        ...jest.requireActual('data/settings').getSettings().notifications,
-        deadlineReminderOffset: 3,
-      });
-      jest.advanceTimersByTime(SETTINGS_SETTLE_MS - 1);
-      // A list fetched meanwhile doesn't cut the wait short.
-      setArchived('assignment', [assignments[0].id], true);
-      jest.advanceTimersByTime(0);
-      setSetting('notifications', {
-        ...jest.requireActual('data/settings').getSettings().notifications,
-        deadlineReminderOffset: 30,
-      });
-      await jest.advanceTimersByTimeAsync(SETTINGS_SETTLE_MS - 1);
-      expect(syncDeadlineReminders).toHaveBeenCalledTimes(1);
-      jest.advanceTimersByTime(1);
-    } finally {
-      jest.useRealTimers();
-    }
+    // Two changes in a row.
+    setSetting('notifications', {
+      ...jest.requireActual('data/settings').getSettings().notifications,
+      deadlineReminderOffset: 3,
+    });
+    jest.advanceTimersByTime(SETTINGS_SETTLE_MS - 1);
+    // A list fetched meanwhile doesn't cut the wait short.
+    setArchived('assignment', [assignments[0].id], true);
+    jest.advanceTimersByTime(0);
+    setSetting('notifications', {
+      ...jest.requireActual('data/settings').getSettings().notifications,
+      deadlineReminderOffset: 30,
+    });
+    await jest.advanceTimersByTimeAsync(SETTINGS_SETTLE_MS - 1);
+    expect(syncDeadlineReminders).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(1);
     await refreshSurfaces();
     expect(syncDeadlineReminders).toHaveBeenCalledTimes(2);
     expect(syncDeadlineReminders).toHaveBeenLastCalledWith(
@@ -603,14 +613,13 @@ describe('watchSurfaces', () => {
 
   it('follows a setting changed just before leaving the app right away', async () => {
     cacheAssignments();
-    await new Promise(resolve => setTimeout(resolve, SETTINGS_SETTLE_MS));
     await settle();
     jest.mocked(syncDeadlineReminders).mockClear();
     setSetting('notifications', {
       ...jest.requireActual('data/settings').getSettings().notifications,
       deadlineReminderOffset: 45,
     });
-    const wait = () => new Promise(resolve => setTimeout(resolve, 50));
+    const wait = () => jest.advanceTimersByTimeAsync(50);
     await wait();
     expect(syncDeadlineReminders).not.toHaveBeenCalled();
 
@@ -655,8 +664,6 @@ describe('watchSurfaces', () => {
   });
 
   it("doesn't refresh for user data the surfaces don't read", async () => {
-    // Past the refresh beforeEach's settings reset scheduled.
-    await new Promise(resolve => setTimeout(resolve, SETTINGS_SETTLE_MS));
     await settle();
     // Each refresh reads this and next week's classes.
     jest.mocked(getCachedWeekSessions).mockClear();
@@ -685,7 +692,7 @@ it('writes the synced classes when their weeks or settings change', async () => 
   await refreshSurfaces();
   expect(updateSyncedClasses).toHaveBeenCalledTimes(2);
 
-  jest.mocked(getSyncedClassWeeks).mockReturnValue([[]]);
+  jest.mocked(getSyncedClassWeeks).mockReturnValueOnce([[]]);
   await refreshSurfaces();
   expect(updateSyncedClasses).toHaveBeenCalledTimes(3);
 });
@@ -710,7 +717,7 @@ it('clears only after a refresh under way has finished', async () => {
   const refreshed = refreshSurfaces();
   const cleared = clearSurfaces();
   // Let the refresh reach the reminders before it's let go.
-  await new Promise(resolve => setTimeout(resolve, 0));
+  await jest.advanceTimersByTimeAsync(0);
   finishSync();
   await Promise.all([refreshed, cleared]);
 

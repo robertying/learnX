@@ -79,6 +79,9 @@ module.exports = {
   // .claude/worktrees from the outer checkout's watch, which ignores it, so
   // Jest would find no tests there. Its own crawler takes a tenth of a second.
   watchman: false,
+  // Jest's 5 seconds are too few on a busy machine for the first test of a
+  // file, which loads most of its modules.
+  testTimeout: 30_000,
   // Count every source file, not only the ones some test imports.
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',

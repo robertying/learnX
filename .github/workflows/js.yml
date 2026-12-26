@@ -112,10 +112,12 @@ jobs:
           path: ${{ env.JEST_CACHE_DIR }}
           key: jest-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'patches/**', 'babel.config.js', 'babel/**', 'jest.config.js', 'jest/transformer.js') }}
 
+      # In a shuffled order, so a test that only passes after the one above it
+      # fails here; always the same one, so it fails every time.
       - name: Test
         id: test
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm test --coverage --cacheDirectory "$JEST_CACHE_DIR"
+        run: pnpm test --coverage --randomize --seed=1 --cacheDirectory "$JEST_CACHE_DIR"
 
       - name: Save Jest cache
         if: env.SAVE_CACHE == 'true' && steps.test.outcome == 'success' && steps.jest-cache.outputs.cache-hit != 'true'

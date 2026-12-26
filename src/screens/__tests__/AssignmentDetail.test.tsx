@@ -118,9 +118,10 @@ it('submits from the header while open, in a sheet without a detail pane', async
 });
 
 it('disables submitting once closed, and offers none for paper submissions', async () => {
+  // The screen's clock ticks by the minute (`useMinute`).
   const pastDue = (a: Assignment) =>
     a.submissionType !== HomeworkSubmissionType.OFFLINE &&
-    dayjs(a.deadline).isBefore(dayjs());
+    dayjs(a.deadline).isBefore(dayjs().startOf('minute'));
   const lateOpen = (a: Assignment) =>
     !!a.lateSubmissionDeadline &&
     dayjs(a.lateSubmissionDeadline).isAfter(dayjs());

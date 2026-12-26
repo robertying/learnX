@@ -47,6 +47,7 @@ const toggle = (key: string, value: boolean) =>
 beforeEach(() => {
   resetSettings();
   permission();
+  jest.mocked(checksForUpdates).mockReturnValue(false);
 });
 
 it('turns a notification on once the permission is granted', async () => {

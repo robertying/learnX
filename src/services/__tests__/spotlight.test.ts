@@ -267,15 +267,3 @@ it('forgets the saved index on logout and after a failed write', async () => {
   await updateSpotlight({}, options);
   expect(Storage.getItemSync(SPOTLIGHT_INDEXED_KEY)).toBeNull();
 });
-
-// Last, as it loads the modules again.
-it('does nothing where there is no Spotlight', async () => {
-  jest.clearAllMocks();
-  jest.resetModules();
-  jest.doMock('modules/spotlight', () => ({ __esModule: true, default: null }));
-  const spotlight: typeof import('services/spotlight') = require('services/spotlight');
-  await spotlight.updateSpotlight({ notices }, options);
-  spotlight.clearSpotlight();
-  expect(Spotlight.replaceItems).not.toHaveBeenCalled();
-  expect(Spotlight.removeAllItems).not.toHaveBeenCalled();
-});

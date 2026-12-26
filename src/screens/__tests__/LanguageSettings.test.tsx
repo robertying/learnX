@@ -6,6 +6,10 @@ import LanguageSettings from 'screens/LanguageSettings';
 
 jest.mock('hooks/useAppLanguage', () => jest.fn(() => null));
 
+beforeEach(() => {
+  jest.mocked(useAppLanguage).mockReturnValue(null);
+});
+
 const setting = (language: 'system' | 'zh-CN' | 'en-US', saved = true) => {
   const value = {
     language,

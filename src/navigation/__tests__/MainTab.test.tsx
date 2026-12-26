@@ -94,6 +94,7 @@ const lazy = () => config().screens.map(s => s.options?.lazy);
 
 const idle: (() => void)[] = [];
 beforeEach(() => {
+  jest.mocked(useSplitLaidOut).mockReturnValue(true);
   idle.length = 0;
   mockDrawnCallbacks.length = 0;
   globalThis.requestIdleCallback = jest.fn(callback => {
@@ -161,7 +162,6 @@ it('waits for a split to be laid out before mounting the other tabs', async () =
 });
 
 it('mounts the other tabs after a moment when no list is drawn', async () => {
-  jest.mocked(useSplitLaidOut).mockReturnValue(true);
   jest.useFakeTimers();
   try {
     const MainTab = loadMainTab(iPhone);
