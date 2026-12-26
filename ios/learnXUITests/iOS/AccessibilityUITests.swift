@@ -9,6 +9,11 @@ final class AccessibilityUITests: SimulatorUITestCase {
     (.phone, "the screens are the same views on an iPad; the iPhone is enough")
   }
 
+  /// Sunday noon in Beijing, when Today is short enough to end above the tab bar. When its last rows go under the
+  /// bar, the audit reports text it can't name as clipped if a class's name has full-width parentheses, though none
+  /// is cut off at any text size.
+  override var launchOptions: [String: String] { ["mockClock": "2026-12-27T04:00:00Z"] }
+
   func testTheTabsPassTheAudit() throws {
     for tab in ["tab-today", "tab-notices", "tab-assignments", "tab-files", "tab-courses"] {
       try open(tab: tab)

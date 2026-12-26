@@ -96,8 +96,8 @@ export interface LaunchOptions {
    */
   otaAwayMs?: unknown;
   /**
-   * A moment (ISO 8601) the app's clock starts from, for the store
-   * screenshots, so Today shows the same classes whenever they're taken. The
+   * A moment (ISO 8601) the app's clock starts from, so Today shows the same
+   * classes in every set of store screenshots and every test run. The
    * clock keeps running from there. Only debug and E2E builds take it.
    */
   mockClock?: unknown;
