@@ -157,7 +157,9 @@ export const AlertHost = () => {
           {alert.message ? (
             <DialogContent>{alert.message}</DialogContent>
           ) : null}
-          <DialogActions>
+          {/* Fluent keeps the buttons to the dialog's right half unless
+              they're fluid, which wraps labels that would fit. */}
+          <DialogActions fluid>
             {buttons.map((button, index) => (
               <Button
                 key={button.text}
