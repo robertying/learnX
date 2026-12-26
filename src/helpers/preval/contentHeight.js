@@ -2,6 +2,13 @@
 // components/AutoHeightWebView.tsx), so plain browser JS. Inlined at build
 // time by contentHeight.preval.js.
 
+/**
+ * The room under content that scrolls sideways, in CSS pixels, for a scroll
+ * bar drawn over the content (Apple's, Android's), which would cover the last
+ * line.
+ */
+var OVERLAY_BAR_ROOM = 12;
+
 var HEIGHTS = ['height', 'minHeight', 'maxHeight'];
 
 /** Whether a length follows the viewport's size (`100vh`, `calc(50dvh - 1px)`). */
@@ -48,10 +55,12 @@ function measureContentHeight(doc) {
   if (root) {
     // Its own height first, so it can shrink again.
     root.style.minHeight = '';
-    if (root.scrollHeight > root.clientHeight) {
-      // Its horizontal scroll bar, where that takes room, is on top.
-      var bar = root.offsetHeight - root.clientHeight;
-      root.style.minHeight = root.scrollHeight + bar + 'px';
+    // Its horizontal scroll bar, where that takes room, is on top.
+    var bar = root.offsetHeight - root.clientHeight;
+    var isOverlayBar = root.scrollWidth > root.clientWidth && bar === 0;
+    if (isOverlayBar || root.scrollHeight > root.clientHeight) {
+      root.style.minHeight =
+        root.scrollHeight + (isOverlayBar ? OVERLAY_BAR_ROOM : bar) + 'px';
     }
   }
   var html = doc.documentElement;
