@@ -203,6 +203,16 @@ test('downloads an update and restarts into it', async ({
   await row.click();
   const dialog = window.getByRole('dialog');
   await expect(dialog).toContainText(VERSION);
+  // Three buttons side by side, each label on one line: a Fluent button is
+  // 32 px tall, and taller when its label wraps. Its layout height, which the
+  // dialog's opening animation doesn't scale.
+  expect(
+    await dialog
+      .getByRole('button')
+      .evaluateAll(buttons =>
+        buttons.map(button => (button as HTMLElement).offsetHeight),
+      ),
+  ).toEqual([32, 32, 32]);
   await dialog.getByRole('button', { name: matchExact('T_restart') }).click();
   await expect.poll(async () => (await main.record()).installs).toBe(1);
 });
