@@ -68,6 +68,12 @@ ${Object.entries(sims)
 boot) touch "${booted}/$3"; ${count} ;;
 shutdown) rm -f "${booted}/$3" ;;
 install) echo "install $3" >> "${dir}/builds.log" ;;
+get_app_container)
+  # A simulator that has just booted: no answer the first E2E_TEST_SLOW_BOOT
+  # times it's asked.
+  echo asked >> "${dir}/asked.log"
+  [ "$(grep -c . "${dir}/asked.log")" -gt "\${E2E_TEST_SLOW_BOOT:-0}" ]
+  ;;
 esac`,
   );
   script(
@@ -264,6 +270,19 @@ test('runs the oldest iOS and Android too when no profile is named', () => {
   expect(output).toMatch(/Passed:.* iphone-min( |$)/m);
   expect(output).toMatch(/Passed:.* android-min( |$)/m);
   expect(lines('runs.log')).toContain(`start ${sims['learnX iPhone Min']}`);
+});
+
+test('waits for a simulator that has just booted to answer for the app', () => {
+  const { status, output } = run(['iphone-min'], { E2E_TEST_SLOW_BOOT: '3' });
+  expect(output).toMatch(/Passed: iphone-min$/m);
+  expect(status).toBe(0);
+});
+
+test('fails a profile whose simulator has no learnX', () => {
+  const { status, output } = run(['iphone'], { E2E_TEST_SLOW_BOOT: '1000' });
+  expect(output).toMatch(/learnX isn't installed on "learnX iPhone"/);
+  expect(status).toBe(1);
+  expect(readdirSync(join(dir, 'booted'))).toEqual([]);
 });
 
 test("reuses an iOS build, but never between the oldest iOS's simulator and the others", () => {
