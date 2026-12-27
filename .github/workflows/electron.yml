@@ -184,11 +184,15 @@ jobs:
           restore-keys: electron-e2e-${{ runner.os }}-
 
       # The same mock login as the web build's. On Linux each worker starts
-      # an Xvfb of its own (e2e/fixtures.ts).
+      # an Xvfb of its own (e2e/fixtures.ts), and the app's messages come
+      # late, so a test that relies on one arriving in time fails here every
+      # time (e2e/slowMessages.ts); Windows runs at full speed.
       - name: E2E tests
         id: e2e
         if: env.CHANGED == 'true'
         shell: bash
+        env:
+          LEARNX_E2E_MESSAGE_DELAY: ${{ matrix.run == 'Linux' && '100' || '' }}
         run: |
           bash scripts/ci/write-e2e-env.sh
           pnpm e2e:electron

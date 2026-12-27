@@ -5,6 +5,7 @@
 // for the test to read back. The fixtures install them before a test starts,
 // so nothing reaches the system.
 import type { ElectronApplication } from '@playwright/test';
+import type { Bridge } from '../../src/web/bridgeTypes.ts';
 import { MOCK_FILES } from '../files.ts';
 import { readShared } from '../shared.ts';
 
@@ -315,12 +316,19 @@ export const controlMainProcess = (app: ElectronApplication) => ({
   /**
    * Tells the page its window lost or gained the focus, as another app coming
    * to the front does: a test's own window never has it, and counts as
-   * focused until this says otherwise (system.ts).
+   * focused until this says otherwise (system.ts). Returns once the page
+   * knows: nothing on it shows the change, so a test can't wait for it.
    */
-  setWindowFocused: (focused: boolean) =>
-    app.evaluate((_electron, value) => {
+  setWindowFocused: async (focused: boolean) => {
+    await app.evaluate((_electron, value) => {
       (globalThis as unknown as Required<State>).learnxDev.setFocused(value);
-    }, focused),
+    }, focused);
+    // Whatever the page asks, the answer comes after what was sent before it.
+    const window = await app.firstWindow();
+    await window.evaluate(() =>
+      (window as unknown as { learnx: Bridge }).learnx.system.focused(),
+    );
+  },
 
   /** Hides the window, as closing it does where learnX keeps running. */
   hideWindow: () =>

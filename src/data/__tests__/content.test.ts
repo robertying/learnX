@@ -1063,9 +1063,12 @@ describe('list hooks', () => {
     await act(async () => {
       await queryClient.refetchQueries();
     });
-    expect(result.current.notices.length).toBeGreaterThan(0);
-    expect(result.current.assignments.length).toBeGreaterThan(0);
-    expect(result.current.files.length).toBeGreaterThan(0);
+    // React Query tells the hooks in a timer.
+    await waitFor(() => {
+      expect(result.current.notices.length).toBeGreaterThan(0);
+      expect(result.current.assignments.length).toBeGreaterThan(0);
+      expect(result.current.files.length).toBeGreaterThan(0);
+    });
   });
 
   it('shows a read mark still waiting to be sent, on that notice only', async () => {

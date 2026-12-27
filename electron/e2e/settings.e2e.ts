@@ -124,9 +124,10 @@ test.describe('where the system takes Start at Login', () => {
     await login();
     await openSettings(window);
     await toggle(window, 'settings-start-at-login', true);
-    expect((await main.record()).loginItems).toEqual([
-      { openAtLogin: true, ...options },
-    ]);
+    // The switch turns before the main process has the change.
+    await expect
+      .poll(async () => (await main.record()).loginItems)
+      .toEqual([{ openAtLogin: true, ...options }]);
 
     const next = await relaunch({
       env: { LEARNX_ALLOW_LOGIN_ITEM: '1' },
@@ -141,8 +142,8 @@ test.describe('where the system takes Start at Login', () => {
       getToggle(next.window, 'settings-start-at-login'),
     ).toBeChecked();
     await toggle(next.window, 'settings-start-at-login', false);
-    expect((await next.main.record()).loginItems).toEqual([
-      { openAtLogin: false, ...options },
-    ]);
+    await expect
+      .poll(async () => (await next.main.record()).loginItems)
+      .toEqual([{ openAtLogin: false, ...options }]);
   });
 });
