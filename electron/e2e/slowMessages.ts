@@ -13,10 +13,28 @@ const delay = Number(process.env.LEARNX_E2E_MESSAGE_DELAY);
 /** What the page sent that the main process hasn't got yet, oldest first. */
 const waiting: (() => void)[] = [];
 const deliverNext = () => waiting.shift()?.();
-const deliverLater = (deliver: () => void) => {
-  waiting.push(deliver);
+const deliverAll = () => {
+  while (waiting.length > 0) {
+    deliverNext();
+  }
+};
+const deliverLater = (sender: Electron.WebContents, deliver: () => void) => {
+  waiting.push(() => {
+    // Electron drops what a page sent once the page is gone. Delivered
+    // anyway, it throws in the app's handler, and Electron's dialog about
+    // that keeps the app from quitting.
+    if (!sender.isDestroyed()) {
+      deliver();
+    }
+  });
   setTimeout(deliverNext, delay);
 };
+
+// What a page sent before its window closes still arrives first, such as a
+// setting it just saved.
+app.on('browser-window-created', (_event, win) => {
+  win.on('close', deliverAll);
+});
 
 const on = ipcMain.on.bind(ipcMain);
 ipcMain.on = (channel, listener) =>
@@ -24,12 +42,10 @@ ipcMain.on = (channel, listener) =>
     // The page blocks on a synchronous message's answer, and what it sent
     // before still comes first.
     if ('returnValue' in event) {
-      while (waiting.length > 0) {
-        deliverNext();
-      }
+      deliverAll();
       listener(event, ...args);
     } else {
-      deliverLater(() => listener(event, ...args));
+      deliverLater(event.sender, () => listener(event, ...args));
     }
   });
 
@@ -39,7 +55,7 @@ ipcMain.handle = (channel, listener) =>
     channel,
     (event, ...args) =>
       new Promise((resolve, reject) => {
-        deliverLater(() => {
+        deliverLater(event.sender, () => {
           Promise.resolve()
             .then(() => listener(event, ...args))
             .then(
