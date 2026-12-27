@@ -209,6 +209,20 @@ sim_udid() {
     grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' | sed -n 1p
 }
 
+# Whether learnX is on simulator $1. One that has just booted may not answer for
+# its apps yet, even once `bootstatus` has returned (seen on iOS 17.5), so this
+# asks for a while.
+has_ios_app() {
+  local waited=0
+  until xcrun simctl get_app_container "$1" "$ios_app_id" >/dev/null 2>&1; do
+    if [ "$waited" -ge 30 ]; then
+      return 1
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+}
+
 # Boot simulator $1 (a name or UDID, from variable $2) if needed and set
 # $device to its UDID. (Not printed: a command substitution's subshell would
 # lose $booted.)
@@ -240,7 +254,7 @@ use_sim() {
     target=min
   fi
   install_app ios "$udid" "$target" || return 1
-  if ! xcrun simctl get_app_container "$udid" "$ios_app_id" >/dev/null 2>&1; then
+  if ! has_ios_app "$udid"; then
     echo "learnX isn't installed on \"$1\"; install the Release app with scripts/e2e/e2e-build.sh" >&2
     return 1
   fi
