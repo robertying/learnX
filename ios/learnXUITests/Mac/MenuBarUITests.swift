@@ -13,7 +13,7 @@ final class MenuBarUITests: LearnXUITestCase {
     // Closing the last window leaves learnX running, in the menu bar only. Leaving the Dock lays the menu bar out
     // again, and learnX's item has no accessibility element for the moment it takes to apply its new layout.
     try wait(windows.element(boundBy: 0).buttons["_XCUI:CloseWindow"], "the close button", 5).click()
-    XCTAssertEqual(windows.count, 0)
+    waitForAbsence(windows.firstMatch, "the window")
     XCTAssertNotEqual(app.state, .notRunning)
     XCTAssertTrue(item.waitForExistence(timeout: 5), "the menu bar item went away")
 
