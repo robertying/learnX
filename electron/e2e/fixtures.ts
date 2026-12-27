@@ -131,6 +131,8 @@ export interface Running {
   app: ElectronApplication;
   window: Page;
   main: MainProcess;
+  /** What its main process has printed, such as the updater's log. */
+  output: () => string;
   /** Quits the app, once, and saves its trace (`launchApp`). */
   quit: () => Promise<void>;
 }
@@ -155,7 +157,7 @@ interface Fixtures {
   dataDir: string;
   /**
    * Every app the test launched, quit after it. A failed test's results keep
-   * each app's trace.
+   * each app's trace and output.
    */
   launched: Running[];
   app: ElectronApplication;
@@ -226,6 +228,13 @@ const launchApp = async (
       ...env,
     },
   });
+  // The trace has the page's side only.
+  let output = '';
+  for (const stream of [app.process().stdout, app.process().stderr]) {
+    stream?.setEncoding('utf8').on('data', (chunk: string) => {
+      output += chunk;
+    });
+  }
   await app.context().tracing.start({ snapshots: true, screenshots: true });
   // Nothing reaches the system from here on: dialogs, notifications, the
   // shell and menus are stand-ins.
@@ -246,7 +255,13 @@ const launchApp = async (
         .catch(() => {});
       await app.close().catch(() => {});
     })());
-  return { app, window: await app.firstWindow(), main, quit };
+  return {
+    app,
+    window: await app.firstWindow(),
+    main,
+    output: () => output,
+    quit,
+  };
 };
 
 /** Where the test's next launched app saves its trace. */
@@ -301,10 +316,17 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
       for (const running of launched) {
         await running.quit();
       }
-      // A failed test's results keep the apps' traces; a passed test's keep
-      // nothing, and its results folder goes when only they were in it.
+      // A failed test's results keep the apps' traces and output; a passed
+      // test's keep nothing, and its results folder goes when only they were
+      // in it.
       const failed = testInfo.status !== testInfo.expectedStatus;
-      for (const [index] of launched.entries()) {
+      for (const [index, running] of launched.entries()) {
+        if (failed) {
+          await testInfo.attach(`app ${index + 1} output`, {
+            body: running.output(),
+            contentType: 'text/plain',
+          });
+        }
         const trace = testInfo.outputPath(`app-${index + 1}-trace.zip`);
         if (!fs.existsSync(trace)) {
           continue;
