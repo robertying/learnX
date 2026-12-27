@@ -185,7 +185,7 @@ overrides:
   tar: 8.1.7
 
 patchedDependencies:
-  '@expo/ui@58.2.1': 7af783a4d808d8d1f0e36a599e9351224e6d5f233aaef48083d8bde6ae09c4f5
+  '@expo/ui@58.2.1': 348e0b43a6b3d648ed337d8a25f4378cfd1531e307b96d18b337c01dde3ac003
   '@react-navigation/native-stack@7.22.0': 86c3d8fa128f579abb424c581dc92c7066e7b2f8a933f94a0843f61dc5593831
   '@shopify/flash-list@2.3.3': d833a2a03a0b7b60eb5d33e74c7a49d62aa156b8a7040528d2c408f2fd64bfc8
   app-builder-lib@26.18.0: cf7e290ec0b69cff0dcccc3ff40fdcdfa847f6fcb5cb3b56a2dc7b5fe5a2d061
@@ -223,7 +223,7 @@ importers:
         version: 58.0.19(@expo/log-box@58.0.16)(expo@58.1.5)(react-dom@19.3.1(react@19.3.1))(react-native@0.89.1(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.1.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       '@expo/ui':
         specifier: 58.2.1
-        version: 58.2.1(patch_hash=7af783a4d808d8d1f0e36a599e9351224e6d5f233aaef48083d8bde6ae09c4f5)(81592be21871f4b57a62e7c87937ffb6)
+        version: 58.2.1(patch_hash=348e0b43a6b3d648ed337d8a25f4378cfd1531e307b96d18b337c01dde3ac003)(81592be21871f4b57a62e7c87937ffb6)
       '@fluentui/react-components':
         specifier: 9.75.3
         version: 9.75.3(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)
@@ -7737,7 +7737,7 @@ snapshots:
 
   '@expo/sudo-prompt@9.3.2': {}
 
-  '@expo/ui@58.2.1(patch_hash=7af783a4d808d8d1f0e36a599e9351224e6d5f233aaef48083d8bde6ae09c4f5)(81592be21871f4b57a62e7c87937ffb6)':
+  '@expo/ui@58.2.1(patch_hash=348e0b43a6b3d648ed337d8a25f4378cfd1531e307b96d18b337c01dde3ac003)(81592be21871f4b57a62e7c87937ffb6)':
     dependencies:
       expo: 58.1.5(5925032f7d49e62ff7ef117904582e4b)
       react: 19.3.1
@@ -11417,7 +11417,7 @@ snapshots:
   expo-widgets@58.0.35(patch_hash=a86cc98b5bf821f2b5487bd53e288ec3c43a6512722d2b33376ba3cadfd9ac44)(81592be21871f4b57a62e7c87937ffb6):
     dependencies:
       '@expo/plist': 0.10.3
-      '@expo/ui': 58.2.1(patch_hash=7af783a4d808d8d1f0e36a599e9351224e6d5f233aaef48083d8bde6ae09c4f5)(81592be21871f4b57a62e7c87937ffb6)
+      '@expo/ui': 58.2.1(patch_hash=348e0b43a6b3d648ed337d8a25f4378cfd1531e307b96d18b337c01dde3ac003)(81592be21871f4b57a62e7c87937ffb6)
       expo: 58.1.5(5925032f7d49e62ff7ef117904582e4b)
       react: 19.3.1
       react-native: 0.89.1(patch_hash=d935fca4dcc8a9a25f7e08f8cd210918b52e4f662151617e656e5b59b9ad423f)(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@7.1.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)

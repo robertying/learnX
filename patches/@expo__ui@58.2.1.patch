@@ -45,60 +45,60 @@ index 48e82b02e2b7829cef14214beeb4f0eee8193a60..f6e2dd12c5e3b459e094f2ba00ae0982
    }
  }
 diff --git a/android/src/main/java/expo/modules/ui/HostView.kt b/android/src/main/java/expo/modules/ui/HostView.kt
-index e8a3c29bebf873b16cfde59c2f61ad60acfa00af..4694c92529545b5eea6d2dc90379de0ce9c317b6 100644
+index e8a3c29bebf873b16cfde59c2f61ad60acfa00af..0913037158763d81ba5d238619731f29c7a94fff 100644
 --- a/android/src/main/java/expo/modules/ui/HostView.kt
 +++ b/android/src/main/java/expo/modules/ui/HostView.kt
-@@ -126,6 +126,9 @@ internal class HostView(context: Context, appContext: AppContext) :
+@@ -126,6 +126,10 @@ internal class HostView(context: Context, appContext: AppContext) :
    override val props = HostProps()
    private val onLayoutContent by EventDispatcher<LayoutContentEvent>()
    private var lastDispatchedContentSize: IntSize? = null
 +
-+  // learnX patch: the pending check that the last matchContents size reached the layout.
++  // learnX patch: the last matchContents size sent to the layout, and the pending check that it got there.
++  private var sentStyleSize: Pair<Double?, Double?>? = null
 +  private var styleSizeCheck: Runnable? = null
    private var lastFitContentsStyleSize: Pair<Double?, Double?>? = null
    private var isMeasuringToFitContents = false
    private var pendingFitContentsLayout: Pair<IntSize, Density>? = null
-@@ -360,6 +363,7 @@ internal class HostView(context: Context, appContext: AppContext) :
+@@ -360,6 +364,8 @@ internal class HostView(context: Context, appContext: AppContext) :
        return
      }
      lastDispatchedContentSize = size
++    sentStyleSize = null
 +    cancelStyleSizeCheck()
  
      val matchContentsHorizontal = this.props.matchContentsHorizontal.value
      val matchContentsVertical = this.props.matchContentsVertical.value
-@@ -381,6 +385,7 @@ internal class HostView(context: Context, appContext: AppContext) :
+@@ -381,6 +387,8 @@ internal class HostView(context: Context, appContext: AppContext) :
            null
          }
          shadowNodeProxy.setStyleSize(styleWidth, styleHeight)
-+        scheduleStyleSizeCheck(size, styleWidth, styleHeight, attempt = 0)
++        sentStyleSize = styleWidth to styleHeight
++        scheduleStyleSizeCheck()
        }
  
        // `onSizeChanged` runs inside the Compose measure pass. Emitting the event here reaches
-@@ -487,6 +492,39 @@ internal class HostView(context: Context, appContext: AppContext) :
+@@ -487,6 +495,42 @@ internal class HostView(context: Context, appContext: AppContext) :
      }
    }
  
 +  // learnX patch: the size sent above is a state update that can be dropped (ShadowNodeProxy and
 +  // NativeStatePropsGetter skip it when the view's state wrapper is null or already destroyed).
 +  // It was only sent again when the content size changed, so a dropped one left the host 0x0 for
-+  // good, with its content drawn outside it (What's New's buttons on CI). Until the layout gives
-+  // this view a frame on each axis that has a size, send the same size again, with backoff.
-+  private fun scheduleStyleSizeCheck(size: IntSize, styleWidth: Double?, styleHeight: Double?, attempt: Int) {
-+    if (attempt >= STYLE_SIZE_CHECK_DELAYS_MS.size) {
-+      return
-+    }
++  // good, with its content drawn outside it (the set-up page without its buttons on CI). While the
++  // view is shown and the layout gives it no frame on an axis that has a size, send the size again,
++  // each time after twice as long, so a host that something else keeps at 0 costs little.
++  private fun scheduleStyleSizeCheck(delayMs: Long = FIRST_STYLE_SIZE_CHECK_DELAY_MS) {
++    cancelStyleSizeCheck()
++    val (styleWidth, styleHeight) = sentStyleSize ?: return
 +    val check = Runnable {
 +      styleSizeCheck = null
-+      if (!isAttachedToWindow || lastDispatchedContentSize != size) {
-+        return@Runnable
-+      }
-+      if ((styleWidth != null && width == 0) || (styleHeight != null && height == 0)) {
++      if (isShown && ((styleWidth != null && width == 0) || (styleHeight != null && height == 0))) {
 +        shadowNodeProxy.setStyleSize(styleWidth, styleHeight)
-+        scheduleStyleSizeCheck(size, styleWidth, styleHeight, attempt + 1)
++        scheduleStyleSizeCheck(delayMs * 2)
 +      }
 +    }
 +    styleSizeCheck = check
-+    postDelayed(check, STYLE_SIZE_CHECK_DELAYS_MS[attempt])
++    postDelayed(check, delayMs)
 +  }
 +
 +  private fun cancelStyleSizeCheck() {
@@ -106,20 +106,26 @@ index e8a3c29bebf873b16cfde59c2f61ad60acfa00af..4694c92529545b5eea6d2dc90379de0c
 +    styleSizeCheck = null
 +  }
 +
-+  override fun onDetachedFromWindow() {
-+    super.onDetachedFromWindow()
-+    cancelStyleSizeCheck()
++  // Also called as the view is attached and detached. A size dropped while it was away is sent once
++  // it's back: the content has the same size then, so nothing else would send it.
++  override fun onVisibilityAggregated(isVisible: Boolean) {
++    super.onVisibilityAggregated(isVisible)
++    if (isVisible) {
++      scheduleStyleSizeCheck()
++    } else {
++      cancelStyleSizeCheck()
++    }
 +  }
 +
    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
      if (fitsContents()) {
        measureToFitContents(widthMeasureSpec, heightMeasureSpec)
-@@ -542,6 +580,9 @@ internal class HostView(context: Context, appContext: AppContext) :
+@@ -542,6 +586,9 @@ internal class HostView(context: Context, appContext: AppContext) :
    }
  }
  
-+// learnX patch: when HostView checks that its matchContents size reached the layout.
-+private val STYLE_SIZE_CHECK_DELAYS_MS = longArrayOf(50, 100, 200, 400, 800)
++// learnX patch: how soon HostView first checks that its matchContents size reached the layout.
++private const val FIRST_STYLE_SIZE_CHECK_DELAY_MS = 50L
 +
  @OptimizedRecord
  internal data class LayoutContentEvent(

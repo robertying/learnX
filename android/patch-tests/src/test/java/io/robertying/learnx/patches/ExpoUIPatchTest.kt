@@ -2,6 +2,7 @@ package io.robertying.learnx.patches
 
 import android.content.Context
 import android.os.Looper
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
@@ -172,9 +173,31 @@ class ExpoUIHostSizePatchTest {
     idle(Duration.ofMillis(60))
     verify(exactly = 2) { anyConstructed<ShadowNodeProxy>().setStyleSize(120.0, 48.0) }
 
-    // Five more tries at most, with backoff, then it gives up.
+    // Each wait is twice the last one: checks at 50, 150, 350, 750, 1550, 3150 and 6350 ms, and on.
     idle(Duration.ofSeconds(10))
-    verify(exactly = 6) { anyConstructed<ShadowNodeProxy>().setStyleSize(120.0, 48.0) }
+    verify(exactly = 8) { anyConstructed<ShadowNodeProxy>().setStyleSize(120.0, 48.0) }
+    idle(Duration.ofSeconds(10))
+    verify(exactly = 9) { anyConstructed<ShadowNodeProxy>().setStyleSize(120.0, 48.0) }
+
+    host.layout(0, 0, 120, 48)
+    idle(Duration.ofMinutes(1))
+    verify(exactly = 9) { anyConstructed<ShadowNodeProxy>().setStyleSize(120.0, 48.0) }
+  }
+
+  @Test
+  fun aSizeDroppedWhileTheHostIsHiddenIsSentAgainOnceItShows() {
+    val screen = host.parent as ViewGroup
+    contentMeasured()
+    // Android tells the host when it's hidden or shown, but only in a visible window, which Robolectric's isn't.
+    screen.visibility = View.INVISIBLE
+    host.onVisibilityAggregated(false)
+    idle(Duration.ofSeconds(10))
+    verify(exactly = 1) { anyConstructed<ShadowNodeProxy>().setStyleSize(any(), any()) }
+
+    screen.visibility = View.VISIBLE
+    host.onVisibilityAggregated(true)
+    idle(Duration.ofMillis(60))
+    verify(exactly = 2) { anyConstructed<ShadowNodeProxy>().setStyleSize(120.0, 48.0) }
   }
 
   @Test
