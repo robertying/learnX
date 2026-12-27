@@ -34,15 +34,6 @@ registerHooks({
     if (fromSrc || (specifier.startsWith('.') && !/\.\w+$/.test(specifier))) {
       return nextResolve(`${path}.ts`, context);
     }
-    // The mock data only needs the library's enums; its entry also loads
-    // cheerio, whose ESM build doesn't load in plain Node.
-    if (specifier === '@robertying/thu-learn-lib') {
-      return nextResolve(
-        pathToFileURL(join(root, `node_modules/${specifier}/lib/types.js`))
-          .href,
-        context,
-      );
-    }
     return nextResolve(specifier, context);
   },
 });
