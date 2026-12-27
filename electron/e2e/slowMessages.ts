@@ -39,13 +39,14 @@ app.on('browser-window-created', (_event, win) => {
 const on = ipcMain.on.bind(ipcMain);
 ipcMain.on = (channel, listener) =>
   on(channel, (event, ...args) => {
+    const { sender } = event;
     // The page blocks on a synchronous message's answer, and what it sent
     // before still comes first.
     if ('returnValue' in event) {
       deliverAll();
       listener(event, ...args);
     } else {
-      deliverLater(event.sender, () => listener(event, ...args));
+      deliverLater(sender, () => listener(event, ...args));
     }
   });
 
