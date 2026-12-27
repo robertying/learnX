@@ -168,8 +168,8 @@ export const createUpdater = ({
     log(`downloaded ${info.version}`);
     onReady(ready);
   });
-  // Offline, the mirror out of reach, or a release's files only partly
-  // copied there (a 404, a signature not there yet, or a checksum that
+  // Offline, the mirror out of reach or stalled, or a release's files only
+  // partly copied there (a 404, a signature not there yet, or a checksum that
   // doesn't match yet): tried again half an hour later, once.
   autoUpdater.on('error', error => {
     log(`failed: ${error.message}`);

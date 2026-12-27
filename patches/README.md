@@ -54,6 +54,14 @@ An identifier the compiler writes without a source location gets none, instead o
 
 **Tested by:** `patches/__tests__/babel-plugin-react-compiler.test.ts`; every release bundle, update and web build
 
+## `electron-updater`
+
+A check or download the server stops answering fails after 60 seconds without data, and the updater tries again later (`electron/updater.ts`). electron-updater sets that limit on the request's socket, which Electron's `net` requests don't have, so one stalled request kept learnX from updating until it was restarted.
+
+**Drop when:** Upstream times Electron's requests.
+
+**Tested by:** `electron/__tests__/electronUpdater.test.ts`
+
 ## `expo-background-task`
 
 iOS: submits the task as a background app refresh task (`BGAppRefreshTaskRequest`) instead of a processing task, which iOS runs only while the device is idle, usually overnight on the charger; app refresh runs through the day, as often as the app is used. It keeps upstream's identifier, which `ios/learnX/Info.plist` lists. Registering a task asks for the `fetch` background mode, which app refresh runs under, instead of `processing`; upstream's check refused every registration, so only a task registered by an earlier build, which is restored at launch, kept running.
