@@ -116,10 +116,14 @@ const freePort = () =>
     });
   });
 
-/** Serves `dir` with updateServer.ts; its request log lines go to `log`. */
-const serve = async (dir: string, log: string[]) => {
+let server: ChildProcess | undefined;
+/** The requests the test's server got. */
+let log: string[] = [];
+
+/** Serves `dir` with updateServer.ts until the test ends; returns its URL. */
+const serve = async (dir: string) => {
   const port = await freePort();
-  const server = spawn(
+  const started = spawn(
     process.execPath,
     [
       path.join(import.meta.dirname, '..', 'updateServer.ts'),
@@ -129,12 +133,13 @@ const serve = async (dir: string, log: string[]) => {
     ],
     { stdio: ['ignore', 'pipe', 'inherit'] },
   );
+  server = started;
   await new Promise<void>((resolve, reject) => {
-    server.once('exit', code =>
+    started.once('exit', code =>
       reject(new Error(`updateServer.ts exited with ${code}`)),
     );
-    server.stdout!.setEncoding('utf8');
-    server.stdout!.on('data', (chunk: string) => {
+    started.stdout!.setEncoding('utf8');
+    started.stdout!.on('data', (chunk: string) => {
       for (const line of chunk.split('\n').filter(Boolean)) {
         if (line.startsWith('Serving ')) {
           resolve();
@@ -144,14 +149,14 @@ const serve = async (dir: string, log: string[]) => {
       }
     });
   });
-  return { server, url: `http://127.0.0.1:${port}/` };
+  return `http://127.0.0.1:${port}/`;
 };
 
 /**
  * Waits for a request in the server's log, which comes through a pipe, so
  * the app can show what it got first.
  */
-const expectRequest = (log: string[], file: string, timeout?: number) =>
+const expectRequest = (file: string, timeout?: number) =>
   expect
     .poll(() => log.some(line => line.startsWith(`GET /${file}`)), {
       message: `a request for ${file}`,
@@ -181,10 +186,18 @@ const updateEnv = (url: string, dataDir: string): Record<string, string> => {
   return { ...env, APPIMAGE: appImage };
 };
 
-let server: ChildProcess | undefined;
-test.afterEach(() => {
+// oxlint-disable-next-line no-empty-pattern -- Playwright reads fixtures' dependencies from the pattern
+test.afterEach(async ({}, testInfo) => {
   server?.kill();
   server = undefined;
+  // How far the updater got, for a failed test's results.
+  if (testInfo.status !== testInfo.expectedStatus) {
+    await testInfo.attach('update server requests', {
+      body: log.join('\n'),
+      contentType: 'text/plain',
+    });
+  }
+  log = [];
 });
 
 test.skip(!!packagedApp, 'a packaged app reads where to update from its build');
@@ -194,13 +207,11 @@ test('downloads an update and restarts into it', async ({
   relaunch,
   dataDir,
 }) => {
-  const log: string[] = [];
   const installer = writeRelease(path.join(dataDir, 'release'));
-  const served = await serve(path.join(dataDir, 'release'), log);
-  server = served.server;
+  const url = await serve(path.join(dataDir, 'release'));
   await login();
   const { window, main } = await relaunch({
-    env: updateEnv(served.url, dataDir),
+    env: updateEnv(url, dataDir),
   });
   await openSettings(window);
 
@@ -209,8 +220,8 @@ test('downloads an update and restarts into it', async ({
   await expect(row).toBeVisible({ timeout: 60_000 });
   await expect(row).toContainText(matchText('T_updateAvailable'));
   await expect(row).toContainText(VERSION);
-  await expectRequest(log, release().yml);
-  await expectRequest(log, installer);
+  await expectRequest(release().yml);
+  await expectRequest(installer);
 
   await row.click();
   const dialog = window.getByRole('dialog');
@@ -258,11 +269,10 @@ test('says a downloaded update in a notification that opens Settings', async ({
   dataDir,
 }) => {
   writeRelease(path.join(dataDir, 'release'));
-  const served = await serve(path.join(dataDir, 'release'), []);
-  server = served.server;
+  const url = await serve(path.join(dataDir, 'release'));
   await login();
   const { window, main } = await relaunch({
-    env: updateEnv(served.url, dataDir),
+    env: updateEnv(url, dataDir),
   });
   await openTab(window, 'notices');
 
@@ -285,11 +295,10 @@ test('holds the notification until someone logs in', async ({
   dataDir,
 }) => {
   writeRelease(path.join(dataDir, 'release'));
-  const served = await serve(path.join(dataDir, 'release'), []);
-  server = served.server;
+  const url = await serve(path.join(dataDir, 'release'));
   // A new install, on the welcome page.
   const { window, main } = await relaunch({
-    env: updateEnv(served.url, dataDir),
+    env: updateEnv(url, dataDir),
   });
   await expect
     .poll(async () => (await main.updaterLog()).join('\n'), {
@@ -310,14 +319,12 @@ test('opens a .deb’s verified download in the system’s installer', async ({
   dataDir,
 }) => {
   test.skip(process.platform !== 'linux', 'a .deb is for Linux');
-  const log: string[] = [];
   const releaseDir = path.join(dataDir, 'release');
   const installer = writeRelease(releaseDir, { deb: true });
-  const served = await serve(releaseDir, log);
-  server = served.server;
+  const url = await serve(releaseDir);
   await login();
   const { window, main } = await relaunch({
-    env: { ...updateEnv(served.url, dataDir), LEARNX_UPDATE_MODE: 'notify' },
+    env: { ...updateEnv(url, dataDir), LEARNX_UPDATE_MODE: 'notify' },
   });
   await openSettings(window);
 
@@ -325,8 +332,8 @@ test('opens a .deb’s verified download in the system’s installer', async ({
   await expect(row).toBeVisible({ timeout: 60_000 });
   await expect(row).toContainText(VERSION);
   // Checked against its signature, and downloaded.
-  await expectRequest(log, `${release().yml}.sig`);
-  await expectRequest(log, installer);
+  await expectRequest(`${release().yml}.sig`);
+  await expectRequest(installer);
 
   await row.click();
   const dialog = window.getByRole('dialog');
@@ -353,23 +360,21 @@ for (const deb of [false, true]) {
     dataDir,
   }) => {
     test.skip(deb && process.platform !== 'linux', 'a .deb is for Linux');
-    const log: string[] = [];
     const installer = writeRelease(path.join(dataDir, 'release'), {
       badChecksum: true,
       deb,
     });
-    const served = await serve(path.join(dataDir, 'release'), log);
-    server = served.server;
+    const url = await serve(path.join(dataDir, 'release'));
     await login();
     const { window, main } = await relaunch({
       env: {
-        ...updateEnv(served.url, dataDir),
+        ...updateEnv(url, dataDir),
         ...(deb ? { LEARNX_UPDATE_MODE: 'notify' } : {}),
       },
     });
     await openSettings(window);
     // The download went through, and was refused.
-    await expectRequest(log, installer, 60_000);
+    await expectRequest(installer, 60_000);
     await expect
       .poll(async () => (await main.updaterLog()).join('\n'))
       .toMatch(/failed: .*checksum/);
@@ -383,19 +388,17 @@ for (const signature of ['missing', 'bad', 'wrong key'] as const) {
     relaunch,
     dataDir,
   }) => {
-    const log: string[] = [];
     const installer = writeRelease(path.join(dataDir, 'release'), {
       signature,
     });
-    const served = await serve(path.join(dataDir, 'release'), log);
-    server = served.server;
+    const url = await serve(path.join(dataDir, 'release'));
     await login();
     const { window, main } = await relaunch({
-      env: updateEnv(served.url, dataDir),
+      env: updateEnv(url, dataDir),
     });
     await openSettings(window);
     // The update file and its signature were read, and refused.
-    await expectRequest(log, `${release().yml}.sig`, 60_000);
+    await expectRequest(`${release().yml}.sig`, 60_000);
     await expect
       .poll(async () => (await main.updaterLog()).join('\n'))
       .toContain(`${release().yml} refused`);
