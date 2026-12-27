@@ -18,35 +18,42 @@ const deliverAll = () => {
     deliverNext();
   }
 };
-const deliverLater = (sender: Electron.WebContents, deliver: () => void) => {
+const deliverLater = (
+  event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent,
+  deliver: () => void,
+) => {
   waiting.push(() => {
-    // Electron drops what a page sent once the page is gone. Delivered
-    // anyway, it throws in the app's handler, and Electron's dialog about
-    // that keeps the app from quitting.
-    if (!sender.isDestroyed()) {
+    // Electron drops what a page sent once the page is gone, with its window
+    // or on a reload. Delivered anyway, it throws in the app's handler, and
+    // Electron's dialog about that stops the app.
+    if (!event.sender.isDestroyed() && event.senderFrame) {
       deliver();
     }
   });
   setTimeout(deliverNext, delay);
 };
 
-// What a page sent before its window closes still arrives first, such as a
-// setting it just saved.
+// What a page sent before its window closes or it's loaded again still arrives
+// first, such as a setting it just saved.
 app.on('browser-window-created', (_event, win) => {
   win.on('close', deliverAll);
+  win.webContents.on('did-start-navigation', ({ isMainFrame }) => {
+    if (isMainFrame) {
+      deliverAll();
+    }
+  });
 });
 
 const on = ipcMain.on.bind(ipcMain);
 ipcMain.on = (channel, listener) =>
   on(channel, (event, ...args) => {
-    const { sender } = event;
     // The page blocks on a synchronous message's answer, and what it sent
     // before still comes first.
     if ('returnValue' in event) {
       deliverAll();
       listener(event, ...args);
     } else {
-      deliverLater(sender, () => listener(event, ...args));
+      deliverLater(event, () => listener(event, ...args));
     }
   });
 
@@ -56,7 +63,7 @@ ipcMain.handle = (channel, listener) =>
     channel,
     (event, ...args) =>
       new Promise((resolve, reject) => {
-        deliverLater(event.sender, () => {
+        deliverLater(event, () => {
           Promise.resolve()
             .then(() => listener(event, ...args))
             .then(
