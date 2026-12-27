@@ -10,6 +10,8 @@
 // electron` does, on the web build in build/electron/web). Set
 // LEARNX_E2E_APP to a packaged app's executable to test that instead
 // (build/electron/dist/win-unpacked/learnX.exe, linux-unpacked/learnx).
+// LEARNX_E2E_MESSAGE_DELAY=<ms> delivers a dev run's messages between the page
+// and the main process late (slowMessages.ts).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -199,7 +201,15 @@ const launchApp = async (
           `--lang=${language}`,
           ...args,
         ]
-      : [electronDir, `--lang=${language}`, ...args],
+      : [
+          // Before the app's code, which registers its message handlers.
+          ...(process.env.LEARNX_E2E_MESSAGE_DELAY
+            ? ['-r', path.join(import.meta.dirname, 'slowMessages.ts')]
+            : []),
+          electronDir,
+          `--lang=${language}`,
+          ...args,
+        ],
     env: {
       ...process.env,
       ...(xDisplay ? { DISPLAY: xDisplay } : {}),

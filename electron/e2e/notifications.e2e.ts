@@ -65,14 +65,16 @@ test('reminds of a deadline and opens the assignment from it', async ({
   await toggle(window, 'notifications-deadlineReminders', true);
 
   // A reminder for each unfinished assignment due later, in the future.
+  // They're scheduled one by one.
+  let reminder: Scheduled | undefined;
   await expect
-    .poll(async () => (await scheduled(window)).length)
-    .toBeGreaterThan(0);
-  const reminders = await scheduled(window);
-  const reminder = reminders.find(r =>
-    matchText('MOCK_ASSIGNMENT').test(r.content.body ?? ''),
-  );
-  expect(reminder, JSON.stringify(reminders)).toBeDefined();
+    .poll(async () => {
+      reminder = (await scheduled(window)).find(r =>
+        matchText('MOCK_ASSIGNMENT').test(r.content.body ?? ''),
+      );
+      return reminder;
+    })
+    .toBeDefined();
   expect(reminder!.trigger.value).toBeGreaterThan(Date.now());
   expect(reminder!.content.data).toMatchObject({ type: 'assignment' });
 

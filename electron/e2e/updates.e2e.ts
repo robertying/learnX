@@ -148,6 +148,18 @@ const serve = async (dir: string, log: string[]) => {
 };
 
 /**
+ * Waits for a request in the server's log, which comes through a pipe, so
+ * the app can show what it got first.
+ */
+const expectRequest = (log: string[], file: string, timeout?: number) =>
+  expect
+    .poll(() => log.some(line => line.startsWith(`GET /${file}`)), {
+      message: `a request for ${file}`,
+      timeout,
+    })
+    .toBe(true);
+
+/**
  * The update's environment: the server, and on Linux the AppImage being
  * updated (AppImageUpdater reads it to download, and would replace it).
  */
@@ -197,8 +209,8 @@ test('downloads an update and restarts into it', async ({
   await expect(row).toBeVisible({ timeout: 60_000 });
   await expect(row).toContainText(matchText('T_updateAvailable'));
   await expect(row).toContainText(VERSION);
-  expect(log.some(line => line.startsWith(`GET /${release().yml}`))).toBe(true);
-  expect(log.some(line => line.startsWith(`GET /${installer}`))).toBe(true);
+  await expectRequest(log, release().yml);
+  await expectRequest(log, installer);
 
   await row.click();
   const dialog = window.getByRole('dialog');
@@ -313,10 +325,8 @@ test('opens a .deb’s verified download in the system’s installer', async ({
   await expect(row).toBeVisible({ timeout: 60_000 });
   await expect(row).toContainText(VERSION);
   // Checked against its signature, and downloaded.
-  expect(log.some(line => line.startsWith(`GET /${release().yml}.sig`))).toBe(
-    true,
-  );
-  expect(log.some(line => line.startsWith(`GET /${installer}`))).toBe(true);
+  await expectRequest(log, `${release().yml}.sig`);
+  await expectRequest(log, installer);
 
   await row.click();
   const dialog = window.getByRole('dialog');
@@ -359,11 +369,7 @@ for (const deb of [false, true]) {
     });
     await openSettings(window);
     // The download went through, and was refused.
-    await expect
-      .poll(() => log.some(line => line.startsWith(`GET /${installer}`)), {
-        timeout: 60_000,
-      })
-      .toBe(true);
+    await expectRequest(log, installer, 60_000);
     await expect
       .poll(async () => (await main.updaterLog()).join('\n'))
       .toMatch(/failed: .*checksum/);
@@ -389,12 +395,7 @@ for (const signature of ['missing', 'bad', 'wrong key'] as const) {
     });
     await openSettings(window);
     // The update file and its signature were read, and refused.
-    await expect
-      .poll(
-        () => log.some(line => line.startsWith(`GET /${release().yml}.sig`)),
-        { timeout: 60_000 },
-      )
-      .toBe(true);
+    await expectRequest(log, `${release().yml}.sig`, 60_000);
     await expect
       .poll(async () => (await main.updaterLog()).join('\n'))
       .toContain(`${release().yml} refused`);

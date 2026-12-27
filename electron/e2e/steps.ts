@@ -1,7 +1,7 @@
 // The Maestro flows' subflows (.maestro/subflows) for the Electron app: the
 // same steps by the same test IDs and texts. The window is wide enough for
 // the split views, so a detail opens beside its list instead of over it.
-import type { Locator, Page } from '@playwright/test';
+import type { ElectronApplication, Locator, Page } from '@playwright/test';
 import { expect } from './fixtures.ts';
 import { matchExact, matchText } from './maestroEnv.ts';
 
@@ -23,6 +23,26 @@ export const getShown = (locator: Locator) =>
 export const waitUntilDrawn = async (window: Page) => {
   await window.screenshot();
 };
+
+/**
+ * Waits for a notice's web view to have its page: it shows in the window
+ * before the main process has contents to send input or a download to.
+ */
+export const waitForWebView = (app: ElectronApplication) =>
+  expect
+    .poll(() =>
+      app.evaluate(({ webContents }) =>
+        webContents
+          .getAllWebContents()
+          .some(
+            contents =>
+              contents.getType() === 'webview' &&
+              contents.getURL() !== '' &&
+              !contents.isLoading(),
+          ),
+      ),
+    )
+    .toBe(true);
 
 /** An element by its testID, where it shows. */
 export const getById = (window: Page, id: string) =>

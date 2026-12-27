@@ -22,6 +22,6 @@ test('logs in again on coming back to a window left behind another app', async (
   await main.setWindowFocused(false);
   expect(await main.windowVisible()).toBe(true);
   await window.clock.setFixedTime(Date.now() + 11 * 60 * 1000);
-  await main.setWindowFocused(true);
-  await expect(loggingIn).toBeVisible();
+  // The toast can go before the page has answered: watched from the start.
+  await Promise.all([loggingIn.waitFor(), main.setWindowFocused(true)]);
 });

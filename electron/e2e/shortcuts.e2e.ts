@@ -6,7 +6,7 @@
 // the input is sent to the web view as the system sends it.
 import type { ElectronApplication, Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
-import { getById, openCard, openTab } from './steps.ts';
+import { getById, openCard, openTab, waitForWebView } from './steps.ts';
 
 type Input =
   | { type: 'key'; keyCode: string; modifiers?: string[] }
@@ -39,10 +39,10 @@ const sendToWebView = (app: ElectronApplication, input: Input) =>
     }
   }, input);
 
-const openNotice = async (window: Page) => {
+const openNotice = async (app: ElectronApplication, window: Page) => {
   await openTab(window, 'notices');
   await openCard(window, 'MOCK_NOTICE', 'notice-detail');
-  await expect(window.locator('webview').first()).toBeVisible();
+  await waitForWebView(app);
 };
 
 test("takes the app's commands pressed in a notice's body", async ({
@@ -51,7 +51,7 @@ test("takes the app's commands pressed in a notice's body", async ({
   login,
 }) => {
   await login();
-  await openNotice(window);
+  await openNotice(app, window);
 
   await sendToWebView(app, {
     type: 'key',
@@ -80,7 +80,7 @@ test("zooms with Ctrl+wheel, also over a notice's body", async ({
     'Chromium zooms for a pinch on macOS, never for Ctrl+wheel',
   );
   await login();
-  await openNotice(window);
+  await openNotice(app, window);
   const zoom = () =>
     app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0].webContents.getZoomLevel(),

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { MOCK_FILES } from '../files.ts';
 import { expect, mockFilesDir, test } from './fixtures.ts';
 import { matchText } from './maestroEnv.ts';
-import { openCard, openTab, getShown } from './steps.ts';
+import { openCard, openTab, getShown, waitForWebView } from './steps.ts';
 
 test.beforeEach(async ({ main }) => {
   await main.serveSites({ mockFilesDir });
@@ -24,7 +24,7 @@ test("saves a web view's download where the user picks", async ({
   await login();
   await openTab(window, 'notices');
   await openCard(window, 'MOCK_NOTICE', 'notice-detail');
-  await expect(window.locator('webview').first()).toBeVisible();
+  await waitForWebView(app);
 
   const target = path.join(dataDir, 'picked-folder', 'Solution.pdf');
   fs.mkdirSync(path.dirname(target));
