@@ -50,6 +50,8 @@ final class TabsUITests: LearnXUITestCase {
 
     // Show it again for the tests after this one, and check that sticks too.
     app.typeKey("s", modifierFlags: [.command, .control])
+    let shown = expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: element(id: "tab-notices"))
+    wait(for: [shown], timeout: 5)
     try launch()
     try logIn()
     XCTAssertTrue(try waitFor(id: "tab-notices").isHittable, "the sidebar stayed hidden after showing it")

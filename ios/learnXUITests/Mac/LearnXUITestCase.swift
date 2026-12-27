@@ -92,8 +92,8 @@ class LearnXUITestCase: XCTestCase {
     // Tab moves on to the password, as in any Mac sign-in form.
     app.typeKey(.tab, modifierFlags: [])
     let passwordField = try waitFor(id: "login-password")
-    XCTAssertTrue(
-      passwordField.value(forKey: "hasKeyboardFocus") as? Bool ?? false, "Tab didn't move to the password")
+    let focused = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: passwordField)
+    XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "Tab didn't move to the password")
     passwordField.typeKey("a", modifierFlags: .command)
     passwordField.typeKey(.delete, modifierFlags: [])
     passwordField.typeText(password + "\n")
