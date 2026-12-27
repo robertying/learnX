@@ -5,7 +5,7 @@
   "engines": {
     "node": ">=26"
   },
-  "packageManager": "pnpm@12.30.1+sha512.d097715d3b7b03933428fe0674dbcebd8feba73d08a05d9e0280138846b4aefecf56d8bf809fca0cd7e7362f28e16cb5fdd5fcd9effd5b44269da9895d4ac7a9",
+  "packageManager": "pnpm@12.31.0+sha512.90cdfee8c65ef9820815252693b0ca14d16bb15283fb5729d82b37dc33c46f69a0dc2539c0cca8a7f737a5a1e20a351d630611ce0809504f824daa7e36f4b9d0",
   "scripts": {
     "pod:update": "cd ios && bundle exec pod install && bundle exec pod update",
     "start": "react-native start --client-logs",
@@ -32,8 +32,8 @@
     "electron:clean": "node electron/clean.ts"
   },
   "dependencies": {
-    "@babel/core": "7.29.13",
-    "@babel/runtime": "7.29.13",
+    "@babel/core": "7.29.21",
+    "@babel/runtime": "7.29.20",
     "@bottom-tabs/react-navigation": "1.5.1",
     "@expo/metro-runtime": "58.0.19",
     "@expo/ui": "58.2.1",
@@ -51,8 +51,8 @@
     "@react-navigation/native-stack": "7.22.0",
     "@robertying/thu-learn-lib": "9.3.3",
     "@shopify/flash-list": "2.3.3",
-    "@tanstack/query-persist-client-core": "5.108.9",
-    "@tanstack/react-query": "5.108.9",
+    "@tanstack/query-persist-client-core": "5.108.10",
+    "@tanstack/react-query": "5.108.10",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@testing-library/react-native": "14.1.1",
@@ -91,7 +91,7 @@
     "he": "2.0.0",
     "jest": "30.5.2",
     "jest-environment-jsdom": "30.5.2",
-    "katex": "0.19.1",
+    "katex": "0.19.2",
     "mime": "4.1.2",
     "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
