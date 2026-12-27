@@ -1,0 +1,36 @@
+diff --git a/out/electronHttpExecutor.js b/out/electronHttpExecutor.js
+index 0ae9e1126e1dc136977914ef1bfd46709fc9db1b..84bdda1cf9c59adeafa1277567cd8411b516f454 100644
+--- a/out/electronHttpExecutor.js
++++ b/out/electronHttpExecutor.js
+@@ -61,6 +61,31 @@ class ElectronHttpExecutor extends builder_util_runtime_1.HttpExecutor {
+         }
+         return request;
+     }
++    // Electron's requests have no "socket" event, which the base class times: a server that stopped answering was waited
++    // for without end. As on a socket, the time starts over whenever something arrives.
++    addTimeOutHandler(request, callback, timeout) {
++        let timer;
++        const stop = () => clearTimeout(timer);
++        const restart = () => {
++            stop();
++            timer = setTimeout(() => {
++                request.abort();
++                callback(new Error("Request timed out"));
++            }, timeout);
++        };
++        restart();
++        // Not "close", which comes once the request is sent.
++        for (const event of ["error", "abort"]) {
++            request.on(event, stop);
++        }
++        request.on("response", (response) => {
++            restart();
++            response.on("data", restart);
++            for (const event of ["end", "error", "aborted"]) {
++                response.on(event, stop);
++            }
++        });
++    }
+     addRedirectHandlers(request, options, reject, redirectCount, handler) {
+         request.on("redirect", (statusCode, method, redirectUrl) => {
+             // no way to modify request options, abort old and make a new one
