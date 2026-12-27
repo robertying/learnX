@@ -188,11 +188,14 @@ class ExpoUIHostSizePatchTest {
   fun aSizeDroppedWhileTheHostIsHiddenIsSentAgainOnceItShows() {
     val screen = host.parent as ViewGroup
     contentMeasured()
+    // Android tells the host when it's hidden or shown, but only in a visible window, which Robolectric's isn't.
     screen.visibility = View.INVISIBLE
+    host.onVisibilityAggregated(false)
     idle(Duration.ofSeconds(10))
     verify(exactly = 1) { anyConstructed<ShadowNodeProxy>().setStyleSize(any(), any()) }
 
     screen.visibility = View.VISIBLE
+    host.onVisibilityAggregated(true)
     idle(Duration.ofMillis(60))
     verify(exactly = 2) { anyConstructed<ShadowNodeProxy>().setStyleSize(120.0, 48.0) }
   }
