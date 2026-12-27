@@ -17,9 +17,6 @@ import {
 
 // Loads expo-updates and the Crashlytics module, neither of which Jest can.
 jest.mock('services/crashReporting', () => ({ recordError: jest.fn() }));
-// data/auth's import, whose cheerio resolves to an ES module in the web
-// project.
-jest.mock('@robertying/thu-learn-lib', () => ({ FailReason: {} }));
 
 let bridge: Bridge;
 

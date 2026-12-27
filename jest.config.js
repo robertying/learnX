@@ -39,17 +39,9 @@ const base = {
     '/src/helpers/preval/[^/]+\\.preval\\.js$': '<rootDir>/jest/transformer.js',
     '^.+\\.mjs$': 'babel-jest',
   },
-  transformIgnorePatterns: [
-    // React Native libraries (react-native-*, @react-native-*), React
-    // Navigation, thu-learn-lib (and some of its dependencies) and mime ship
-    // ESM or untranspiled source, so they go through Babel (entities is nested
-    // under thu-learn-lib, newer and ESM-only; css-what, which cheerio's
-    // selector engine loads, and @noble, which thu-learn-lib encrypts with,
-    // are ESM-only; he resolves to its .mjs build).
-    // @expo/ui is replaced by stand-ins and FlashList is mocked, but their
-    // patch tests load the real ones.
-    'node_modules/(?!((jest-)?react-native[^/]*|@react-native[^/]*|@react-navigation|@robertying/thu-learn-lib|@noble|@expo/ui|@shopify/flash-list|node-fetch-native|fetch-cookie|entities|css-what|mime|he)/)',
-  ],
+  // Everything goes through Babel, installed packages too: many ship only ES
+  // modules or untranspiled source, which Jest can't load as they are.
+  transformIgnorePatterns: [],
 };
 
 // The Electron app's packages with no web build resolve to the stand-ins
