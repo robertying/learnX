@@ -2392,7 +2392,7 @@ PODS:
     - React-perflogger (= 0.89.1)
     - ReactNativeDependencies
   - ReactNativeDependencies (0.89.1)
-  - RNCAsyncStorage (2.2.0):
+  - RNCAsyncStorage (2.2.1):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -3299,7 +3299,7 @@ SPEC CHECKSUMS:
   ReactCodegen: 91175d1c4cd947bbfb9d730ef33746369506e47a
   ReactCommon: 08a74d480097e3f7e21006b77f4c6d37b1f73e57
   ReactNativeDependencies: 890532ff89b1599792ad71429ec6a2b4f47a5907
-  RNCAsyncStorage: c48b51acc2ad0abba9b3ffe3d32c23a8d511a014
+  RNCAsyncStorage: 13bfc84817f9a3194a33a83321c8b3620756c8bc
   RNGestureHandler: 11dfd920168c2393e2541e9c26c349c544e7af4d
   RNReanimated: 62b8e7e907910f43142856af20adec5756c0aa12
   RNScreens: aa7c9cd5dd9f2b4a46e5d1165600a1c9d87ced81
