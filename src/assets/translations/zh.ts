@@ -73,6 +73,9 @@ const zh: typeof en = {
   assignmentSubmissionFilenamePlaceholder: '重命名附件（可选）',
   assignmentSubmissionContentPlaceholder: '可选',
   removeUploadedAttachment: '移除已上传的附件',
+  contentLockedByRemoval: '移除附件时不能同时修改内容，请在提交后再修改。',
+  contentWaitsForRemoval:
+    '移除附件时不能同时修改内容。你输入的内容已存为草稿，提交后可继续编辑。',
   draftSaved: '草稿已保存',
   discardDraft: '删除草稿',
   discardDraftEllipsis: '删除草稿…',

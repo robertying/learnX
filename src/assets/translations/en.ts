@@ -74,6 +74,10 @@ export default {
   assignmentSubmissionFilenamePlaceholder: 'Rename attachment (optional)',
   assignmentSubmissionContentPlaceholder: 'Optional',
   removeUploadedAttachment: 'Remove Uploaded Attachment',
+  contentLockedByRemoval:
+    "Content can't be changed while removing the attachment. Change it after submitting.",
+  contentWaitsForRemoval:
+    "Content can't be changed while removing the attachment. What you typed is saved as a draft to continue after submitting.",
   draftSaved: 'Draft saved',
   discardDraft: 'Discard Draft',
   discardDraftEllipsis: 'Discard Draft…',

@@ -29,6 +29,7 @@ import { Assignment } from 'data/types/state';
 import { useAssignment } from 'data/content';
 import {
   getSubmissionDraft,
+  saveSubmissionDraft,
   useHasSubmissionDraft,
 } from 'data/submissionDrafts';
 import NotFound from 'components/NotFound';
@@ -126,6 +127,9 @@ const AssignmentSubmissionContent: React.FC<{
   // A picked file replaces the uploaded one, so there is nothing to remove
   // beside it, also when it was shared to the app after asking to.
   const removeAttachment = removeRequested && !attachmentResult;
+  // The server ignores the answer sent with a removal, so the submitted one
+  // shows meanwhile, and an edited one waits as a draft.
+  const isContentWaiting = removeAttachment && content !== initialContent;
 
   const { stop: stopSavingDraft } = useSaveSubmissionDraft(
     assignment.id,
@@ -141,13 +145,21 @@ const AssignmentSubmissionContent: React.FC<{
   const { uploading, progress, confirmSubmit } = useSubmitAssignment(
     assignment,
     {
-      content,
+      content: removeAttachment ? initialContent : content,
       picked: attachmentResult,
       customAttachmentName,
       removeAttachment,
     },
     () => {
       stopSavingDraft();
+      if (isContentWaiting) {
+        saveSubmissionDraft(assignment.id, {
+          content,
+          customAttachmentName: '',
+          removeAttachment: false,
+          picked: null,
+        });
+      }
       setSubmitted(true);
     },
   );
@@ -287,18 +299,39 @@ const AssignmentSubmissionContent: React.FC<{
           </FormSection>
           <FormSection
             title={t('submissionContent')}
-            footer={t('draftSaved')}
-            footerHidden={!hasDraft}
+            footer={
+              isContentWaiting
+                ? t('contentWaitsForRemoval')
+                : removeAttachment
+                  ? t('contentLockedByRemoval')
+                  : t('draftSaved')
+            }
+            footerHidden={!hasDraft && !removeAttachment}
           >
-            <FormTextField
-              multiline
-              disabled={removeAttachment || uploading}
-              placeholder={t('assignmentSubmissionContentPlaceholder')}
-              label={t('submissionContent')}
-              value={content}
-              onChangeText={setContent}
-              testID="submissionContent"
-            />
+            {removeAttachment ? (
+              // A field of its own: one field would report the submitted
+              // answer back as typed, over the edited one.
+              <FormTextField
+                key="submitted"
+                multiline
+                disabled
+                label={t('submissionContent')}
+                value={initialContent}
+                onChangeText={() => {}}
+                testID="submissionContent"
+              />
+            ) : (
+              <FormTextField
+                key="edited"
+                multiline
+                disabled={uploading}
+                placeholder={t('assignmentSubmissionContentPlaceholder')}
+                label={t('submissionContent')}
+                value={content}
+                onChangeText={setContent}
+                testID="submissionContent"
+              />
+            )}
           </FormSection>
           <FormSection
             title={t('submissionAttachment')}

@@ -5,7 +5,7 @@ import { usePreventRemove } from '@react-navigation/native';
 import * as Updates from 'expo-updates';
 import { showChoices } from 'components/choiceSheet';
 import { mockAssignments } from 'data/mock';
-import { saveSubmissionDraft } from 'data/submissionDrafts';
+import { getSubmissionDraft, saveSubmissionDraft } from 'data/submissionDrafts';
 import type { Assignment } from 'data/types/state';
 import { formatDate, t } from 'helpers/i18n';
 import {
@@ -17,6 +17,7 @@ import useSaveSubmissionDraft from 'hooks/useSaveSubmissionDraft';
 import AssignmentSubmission from 'screens/AssignmentSubmission';
 import { OTA_AWAY_MS, updateOnReturn } from 'services/ota';
 import { resetReloadHolds } from 'services/reload';
+import { getInitialSubmissionContent } from 'services/submission';
 import { buildScreenProps } from 'test-utils/screenProps';
 
 jest.mock('components/choiceSheet', () => ({ showChoices: jest.fn() }));
@@ -316,6 +317,52 @@ it('submits a picked file rather than an earlier removal', async () => {
   await userEvent.press(screen.getByText(t('cancelReplacement')));
   expect(screen.getByText(t('removeUploadedAttachment'))).toBeTruthy();
   expect(screen.queryByText(t('cancelRemoval'))).toBeNull();
+});
+
+it('locks the submitted answer while removing the uploaded file, and says why', async () => {
+  const user = userEvent.setup();
+  await renderScreen(withUpload);
+  const submittedAnswer = getInitialSubmissionContent(
+    withUpload.submittedContent,
+  );
+  await user.press(screen.getByText(t('removeUploadedAttachment')));
+  expect(screen.getByText(t('contentLockedByRemoval'))).toBeTruthy();
+  expect(screen.getByDisplayValue(submittedAnswer)).toBeTruthy();
+
+  await user.press(screen.getByText(t('cancelRemoval')));
+  expect(screen.queryByText(t('contentLockedByRemoval'))).toBeNull();
+});
+
+it('keeps an edited answer as a draft past removing the uploaded file', async () => {
+  const user = userEvent.setup();
+  await renderScreen(withUpload);
+  const submittedAnswer = getInitialSubmissionContent(
+    withUpload.submittedContent,
+  );
+  await user.type(screen.getByTestId('submissionContent'), ' More');
+  const edited = submittedAnswer + ' More';
+  await user.press(screen.getByText(t('removeUploadedAttachment')));
+  // Not sent with the removal, so not shown as if it were.
+  expect(screen.queryByDisplayValue(edited)).toBeNull();
+  expect(screen.getByDisplayValue(submittedAnswer)).toBeTruthy();
+  expect(screen.getByText(t('contentWaitsForRemoval'))).toBeTruthy();
+
+  await user.press(screen.getByText(t('cancelRemoval')));
+  expect(screen.getByDisplayValue(edited)).toBeTruthy();
+
+  await user.press(screen.getByText(t('removeUploadedAttachment')));
+  const [, submission, onDone] =
+    jest.mocked(useSubmitAssignment).mock.lastCall!;
+  expect(submission).toMatchObject({
+    content: submittedAnswer,
+    removeAttachment: true,
+  });
+  await act(() => onDone());
+  expect(getSubmissionDraft(withUpload.id)).toMatchObject({
+    content: edited,
+    removeAttachment: false,
+    picked: null,
+  });
 });
 
 it('shows progress while uploading', async () => {
