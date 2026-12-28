@@ -234,7 +234,7 @@ const zh: typeof en = {
   logoutEllipsis: '退出登录…',
   logoutQuestion: '退出登录？',
   logoutConfirmation:
-    '此设备上的设置、收藏、已归档和已屏蔽的项目以及草稿将被清除。',
+    '此设备上的设置、已收藏、已归档和已屏蔽的项目以及草稿将被清除。',
   updateAvailable: '检测到新版本：v{version}',
   updateTitle: '更新到v{version}？',
   viewChangelog: '查看更新日志',
@@ -261,7 +261,7 @@ const zh: typeof en = {
   finished: '已完成',
   all: '全部',
   unread: '未读',
-  fav: '收藏',
+  fav: '已收藏',
   archived: '已归档',
   hidden: '已屏蔽',
   noNotices: '暂无公告',

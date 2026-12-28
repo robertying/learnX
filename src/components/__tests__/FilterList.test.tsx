@@ -289,6 +289,18 @@ it('shows a spinner for the first load and an empty state after', async () => {
   expect(screen.getByText(t('noNotices'))).toBeTruthy();
 });
 
+// iOS follows the list, to collapse the large title, only as the screen's
+// first view, and doesn't look for it again when a filter with rows follows.
+it.each(['notice', 'course'] as const)(
+  'keeps the %s list the first view while it is empty',
+  async type => {
+    await renderList({ type, all: [] });
+    const list = screen.getByTestId('filter-list');
+    expect(list.parent!.children[0]).toBe(list);
+    expect(list.parent!.children).toHaveLength(2);
+  },
+);
+
 it('shows the sync status at the top of the list, where it scrolls with it', async () => {
   useAuthStore.setState({ loggedIn: false, failure: 'offline' });
   await renderList();

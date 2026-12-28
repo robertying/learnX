@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import Empty from 'components/Empty';
 import FlatList from 'components/FlatList';
-import ListBackground from 'components/ListBackground';
+import ListPlaceholder from 'components/ListPlaceholder';
 import { scrollInsetBehavior } from 'constants/scrollInsetBehavior';
 import Styles from 'constants/Styles';
 import type { Assignment, File, Notice } from 'data/types/state';
@@ -74,11 +74,6 @@ const CourseItemList = <T extends Notice | Assignment | File>({
 
   return (
     <View style={Styles.flex1}>
-      {data.length ? null : (
-        <ListBackground>
-          <Empty type={type} />
-        </ListBackground>
-      )}
       <FlatList
         data={data}
         ListHeaderComponent={header}
@@ -109,6 +104,11 @@ const CourseItemList = <T extends Notice | Assignment | File>({
         contentOffset={{ x: 0, y: -topInset }}
         scrollIndicatorInsets={{ top: topInset }}
       />
+      {data.length ? null : (
+        <ListPlaceholder>
+          <Empty type={type} />
+        </ListPlaceholder>
+      )}
     </View>
   );
 };
