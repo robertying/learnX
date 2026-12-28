@@ -46,7 +46,7 @@ const CourseInformation: React.FC<Props> = ({ navigation, route }) => {
 
   return (
     <FormScreen>
-      <Form testID="course-information">
+      <Form partialSheet testID="course-information">
         {places.length > 0 && (
           <FormSection
             title={

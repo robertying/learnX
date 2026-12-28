@@ -684,6 +684,33 @@ describe('Form (iOS details)', () => {
     }
   });
 
+  it("keeps the rows of a partial sheet in iOS's row color", async () => {
+    const sections = (
+      <>
+        <FormSection>
+          <FormText title="One" />
+        </FormSection>
+        <FormSection>
+          <FormText title="Two" />
+        </FormSection>
+        <FormSection>
+          <FormText title="Three" />
+        </FormSection>
+      </>
+    );
+    const rowColor = listRowBackground(
+      PlatformColor('secondarySystemGroupedBackground'),
+    );
+    await render(<Form partialSheet>{sections}</Form>);
+    for (const section of screen.getAllByTestId('section')) {
+      expect(section.props.modifiers).toContainEqual(rowColor);
+    }
+    await render(<Form>{sections}</Form>);
+    for (const section of screen.getAllByTestId('section')) {
+      expect(section.props.modifiers ?? []).not.toContainEqual(rowColor);
+    }
+  });
+
   it('leaves the Mac header alone', async () => {
     jest.spyOn(DeviceInfo, 'isMac').mockReturnValue(true);
     const navigation = { setOptions: jest.fn() };

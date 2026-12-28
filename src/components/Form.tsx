@@ -163,18 +163,32 @@ const firstSectionModifiers = [
   listSectionMargins({ edges: 'top', length: 35 }),
 ];
 
-/** Marks the first and last sections for their margins. */
-const markSections = (children: ReactNode) =>
+// iOS's own color for grouped rows (`FormProps['partialSheet']`)
+const partialSheetSectionModifiers = [
+  listRowBackground(PlatformColor('secondarySystemGroupedBackground')),
+];
+
+/**
+ * Marks the first and last sections for their margins, and every section of a
+ * partial sheet for its rows' color.
+ */
+const markSections = (children: ReactNode, partialSheet?: boolean) =>
   flattenRows(children).map((section, index, sections) =>
-    index === 0 || index === sections.length - 1
+    partialSheet || index === 0 || index === sections.length - 1
       ? cloneElement(section as ReactElement<FormSectionProps>, {
           first: index === 0,
           last: index === sections.length - 1,
+          partialSheet,
         })
       : section,
   );
 
-export const Form: React.FC<FormProps> = ({ children, onRefresh, testID }) => {
+export const Form: React.FC<FormProps> = ({
+  children,
+  onRefresh,
+  partialSheet,
+  testID,
+}) => {
   // Optional: a Form outside a navigator (as in tests) has no header.
   const navigation = useContext(NavigationContext);
 
@@ -214,7 +228,7 @@ export const Form: React.FC<FormProps> = ({ children, onRefresh, testID }) => {
             ...(onRefresh ? [refreshable(onRefresh)] : []),
           ]}
         >
-          {markSections(children)}
+          {markSections(children, partialSheet)}
         </SwiftUIForm>
       </NumberFieldFocusContext>
     </ThemedHost>
@@ -278,6 +292,7 @@ export const FormSection: React.FC<FormSectionProps> = ({
   footerHidden,
   first,
   last,
+  partialSheet,
 }) => {
   const isMac = DeviceInfo.isMac();
   return (
@@ -312,6 +327,7 @@ export const FormSection: React.FC<FormSectionProps> = ({
               ...(last ? lastSectionModifiers : []),
             ]
           : [
+              ...(partialSheet ? partialSheetSectionModifiers : []),
               ...(first ? firstSectionModifiers : []),
               ...(last ? lastSectionModifiers : []),
             ]
