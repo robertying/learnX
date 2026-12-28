@@ -43,6 +43,7 @@ const { default: zh } = await import('../../src/assets/translations/zh.ts');
 const zhMock = await import('../../src/data/mock.ts');
 const { mockInEnglish } = await import('../../src/data/mockEnglish.ts');
 const { toSentenceCase } = await import('../../src/helpers/sentenceCase.ts');
+const { toEditorText } = await import('../../src/helpers/text.ts');
 const enMock = mockInEnglish();
 
 const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -70,6 +71,9 @@ const course = findItem(zhMock.mockCourses, notice.courseId);
 // with a Chinese title (file 1 belongs to the English-taught course).
 const assignment = zhMock.getAssignmentId(1);
 const file = zhMock.getFileId(2);
+// Assignment 6, submitted with an answer and an attachment and still open, so
+// both can be changed.
+const submittedAssignment = zhMock.getAssignmentId(6);
 // The Electron app's file tests (electron/e2e): file 3, a PNG it previews as
 // a picture, and file 1, a PPTX it can't preview.
 const imageFile = zhMock.getFileId(3);
@@ -107,6 +111,11 @@ const mock = {
     'mockAssignments',
     assignment,
     a => a.attachment.name,
+  ),
+  MOCK_SUBMITTED_ASSIGNMENT: matchBoth('mockAssignments', submittedAssignment),
+  // As its submission page shows it.
+  MOCK_SUBMITTED_ANSWER: matchBoth('mockAssignments', submittedAssignment, a =>
+    toEditorText(a.submittedContent),
   ),
   MOCK_FILE: matchBoth('mockFiles', file),
   // Its course's row in Settings › Downloads is downloads-course-<this>.

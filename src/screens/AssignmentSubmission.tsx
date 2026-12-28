@@ -29,6 +29,7 @@ import { Assignment } from 'data/types/state';
 import { useAssignment } from 'data/content';
 import {
   getSubmissionDraft,
+  saveSubmissionDraft,
   useHasSubmissionDraft,
 } from 'data/submissionDrafts';
 import NotFound from 'components/NotFound';
@@ -110,7 +111,7 @@ const AssignmentSubmissionContent: React.FC<{
   const [customAttachmentName, setCustomAttachmentName] = useState(
     draft?.customAttachmentName ?? '',
   );
-  const [removeAttachment, setRemoveAttachment] = useState(
+  const [removeRequested, setRemoveRequested] = useState(
     draft?.removeAttachment ?? false,
   );
   const [submitted, setSubmitted] = useState(false);
@@ -123,6 +124,12 @@ const AssignmentSubmissionContent: React.FC<{
     removePicked: handlePickedAttachmentRemove,
     pickDropped: handleFileDrop,
   } = useAttachmentPicker(title, draft?.picked);
+  // A picked file replaces the uploaded one, so there is nothing to remove
+  // beside it, also when it was shared to the app after asking to.
+  const removeAttachment = removeRequested && !attachmentResult;
+  // The server ignores the answer sent with a removal, so the submitted one
+  // shows meanwhile, and an edited one waits as a draft.
+  const isContentWaiting = removeAttachment && content !== initialContent;
 
   const { stop: stopSavingDraft } = useSaveSubmissionDraft(
     assignment.id,
@@ -138,13 +145,21 @@ const AssignmentSubmissionContent: React.FC<{
   const { uploading, progress, confirmSubmit } = useSubmitAssignment(
     assignment,
     {
-      content,
+      content: removeAttachment ? initialContent : content,
       picked: attachmentResult,
       customAttachmentName,
       removeAttachment,
     },
     () => {
       stopSavingDraft();
+      if (isContentWaiting) {
+        saveSubmissionDraft(assignment.id, {
+          content,
+          customAttachmentName: '',
+          removeAttachment: false,
+          picked: null,
+        });
+      }
       setSubmitted(true);
     },
   );
@@ -188,7 +203,7 @@ const AssignmentSubmissionContent: React.FC<{
           onPress: () => {
             setContent(initialContent);
             setCustomAttachmentName('');
-            setRemoveAttachment(false);
+            setRemoveRequested(false);
             handlePickedAttachmentRemove();
           },
         },
@@ -225,8 +240,10 @@ const AssignmentSubmissionContent: React.FC<{
     });
   };
 
-  const handleUploadedAttachmentRemove = () => {
-    setRemoveAttachment(!removeAttachment);
+  const handleReplacementCancel = () => {
+    setCustomAttachmentName('');
+    setRemoveRequested(false);
+    handlePickedAttachmentRemove();
   };
 
   const handleFileOpen = (
@@ -282,18 +299,39 @@ const AssignmentSubmissionContent: React.FC<{
           </FormSection>
           <FormSection
             title={t('submissionContent')}
-            footer={t('draftSaved')}
-            footerHidden={!hasDraft}
+            footer={
+              isContentWaiting
+                ? t('contentWaitsForRemoval')
+                : removeAttachment
+                  ? t('contentLockedByRemoval')
+                  : t('draftSaved')
+            }
+            footerHidden={!hasDraft && !removeAttachment}
           >
-            <FormTextField
-              multiline
-              disabled={removeAttachment || uploading}
-              placeholder={t('assignmentSubmissionContentPlaceholder')}
-              label={t('submissionContent')}
-              value={content}
-              onChangeText={setContent}
-              testID="submissionContent"
-            />
+            {removeAttachment ? (
+              // A field of its own: one field would report the submitted
+              // answer back as typed, over the edited one.
+              <FormTextField
+                key="submitted"
+                multiline
+                disabled
+                label={t('submissionContent')}
+                value={initialContent}
+                onChangeText={() => {}}
+                testID="submissionContent"
+              />
+            ) : (
+              <FormTextField
+                key="edited"
+                multiline
+                disabled={uploading}
+                placeholder={t('assignmentSubmissionContentPlaceholder')}
+                label={t('submissionContent')}
+                value={content}
+                onChangeText={setContent}
+                testID="submissionContent"
+              />
+            )}
           </FormSection>
           <FormSection
             title={t('submissionAttachment')}
@@ -312,7 +350,7 @@ const AssignmentSubmissionContent: React.FC<{
                 onPress={() => handleFileOpen(submittedAttachment)}
               />
             ) : null}
-            {attachmentResult && !removeAttachment ? (
+            {attachmentResult ? (
               <FormFile
                 title={attachmentResult.name}
                 icon="file"
@@ -321,7 +359,7 @@ const AssignmentSubmissionContent: React.FC<{
                 onPress={() => handleFileOpen(toRemoteFile(attachmentResult))}
               />
             ) : null}
-            {attachmentResult && !removeAttachment ? (
+            {attachmentResult ? (
               <FormTextField
                 plain
                 disabled={uploading}
@@ -342,30 +380,33 @@ const AssignmentSubmissionContent: React.FC<{
                 testID="pickAttachment"
               />
             ) : null}
-            {attachmentResult && !removeAttachment ? (
+            {attachmentResult ? (
               <FormButton
-                title={t('removePickedAttachment')}
-                icon="remove"
+                title={
+                  submittedAttachment
+                    ? t('cancelReplacement')
+                    : t('removePickedAttachment')
+                }
+                icon={submittedAttachment ? 'undo' : 'remove'}
                 disabled={uploading}
-                onPress={handlePickedAttachmentRemove}
+                onPress={
+                  submittedAttachment
+                    ? handleReplacementCancel
+                    : handlePickedAttachmentRemove
+                }
               />
             ) : null}
-            {submittedAttachment ? (
-              removeAttachment ? (
-                <FormButton
-                  title={t('keepUploadedAttachment')}
-                  icon="undo"
-                  disabled={uploading}
-                  onPress={handleUploadedAttachmentRemove}
-                />
-              ) : (
-                <FormButton
-                  title={t('removeUploadedAttachment')}
-                  icon="delete"
-                  disabled={uploading}
-                  onPress={handleUploadedAttachmentRemove}
-                />
-              )
+            {submittedAttachment && !attachmentResult ? (
+              <FormButton
+                title={
+                  removeAttachment
+                    ? t('cancelRemoval')
+                    : t('removeUploadedAttachment')
+                }
+                icon={removeAttachment ? 'undo' : 'delete'}
+                disabled={uploading}
+                onPress={() => setRemoveRequested(!removeAttachment)}
+              />
             ) : null}
           </FormSection>
           {hasDraft ? (

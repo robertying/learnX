@@ -455,7 +455,11 @@ describe('Form', () => {
         <FormButton title="Remove" destructive disabled onPress={onPress} />
       </FormSection>,
     );
-    expect(screen.getByLabelText('Content').props.editable).toBe(false);
+    const field = screen.getByLabelText('Content');
+    expect(field.props.editable).toBe(false);
+    expect(field.props.modifiers).toContainEqual(
+      foregroundStyle(PlatformColor('secondaryLabel')),
+    );
     await userEvent.setup().press(screen.getByText('report.pdf'));
     await userEvent.setup().press(screen.getByText('Remove'));
     expect(onPress).not.toHaveBeenCalled();

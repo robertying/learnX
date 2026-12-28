@@ -6,6 +6,8 @@ name: Open every other screen
 # submission sheet, a course's courseX page and one of its file categories,
 # every course's courseX (from the Courses list) and every Settings page apart
 # from Changelog and About (16-settings-logout). Each is checked by its id.
+# A submitted assignment's attachment is also removed and that undone, since
+# only the real text fields show whether the typed answer survives it.
 - runFlow: subflows/login.yaml
 
 # Today › Schedule
@@ -50,6 +52,100 @@ name: Open every other screen
     file: subflows/back.yaml
     env:
       LIST: '${T_filter}'
+
+# A submitted assignment: removing its attachment locks the submitted answer
+# and says why, and undoing that brings back what was typed. Digits, which no
+# keyboard corrects or holds back. The draft is deleted, and nothing is sent.
+- runFlow:
+    file: subflows/filter.yaml
+    env:
+      LABEL: '(${T_finished})(, .*)?'
+- runFlow:
+    file: subflows/open.yaml
+    env:
+      CARD: '.*(${MOCK_SUBMITTED_ASSIGNMENT}).*'
+      DETAIL: assignment-detail
+- tapOn: '${T_submit}'
+- extendedWaitUntil:
+    visible:
+      id: assignmentSubmission
+    timeout: 10000
+- tapOn:
+    id: submissionContent
+- inputText: '20261'
+- extendedWaitUntil:
+    visible:
+      id: submissionContent
+      text: '.*20261.*'
+    timeout: 10000
+# On an iPhone the keyboard covers the buttons, which still count as visible,
+# so a tap would type instead. Opening the page again puts it away, and the
+# draft brings back what was typed.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow: subflows/close-item-page.yaml
+      - extendedWaitUntil:
+          notVisible:
+            id: assignmentSubmission
+          timeout: 10000
+      - tapOn: '${T_submit}'
+      - extendedWaitUntil:
+          visible:
+            id: submissionContent
+            text: '.*20261.*'
+          timeout: 10000
+- runFlow:
+    file: subflows/scroll-list.yaml
+    env:
+      LIST: assignmentSubmission
+      TARGET: '${T_removeUploadedAttachment}'
+      DIRECTION: UP
+- tapOn: '${T_removeUploadedAttachment}'
+- extendedWaitUntil:
+    visible: '${T_cancelRemoval}'
+    timeout: 10000
+- assertVisible: '${T_contentWaitsForRemoval}'
+- assertVisible:
+    id: submissionContent
+    text: '${MOCK_SUBMITTED_ANSWER}'
+- runFlow:
+    file: subflows/shot.yaml
+    env:
+      NAME: submission-removing
+- tapOn: '${T_cancelRemoval}'
+- extendedWaitUntil:
+    visible:
+      id: submissionContent
+      text: '.*20261.*'
+    timeout: 10000
+- runFlow:
+    file: subflows/scroll-list.yaml
+    env:
+      LIST: assignmentSubmission
+      TARGET: '${T_discardDraftEllipsis}'
+      DIRECTION: UP
+- tapOn: '${T_discardDraftEllipsis}'
+- tapOn: '${T_discard}'
+- extendedWaitUntil:
+    visible:
+      id: submissionContent
+      text: '${MOCK_SUBMITTED_ANSWER}'
+    timeout: 10000
+- runFlow: subflows/close-item-page.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: assignmentSubmission
+    timeout: 10000
+- runFlow:
+    file: subflows/back.yaml
+    env:
+      LIST: '${T_filter}'
+- runFlow:
+    file: subflows/filter.yaml
+    env:
+      LABEL: '(${T_unfinished})(, .*)?'
 
 # A course's information, on courseX (a mock course isn't there, so the page
 # says Not Found)

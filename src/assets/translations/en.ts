@@ -73,8 +73,11 @@ export default {
   join: 'Join',
   assignmentSubmissionFilenamePlaceholder: 'Rename attachment (optional)',
   assignmentSubmissionContentPlaceholder: 'Optional',
-  keepUploadedAttachment: 'Keep Uploaded Attachment',
   removeUploadedAttachment: 'Remove Uploaded Attachment',
+  contentLockedByRemoval:
+    "Content can't be changed while removing the attachment. Change it after submitting.",
+  contentWaitsForRemoval:
+    "Content can't be changed while removing the attachment. What you typed is saved as a draft to continue after submitting.",
   draftSaved: 'Draft saved',
   discardDraft: 'Discard Draft',
   discardDraftEllipsis: 'Discard Draft…',
@@ -82,6 +85,8 @@ export default {
     "The text and file you haven't submitted will be deleted.",
   discard: 'Discard',
   removePickedAttachment: 'Remove Attachment',
+  cancelReplacement: 'Cancel Replacing Uploaded Attachment',
+  cancelRemoval: 'Cancel Removing Uploaded Attachment',
   chooseAnotherAttachment: 'Choose Another Attachment',
   replaceUploadedAttachment: 'Replace Uploaded Attachment',
   pickAttachment: 'Choose Attachment',

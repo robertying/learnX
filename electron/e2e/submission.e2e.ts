@@ -1,13 +1,15 @@
 // Submitting an assignment in the Electron app: the attachment comes from
 // the system's open dialog (answered by the main process's stand-in) or is
 // dragged onto the submission page from the file manager, then goes up to
-// the mock server. 07-screens opens the page; this sends it.
+// the mock server. 07-screens opens the page and undoes removing an uploaded
+// attachment, as the last test here; the others send it.
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
-import { matchExact } from './maestroEnv.ts';
+import { matchExact, matchText } from './maestroEnv.ts';
 import {
+  filter,
   getById,
   waitUntilDrawn,
   openCard,
@@ -15,9 +17,16 @@ import {
   getShown,
 } from './steps.ts';
 
-const openSubmission = async (window: Page) => {
+const openSubmission = async (window: Page, submitted = false) => {
   await openTab(window, 'assignments');
-  await openCard(window, 'MOCK_ASSIGNMENT', 'assignment-detail');
+  if (submitted) {
+    await filter(window, 'T_finished');
+  }
+  await openCard(
+    window,
+    submitted ? 'MOCK_SUBMITTED_ASSIGNMENT' : 'MOCK_ASSIGNMENT',
+    'assignment-detail',
+  );
   await getShown(
     window.getByRole('button', { name: matchExact('T_submit') }),
   ).click();
@@ -147,4 +156,27 @@ test('keeps the submission, in its sheet, when the window narrows', async ({
   await close.click();
   await expect(getById(window, 'assignmentSubmission')).toBeHidden();
   await expect(getById(window, 'assignment-detail')).toBeVisible();
+});
+
+test('locks the submitted answer while removing its attachment, and brings back the typed one', async ({
+  window,
+  login,
+}) => {
+  await login();
+  await openSubmission(window, true);
+  const content = getById(window, 'submissionContent');
+  const getButton = (name: string) =>
+    getShown(window.getByRole('button', { name: matchExact(name) }));
+  await content.fill('20261');
+
+  await getButton('T_removeUploadedAttachment').click();
+  await expect(content).toHaveValue(matchText('MOCK_SUBMITTED_ANSWER'));
+  await expect(content).toBeDisabled();
+  await expect(
+    getShown(window.getByText(matchExact('T_contentWaitsForRemoval'))),
+  ).toBeVisible();
+
+  await getButton('T_cancelRemoval').click();
+  await expect(content).toHaveValue('20261');
+  await expect(content).toBeEnabled();
 });
