@@ -159,6 +159,22 @@ class SimulatorUITestCase: XCTestCase {
     return shot.value
   }
 
+  /// Pulls `list` down to refresh and checks that the spinner shows in the large title's bar while it's held there.
+  func checkPullShowsTheSpinner(dragging list: XCUIElement, under bar: XCUIElement) throws {
+    // The refresh lasts as long as its requests, so it has to outlast the screenshot below. The app launched with no
+    // emulated delay, so its login and catch-up are over; from here on each request takes 3 to 6 s, and the refresh
+    // makes requests of its own rather than joining ones under way.
+    try open(link: "learnx://mock-network?latency=slow")
+
+    // The spinner shows while the list is held down, and isn't in the accessibility tree: look at the gap the pull
+    // opens in the bar, from a screenshot taken while the finger is still down.
+    let held = holdingScreenshot(dragging: list, by: 300, after: 2.5)
+    // The bar stretches with the pull and holds the spinner between its top row and the large title, which moves
+    // down; before the pull that spot is the large title's row, empty in the middle.
+    let gap = CGRect(x: bar.frame.midX - 40, y: bar.frame.minY + 44, width: 80, height: 80)
+    XCTAssertGreaterThan(try XCTUnwrap(held).markedPixels(in: gap), 50, "no spinner in the gap above the list")
+  }
+
   private final class Screenshot: @unchecked Sendable {
     var value: XCUIScreenshot?
   }

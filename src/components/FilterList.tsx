@@ -40,7 +40,7 @@ import FilterListRow, {
 } from './FilterListRow';
 import FlatList from './FlatList';
 import RefreshControl from './RefreshControl';
-import ListBackground from './ListBackground';
+import ListPlaceholder from './ListPlaceholder';
 import { playHaptic } from 'services/haptics';
 import { useWindowRestoration, useWindowTitle } from 'hooks/useWindow';
 import { t } from 'helpers/i18n';
@@ -347,11 +347,6 @@ const FilterList = <T extends Notice | Assignment | File | Course>({
 
   return (
     <View style={Styles.flex1}>
-      {data.length ? null : (
-        <ListBackground>
-          {loading ? <Spinner /> : <Empty type={type} />}
-        </ListBackground>
-      )}
       {isCourse ? (
         <ReorderableList
           key={`${filterSelected}-${reorderMode}`}
@@ -375,6 +370,11 @@ const FilterList = <T extends Notice | Assignment | File | Course>({
           scrollToOverflowEnabled={hasGlassHeader}
           {...listProps}
         />
+      )}
+      {data.length ? null : (
+        <ListPlaceholder>
+          {loading ? <Spinner /> : <Empty type={type} />}
+        </ListPlaceholder>
       )}
     </View>
   );
