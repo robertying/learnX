@@ -66,10 +66,15 @@ name: Download a file, then delete it
       - extendedWaitUntil:
           visible: 'Cancel|取消'
           timeout: 10000
-      # Cancel can be read before the sheet has finished sliding up, and the
-      # tap then lands where the picker's More button ends up.
       - waitForAnimationToEnd
-      - tapOn: 'Cancel|取消'
+      # The picker reopens where it was last. In On My iPhone, a second Cancel
+      # with an outdated position is listed outside the picker's bars.
+      - tapOn:
+          text: 'Cancel|取消'
+          childOf:
+            id: 'Toolbar|FullDocumentManagerViewControllerNavigationBar'
+            containsDescendants:
+              - text: 'Cancel|取消'
 # On iPad the folder picker fills the screen and runs out of process, so
 # Maestro sees none of its elements: tap its close button, the first one at
 # the top left of its sidebar, by position.
