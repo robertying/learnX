@@ -487,6 +487,38 @@ index af2dac884df10ffcbb1e5fef368c74db878969a1..91c0e42349d6004370a617de49271341
      default:
        #if DEBUG
        return Text(" ['\(type)' not supported for nested Text]").foregroundColor(.red)
+diff --git a/ios/SecureFieldView.swift b/ios/SecureFieldView.swift
+index a4cf0b0fc716bc24a5bede81b1325b786d7bb914..c4537f22ff2966d34921a6e3df0eba8e14322376 100644
+--- a/ios/SecureFieldView.swift
++++ b/ios/SecureFieldView.swift
+@@ -32,8 +32,10 @@ struct SecureFieldView: ExpoSwiftUI.View, ExpoSwiftUI.FocusableView {
+     textManager.isFocused = true
+   }
+ 
++  // Resigns right away: clearing `isFocused` alone takes effect at SwiftUI's next update, and a field unmounted before
++  // that would look blurred to `forceResignFirstResponder` while it's still the first responder.
+   func blur() {
+-    textManager.isFocused = false
++    forceResignFirstResponder()
+   }
+ 
+   func forceResignFirstResponder() {
+diff --git a/ios/TextFieldView.swift b/ios/TextFieldView.swift
+index 188bb2dda8ebf0ed917e9f7b19d0088dd6236707..52d36bf22a183ff126d5443e930f7c685e62c6b0 100644
+--- a/ios/TextFieldView.swift
++++ b/ios/TextFieldView.swift
+@@ -50,8 +50,10 @@ struct TextFieldView: ExpoSwiftUI.View, ExpoSwiftUI.FocusableView {
+     textManager.isFocused = true
+   }
+ 
++  // Resigns right away: clearing `isFocused` alone takes effect at SwiftUI's next update, and a field unmounted before
++  // that would look blurred to `forceResignFirstResponder` while it's still the first responder.
+   func blur() {
+-    textManager.isFocused = false
++    forceResignFirstResponder()
+   }
+ 
+   func forceResignFirstResponder() {
 diff --git a/ios/TextView.swift b/ios/TextView.swift
 index 7dfe0a9dc9fafb625067dbb29f80d82f767d63e1..a3b9c9e37319e745458477e8cc8de5034442f5cd 100644
 --- a/ios/TextView.swift
