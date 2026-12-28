@@ -83,6 +83,13 @@ describe('submission drafts', () => {
     expect(getSubmissionDraft('hw/1')).toEqual(draft(kept));
   });
 
+  it('restores a draft kept for its file without an answer', async () => {
+    const kept = await keepDraftFile('hw1', picked);
+    const untouched = { ...draft(kept), content: undefined };
+    saveSubmissionDraft('hw1', untouched);
+    expect(getSubmissionDraft('hw1')).toEqual(untouched);
+  });
+
   it('forgets the attachment, and its name, when its file is gone', async () => {
     const kept = await keepDraftFile('hw1', picked);
     saveSubmissionDraft('hw1', draft(kept));

@@ -39,7 +39,8 @@ interface DraftAttachment {
 
 /** An unsent submission, as the user left it. */
 export interface SubmissionDraft {
-  content: string;
+  /** The edited answer; left out when the submitted one wasn't edited. */
+  content?: string;
   customAttachmentName: string;
   removeAttachment: boolean;
   attachment: DraftAttachment | null;
@@ -48,7 +49,8 @@ export interface SubmissionDraft {
 
 /** What the submission screen restores from a draft. */
 export interface RestoredSubmissionDraft {
-  content: string;
+  /** The edited answer; undefined when the submitted one wasn't edited. */
+  content?: string;
   customAttachmentName: string;
   removeAttachment: boolean;
   picked: PickedAttachment | null;

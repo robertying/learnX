@@ -400,18 +400,78 @@ it('restores a draft and discards it once confirmed', async () => {
   expect(picker.removePicked).toHaveBeenCalled();
 });
 
-it('tracks the latest answer until the student edits it', async () => {
-  const props = buildScreenProps({
-    navigation,
-    route: { params: { id: unsubmitted.id } },
+describe('when a newer answer arrives', () => {
+  const show = (submittedContent: string, id = unsubmitted.id) => {
+    mockAssignment = { ...unsubmitted, id, submittedContent };
+    return (
+      <AssignmentSubmission
+        {...buildScreenProps({ navigation, route: { params: { id } } })}
+      />
+    );
+  };
+  const answer = () => screen.getByTestId('submissionContent').props.value;
+  const type = (text: string) =>
+    userEvent.setup().type(screen.getByTestId('submissionContent'), text);
+  const savedContent = () =>
+    jest.mocked(useSaveSubmissionDraft).mock.lastCall![1].content;
+
+  it('tracks the latest answer until the student edits it', async () => {
+    const view = await render(show('old'));
+    await view.rerender(show('new'));
+    expect(answer()).toBe('new');
+    expect(savedContent()).toBeUndefined();
+
+    await type('!');
+    await view.rerender(show('server'));
+    expect(answer()).toBe('new!');
+    expect(savedContent()).toBe('new!');
   });
-  mockAssignment = { ...unsubmitted, submittedContent: 'old' };
-  const view = await render(<AssignmentSubmission {...props} />);
-  mockAssignment = { ...unsubmitted, submittedContent: 'new' };
-  await view.rerender(<AssignmentSubmission {...props} />);
-  expect(screen.getByTestId('submissionContent').props.value).toBe('new');
-  await userEvent.setup().type(screen.getByTestId('submissionContent'), '!');
-  mockAssignment = { ...unsubmitted, submittedContent: 'server' };
-  await view.rerender(<AssignmentSubmission {...props} />);
-  expect(screen.getByTestId('submissionContent').props.value).toBe('new!');
+
+  it('tracks it again once the edit is undone', async () => {
+    const view = await render(show('old'));
+    await type('!');
+    await act(() =>
+      screen.getByTestId('submissionContent').props.onChangeText('old'),
+    );
+    await view.rerender(show('new'));
+    expect(answer()).toBe('new');
+  });
+
+  it('keeps a restored draft, and tracks it again once discarded', async () => {
+    saveSubmissionDraft(unsubmitted.id, {
+      content: 'mine',
+      customAttachmentName: '',
+      removeAttachment: false,
+      picked: null,
+    });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const view = await render(show('old'));
+    await view.rerender(show('new'));
+    expect(answer()).toBe('mine');
+
+    await userEvent.press(screen.getByText(t('discardDraftEllipsis')));
+    await act(() => alert.mock.lastCall![2]![1].onPress!());
+    await view.rerender(show('newer'));
+    expect(answer()).toBe('newer');
+  });
+
+  it('tracks it in a draft kept without an edited answer', async () => {
+    saveSubmissionDraft(unsubmitted.id, {
+      content: undefined,
+      customAttachmentName: '',
+      removeAttachment: true,
+      picked: null,
+    });
+    const view = await render(show('old'));
+    await view.rerender(show('new'));
+    expect(answer()).toBe('new');
+    expect(savedContent()).toBeUndefined();
+  });
+
+  it("doesn't carry an edit over to another assignment", async () => {
+    const view = await render(show('old'));
+    await type('!');
+    await view.rerender(show('theirs', withUpload.id));
+    expect(answer()).toBe('theirs');
+  });
 });

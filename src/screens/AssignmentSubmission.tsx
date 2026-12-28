@@ -134,16 +134,14 @@ const AssignmentSubmissionContent: React.FC<{
   // shows meanwhile, and an edited one waits as a draft.
   const isContentWaiting = removeAttachment && content !== initialContent;
 
-  const { stop: stopSavingDraft } = useSaveSubmissionDraft(
-    assignment.id,
-    {
-      content,
-      customAttachmentName,
-      removeAttachment,
-      picked: attachmentResult,
-    },
-    initialContent,
-  );
+  const { stop: stopSavingDraft } = useSaveSubmissionDraft(assignment.id, {
+    // Left out while it's the submitted answer: a draft kept for its file
+    // or a removal would otherwise hold on to that answer once it changes.
+    content: content === initialContent ? undefined : content,
+    customAttachmentName,
+    removeAttachment,
+    picked: attachmentResult,
+  });
 
   const { uploading, progress, confirmSubmit } = useSubmitAssignment(
     assignment,

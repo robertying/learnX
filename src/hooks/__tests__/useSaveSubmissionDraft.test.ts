@@ -23,7 +23,7 @@ const picked = (uri: string): PickedAttachment => ({
 const kept = picked('draft://a.pdf');
 
 const empty: RestoredSubmissionDraft = {
-  content: 'submitted',
+  content: undefined,
   customAttachmentName: '',
   removeAttachment: false,
   picked: null,
@@ -31,8 +31,7 @@ const empty: RestoredSubmissionDraft = {
 
 const renderDraft = (draft: Partial<RestoredSubmissionDraft>) =>
   renderHook(
-    (props: RestoredSubmissionDraft) =>
-      useSaveSubmissionDraft('a1', props, 'submitted'),
+    (props: RestoredSubmissionDraft) => useSaveSubmissionDraft('a1', props),
     { initialProps: { ...empty, ...draft } },
   );
 
@@ -52,7 +51,7 @@ const deferredCopy = () => {
   };
 };
 
-it('drops the draft while it matches what was submitted', async () => {
+it('drops the draft while nothing is changed', async () => {
   await renderDraft({});
   expect(saveSubmissionDraft).toHaveBeenLastCalledWith('a1', null);
 });
@@ -66,6 +65,14 @@ it('saves the text, and a file already kept for a draft, right away', async () =
     removeAttachment: false,
     picked: kept,
   });
+});
+
+it('saves an answer cleared of its text', async () => {
+  await renderDraft({ content: '' });
+  expect(saveSubmissionDraft).toHaveBeenLastCalledWith(
+    'a1',
+    expect.objectContaining({ content: '' }),
+  );
 });
 
 it('saves the text first, and the picked file once it is copied', async () => {
