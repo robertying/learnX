@@ -82,6 +82,7 @@ export default {
     "The text and file you haven't submitted will be deleted.",
   discard: 'Discard',
   removePickedAttachment: 'Remove Attachment',
+  cancelReplacement: 'Cancel Replacement',
   chooseAnotherAttachment: 'Choose Another Attachment',
   replaceUploadedAttachment: 'Replace Uploaded Attachment',
   pickAttachment: 'Choose Attachment',

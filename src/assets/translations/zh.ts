@@ -80,6 +80,7 @@ const zh: typeof en = {
   discardDraftConfirmation: '尚未提交的文字和文件将被删除。',
   discard: '删除',
   removePickedAttachment: '移除附件',
+  cancelReplacement: '取消替换',
   chooseAnotherAttachment: '选择其他附件',
   replaceUploadedAttachment: '替换已上传的附件',
   pickAttachment: '选择附件',

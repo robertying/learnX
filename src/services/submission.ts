@@ -82,8 +82,8 @@ export const canSubmit = ({
 /**
  * Sends the submission like the website does: the whole answer every time
  * (the server replaces the submitted one with it, so removing the attachment
- * keeps the text), with the attachment to upload or to remove. With nothing
- * to send it does nothing.
+ * keeps the text), with an attachment to upload or the uploaded one to remove,
+ * never both. With nothing to send it does nothing.
  */
 export const sendSubmission = async ({
   studentHomeworkId,
@@ -106,8 +106,7 @@ export const sendSubmission = async ({
   }
   await dataSource.submitAssignment(studentHomeworkId, {
     content: toSubmissionHtml(content, submittedContent),
-    // Removing the uploaded file hides any replacement until Undo.
-    attachment: removeAttachment ? undefined : attachment,
+    attachment,
     onProgress,
     remove: removeAttachment,
   });

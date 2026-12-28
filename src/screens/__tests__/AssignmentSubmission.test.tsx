@@ -95,6 +95,7 @@ beforeEach(() => {
 
 afterEach(() => {
   saveSubmissionDraft(unsubmitted.id, null);
+  saveSubmissionDraft(withUpload.id, null);
 });
 
 it('shows Not Found for an assignment no longer listed', async () => {
@@ -274,6 +275,47 @@ it('removes the uploaded file, and undoes that', async () => {
   expect(submitItem().disabled).toBe(false);
   await user.press(screen.getByText(t('keepUploadedAttachment')));
   expect(screen.getByTestId('pickAttachment')).toBeTruthy();
+});
+
+it('offers only to cancel a replacement of the uploaded file', async () => {
+  picker.picked = {
+    uri: 'file:///a.pdf',
+    type: 'application/pdf',
+    name: 'a.pdf',
+  };
+  await renderScreen(withUpload);
+  expect(screen.queryByText(t('removeUploadedAttachment'))).toBeNull();
+  expect(screen.queryByText(t('removePickedAttachment'))).toBeNull();
+  await userEvent.press(screen.getByText(t('cancelReplacement')));
+  expect(picker.removePicked).toHaveBeenCalled();
+});
+
+it('submits a picked file rather than an earlier removal', async () => {
+  saveSubmissionDraft(withUpload.id, {
+    content: '',
+    customAttachmentName: '',
+    removeAttachment: true,
+    picked: null,
+  } as never);
+  picker.picked = {
+    uri: 'file:///a.pdf',
+    type: 'application/pdf',
+    name: 'a.pdf',
+  };
+  picker.removePicked.mockImplementationOnce(() => {
+    picker.picked = null;
+  });
+  await renderScreen(withUpload);
+  expect(screen.getByText('a.pdf', { exact: false })).toBeTruthy();
+  expect(jest.mocked(useSubmitAssignment).mock.lastCall![1]).toMatchObject({
+    picked: picker.picked,
+    removeAttachment: false,
+  });
+
+  // Cancelled, the uploaded file stays.
+  await userEvent.press(screen.getByText(t('cancelReplacement')));
+  expect(screen.getByText(t('removeUploadedAttachment'))).toBeTruthy();
+  expect(screen.queryByText(t('keepUploadedAttachment'))).toBeNull();
 });
 
 it('shows progress while uploading', async () => {
