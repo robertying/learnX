@@ -127,7 +127,12 @@ name: Open every other screen
       TARGET: '${T_discardDraftEllipsis}'
       DIRECTION: UP
 - tapOn: '${T_discardDraftEllipsis}'
-- tapOn: '${T_discard}'
+# The alert's button, right under its message: iOS also calls the trash icons
+# of the rows behind the alert 删除 in Chinese.
+- tapOn:
+    text: '${T_discard}'
+    below: '${T_discardDraftConfirmation}'
+    index: 0
 - extendedWaitUntil:
     visible:
       id: submissionContent
@@ -161,7 +166,7 @@ name: Open every other screen
 - tapOn: '${T_courseInformation}'
 - extendedWaitUntil:
     visible:
-      id: class-place
+      id: course-information
     timeout: 10000
 - waitForAnimationToEnd
 - tapOn:
@@ -179,13 +184,13 @@ name: Open every other screen
     timeout: 10000
 - extendedWaitUntil:
     visible:
-      id: class-place
+      id: course-information
     timeout: 10000
 - waitForAnimationToEnd
 - runFlow: subflows/close-item-page.yaml
 - extendedWaitUntil:
     notVisible:
-      id: class-place
+      id: course-information
     timeout: 10000
 
 # A category of the course's files, pushed on the course in every layout

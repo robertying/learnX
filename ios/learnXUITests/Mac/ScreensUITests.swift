@@ -29,14 +29,14 @@ final class ScreensUITests: LearnXUITestCase {
     try open(tab: "tab-courses")
     try open(card: "course-card", "MOCK_COURSE", detail: "course-detail")
     try waitFor(label: "T_courseInformation").click()
-    try waitFor(id: "class-place")
+    try waitFor(id: "course-information")
     try waitFor(id: "course-information-courseX").click()
     try waitFor(id: "courseXReload")
     try back()
     waitForAbsence(id: "courseXReload")
-    try waitFor(id: "class-place")
+    try waitFor(id: "course-information")
     try back()
-    waitForAbsence(id: "class-place")
+    waitForAbsence(id: "course-information")
   }
 
   func testOpensACategoryOfACoursesFiles() throws {

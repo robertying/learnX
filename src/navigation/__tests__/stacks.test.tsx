@@ -231,6 +231,13 @@ it("shows What's New in a sheet, with the changelog a push away", async () => {
   });
 });
 
+it("leaves no room for the status bar in the course information sheet's bar", async () => {
+  const config = await configOf(CourseInformationStack);
+  expect(config.screenOptions).toMatchObject({
+    unstable_headerInsets: { top: false },
+  });
+});
+
 it("shows What's New on Android with no bar, which Changelog brings", async () => {
   jest.replaceProperty(Platform, 'OS', 'android');
   const config = await configOf(WhatsNewStack);

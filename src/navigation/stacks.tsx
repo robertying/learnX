@@ -345,7 +345,11 @@ export const WhatsNewStack = () => (
 export const CourseInformationStack = () => (
   <CourseInformationNavigator.Navigator
     screenLayout={renderScreenLayout}
-    screenOptions={stackScreenOptions}
+    // Its sheet never reaches the status bar either, even pulled up.
+    screenOptions={{
+      ...stackScreenOptions,
+      unstable_headerInsets: { top: false },
+    }}
   >
     <CourseInformationNavigator.Screen
       name="CourseInformation"
