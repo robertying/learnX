@@ -399,3 +399,19 @@ it('restores a draft and discards it once confirmed', async () => {
   expect(screen.queryByDisplayValue('Saved answer')).toBeNull();
   expect(picker.removePicked).toHaveBeenCalled();
 });
+
+it('tracks the latest answer until the student edits it', async () => {
+  const props = buildScreenProps({
+    navigation,
+    route: { params: { id: unsubmitted.id } },
+  });
+  mockAssignment = { ...unsubmitted, submittedContent: 'old' };
+  const view = await render(<AssignmentSubmission {...props} />);
+  mockAssignment = { ...unsubmitted, submittedContent: 'new' };
+  await view.rerender(<AssignmentSubmission {...props} />);
+  expect(screen.getByTestId('submissionContent').props.value).toBe('new');
+  await userEvent.setup().type(screen.getByTestId('submissionContent'), '!');
+  mockAssignment = { ...unsubmitted, submittedContent: 'server' };
+  await view.rerender(<AssignmentSubmission {...props} />);
+  expect(screen.getByTestId('submissionContent').props.value).toBe('new!');
+});
