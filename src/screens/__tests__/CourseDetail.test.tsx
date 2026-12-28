@@ -308,24 +308,50 @@ it('swipes the cards, and changes tabs only from the tabs', async () => {
   );
 });
 
-it('opens the course on CourseX from the header', async () => {
-  await renderScreen();
-  const info = () =>
+describe('the information button', () => {
+  const pressInformation = () =>
     navigation.setOptions.mock.calls
       .findLast(([o]) => o.unstable_headerRightItems)![0]
-      .unstable_headerRightItems()[0];
-  info().onPress();
-  expect(navigation.navigate).toHaveBeenCalledWith('CourseXStack', {
-    screen: 'CourseX',
-    params: { id: course.id },
+      .unstable_headerRightItems()[0]
+      .onPress();
+  const params = { id: course.id };
+
+  it('opens when and where the course meets', async () => {
+    await renderScreen();
+    pressInformation();
+    expect(navigation.navigate).toHaveBeenCalledWith('CourseInformationStack', {
+      screen: 'CourseInformation',
+      params,
+    });
   });
 
-  const push = jest.fn();
-  jest.mocked(useDetailNavigator).mockReturnValue({ push } as never);
-  await renderScreen();
-  info().onPress();
-  expect(push).toHaveBeenCalledWith('CourseX', { id: course.id });
-  jest.mocked(useDetailNavigator).mockReturnValue(undefined);
+  it('opens courseX for a course that says neither', async () => {
+    jest
+      .mocked(useCourse)
+      .mockReturnValue({ ...course, timeAndLocation: ['星期第0节(全周)，'] });
+    await renderScreen();
+    pressInformation();
+    expect(navigation.navigate).toHaveBeenCalledWith('CourseXStack', {
+      screen: 'CourseX',
+      params,
+    });
+  });
+
+  it('opens them in the detail pane where there is one', async () => {
+    const push = jest.fn();
+    jest.mocked(useDetailNavigator).mockReturnValue({ push } as never);
+    await renderScreen();
+    pressInformation();
+    expect(push).toHaveBeenLastCalledWith('CourseInformation', params);
+
+    jest
+      .mocked(useCourse)
+      .mockReturnValue({ ...course, timeAndLocation: undefined });
+    await renderScreen();
+    pressInformation();
+    expect(push).toHaveBeenLastCalledWith('CourseX', params);
+    jest.mocked(useDetailNavigator).mockReturnValue(undefined);
+  });
 });
 
 describe('from iOS 26', () => {

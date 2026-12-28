@@ -15,6 +15,7 @@ import {
   ExtraParams,
 } from './types';
 import AssignmentSubmission from 'screens/AssignmentSubmission';
+import CourseInformation from 'screens/CourseInformation';
 import CourseX from 'screens/CourseX';
 import StatusView from 'components/StatusView';
 import SafeArea from 'components/SafeArea';
@@ -90,6 +91,11 @@ export const DetailStack = () => {
         name="AssignmentSubmission"
         component={AssignmentSubmission}
         options={getDetailScreenOptions()}
+      />
+      <DetailNavigator.Screen
+        name="CourseInformation"
+        component={CourseInformation}
+        options={getDetailScreenOptions(t('courseInformation'))}
       />
       <DetailNavigator.Screen
         name="CourseX"

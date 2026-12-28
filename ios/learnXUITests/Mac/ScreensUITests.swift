@@ -2,7 +2,7 @@
 import XCTest
 
 /// `.maestro/07-screens.yaml`: the screens the other tests don't reach (the timetable, an assignment's submission
-/// page, a course's courseX page and one of its file categories, every course's courseX, every Settings page and
+/// page, a course's information, its courseX page and one of its file categories, every course's courseX, every Settings page and
 /// What's New), each checked by its id.
 @MainActor
 final class ScreensUITests: LearnXUITestCase {
@@ -24,14 +24,19 @@ final class ScreensUITests: LearnXUITestCase {
     waitForAbsence(id: "assignmentSubmission")
   }
 
-  /// Pushed beside the course on the Mac (a sheet on iOS). A mock course isn't on courseX, so the page says Not Found.
+  /// When and where the course meets, then its courseX page, each pushed beside the course on the Mac (sheets on iOS). A mock course isn't on courseX, so the page says Not Found.
   func testOpensACoursesInformation() throws {
     try open(tab: "tab-courses")
     try open(card: "course-card", "MOCK_COURSE", detail: "course-detail")
     try waitFor(label: "T_courseInformation").click()
+    try waitFor(id: "course-information")
+    try waitFor(id: "course-information-courseX").click()
     try waitFor(id: "courseXReload")
     try back()
     waitForAbsence(id: "courseXReload")
+    try waitFor(id: "course-information")
+    try back()
+    waitForAbsence(id: "course-information")
   }
 
   func testOpensACategoryOfACoursesFiles() throws {

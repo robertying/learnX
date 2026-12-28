@@ -23,6 +23,7 @@ jest.mock('navigation/DetailStack', () => ({
 }));
 jest.mock('navigation/stacks', () => ({
   AssignmentSubmissionStack: () => null,
+  CourseInformationStack: () => null,
   CourseXStack: () => null,
   LoginStack: () => null,
   SearchStack: () => null,
@@ -56,6 +57,7 @@ it('lets no update start on return while a page over the window is open', async 
   await render(<Navigation showMain />);
   const screens = getLastNavigatorScreens();
   expect(screens.filter(s => s.layout).map(s => s.name)).toEqual([
+    'CourseInformationStack',
     'CourseXStack',
     'SearchStack',
     'SemesterSelectionStack',
@@ -86,6 +88,7 @@ describe('with the native split (iOS, iPadOS and Mac)', () => {
     await render(<Navigation showMain />);
     expect(names()).toEqual([
       'MainTab',
+      'CourseInformationStack',
       'CourseXStack',
       'SearchStack',
       'SemesterSelectionStack',
@@ -93,13 +96,19 @@ describe('with the native split (iOS, iPadOS and Mac)', () => {
       'Setup',
       'WhatsNewStack',
     ]);
-    const setup = config().screens[5];
+    const setup = config().screens[6];
     expect(setup.groupOptions).toEqual({
       presentation: 'formSheet',
       sheetAllowedDetents: [1],
     });
+    // A course's information in half the window, or all of it once pulled up.
+    expect(config().screens[1].options).toEqual({
+      presentation: 'formSheet',
+      sheetAllowedDetents: [0.5, 1],
+      sheetGrabberVisible: true,
+    });
     // Search, CourseX, the semesters and a submission in page sheets.
-    for (const index of [1, 2, 3, 4]) {
+    for (const index of [2, 3, 4, 5]) {
       expect(config().screens[index].groupOptions).toEqual(
         Platform.OS === 'ios'
           ? { presentation: 'pageSheet' }
@@ -128,6 +137,7 @@ describe('on Android', () => {
     await render(<Navigation showMain />);
     expect(names()).toEqual([
       'Main',
+      'CourseInformationStack',
       'CourseXStack',
       'SearchStack',
       'SemesterSelectionStack',

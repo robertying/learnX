@@ -60,11 +60,13 @@ test('goes back in the detail pane with Alt+← and the mouse', async ({
   await getShown(
     window.getByRole('button', { name: matchExact('T_courseInformation') }),
   ).click();
+  const information = getById(window, 'course-information');
+  await getShown(information.getByTestId('course-information-courseX')).click();
   await expect(getById(window, 'courseXReload')).toBeVisible();
   // Over the navigation pane: a web view takes its own mouse input.
   await mouseBack(window, window.getByTestId('navigation-pane'));
   await expect(getById(window, 'courseXReload')).toBeHidden();
-  await expect(getById(window, 'course-detail')).toBeVisible();
+  await expect(information).toBeVisible();
 });
 
 test('goes back in a sheet, and closes it with Esc', async ({

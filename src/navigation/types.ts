@@ -123,6 +123,10 @@ export type WhatsNewStackParams = {
   Changelog: undefined;
 };
 
+export type CourseInformationStackParams = {
+  CourseInformation: { id: string };
+};
+
 export type CourseXStackParams = {
   CourseX: { id: string } | undefined;
 };
@@ -148,6 +152,7 @@ export type AssignmentSubmissionStackParams = {
 export type DetailStackParams = {
   EmptyDetail: undefined;
   AssignmentSubmission: { id: string };
+  CourseInformation: { id: string };
   CourseX: { id: string } | undefined;
 } & TodayDetailParams &
   ItemDetailParams &
@@ -165,6 +170,7 @@ export type SetupParams = { update?: boolean };
 
 export type RootStackParams = {
   MainTab: NavigatorScreenParams<MainTabParams>;
+  CourseInformationStack: NavigatorScreenParams<CourseInformationStackParams>;
   CourseXStack: NavigatorScreenParams<CourseXStackParams> | undefined;
   SearchStack: NavigatorScreenParams<SearchStackParams> | undefined;
   SemesterSelectionStack:
@@ -250,6 +256,9 @@ export type AssignmentSubmissionParamList = SharedParamList<
 >;
 export type ScheduleParamList = SharedParamList<
   TodayStackParams | DetailStackParams
+>;
+export type CourseInformationParamList = SharedParamList<
+  CourseInformationStackParams | DetailStackParams
 >;
 export type CourseXParamList = SharedParamList<
   CourseXStackParams | DetailStackParams
