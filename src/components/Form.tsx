@@ -805,6 +805,8 @@ export const FormTextField: React.FC<FormTextFieldProps> = props => {
         // modifier in an AnyView, and a different list makes SwiftUI replace
         // the field, dropping its focus and keyboard.
         disabled(!!isDisabled),
+        // SwiftUI leaves a disabled field's text in its normal color.
+        isDisabled ? secondaryText : primaryText,
         ...(label ? [accessibilityLabel(label)] : []),
         ...rowEnd,
       ]}
