@@ -128,6 +128,14 @@ private final class DisappearanceRecorder: UIViewController {
   }
 }
 
+/// A window with the whole screen, hidden until shown. Run alone, a test can start before the app's scene connects.
+@MainActor func makeTestWindow() async throws -> UIWindow {
+  for _ in 0..<50 where UIApplication.shared.connectedScenes.isEmpty {
+    try await Task.sleep(for: .milliseconds(100))
+  }
+  return UIWindow(windowScene: try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene))
+}
+
 /// A `TabViewProvider` with two tabs, set up as RCTTabViewComponentView does, in a window with the whole screen.
 @MainActor private final class HostedTabs {
   let view: TabViewProvider
@@ -138,11 +146,7 @@ private final class DisappearanceRecorder: UIViewController {
   var selections: [String] { events.selections }
 
   init(sidebar: Bool = false) async throws {
-    // Run alone, the suite can start before the app's scene connects.
-    for _ in 0..<50 where UIApplication.shared.connectedScenes.isEmpty {
-      try await Task.sleep(for: .milliseconds(100))
-    }
-    window = UIWindow(windowScene: try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene))
+    window = try await makeTestWindow()
     view = TabViewProvider(delegate: events)
     view.frame = window.bounds
     view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
