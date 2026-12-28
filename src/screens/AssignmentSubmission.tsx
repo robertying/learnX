@@ -60,6 +60,7 @@ const AssignmentSubmission: React.FC<Props> = ({ navigation, route }) => {
 
   return (
     <AssignmentSubmissionContent
+      key={assignment.id}
       assignment={assignment}
       navigation={navigation}
     />
@@ -107,7 +108,9 @@ const AssignmentSubmissionContent: React.FC<{
   const [draft] = useState(() => getSubmissionDraft(assignment.id));
   const hasDraft = useHasSubmissionDraft(assignment.id);
 
-  const [content, setContent] = useState(draft?.content ?? initialContent);
+  // Follow late detail responses until the user edits the answer.
+  const [edited, setEdited] = useState(draft?.content);
+  const content = edited ?? initialContent;
   const [customAttachmentName, setCustomAttachmentName] = useState(
     draft?.customAttachmentName ?? '',
   );
@@ -201,7 +204,7 @@ const AssignmentSubmissionContent: React.FC<{
           text: t('discard'),
           style: 'destructive',
           onPress: () => {
-            setContent(initialContent);
+            setEdited(undefined);
             setCustomAttachmentName('');
             setRemoveRequested(false);
             handlePickedAttachmentRemove();
@@ -328,7 +331,9 @@ const AssignmentSubmissionContent: React.FC<{
                 placeholder={t('assignmentSubmissionContentPlaceholder')}
                 label={t('submissionContent')}
                 value={content}
-                onChangeText={setContent}
+                onChangeText={text =>
+                  setEdited(text === initialContent ? undefined : text)
+                }
                 testID="submissionContent"
               />
             )}
