@@ -55,6 +55,9 @@ final class LargeTitleUITests: SimulatorUITestCase {
     XCTAssertEqual(bar.elementType, .navigationBar)
 
     try pick(filter: "已屏蔽")
+    if id == "tab-courses" {
+      try unhideCourse(until: empty)
+    }
     try waitFor(containing: empty)
     // UIKit looks for the list again as the tab comes back, with the empty state on screen. It can do so without
     // leaving the tab, but not every time.
@@ -62,6 +65,16 @@ final class LargeTitleUITests: SimulatorUITestCase {
     try open(tab: id)
     try waitFor(containing: empty)
     return bar
+  }
+
+  /// Unhides the course the mock account starts with hidden, from its card's menu. It stays unhidden while the app is
+  /// installed, so a later run may find the filter empty already.
+  private func unhideCourse(until empty: String) throws {
+    if element(NSPredicate(format: "label == %@", empty)).waitForExistence(timeout: 5) {
+      return
+    }
+    try waitFor(id: "course-card").press(forDuration: 1)
+    try wait(app.buttons["取消屏蔽"], "取消屏蔽", 10).tap()
   }
 
   /// Picks a filter in the header's menu, whose items' labels start with the filter's name.
