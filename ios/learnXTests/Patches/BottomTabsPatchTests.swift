@@ -131,11 +131,18 @@ import UIKit
   /// The tab bar can come back over a tab without a sidebar move, as when a narrow window's sidebar overlay closes on
   /// a tab tap: the tab is handed the safe area again when the area the tab bar leaves it changes.
   @available(iOS 26.0, *)
-  @Test func handsTheSafeAreaOverWhenTheAreaUnderTheTabBarChanges() throws {
-    let tab = SafeAreaRecordingController()
+  @Test func handsTheSafeAreaOverWhenTheAreaUnderTheTabBarChanges() async throws {
+    let tab = HorizontalBarsController()
     let tabController = ContentChangeTabBarController()
     tabController.viewControllers = [tab]
-    tabController.view.frame = CGRect(x: 0, y: 0, width: 800, height: 1000)
+    // UIKit asks a tab for its bars only in a window.
+    let window = try await makeTestWindow()
+    window.rootViewController = tabController
+    window.isHidden = false
+    defer {
+      window.isHidden = true
+      window.rootViewController = nil
+    }
     let view = EmptyView().onTabItemEvent(disablePageAnimations: false, { _, _, _ in false }, onSelectTab: { _, _ in })
     let modified = try #require(view as? ModifiedContent<EmptyView, TabItemEventModifier>)
     modified.modifier.handle(tabController: tabController)
@@ -165,12 +172,19 @@ private final class ContentChangeTabBarController: UITabBarController {}
 private final class SidebarMoveTabBarController: UITabBarController {}
 
 /// The tops of the extra safe area it is given.
-private final class SafeAreaRecordingController: UIViewController {
+private class SafeAreaRecordingController: UIViewController {
   var changes: [CGFloat] = []
 
   override var additionalSafeAreaInsets: UIEdgeInsets {
     didSet { changes.append(additionalSafeAreaInsets.top) }
   }
+}
+
+/// With the tab bar at the bottom or the top on every device: a vertical bar (iPhone Duo) keeps its strip at the side,
+/// where the status bar is too, so hiding the tab bar there leaves the content area as it is.
+private final class HorizontalBarsController: SafeAreaRecordingController {
+  @available(iOS 27.1, *)
+  override var preferredVerticalBarBehavior: UIVerticalBarBehavior { .disabled }
 }
 
 @available(iOS 18.0, *)
