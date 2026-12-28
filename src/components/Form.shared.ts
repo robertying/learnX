@@ -25,12 +25,6 @@ export interface FormProps {
    * (`hooks/useRefreshCommand`) refreshes.
    */
   onRefresh?: () => Promise<void>;
-  /**
-   * Shown in a sheet that opens partly: the rows keep one color at every
-   * height. In a sheet below full height, iOS 26 fills them with a translucent
-   * gray made for its glass, which the Form's own background covers.
-   */
-  partialSheet?: boolean;
   testID?: string;
 }
 
@@ -51,8 +45,6 @@ export interface FormSectionProps {
   first?: boolean;
   /** Set by `Form` on iOS for its last section, which keeps clear of the tab bar. */
   last?: boolean;
-  /** Set by `Form` on iOS from its own `partialSheet`. */
-  partialSheet?: boolean;
 }
 
 /**
