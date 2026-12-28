@@ -8,6 +8,7 @@ import {
   AssignmentStack,
   AssignmentSubmissionStack,
   CourseStack,
+  CourseInformationStack,
   CourseXStack,
   FileStack,
   LoginStack,
@@ -38,6 +39,7 @@ jest.mock('screens/Changelog', () => () => null);
 jest.mock('screens/CourseDetail', () => () => null);
 jest.mock('screens/CourseFileCategory', () => () => null);
 jest.mock('screens/CourseInformationSharing', () => () => null);
+jest.mock('screens/CourseInformation', () => () => null);
 jest.mock('screens/CourseX', () => () => null);
 jest.mock('screens/Courses', () => () => null);
 jest.mock('screens/Downloads', () => () => null);
@@ -125,6 +127,7 @@ it('titles the screens, and every screen has a component and the error layout', 
     TodayStack,
     LoginStack,
     WhatsNewStack,
+    CourseInformationStack,
     CourseXStack,
     SearchStack,
     SemesterSelectionStack,
@@ -161,6 +164,7 @@ it('leaves the glass header to every stack, with no screen of its own', async ()
     TodayStack,
     LoginStack,
     WhatsNewStack,
+    CourseInformationStack,
     CourseXStack,
     SearchStack,
     SemesterSelectionStack,
@@ -179,6 +183,7 @@ it('leaves the glass header to every stack, with no screen of its own', async ()
 
 it('opens the modal stacks with a close button', async () => {
   for (const [Stack, first, title] of [
+    [CourseInformationStack, 'CourseInformation', t('courseInformation')],
     [CourseXStack, 'CourseX', t('courseX')],
     [SearchStack, 'Search', t('search')],
     [SemesterSelectionStack, 'SemesterSelection', t('semester')],

@@ -37,6 +37,7 @@ jest.mock('navigation/stacks', () => {
   };
 });
 jest.mock('screens/AssignmentSubmission', () => () => null);
+jest.mock('screens/CourseInformation', () => () => null);
 jest.mock('screens/CourseX', () => () => null);
 jest.mock('hooks/useDetailNavigator', () => ({
   reportDetailReady: jest.fn(),
@@ -64,12 +65,13 @@ jest.mock('navigation/NativeSplitView', () => ({
 
 const config = () => parseNavigatorConfig(screen.getByTestId('navigator'));
 
-it('starts empty, with the item, submission, CourseX and settings screens', async () => {
+it('starts empty, with the item, submission, course information, CourseX and settings screens', async () => {
   await render(<DetailStack />);
   expect(config().screens.map(s => s.name)).toEqual([
     'EmptyDetail',
     'CourseDetail',
     'AssignmentSubmission',
+    'CourseInformation',
     'CourseX',
   ]);
   // The native split's detail column has no header but on iPad.

@@ -3,7 +3,7 @@ name: Open every other screen
 # Mock content only: the assignment it opens must take online submissions.
 ---
 # The screens the other flows don't reach: the timetable, an assignment's
-# submission sheet, a course's courseX page and one of its file categories,
+# submission sheet, a course's information, its courseX page and one of its file categories,
 # every course's courseX (from the Courses list) and every Settings page apart
 # from Changelog and About (16-settings-logout). Each is checked by its id.
 # A submitted assignment's attachment is also removed and that undone, since
@@ -147,8 +147,8 @@ name: Open every other screen
     env:
       LABEL: '(${T_unfinished})(, .*)?'
 
-# A course's information, on courseX (a mock course isn't there, so the page
-# says Not Found)
+# A course's information (when and where it meets), and its page on courseX (a
+# mock course isn't there, so the page says Not Found)
 - runFlow:
     file: subflows/tab.yaml
     env:
@@ -161,14 +161,31 @@ name: Open every other screen
 - tapOn: '${T_courseInformation}'
 - extendedWaitUntil:
     visible:
+      id: class-place
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn:
+    id: course-information-courseX
+- extendedWaitUntil:
+    visible:
       id: courseXReload
     timeout: 10000
-# It's about the open course: beside the course in the split layout, a sheet
-# elsewhere.
+# Both are about the open course: beside the course in the split layout,
+# sheets elsewhere.
 - runFlow: subflows/close-item-page.yaml
 - extendedWaitUntil:
     notVisible:
       id: courseXReload
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: class-place
+    timeout: 10000
+- waitForAnimationToEnd
+- runFlow: subflows/close-item-page.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: class-place
     timeout: 10000
 
 # A category of the course's files, pushed on the course in every layout

@@ -153,6 +153,7 @@ const useDetailNavigator = (): DetailNavigator | undefined => {
  */
 const sheets: Record<string, keyof RootStackParams | undefined> = {
   AssignmentSubmission: 'AssignmentSubmissionStack',
+  CourseInformation: 'CourseInformationStack',
   CourseX: 'CourseXStack',
 } satisfies Partial<Record<keyof DetailStackParams, keyof RootStackParams>>;
 
@@ -227,20 +228,29 @@ export const useShowDetail = (
       route => route.name !== 'EmptyDetail',
     );
     // What the list has no page for (a submission, CourseX) opens in its own
-    // sheet, as it does without a pane, with what was pushed on it.
+    // sheet, as it does without a pane, with what was pushed on it, up to a
+    // page with a sheet of its own.
     const split = pages.findIndex(
       route => !stack.routeNames.includes(route.name),
     );
     const listPages = split === -1 ? pages : pages.slice(0, split);
     const sheetPages = split === -1 ? [] : pages.slice(split);
-    const sheet = sheetPages.length > 0 ? sheets[sheetPages[0].name] : null;
+    const opened: { sheet: keyof RootStackParams; pages: typeof pages }[] = [];
+    for (const page of sheetPages) {
+      const sheet = sheets[page.name];
+      if (sheet) {
+        opened.push({ sheet, pages: [page] });
+      } else {
+        opened.at(-1)?.pages.push(page);
+      }
+    }
     // Only for the list on screen, the top of its stack (Settings on Today,
     // not Today), and not for a screen in the pane itself.
     if (
       stack.key === detailState.key ||
       stack.routes.at(-1)?.key !== routeKey ||
       pages.length === 0 ||
-      sheet === undefined
+      (sheetPages.length > 0 && !sheets[sheetPages[0].name])
     ) {
       return false;
     }
@@ -259,11 +269,11 @@ export const useShowDetail = (
     for (const { name, params } of listPages) {
       navigation.dispatch(StackActions.push(name, params));
     }
-    if (sheet) {
+    for (const { sheet, pages: inSheet } of opened) {
       navigation.dispatch(
         CommonActions.navigate(sheet, {
           state: {
-            routes: sheetPages.map(({ name, params }) => ({ name, params })),
+            routes: inSheet.map(({ name, params }) => ({ name, params })),
           },
         }),
       );

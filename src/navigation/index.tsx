@@ -20,13 +20,14 @@ import useBackKeys from './useBackKeys';
 import Setup from 'screens/Setup';
 import {
   AssignmentSubmissionStack,
+  CourseInformationStack,
   CourseXStack,
   LoginStack,
   SearchStack,
   SemesterSelectionStack,
   WhatsNewStack,
 } from './stacks';
-import { isAndroid, isApple } from 'helpers/platform';
+import { isAndroid, isApple, isElectron } from 'helpers/platform';
 import { DOCUMENT_TITLE } from 'hooks/useWindow';
 import useReloadHold from 'hooks/useReloadHold';
 
@@ -38,6 +39,22 @@ const RootNavigator = createNativeStackNavigator<RootStackParams>();
 const sheetOptions: NativeStackNavigationOptions = isApple()
   ? { presentation: 'pageSheet' }
   : { gestureEnabled: false };
+
+// Material 3's extra-large shape; iOS keeps the system's.
+const sheetCornerRadius = isAndroid() ? 28 : undefined;
+
+// A sheet for a few rows about the page under it: half the window's height,
+// and all of it once pulled up. The Mac has no sheet detents, and neither has
+// the Electron app.
+const halfSheetOptions: NativeStackNavigationOptions =
+  DeviceInfo.isMac() || isElectron()
+    ? sheetOptions
+    : {
+        presentation: 'formSheet',
+        sheetAllowedDetents: [0.5, 1],
+        sheetGrabberVisible: true,
+        sheetCornerRadius,
+      };
 
 const rootScreenOptions = {
   headerShown: false,
@@ -82,8 +99,7 @@ const renderSheets = () => (
         : {
             presentation: 'formSheet',
             sheetAllowedDetents: [1],
-            // Material 3's extra-large shape; iOS keeps the system's.
-            sheetCornerRadius: isAndroid() ? 28 : undefined,
+            sheetCornerRadius,
           }
     }
   >
@@ -97,6 +113,7 @@ const Modals =
   createNativeStackNavigator<
     Pick<
       RootStackParams,
+      | 'CourseInformationStack'
       | 'CourseXStack'
       | 'SearchStack'
       | 'SemesterSelectionStack'
@@ -111,14 +128,19 @@ const Modals =
  * pane. A page about the whole app (Search, every course's CourseX, the
  * semesters from an item that isn't in the semester shown) always opens
  * here; one about the item open in a split view's detail pane (a course's
- * CourseX, an assignment's submission) is pushed in that pane, and opens
- * here only where there is none.
+ * information and CourseX, an assignment's submission) is pushed in that
+ * pane, and opens here only where there is none.
  */
 const renderModals = () => (
   <Modals.Group
     screenLayout={renderOverWindowLayout}
     screenOptions={sheetOptions}
   >
+    <Modals.Screen
+      name="CourseInformationStack"
+      component={CourseInformationStack}
+      options={halfSheetOptions}
+    />
     <Modals.Screen name="CourseXStack" component={CourseXStack} />
     <Modals.Screen name="SearchStack" component={SearchStack} />
     <Modals.Screen

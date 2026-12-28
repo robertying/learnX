@@ -333,6 +333,29 @@ describe('what the pane showed when it goes away', () => {
     ]);
   });
 
+  it('opens each page with a sheet of its own in that sheet', async () => {
+    container.ready = true;
+    showInPane(['CourseInformation', 'CourseX']);
+    const navigation = listNavigation('Notices');
+    const setShown = await renderList(navigation);
+
+    await setShown(false);
+    expect(navigation.dispatch.mock.calls).toEqual([
+      [
+        CommonActions.navigate('CourseInformationStack', {
+          state: {
+            routes: [{ name: 'CourseInformation', params: { id: 'p0' } }],
+          },
+        }),
+      ],
+      [
+        CommonActions.navigate('CourseXStack', {
+          state: { routes: [{ name: 'CourseX', params: { id: 'p1' } }] },
+        }),
+      ],
+    ]);
+  });
+
   it('waits for a page that holds itself (a submission uploading) to go', async () => {
     container.ready = true;
     const pane = showInPane(['NoticeDetail', 'AssignmentSubmission'], true);

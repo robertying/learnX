@@ -26,6 +26,7 @@ import CourseItemList, { refreshList } from 'components/CourseItemList';
 import FileCategoryRow from 'components/FileCategoryRow';
 import ListHeading from 'components/ListHeading';
 import SafeArea from 'components/SafeArea';
+import { buildClassPlaces } from 'helpers/classPlaces';
 import { summarizeFileCategories } from 'helpers/fileCategories';
 import { t } from 'helpers/i18n';
 import useDetailNavigator from 'hooks/useDetailNavigator';
@@ -189,16 +190,23 @@ const CourseDetailContent: React.FC<{
     }
   };
 
-  const handleNavigateCourseX = () => {
+  // When and where the course meets, with a link to courseX, or courseX
+  // itself for a course that says neither, which would leave only the link.
+  const handleShowInformation = () => {
+    const params = { id: course.id };
+    const hasClasses = buildClassPlaces(course.timeAndLocation).length > 0;
     if (detailNavigator) {
-      detailNavigator.push('CourseX', { id: course.id });
-    } else {
-      navigation.navigate('CourseXStack', {
-        screen: 'CourseX',
-        params: {
-          id: course.id,
-        },
+      detailNavigator.push(
+        hasClasses ? 'CourseInformation' : 'CourseX',
+        params,
+      );
+    } else if (hasClasses) {
+      navigation.navigate('CourseInformationStack', {
+        screen: 'CourseInformation',
+        params,
       });
+    } else {
+      navigation.navigate('CourseXStack', { screen: 'CourseX', params });
     }
   };
 
@@ -215,14 +223,14 @@ const CourseDetailContent: React.FC<{
     onRefresh: selectedPullToRefresh.onRefresh,
   });
 
-  // The course's page on CourseX, from the header like an item's info.
+  // From the header, like an item's info.
   useHeaderButtons(navigation, 'right', [
     refreshButton,
     {
       id: 'courseInformation',
       label: t('courseInformation'),
       icon: 'info',
-      onPress: handleNavigateCourseX,
+      onPress: handleShowInformation,
     },
   ]);
 

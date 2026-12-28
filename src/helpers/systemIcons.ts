@@ -218,6 +218,11 @@ export const systemIcons = {
     android: 'group',
     windows: 'PersonCircleRegular',
   },
+  location: {
+    ios: 'mappin.and.ellipse',
+    android: 'location_on',
+    windows: 'LocationRegular',
+  },
   noLocation: {
     ios: 'mappin.slash',
     android: 'location_off',
@@ -561,6 +566,7 @@ export const materialCodepoints: Record<SystemIconAndroidName, number> = {
   language: 0xe894,
   light_mode: 0xe518,
   location_off: 0xe0c7,
+  location_on: 0xe0c8,
   lock: 0xe897,
   login: 0xea77,
   logout: 0xe9ba,

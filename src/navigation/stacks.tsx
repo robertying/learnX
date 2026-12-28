@@ -9,6 +9,7 @@ import {
   AssignmentStackParams,
   AssignmentSubmissionStackParams,
   CourseStackParams,
+  CourseInformationStackParams,
   CourseXStackParams,
   FileStackParams,
   ItemDetailParams,
@@ -49,6 +50,7 @@ import Help from 'screens/Help';
 import About from 'screens/About';
 import Changelog from 'screens/Changelog';
 import AssignmentSubmission from 'screens/AssignmentSubmission';
+import CourseInformation from 'screens/CourseInformation';
 import CourseX from 'screens/CourseX';
 import DeviceInfo from 'constants/DeviceInfo';
 import { useAppState } from 'data/appState';
@@ -73,6 +75,8 @@ const FileStackNavigator = createNativeStackNavigator<FileStackParams>();
 const CourseStackNavigator = createNativeStackNavigator<CourseStackParams>();
 const SettingStackNavigator = createNativeStackNavigator<SettingsStackParams>();
 const LoginNavigator = createNativeStackNavigator<LoginStackParams>();
+const CourseInformationNavigator =
+  createNativeStackNavigator<CourseInformationStackParams>();
 const CourseXNavigator = createNativeStackNavigator<CourseXStackParams>();
 const WhatsNewNavigator = createNativeStackNavigator<WhatsNewStackParams>();
 const SearchNavigator = createNativeStackNavigator<SearchStackParams>();
@@ -336,6 +340,19 @@ export const WhatsNewStack = () => (
       options={getTitleOptions(t('changelog'))}
     />
   </WhatsNewNavigator.Navigator>
+);
+
+export const CourseInformationStack = () => (
+  <CourseInformationNavigator.Navigator
+    screenLayout={renderScreenLayout}
+    screenOptions={stackScreenOptions}
+  >
+    <CourseInformationNavigator.Screen
+      name="CourseInformation"
+      component={CourseInformation}
+      options={getModalScreenOptions(t('courseInformation'))}
+    />
+  </CourseInformationNavigator.Navigator>
 );
 
 export const CourseXStack = () => (
