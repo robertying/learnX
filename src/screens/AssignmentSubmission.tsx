@@ -367,7 +367,7 @@ const AssignmentSubmissionContent: React.FC<{
               <FormButton
                 title={
                   removeAttachment
-                    ? t('keepUploadedAttachment')
+                    ? t('cancelRemoval')
                     : t('removeUploadedAttachment')
                 }
                 icon={removeAttachment ? 'undo' : 'delete'}

@@ -273,7 +273,7 @@ it('removes the uploaded file, and undoes that', async () => {
   await user.press(screen.getByText(t('removeUploadedAttachment')));
   expect(screen.queryByTestId('pickAttachment')).toBeNull();
   expect(submitItem().disabled).toBe(false);
-  await user.press(screen.getByText(t('keepUploadedAttachment')));
+  await user.press(screen.getByText(t('cancelRemoval')));
   expect(screen.getByTestId('pickAttachment')).toBeTruthy();
 });
 
@@ -315,7 +315,7 @@ it('submits a picked file rather than an earlier removal', async () => {
   // Cancelled, the uploaded file stays.
   await userEvent.press(screen.getByText(t('cancelReplacement')));
   expect(screen.getByText(t('removeUploadedAttachment'))).toBeTruthy();
-  expect(screen.queryByText(t('keepUploadedAttachment'))).toBeNull();
+  expect(screen.queryByText(t('cancelRemoval'))).toBeNull();
 });
 
 it('shows progress while uploading', async () => {
