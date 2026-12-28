@@ -1,5 +1,6 @@
 import ActivityKit
 import Foundation
+import Synchronization
 import Testing
 import UIKit
 import UserNotifications
@@ -69,47 +70,21 @@ import UserNotifications
   }
 
   @available(iOS 26.0, *)
-  @Test func aStartedActivityCancelsTheReminderThatBacksItUp() async throws {
-    try await withFactory { factory in
-      let center = UNUserNotificationCenter.current()
-      // iOS holds no requests without the permission, and grants a provisional one without asking.
-      try #require(try await center.requestAuthorization(options: [.alert, .provisional]))
-      let prefix = "\(name):\(UUID().uuidString):"
-      let ids = ["\(prefix)backup", "\(name):other"]
-      defer { center.removePendingNotificationRequests(withIdentifiers: ids) }
-      let content = UNMutableNotificationContent()
-      content.title = "Test"
-      do {
-        for id in ids {
-          try await center.add(
-            UNNotificationRequest(
-              identifier: id,
-              content: content,
-              trigger: UNTimeIntervalNotificationTrigger(timeInterval: 60 * 60, repeats: false)
-            )
-          )
+  @Test func aStartedActivityClearsTheNotificationsItReplaces() async throws {
+    let notifications = StandInNotifications(
+      scheduled: ["class:a:backup", "class:b:backup"], delivered: ["class:a:reminder", "class:b:reminder"]
+    )
+    try await notifications.replacingTheSystems {
+      try await withFactory { factory in
+        _ = try await started { try schedule(factory, props: nil, in: 2, clearsNotifications: ["class:a:"]) }
+        try await wait(for: "its notifications to be cleared") {
+          notifications.scheduled == ["class:b:backup"] && notifications.delivered == ["class:b:reminder"]
         }
-      } catch let error as NSError where error.domain == UNErrorDomain && error.code == 2003 {
-        // Some simulators, CI's among them, grant the permission and still refuse every request ("Source is not
-        // authorized"), so there is no reminder to cancel.
-        try Test.cancel("iOS holds no notification requests here")
       }
-      #expect(await pendingIdentifiers(of: center).isSuperset(of: ids))
-      _ = try await started { try schedule(factory, props: nil, in: 2, clearsNotifications: [prefix]) }
-      let deadline = ContinuousClock.now + .seconds(30)
-      while await pendingIdentifiers(of: center).contains(ids[0]) {
-        try #require(ContinuousClock.now < deadline, "Timed out waiting for the reminder to be cancelled")
-        try await Task.sleep(for: .milliseconds(100))
-      }
-      #expect(await pendingIdentifiers(of: center).contains(ids[1]))
     }
   }
 
   // MARK: - Steps
-
-  private func pendingIdentifiers(of center: UNUserNotificationCenter) async -> Set<String> {
-    Set(await center.pendingNotificationRequests().map(\.identifier))
-  }
 
   /// Runs `body` with a factory of the tests' own, then ends every activity it made, also when it fails.
   private func withFactory(_ body: (LiveActivityFactory) async throws -> Void) async throws {
@@ -169,4 +144,74 @@ import UserNotifications
 
 private struct LiveActivityDropped: Error, CustomStringConvertible {
   let description = "iOS ended every activity as it started"
+}
+
+/// The notifications the app has scheduled and delivered, kept here instead of by iOS: a simulator's notification
+/// service can refuse every request ("Source is not authorized") or never answer, and has no way to deliver one at once.
+@available(iOS 26.0, *)
+private final class StandInNotifications: Sendable {
+  private let identifiers: Mutex<(scheduled: [String], delivered: [String])>
+
+  var scheduled: [String] { identifiers.withLock { $0.scheduled } }
+  var delivered: [String] { identifiers.withLock { $0.delivered } }
+
+  init(scheduled: [String], delivered: [String]) {
+    identifiers = Mutex((scheduled, delivered))
+  }
+
+  /// Runs `body` with every `UNUserNotificationCenter` listing and removing these.
+  @MainActor func replacingTheSystems(_ body: () async throws -> Void) async throws {
+    let getScheduled: @convention(block) (AnyObject, ([UNNotificationRequest]) -> Void) -> Void = { _, completion in
+      completion(self.scheduled.map(Self.request))
+    }
+    let getDelivered: @convention(block) (AnyObject, ([UNNotification]) -> Void) -> Void = { _, completion in
+      completion(self.delivered.map { DeliveredNotification.make(Self.request($0)) })
+    }
+    let removeScheduled: @convention(block) (AnyObject, [String]) -> Void = { _, removed in
+      self.identifiers.withLock { $0.scheduled.removeAll(where: removed.contains) }
+    }
+    let removeDelivered: @convention(block) (AnyObject, [String]) -> Void = { _, removed in
+      self.identifiers.withLock { $0.delivered.removeAll(where: removed.contains) }
+    }
+    let replacements: [(Selector, Any)] = [
+      (#selector(UNUserNotificationCenter.getPendingNotificationRequests(completionHandler:)), getScheduled),
+      (#selector(UNUserNotificationCenter.getDeliveredNotifications(completionHandler:)), getDelivered),
+      (#selector(UNUserNotificationCenter.removePendingNotificationRequests(withIdentifiers:)), removeScheduled),
+      (#selector(UNUserNotificationCenter.removeDeliveredNotifications(withIdentifiers:)), removeDelivered),
+    ]
+    let methods = try replacements.map { selector, block in
+      (try #require(class_getInstanceMethod(UNUserNotificationCenter.self, selector)), block)
+    }
+    let originals = methods.map { method, block in
+      (method, method_setImplementation(method, imp_implementationWithBlock(block)))
+    }
+    defer {
+      for (method, original) in originals {
+        method_setImplementation(method, original)
+      }
+    }
+    try await body()
+  }
+
+  private static func request(_ identifier: String) -> UNNotificationRequest {
+    UNNotificationRequest(identifier: identifier, content: UNNotificationContent(), trigger: nil)
+  }
+}
+
+/// A delivered notification. The system makes the real ones and offers no initializer, so this one comes from an empty
+/// archive.
+private final class DeliveredNotification: UNNotification {
+  nonisolated(unsafe) private var delivered: UNNotificationRequest!
+
+  override var request: UNNotificationRequest { delivered }
+
+  static func make(_ request: UNNotificationRequest) -> UNNotification {
+    let archiver = NSKeyedArchiver(requiringSecureCoding: false)
+    archiver.finishEncoding()
+    let unarchiver = try! NSKeyedUnarchiver(forReadingFrom: archiver.encodedData)
+    unarchiver.requiresSecureCoding = false
+    let notification = DeliveredNotification(coder: unarchiver)!
+    notification.delivered = request
+    return notification
+  }
 }
