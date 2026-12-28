@@ -29,6 +29,7 @@ const cls = (start: string, courseName = 'Calculus'): CalendarClass => ({
 });
 
 interface FakeEvent {
+  url?: string;
   startDate: string;
   delete: jest.Mock;
 }
@@ -36,6 +37,7 @@ interface FakeEvent {
 /** An event in `events`, which deleting takes out. */
 const event = (startDate: string, events?: FakeEvent[]): FakeEvent => {
   const e: FakeEvent = {
+    url: 'learnx://today',
     startDate,
     delete: jest.fn(async () => {
       events?.splice(events.indexOf(e), 1);
@@ -97,6 +99,23 @@ beforeEach(() => {
 });
 
 describe('saveClassesToCalendar', () => {
+  it('keeps personal events and assignment links on a day being replaced', async () => {
+    const start = '2026-03-09T08:00:00+08:00';
+    const personal = { ...event(start), url: undefined };
+    const assignment = { ...event(start), url: 'learnx://assignment/1' };
+    const course = { ...event(start), url: 'learnx://course/1' };
+    mocked.getCalendars.mockResolvedValue([
+      fakeCalendar([personal, assignment, course]),
+    ]);
+    await saveClassesToCalendar([], {
+      first: week1,
+      last: week1,
+      graduate: false,
+    });
+    expect(personal.delete).not.toHaveBeenCalled();
+    expect(assignment.delete).not.toHaveBeenCalled();
+    expect(course.delete).toHaveBeenCalled();
+  });
   it('replaces whole Beijing days, whatever time the range was picked at', async () => {
     const before = event('2026-03-08T23:30:00+08:00');
     const firstMorning = event('2026-03-09T08:00:00+08:00');

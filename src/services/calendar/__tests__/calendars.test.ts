@@ -138,7 +138,16 @@ describe('synced calendars', () => {
     expect(mocked.createCalendar).not.toHaveBeenCalled();
   });
 
-  it('adopts a calendar with the same title and stores its id', async () => {
+  it('does not adopt a same-named Apple calendar after losing the stored one', async () => {
+    mocked.getSourcesSync.mockReturnValue([local]);
+    mocked.getCalendars.mockResolvedValue([
+      { id: 'foreign', title: 'learnX 课表', source: local },
+    ]);
+    await expect(getCourseCalendar()).resolves.toMatchObject({ id: 'created' });
+    expect(getCalendarSync().courseCalendarId).toBe('created');
+  });
+  it('adopts a calendar with the same title on Android', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
     useCalendarSyncStore.setState({ courseCalendarId: 'gone' });
     mocked.getCalendars.mockResolvedValue([
       { id: 'found', title: 'learnX 课表' },
@@ -647,12 +656,33 @@ describe('saveAssignmentsToReminderOrCalendar', () => {
 });
 
 describe('removeCalendars', () => {
+  it('reports a failed deletion and keeps the id for retry', async () => {
+    useCalendarSyncStore.setState({ assignmentReminderId: 'r' });
+    mocked.getCalendars.mockImplementation(async type =>
+      type === 'reminder'
+        ? [
+            {
+              id: 'r',
+              delete: async () => {
+                throw new Error('Read-only');
+              },
+            },
+          ]
+        : [],
+    );
+    await expect(removeCalendars()).rejects.toThrow('Read-only');
+    expect(getCalendarSync().assignmentReminderId).toBe('r');
+  });
   it('deletes learnX calendars and reminder lists and resets their settings', async () => {
     useCalendarSyncStore.setState({ courseCalendarId: 'c' });
     useCalendarSyncStore.setState({ assignmentCalendarId: 'a' });
     useCalendarSyncStore.setState({ assignmentReminderId: 'r' });
     useCalendarSyncStore.setState({ syncedCalendarAssignments: { a1: 'e1' } });
-    const course = { title: 'learnX 课表', delete: jest.fn(async () => {}) };
+    const course = {
+      id: 'c',
+      title: 'learnX 课表',
+      delete: jest.fn(async () => {}),
+    };
     const personal = { title: 'Personal', delete: jest.fn(async () => {}) };
     // Has learnX in its title, but isn't one of ours.
     const notes = { title: 'learnX notes', delete: jest.fn(async () => {}) };
@@ -662,17 +692,26 @@ describe('removeCalendars', () => {
       delete: jest.fn(async () => {}),
     };
     const reminders = {
+      id: 'r',
       title: 'learnX 作业',
-      delete: jest.fn(async () => {
-        throw new Error('Read-only');
-      }),
+      delete: jest.fn(async () => {}),
+    };
+    const other = { id: 'other', title: 'learnX 课表', delete: jest.fn() };
+    const otherList = {
+      id: 'other-list',
+      title: 'learnX 作业',
+      delete: jest.fn(),
     };
     mocked.getCalendars.mockImplementation(async (type?: string) =>
-      type === 'reminder' ? [reminders] : [course, personal, notes, adopted],
+      type === 'reminder'
+        ? [reminders, otherList]
+        : [course, personal, notes, adopted, other],
     );
 
     await removeCalendars();
 
+    expect(other.delete).not.toHaveBeenCalled();
+    expect(otherList.delete).not.toHaveBeenCalled();
     expect(notes.delete).not.toHaveBeenCalled();
     expect(adopted.delete).toHaveBeenCalled();
     expect(course.delete).toHaveBeenCalled();

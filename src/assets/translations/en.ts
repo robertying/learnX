@@ -111,7 +111,7 @@ export default {
   deleteSyncedCalendars: 'Delete Synced Calendars',
   deleteSyncedCalendarsEllipsis: 'Delete Synced Calendars…',
   deleteSyncedCalendarsAndRemindersConfirmation:
-    "Delete the calendars and reminder lists learnX created? This can't be undone.",
+    "Delete the calendars and reminder lists used for sync, including entries you added yourself? This can't be undone.",
   deleteSyncedCalendarsConfirmation:
     "Delete the calendars learnX created? This can't be undone.",
   deleteSucceeded: 'Deleted',

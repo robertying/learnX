@@ -22,6 +22,8 @@ import { SettingsState } from 'data/types/state';
 import { buildCourseEventDetails } from 'helpers/calendar/details';
 import { type CalendarClass, startOfWeek } from 'helpers/schedule';
 import { formatBeijingDate } from 'helpers/serverTime';
+import { isApple } from 'helpers/platform';
+import { getUrlTarget } from 'helpers/openTarget';
 import { hash } from 'helpers/text';
 import {
   findCourseCalendar,
@@ -36,6 +38,14 @@ const addDays = (day: string, days: number) =>
 const getClassDay = (c: CalendarClass) =>
   formatBeijingDate(Date.parse(c.start));
 const pickLater = (a: string, b: string) => (a > b ? a : b);
+
+// Apple Calendar exposes the links written by buildCourseEventDetails.
+// A personal event on the same day must neither be deleted nor count as a class.
+const isCourseEvent = (event: Calendar.ExpoCalendarEvent) => {
+  if (!isApple()) return true;
+  const target = event.url ? getUrlTarget(event.url) : null;
+  return target?.type === 'today' || target?.type === 'course';
+};
 
 /** Class writes run one at a time, so two never delete each other's events. */
 let queue: Promise<unknown> = Promise.resolve();
@@ -65,6 +75,7 @@ const replaceDays = async (
   );
   await Promise.all(
     old
+      .filter(isCourseEvent)
       .filter(e => replaces(formatBeijingDate(new Date(e.startDate))))
       .map(e => e.delete()),
   );
@@ -196,6 +207,7 @@ const findWeeksToWrite = async (now: number) => {
       toDayStart(addDays(weeks[weeks.length - 1].week, 7)),
     );
     for (const e of listed) {
+      if (!isCourseEvent(e)) continue;
       const week = startOfWeek(formatBeijingDate(new Date(e.startDate))).format(
         'YYYY-MM-DD',
       );

@@ -105,7 +105,7 @@ const zh: typeof en = {
   deleteSyncedCalendars: '删除已同步的日历',
   deleteSyncedCalendarsEllipsis: '删除已同步的日历…',
   deleteSyncedCalendarsAndRemindersConfirmation:
-    '确定删除learnX创建的日历和提醒事项列表？此操作不可撤销。',
+    '确定删除learnX同步使用的日历和提醒事项列表？其中手动添加的内容也会删除。此操作不可撤销。',
   deleteSyncedCalendarsConfirmation:
     '确定删除learnX创建的日历？此操作不可撤销。',
   deleteSucceeded: '已删除',

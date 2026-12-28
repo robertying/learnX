@@ -29,7 +29,6 @@ import {
   dedupeAndSortICSEvents,
   findWrittenEvent,
   toTimestamp,
-  isSyncedCalendar,
   exportCalendarName,
   findSyncedCalendars,
   toICSEvent,
@@ -173,8 +172,7 @@ interface CalendarSpec {
 }
 
 /**
- * Returns the stored calendar if it still exists, else adopts one with the
- * same title, else creates it. The id is saved in `data/calendarSync`.
+ * Returns the stored calendar or creates one when no match exists. The id is saved in `data/calendarSync`.
  */
 const getOrCreateCalendar = async (
   spec: CalendarSpec,
@@ -182,8 +180,7 @@ const getOrCreateCalendar = async (
   (await findCalendar(spec)) ?? createCalendar(spec);
 
 /**
- * The stored calendar if it still exists, else one with the same title (whose
- * id is then saved in `data/calendarSync`), else undefined.
+ * Finds a calendar by its saved id. Android also adopts one by name.
  */
 const findCalendar = async ({ setting, title, entityType }: CalendarSpec) => {
   // Listed by type, since EventKit guards each with its own permission:
@@ -198,6 +195,9 @@ const findCalendar = async ({ setting, title, entityType }: CalendarSpec) => {
     return storedCalendar;
   }
 
+  // A name alone cannot identify the owner across iCloud and other accounts.
+  // Android calendars keep their legacy local-account lookup.
+  if (isApple()) return undefined;
   const existingCalendar = calendars.find(value => value.title === title);
   if (existingCalendar) {
     setSyncedCalendarId(setting, existingCalendar.id);
@@ -648,12 +648,22 @@ export const removeCalendars = async () => {
     ? await listCalendars(Calendar.EntityTypes.REMINDER)
     : [];
 
-  // Only the ones learnX created or adopted, not every title with learnX.
-  const existingCalendars = [...calendars, ...reminders].filter(c =>
-    isSyncedCalendar(c, synced),
+  // Never infer permission to delete a whole calendar from its display name.
+  const eventIds = new Set([
+    synced.courseCalendarId,
+    synced.assignmentCalendarId,
+    ...(isAndroid() ? [synced.assignmentReminderId] : []),
+  ]);
+  const existingCalendars = [
+    ...calendars.filter(c => !!c.id && eventIds.has(c.id)),
+    ...reminders.filter(c => !!c.id && c.id === synced.assignmentReminderId),
+  ];
+  // Keep the ids for retry on failure. A retry skips calendars already gone.
+  const results = await Promise.allSettled(
+    existingCalendars.map(c => c.delete()),
   );
-
-  await Promise.all(existingCalendars.map(c => c.delete().catch(() => {})));
+  const failure = results.find(result => result.status === 'rejected');
+  if (failure) throw failure.reason;
 
   resetCalendarSync();
 };

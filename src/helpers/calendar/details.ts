@@ -317,22 +317,6 @@ export const sortCalendarSources = (
   );
 };
 
-/** Whether learnX created or adopted this calendar or reminder list. */
-export const isSyncedCalendar = (
-  calendar: { id: string; title: string },
-  synced: Pick<
-    CalendarSyncState,
-    'courseCalendarId' | 'assignmentCalendarId' | 'assignmentReminderId'
-  >,
-) =>
-  [
-    synced.courseCalendarId,
-    synced.assignmentCalendarId,
-    synced.assignmentReminderId,
-  ].some(id => !!id && id === calendar.id) ||
-  calendar.title === courseCalendarName ||
-  calendar.title === assignmentCalendarReminderName;
-
 /** The course and assignment calendars learnX created or adopted */
 export const findSyncedCalendars = <T extends { id: string; title: string }>(
   calendars: T[],
