@@ -161,16 +161,18 @@ private final class StandInNotifications: Sendable {
 
   /// Runs `body` with every `UNUserNotificationCenter` listing and removing these.
   @MainActor func replacingTheSystems(_ body: () async throws -> Void) async throws {
-    let getScheduled: @convention(block) (AnyObject, ([UNNotificationRequest]) -> Void) -> Void = { _, completion in
+    // `@Sendable`, since the app calls them off the main actor.
+    let getScheduled: @convention(block) @Sendable (AnyObject, ([UNNotificationRequest]) -> Void) -> Void = {
+      _, completion in
       completion(self.scheduled.map(Self.request))
     }
-    let getDelivered: @convention(block) (AnyObject, ([UNNotification]) -> Void) -> Void = { _, completion in
+    let getDelivered: @convention(block) @Sendable (AnyObject, ([UNNotification]) -> Void) -> Void = { _, completion in
       completion(self.delivered.map { DeliveredNotification.make(Self.request($0)) })
     }
-    let removeScheduled: @convention(block) (AnyObject, [String]) -> Void = { _, removed in
+    let removeScheduled: @convention(block) @Sendable (AnyObject, [String]) -> Void = { _, removed in
       self.identifiers.withLock { $0.scheduled.removeAll(where: removed.contains) }
     }
-    let removeDelivered: @convention(block) (AnyObject, [String]) -> Void = { _, removed in
+    let removeDelivered: @convention(block) @Sendable (AnyObject, [String]) -> Void = { _, removed in
       self.identifiers.withLock { $0.delivered.removeAll(where: removed.contains) }
     }
     let replacements: [(Selector, Any)] = [
