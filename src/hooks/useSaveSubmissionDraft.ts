@@ -11,7 +11,7 @@ import type { PickedAttachment } from 'data/submissionDrafts';
 /**
  * Saves the submission as a draft whenever it changes, so it survives leaving
  * the screen and restarting the app. A picked file is copied for the draft
- * first. A submission that matches what was submitted drops the draft.
+ * first. A submission with nothing changed drops the draft.
  * `stop` drops the draft and saves no more, for after submitting.
  */
 const useSaveSubmissionDraft = (
@@ -22,7 +22,6 @@ const useSaveSubmissionDraft = (
     removeAttachment,
     picked,
   }: RestoredSubmissionDraft,
-  submittedContent: string,
 ) => {
   const stopped = useRef(false);
   // The copy being made of the picked file, by the picked file's URI. Kept
@@ -37,7 +36,7 @@ const useSaveSubmissionDraft = (
       return;
     }
     if (
-      content === submittedContent &&
+      content === undefined &&
       !removeAttachment &&
       !picked &&
       !customAttachmentName
@@ -83,14 +82,7 @@ const useSaveSubmissionDraft = (
     return () => {
       cancelled = true;
     };
-  }, [
-    assignmentId,
-    content,
-    customAttachmentName,
-    removeAttachment,
-    picked,
-    submittedContent,
-  ]);
+  }, [assignmentId, content, customAttachmentName, removeAttachment, picked]);
 
   return {
     stop: () => {
