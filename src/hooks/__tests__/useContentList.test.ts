@@ -102,6 +102,9 @@ it('opens an item tapped outside the app as a tap on it would', async () => {
   await render();
   const open = jest.mocked(usePendingTarget).mock.calls[0];
   expect(open[0]).toBe('notice');
-  open[1]('n1');
-  expect(mockShow).toHaveBeenCalledWith('NoticeDetail', { id: 'n1' });
+  open[1]({ id: 'n1', disableAnimation: true });
+  expect(mockShow).toHaveBeenCalledWith('NoticeDetail', {
+    id: 'n1',
+    disableAnimation: true,
+  });
 });

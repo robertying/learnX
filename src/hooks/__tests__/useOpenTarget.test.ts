@@ -29,7 +29,7 @@ it("opens an item's list, which then opens the item", async () => {
   (await open())({ type: 'assignment', id: 'a1' });
   expect(noteOpenedFromOutside).toHaveBeenCalled();
   expect(setPendingTarget).toHaveBeenCalledWith(
-    { type: 'assignment', id: 'a1' },
+    { type: 'assignment', id: 'a1', restored: false },
     undefined,
   );
   expect(mockNavigate).toHaveBeenCalledWith('MainTab', {
@@ -43,6 +43,10 @@ it("opens an item's list, which then opens the item", async () => {
 it("doesn't count what a window is restored to as opened from outside", async () => {
   (await open())({ type: 'assignment', id: 'a1' }, { restored: true });
   expect(noteOpenedFromOutside).not.toHaveBeenCalled();
+  expect(setPendingTarget).toHaveBeenCalledWith(
+    { type: 'assignment', id: 'a1', restored: true },
+    undefined,
+  );
   expect(mockNavigate).toHaveBeenCalledWith('MainTab', {
     screen: 'AssignmentStack',
     params: { screen: 'Assignments', pop: true },

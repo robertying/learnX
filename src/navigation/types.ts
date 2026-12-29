@@ -12,6 +12,7 @@ import type {
 import { DownloadableFile, File } from 'data/types/state';
 
 export interface ExtraParams {
+  /** Shows the screen at once, e.g. one the window comes back to. */
   disableAnimation?: boolean;
 }
 

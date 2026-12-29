@@ -33,9 +33,16 @@ it('opens a pending item of its type once', async () => {
   const open = jest.fn();
   setPendingTarget({ type: 'notice', id: 'n1' });
   const hook = await renderHook(() => usePendingTarget('notice', open));
-  expect(open.mock.calls).toEqual([['n1']]);
+  expect(open.mock.calls).toEqual([[{ id: 'n1' }]]);
   await hook.rerender({});
   expect(open).toHaveBeenCalledTimes(1);
+});
+
+it('opens what the window showed before without animation', async () => {
+  const open = jest.fn();
+  setPendingTarget({ type: 'notice', id: 'n1', restored: true });
+  await renderHook(() => usePendingTarget('notice', open));
+  expect(open.mock.calls).toEqual([[{ id: 'n1', disableAnimation: true }]]);
 });
 
 it('leaves items of other types to their lists', async () => {
@@ -49,7 +56,7 @@ it('opens a tap that arrives while the list is shown', async () => {
   const open = jest.fn();
   await renderHook(() => usePendingTarget('assignment', open));
   await act(() => setPendingTarget({ type: 'assignment', id: 'a1' }));
-  expect(open.mock.calls).toEqual([['a1']]);
+  expect(open.mock.calls).toEqual([[{ id: 'a1' }]]);
 });
 
 it('waits for the detail pane of a split view', async () => {
@@ -68,7 +75,7 @@ it('waits for the detail pane of a split view', async () => {
 
   context = splitContext({ isReady: () => true });
   await hook.rerender({});
-  expect(open.mock.calls).toEqual([['n1']]);
+  expect(open.mock.calls).toEqual([[{ id: 'n1' }]]);
 });
 
 it('waits for a native split to be laid out, which may still collapse', async () => {
@@ -89,7 +96,7 @@ it('waits for a native split to be laid out, which may still collapse', async ()
   // Collapsed, as on an iPhone: opened on the list.
   context = splitContext(null, { showDetail: false });
   await hook.rerender({});
-  expect(open.mock.calls).toEqual([['n1']]);
+  expect(open.mock.calls).toEqual([[{ id: 'n1' }]]);
 });
 
 it('opens at once in an expanded split, whatever the device', async () => {
@@ -102,14 +109,14 @@ it('opens at once in an expanded split, whatever the device', async () => {
   );
   setPendingTarget({ type: 'file', id: 'f1' });
   await renderHook(() => usePendingTarget('file', open), { wrapper });
-  expect(open.mock.calls).toEqual([['f1']]);
+  expect(open.mock.calls).toEqual([[{ id: 'f1' }]]);
 });
 
 it('lets Today open a pending Schedule', async () => {
   const open = jest.fn();
   setPendingTarget({ type: 'schedule', id: 'week' });
   await renderHook(() => usePendingTarget('schedule', open));
-  expect(open).toHaveBeenCalledWith('week');
+  expect(open).toHaveBeenCalledWith({ id: 'week' });
 });
 
 it('opens an item only in the window it was opened for', async () => {
@@ -128,6 +135,6 @@ it('opens an item only in the window it was opened for', async () => {
   });
 
   await act(() => setPendingTarget({ type: 'notice', id: 'n1' }, 'window-a'));
-  expect(inA.mock.calls).toEqual([['n1']]);
+  expect(inA.mock.calls).toEqual([[{ id: 'n1' }]]);
   expect(inB).not.toHaveBeenCalled();
 });

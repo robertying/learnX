@@ -17,7 +17,7 @@ import { setWindowLink } from 'services/windows';
  * version. `restored` is for what a window showed before and comes back to
  * (after a reload of the JS, or when the system brings the app back): nobody
  * asked for it from outside, so the launch's sheet still shows
- * (`hooks/useLaunchSheet`).
+ * (`hooks/useLaunchSheet`), and it's there without sliding in.
  */
 const useOpenTarget = () => {
   const navigation = useNavigation();
@@ -52,7 +52,7 @@ const useOpenTarget = () => {
     }
     // The list opens the item, as a tap on it would, so it lands in the
     // detail pane of a split view and on top of the list on a phone.
-    setPendingTarget(target.id ? target : null, windowId);
+    setPendingTarget(target.id ? { ...target, restored } : null, windowId);
     // Remembered now rather than once the item's page shows, for a reload
     // that starts before then (`services/windows`).
     setWindowLink(windowId, getTargetUrl(target));
