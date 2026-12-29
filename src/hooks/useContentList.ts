@@ -61,7 +61,7 @@ const useContentList = <
 
   const screen = targetRoutes[type].detail;
   const show = useShowDetail(navigation);
-  usePendingTarget(type, id => show(screen, { id }));
+  usePendingTarget(type, params => show(screen, params));
 
   return {
     ...filtered,

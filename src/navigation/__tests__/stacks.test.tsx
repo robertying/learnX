@@ -152,6 +152,13 @@ it('titles the screens, and every screen has a component and the error layout', 
   expect(today.screens[2].groupOptions?.title).toBe('');
 });
 
+it('gives every item page its back animation again', async () => {
+  const { screens } = await configOf(CourseStack);
+  expect(screens.filter(s => s.listeners).map(s => s.name)).toEqual(
+    itemDetails,
+  );
+});
+
 it('leaves the glass header to every stack, with no screen of its own', async () => {
   // A screen setting its own header background or transparency would lose
   // the iOS 26 glass, or put content that doesn't scroll under the header.

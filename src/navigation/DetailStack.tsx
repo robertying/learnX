@@ -9,11 +9,7 @@ import { t } from 'helpers/i18n';
 import { trackScreen } from 'services/crashReporting';
 import { reportDetailReady, reportDetailState } from 'hooks/useDetailNavigator';
 import { DOCUMENT_TITLE, DetailPane } from 'hooks/useWindow';
-import {
-  DetailNavigationContainerRef,
-  DetailStackParams,
-  ExtraParams,
-} from './types';
+import { DetailNavigationContainerRef, DetailStackParams } from './types';
 import AssignmentSubmission from 'screens/AssignmentSubmission';
 import CourseInformation from 'screens/CourseInformation';
 import CourseX from 'screens/CourseX';
@@ -26,6 +22,7 @@ import DeviceInfo from 'constants/DeviceInfo';
 import { useNavigationTheme } from 'theme';
 import { nativeSplit } from './layout';
 import {
+  getAnimationOptions,
   getDetailScreenOptions,
   getTitleOptions,
   stackScreenOptions,
@@ -58,9 +55,7 @@ export const DetailStack = () => {
       // races the native transition.
       screenOptions={({ route, navigation }) => ({
         ...stackScreenOptions,
-        animation: (route.params as ExtraParams | undefined)?.disableAnimation
-          ? 'none'
-          : undefined,
+        ...getAnimationOptions(route),
         // Where a plain split view has its button to show the list: at the
         // start of the first screen's header. Later screens have a back button
         // there.

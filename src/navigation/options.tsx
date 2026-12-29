@@ -17,7 +17,11 @@ import {
 } from 'data/content';
 import { getCachedCourses } from 'data/queries';
 import { buildHeaderButtons } from './headerButtons';
-import type { FileCategoryParams, ItemDetailParams } from './types';
+import type {
+  ExtraParams,
+  FileCategoryParams,
+  ItemDetailParams,
+} from './types';
 import { isApple, isElectron } from 'helpers/platform';
 
 // From iOS 26 the header shows a subtitle itself.
@@ -182,6 +186,42 @@ export const getItemTitle = ({
   return [item?.courseName, item?.courseTeacherName];
 };
 
+/** No transition for a screen opened with `disableAnimation`. */
+export const getAnimationOptions = (route: {
+  params?: object;
+}): NativeStackNavigationOptions => ({
+  animation: (route.params as ExtraParams | undefined)?.disableAnimation
+    ? 'none'
+    : undefined,
+});
+
+/**
+ * For the item detail screens' `listeners`. A screen on top of a list that
+ * opened without animation (`disableAnimation`) gets it back once it shows,
+ * as going back uses the same option. The first screen of a detail pane has
+ * nothing to go back to.
+ */
+export const restoreBackAnimation = ({
+  navigation,
+  route,
+}: {
+  navigation: Pick<
+    NativeStackNavigationProp<ItemDetailParams>,
+    'getState' | 'setParams'
+  >;
+  route: RouteProp<ItemDetailParams>;
+}) => ({
+  transitionEnd: ({ data }: { data: { closing: boolean } }) => {
+    if (
+      !data.closing &&
+      route.params.disableAnimation &&
+      navigation.getState().routes[0].key !== route.key
+    ) {
+      navigation.setParams({ disableAnimation: undefined });
+    }
+  },
+});
+
 /**
  * An item detail screen's options, with its title from the start: a title
  * that changes once the screen has been pushed redraws the back button, which
@@ -193,7 +233,10 @@ export const getItemDetailOptions = ({
 }: {
   theme: Theme;
   route: RouteProp<ItemDetailParams>;
-}) => getDetailScreenOptions(...getItemTitle(route))({ theme });
+}): NativeStackNavigationOptions => ({
+  ...getDetailScreenOptions(...getItemTitle(route))({ theme }),
+  ...getAnimationOptions(route),
+});
 
 // Dev-only screen for the mock account; not translated.
 export const mockNetworkTitle = 'Network Emulation';

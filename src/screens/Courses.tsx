@@ -61,7 +61,7 @@ const Courses: React.FC<Props> = ({ navigation }) => {
 
   const handlePush = (item: Course) => show('CourseDetail', { id: item.id });
   // A class event's learnx://course link.
-  usePendingTarget('course', id => show('CourseDetail', { id }));
+  usePendingTarget('course', params => show('CourseDetail', params));
 
   return (
     <SafeArea>

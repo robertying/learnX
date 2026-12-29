@@ -1,13 +1,17 @@
 import { useContext, useEffect, useEffectEvent } from 'react';
 import { create } from 'zustand';
 import { SplitViewContext } from 'navigation/SplitView';
+import type { DetailParams } from 'navigation/types';
 import { ListTarget } from 'helpers/openTarget';
 
 /**
  * What waits for its screen to open it: an item, which its list opens, or
  * the week's Schedule, which Today opens (the Electron app's Jump List).
  */
-export type PendingTarget = ListTarget | { type: 'schedule'; id: 'week' };
+export type PendingTarget = (ListTarget | { type: 'schedule'; id: 'week' }) & {
+  /** What the window showed before: it comes back without sliding in. */
+  restored?: boolean;
+};
 import useDetailNavigator from 'hooks/useDetailNavigator';
 import { useWindow } from 'hooks/useWindow';
 
@@ -32,11 +36,11 @@ export const setPendingTarget = (target: PendingTarget | null, windowId = '') =>
  * Lets a list screen open the pending item (`setPendingTarget`) with `open`,
  * its `useShowDetail`, once that knows where the item goes: in the detail pane
  * of its split view once the split is laid out and the pane is ready, or else
- * on the list.
+ * on the list. `open` gets the params of the item's page.
  */
 const usePendingTarget = (
   type: PendingTarget['type'],
-  open: (id: string) => void,
+  open: (params: DetailParams) => void,
 ) => {
   const { windowId } = useWindow();
   const target = usePendingTargetStore(
@@ -55,7 +59,7 @@ const usePendingTarget = (
       return;
     }
     setPendingTarget(null, windowId);
-    openTarget(target.id);
+    openTarget({ id: target.id, disableAnimation: target.restored });
   }, [target, type, waitingForDetail, windowId]);
 };
 

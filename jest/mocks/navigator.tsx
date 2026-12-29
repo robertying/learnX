@@ -20,6 +20,7 @@ interface ScreenConfig {
   component?: unknown;
   options?: Record<string, unknown>;
   groupOptions?: Record<string, unknown>;
+  listeners?: unknown;
   /** The screen's `layout`, or its group's `screenLayout`. */
   layout?: (props: { children: ReactNode }) => ReactElement;
 }
@@ -65,6 +66,7 @@ const collect = (
         component: child.props.component,
         options: resolve(child.props.options),
         groupOptions,
+        listeners: child.props.listeners,
         layout: child.props.layout ?? groupLayout,
       },
     ];

@@ -61,6 +61,7 @@ import {
   getTitleOptions,
   debugTitle,
   mockNetworkTitle,
+  restoreBackAnimation,
   stackScreenOptions,
   tabRootOptions,
 } from './options';
@@ -119,6 +120,7 @@ export const renderItemDetails = (
           key={name}
           name={name}
           component={itemDetailScreens[name]}
+          listeners={restoreBackAnimation}
         />
       ))}
   </ItemDetails.Group>

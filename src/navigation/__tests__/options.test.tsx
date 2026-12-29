@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import type { RouteProp } from '@react-navigation/native';
 import { render, screen, userEvent } from '@testing-library/react-native';
 import { brandColor } from 'theme';
 import DeviceInfo from 'constants/DeviceInfo';
@@ -6,10 +7,12 @@ import { t } from 'helpers/i18n';
 import {
   getDetailScreenOptions,
   getItemDetailOptions,
+  restoreBackAnimation,
   getItemTitle,
   getModalScreenOptions,
 } from 'navigation/options';
 import { renderScreenLayout } from 'navigation/screenLayout';
+import type { ItemDetailParams } from 'navigation/types';
 
 jest.mock('expo', () => ({ reloadAppAsync: jest.fn() }));
 jest.mock('data/content', () => {
@@ -176,4 +179,52 @@ it('shows a failed screen as an error in its place', async () => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
   await render(renderScreenLayout({ children: <Broken /> }));
   expect(screen.getByTestId('error-fallback')).toBeTruthy();
+});
+
+describe('an item the window comes back to', () => {
+  const restored = {
+    key: 'item',
+    name: 'NoticeDetail',
+    params: { id: 'n', disableAnimation: true },
+  } as RouteProp<ItemDetailParams>;
+  const tapped = {
+    ...restored,
+    params: { id: 'n' },
+  } as RouteProp<ItemDetailParams>;
+
+  it('shows without animation, and others with their own', () => {
+    expect(getItemDetailOptions({ theme, route: restored }).animation).toBe(
+      'none',
+    );
+    expect(
+      getItemDetailOptions({ theme, route: tapped }).animation,
+    ).toBeUndefined();
+  });
+
+  const endTransition = (
+    shown: RouteProp<ItemDetailParams>,
+    { first = 'list', closing = false } = {},
+  ) => {
+    const setParams = jest.fn();
+    const getState = () => ({ routes: [{ key: first }, { key: 'item' }] });
+    restoreBackAnimation({
+      navigation: { setParams, getState } as unknown as Parameters<
+        typeof restoreBackAnimation
+      >[0]['navigation'],
+      route: shown,
+    }).transitionEnd({ data: { closing } });
+    return setParams;
+  };
+
+  it('slides away again on going back to the list', () => {
+    expect(endTransition(restored)).toHaveBeenCalledWith({
+      disableAnimation: undefined,
+    });
+  });
+
+  it('is left alone while closing, first in a detail pane, or animated', () => {
+    expect(endTransition(restored, { closing: true })).not.toHaveBeenCalled();
+    expect(endTransition(restored, { first: 'item' })).not.toHaveBeenCalled();
+    expect(endTransition(tapped)).not.toHaveBeenCalled();
+  });
 });
