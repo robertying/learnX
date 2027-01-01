@@ -3,13 +3,7 @@
 // that expects one spies on it: jest.spyOn(console, 'error').mockImplementation().
 const logged: string[] = [];
 
-// Testing Library logs its own warnings (an event fired where it doesn't
-// bubble, or that nothing handles) through Node's console, which Jest's global
-// console doesn't see, so its logger is watched too.
-const testingLibraryConsole: Pick<Console, 'error' | 'warn'> =
-  require('@testing-library/react-native/dist/helpers/logger')._console;
-
-for (const target of [console, testingLibraryConsole]) {
+const withLogging = <T extends Pick<Console, 'error' | 'warn'>>(target: T) => {
   for (const level of ['error', 'warn'] as const) {
     const log = target[level];
     target[level] = (...args: unknown[]) => {
@@ -17,7 +11,18 @@ for (const target of [console, testingLibraryConsole]) {
       log(...args);
     };
   }
-}
+  return target;
+};
+
+withLogging(console);
+
+// Testing Library logs its own warnings (an event fired where it doesn't
+// bubble, or that nothing handles) through Node's console, which Jest's global
+// console doesn't see, so the one it gets is watched too. It's a copy: Node's
+// own is shared by every test file of a worker.
+jest.doMock('node:console', () =>
+  withLogging({ ...jest.requireActual<typeof console>('node:console') }),
+);
 
 afterEach(() => {
   if (logged.length > 0) {
