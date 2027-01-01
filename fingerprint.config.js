@@ -75,14 +75,12 @@ const listGitIgnored = () => {
     // Not a Git checkout
     return [];
   }
-  return (
-    listed
-      .split('\0')
-      .filter(Boolean)
-      // As glob patterns, matching a folder's files
-      .map(escapeGlob)
-      .map(file => (file.endsWith('/') ? `${file}**/*` : file))
-  );
+  return listed
+    .split('\0')
+    .filter(Boolean)
+    // As glob patterns, matching a folder's files
+    .map(escapeGlob)
+    .map(file => (file.endsWith('/') ? `${file}**/*` : file));
 };
 
 // What makes a package native: a build file or a module config at its root
