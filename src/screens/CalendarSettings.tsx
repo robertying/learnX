@@ -119,19 +119,17 @@ const SyncCalendarSettings: React.FC<Props> = () => {
    */
   const getFooter = (captions: (string | false)[], kind: SyncKind) => {
     const time = lastSynced?.[kind];
-    return (
-      [
-        ...captions,
-        time &&
-          t('lastSynced', {
-            time: formatDate(time, 'shortDateTimeFormat'),
-          }),
-      ]
-        .filter(Boolean)
-        // One line apart, not a paragraph: a blank line before the time would
-        // leave it nearer the next section's title than its own caption.
-        .join('\n')
-    );
+    return [
+      ...captions,
+      time &&
+        t('lastSynced', {
+          time: formatDate(time, 'shortDateTimeFormat'),
+        }),
+    ]
+      .filter(Boolean)
+      // One line apart, not a paragraph: a blank line before the time would
+      // leave it nearer the next section's title than its own caption.
+      .join('\n');
   };
   const scheduleType = graduate
     ? t('graduateSchedule')
